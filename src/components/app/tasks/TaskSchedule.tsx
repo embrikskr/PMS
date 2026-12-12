@@ -48,10 +48,16 @@ export function TaskSchedule({
   items,
   onUpdate,
   typeFilter,
+  extraPeople,
+  onShowReport,
 }: {
   items: Task[];
   onUpdate: (id: string, patch: Patch) => void;
   typeFilter: TaskType | "alle";
+  /** Vaskere fra vaskerlisten som ikke er i teamet (eksterne uten konto). */
+  extraPeople?: string[];
+  /** Åpner vaskerapporten (bilder, tid, avvik) for en oppgave. */
+  onShowReport?: (taskId: string) => void;
 }) {
   const { a } = useAppT();
   const tx = a.tasks;
@@ -75,13 +81,13 @@ export function TaskSchedule({
 
   const people = useMemo(() => {
     const names = new Set(team.map((m) => m.name));
-    const extra = Array.from(new Set(items.map((t) => t.assignee))).filter((n) => n && n !== UNASSIGNED && !names.has(n));
+    const extra = Array.from(new Set([...(extraPeople ?? []), ...items.map((t) => t.assignee)])).filter((n) => n && n !== UNASSIGNED && !names.has(n));
     return [
       { key: UNASSIGNED, name: tx.unassigned, role: "", color: "#c2410c" },
       ...team.map((m) => ({ key: m.name, name: m.name, role: m.role, color: m.avatar })),
       ...extra.map((n) => ({ key: n, name: n, role: "", color: "#5b6b69" })),
     ];
-  }, [team, items, tx.unassigned]);
+  }, [team, items, tx.unassigned, extraPeople]);
 
   const rows: { key: string; name: string; role: string; color: string; photo?: string; tasks: Task[] }[] =
     group === "person"
@@ -267,7 +273,7 @@ export function TaskSchedule({
         <span className="flex items-center gap-1 text-rose-600"><Clock className="h-3 w-3" />{tx.turnover}</span>
       </div>
 
-      {opened && <TaskDetail t={opened} people={people} onClose={() => setOpen(null)} onUpdate={onUpdate} window={windowFor(opened, getProperty(opened.propertyId))} />}
+      {opened && <TaskDetail t={opened} people={people} onClose={() => setOpen(null)} onUpdate={onUpdate} window={windowFor(opened, getProperty(opened.propertyId))} onShowReport={onShowReport} />}
     </div>
   );
 }
@@ -284,7 +290,9 @@ function TaskDetail({
   onClose,
   onUpdate,
   window: w,
+  onShowReport,
 }: {
+  onShowReport?: (taskId: string) => void;
   t: Task;
   people: { key: string; name: string }[];
   onClose: () => void;
@@ -351,7 +359,8 @@ function TaskDetail({
               ))}
             </div>
           </div>
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-2">
+            {onShowReport && t.status !== "todo" && <Button onClick={() => { onClose(); onShowReport(t.id); }}>Vaskerapport</Button>}
             <Button onClick={onClose}>{tx.detail.close}</Button>
           </div>
         </div>

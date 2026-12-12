@@ -1,69 +1,112 @@
 /**
- * Renholder-appen (/renhold): mobilvisning for renholdere, vaktmestere og vaskebyråer.
- * Tilgang med en personlig, signert lenke (ingen innlogging, slik Hostaway og Uplisting gjør det),
- * så eksterne vaskebyråer slipper egen konto. Lenken gir bare tilgang til egne oppgaver.
+ * Vaskeappen (/renhold): mobilvisning for vaskere, vaktmestere og vaskebyråer, uten innlogging.
+ *
+ * Tilgang: hver vasker har sin egen hemmelige lenke. Tokenet er tilfeldig (256 bit) og lagres bare
+ * som sha256-hash på vasker-raden, så verten kan trekke den tilbake og lage ny. Vaskeren ser bare
+ * oppgaver som er tildelt hen, og bare det oppgaven trenger: aldri gjestens navn, kontaktinfo
+ * eller beløp.
  */
-import { demoAuthAllowed } from "@/lib/demo-mode";
-import { randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
+import { img } from "@/lib/app/data";
 import type { Task } from "@/lib/app/types";
-import { cleanerCodeForBooking } from "@/lib/locks/service";
-import * as source from "@/lib/ops/source";
-import { signLink, verifyLink } from "@/lib/ops/sign";
-import { isoDay, zonedTime } from "@/lib/ops/time";
-import { appUrl } from "@/lib/payments/config";
 import { adjustWood, recordMeter, usageForBooking } from "@/lib/cabin/service";
 import { getCabinStore } from "@/lib/cabin/store";
+import { sendEmail, emailLayout, escapeHtml } from "@/lib/email";
+import { cleanerCodeForBooking } from "@/lib/locks/service";
+import * as source from "@/lib/ops/source";
+import { isoDay, zonedTime } from "@/lib/ops/time";
+import { appUrl } from "@/lib/payments/config";
+import { reportError } from "@/lib/observability";
+import { managerEmails, propertyPlace, taskNote } from "./extras";
+import { isStaffLang, type StaffKey, type StaffLang } from "./i18n";
+import { getStaffStore, hashToken, newId, type Cleaner, type IssueSeverity } from "./store";
 
+/** Feil som vises til vaskeren. `key` oversettes i ruten til vaskerens språk. */
 export class StaffError extends Error {
   constructor(
     message: string,
     public status = 400,
+    public key: StaffKey = "errGeneric",
+    public vars: Record<string, string | number> = {},
   ) {
     super(message);
   }
 }
 
-export interface TaskReport {
-  taskId: string;
-  organizationId: string;
-  photos: { id: string; url: string; at: string; by: string }[];
-  issues: { id: string; text: string; at: string; by: string; taskId: string | null }[];
-  startedAt: string | null;
-  finishedAt: string | null;
-}
-
-const g = globalThis as unknown as { __fjordlyTaskReports?: Map<string, TaskReport> };
-const reports = () => (g.__fjordlyTaskReports ??= new Map());
-
-function reportFor(orgId: string, taskId: string): TaskReport {
-  const key = `${orgId}:${taskId}`;
-  if (!reports().has(key)) reports().set(key, { taskId, organizationId: orgId, photos: [], issues: [], startedAt: null, finishedAt: null });
-  return reports().get(key)!;
-}
-
 export interface StaffSession {
   orgId: string;
+  cleanerId: string;
   name: string;
+  lang: StaffLang;
 }
 
-/** Personlig lenke til renholder-appen. Gyldig i 180 dager; lag ny for å stenge en gammel ute. */
-export function staffLink(orgId: string, name: string) {
-  return `${appUrl()}/renhold?t=${signLink("staff", `${orgId}:${name}`, 180)}`;
+export const STAFF_COOKIE = "fj_renhold";
+/** Hvor lenge telefonen husker lenken (cookie). Lenken selv virker til verten trekker den tilbake. */
+export const STAFF_COOKIE_DAYS = 180;
+
+// ---------------------------------------------------------------------------
+// Lenke og sesjon
+// ---------------------------------------------------------------------------
+
+export function newStaffToken(): string {
+  return randomBytes(32).toString("base64url");
 }
 
-export function staffSession(token: string | null | undefined): StaffSession | null {
-  const v = verifyLink("staff", token);
-  if (!v) return null;
-  const i = v.indexOf(":");
-  return { orgId: v.slice(0, i), name: v.slice(i + 1) };
+export function staffLinkFor(token: string): string {
+  return `${appUrl()}/renhold/k/${token}`;
 }
 
-/** Demo uten lenke (bare utenfor produksjon): velg person fra teamet. */
-export const staffDemoAllowed = () => demoAuthAllowed();
+/** Lager ny lenke for vaskeren. Den gamle slutter å virke med en gang. Tokenet returneres bare her. */
+export async function rotateStaffToken(orgId: string, cleanerId: string): Promise<{ cleaner: Cleaner; link: string }> {
+  const store = getStaffStore();
+  const c = await store.getCleaner(orgId, cleanerId);
+  if (!c) throw new StaffError("Fant ikke vaskeren", 404);
+  const token = newStaffToken();
+  const cleaner = await store.saveCleaner({ ...c, tokenHash: hashToken(token), tokenCreatedAt: new Date().toISOString(), tokenLastUsedAt: null });
+  return { cleaner, link: staffLinkFor(token) };
+}
+
+/** Trekker lenken tilbake. Vaskeren mister tilgangen med en gang. */
+export async function revokeStaffToken(orgId: string, cleanerId: string): Promise<Cleaner> {
+  const store = getStaffStore();
+  const c = await store.getCleaner(orgId, cleanerId);
+  if (!c) throw new StaffError("Fant ikke vaskeren", 404);
+  return store.saveCleaner({ ...c, tokenHash: null, tokenCreatedAt: null, tokenLastUsedAt: null });
+}
+
+/** Slår opp vaskeren fra tokenet. null hvis tokenet er ukjent, trukket tilbake eller vaskeren er deaktivert. */
+export async function staffSession(token: string | null | undefined): Promise<StaffSession | null> {
+  if (!token || token.length < 8 || token.length > 200) return null;
+  const store = getStaffStore();
+  const c = await store.findCleanerByTokenHash(hashToken(token));
+  if (!c || !c.active) return null;
+  // Sist brukt oppdateres høyst én gang i timen.
+  if (!c.tokenLastUsedAt || Date.now() - new Date(c.tokenLastUsedAt).getTime() > 3600e3) {
+    await store.saveCleaner({ ...c, tokenLastUsedAt: new Date().toISOString() }).catch(() => undefined);
+  }
+  return { orgId: c.organizationId, cleanerId: c.id, name: c.name, lang: c.language };
+}
+
+export async function setStaffLanguage(s: StaffSession, lang: string) {
+  if (!isStaffLang(lang)) throw new StaffError("Ukjent språk");
+  const store = getStaffStore();
+  const c = await store.getCleaner(s.orgId, s.cleanerId);
+  if (c) await store.saveCleaner({ ...c, language: lang });
+  return { ok: true, lang };
+}
+
+// ---------------------------------------------------------------------------
+// Oppgaver
+// ---------------------------------------------------------------------------
+
+const startOfToday = () => {
+  const d = new Date();
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+};
 
 export async function myTasks(s: StaffSession) {
-  const today = source.today();
-  const horizon = source.days(7);
+  const today = startOfToday();
+  const horizon = new Date(today.getTime() + 14 * 86400000);
   const tasks = (await source.listTasks(s.orgId)).filter(
     (t) => t.assignee === s.name && ((t.status !== "done" && t.due <= horizon) || (t.status === "done" && isoDay(t.due) === isoDay(today))),
   );
@@ -78,61 +121,87 @@ export async function myTasks(s: StaffSession) {
         type: t.type,
         status: t.status,
         priority: t.priority,
-        due: t.due.toISOString(),
+        due: isoDay(t.due),
         overdue: t.status !== "done" && isoDay(t.due) < isoDay(today),
         progress: t.checklist.length ? t.checklist.filter((c) => c.done).length / t.checklist.length : 0,
-        property: p ? { name: p.nickname || p.name, city: p.city, image: p.images[0] ?? null } : null,
+        property: p ? { name: p.nickname || p.name, city: p.city, image: img(p.images[0], 240) || null, checkOutTime: p.checkOutTime } : null,
       };
     });
 }
 
+/** Oppgaven må finnes i vaskerens organisasjon OG være tildelt vaskeren. */
 async function ownTask(s: StaffSession, taskId: string): Promise<Task> {
   const t = await source.getTask(s.orgId, taskId);
-  if (!t || t.assignee !== s.name) throw new StaffError("Fant ikke oppgaven", 404);
+  if (!t || t.assignee !== s.name) throw new StaffError("Fant ikke oppgaven", 404, "errNotFound");
   return t;
+}
+
+export function minutesBetween(startedAt: string | null, finishedAt: string | null): number | null {
+  if (!startedAt || !finishedAt) return null;
+  const ms = new Date(finishedAt).getTime() - new Date(startedAt).getTime();
+  return ms >= 0 ? Math.round(ms / 60000) : null;
 }
 
 export async function taskDetail(s: StaffSession, taskId: string) {
   const t = await ownTask(s, taskId);
-  const p = await source.getProperty(s.orgId, t.propertyId);
-  if (!p) throw new StaffError("Fant ikke eiendommen", 404);
-  const bookings = (await source.listBookings(s.orgId, { propertyId: p.id })).filter((b) => b.status !== "avbestilt");
+  const store = getStaffStore();
+  const p = t.propertyId ? await source.getProperty(s.orgId, t.propertyId) : null;
+  if (!p) throw new StaffError("Fant ikke eiendommen", 404, "errNotFound");
+  const bookings = (await source.listBookings(s.orgId, { propertyId: p.id })).filter((b) => b.status !== "avbestilt" && (b.kind ?? "reservation") === "reservation");
   const prev = t.bookingId ? bookings.find((b) => b.id === t.bookingId) ?? null : null;
-  // Neste gjest: første ankomst samme dag eller etter oppgavens frist.
+  // Neste ankomst: første innsjekk samme dag eller etter oppgavens frist.
   const next = bookings.filter((b) => isoDay(b.checkIn) >= isoDay(t.due) && b.id !== prev?.id).sort((a, b) => +a.checkIn - +b.checkIn)[0] ?? null;
-  const nextGuest = next ? await source.getGuest(s.orgId, next.guestId) : null;
-  const cabin = await getCabinStore().getSettings(s.orgId, p.id);
+  const [cabin, setup, place, note, report, photos, issues] = await Promise.all([
+    getCabinStore().getSettings(s.orgId, p.id),
+    store.listPropertyCleaning(s.orgId).then((l) => l.find((x) => x.propertyId === p.id) ?? null),
+    propertyPlace(s.orgId, p.id),
+    taskNote(s.orgId, t.id),
+    store.getReport(s.orgId, t.id),
+    store.listPhotos(s.orgId, t.id),
+    store.listIssues(s.orgId, { taskId: t.id }),
+  ]);
   const orders = next ? (await getCabinStore().listOrders(s.orgId, next.id)).filter((o) => o.status === "betalt" || o.status === "levert") : [];
-  const codes = prev ? await cleanerCodeForBooking(s.orgId, prev.id) : [];
-  const r = reportFor(s.orgId, t.id);
+  // Dørkode: bare en kode verten selv har lagt inn, eller en ekte kode fra smartlåsen.
+  const lockCodes = prev ? await cleanerCodeForBooking(s.orgId, prev.id).catch(() => []) : [];
+  const doorCode = setup?.doorCode.trim() || lockCodes[0]?.code || null;
+  const urls = await store.photoUrls(photos);
+  const lat = place.latitude ?? p.latitude;
+  const lon = place.longitude ?? p.longitude;
+  const mapsQuery = place.address ? encodeURIComponent(place.address) : lat !== null && lon !== null ? `${lat},${lon}` : null;
   return {
-    task: { id: t.id, title: t.title, type: t.type, status: t.status, priority: t.priority, due: t.due.toISOString(), checklist: t.checklist },
+    task: { id: t.id, title: t.title, type: t.type, status: t.status, priority: t.priority, due: isoDay(t.due), checklist: t.checklist },
     property: {
       id: p.id,
       name: p.name,
       city: p.city,
-      image: p.images[0] ?? null,
+      address: place.address,
+      image: img(p.images[0], 900) || null,
       checkInTime: p.checkInTime,
       checkOutTime: p.checkOutTime,
-      lockType: p.lockType,
-      mapsUrl: p.latitude !== null ? `https://www.google.com/maps/search/?api=1&query=${p.latitude},${p.longitude}` : null,
+      mapsUrl: mapsQuery ? `https://www.google.com/maps/search/?api=1&query=${mapsQuery}` : null,
     },
-    doorCodes: codes,
-    sameDayTurnover: Boolean(prev && next && isoDay(prev.checkOut) === isoDay(next.checkIn)),
+    doorCode,
+    hostNotes: [setup?.cleanerNote.trim(), note].filter((x): x is string => Boolean(x)),
+    sameDayTurnover: Boolean(next && isoDay(next.checkIn) === isoDay(t.due)),
+    // Bare det vaskeren trenger: tidspunkt og antall. Ikke navn, kontaktinfo eller beløp.
     nextArrival: next
       ? {
           at: zonedTime(isoDay(next.checkIn), p.checkInTime, p.timezone).toISOString(),
           guests: next.adults + next.children,
           children: next.children,
           nights: next.nights,
-          firstName: nextGuest?.name.split(" ")[0] ?? "",
-          language: nextGuest?.language ?? "nb",
           extras: orders.flatMap((o) => o.items.map((i) => (i.quantity > 1 ? `${i.name} × ${i.quantity}` : i.name))),
         }
       : null,
-    cabin: cabin.enabled ? { woodStock: cabin.woodStock, woodPerStay: cabin.woodPerStay, waterType: cabin.waterType, metered: cabin.powerBilling === "etter_forbruk" } : null,
-    usage: prev ? await usageForBooking(s.orgId, prev.id) : null,
-    report: r,
+    cabin: cabin.enabled ? { woodStock: cabin.woodStock, woodPerStay: cabin.woodPerStay, metered: cabin.powerBilling === "etter_forbruk" } : null,
+    usage: prev && cabin.enabled && cabin.powerBilling === "etter_forbruk" ? await usageForBooking(s.orgId, prev.id).then((u) => (u ? { used: u.used } : null)) : null,
+    report: {
+      startedAt: report?.startedAt ?? null,
+      finishedAt: report?.finishedAt ?? null,
+      minutes: minutesBetween(report?.startedAt ?? null, report?.finishedAt ?? null),
+      photos: photos.map((ph) => ({ id: ph.id, url: urls.get(ph.id) ?? "", issueId: ph.issueId })).filter((ph) => ph.url),
+      issues: issues.map((i) => ({ id: i.id, text: i.text, severity: i.severity, status: i.status })),
+    },
   };
 }
 
@@ -140,77 +209,97 @@ export type StaffAction =
   | { type: "start" }
   | { type: "check"; index: number; done: boolean }
   | { type: "photo"; dataUrl: string }
-  | { type: "issue"; text: string; urgent?: boolean }
+  | { type: "issue"; text: string; severity?: IssueSeverity; photos?: string[] }
   | { type: "meter"; kwh: number; phase: "inn" | "ut" }
   | { type: "wood"; used: number }
   | { type: "done" }
   | { type: "reopen" };
 
-const MAX_PHOTO_BYTES = 700_000;
+/** Nettleseren skalerer ned til ca. 1280 px JPEG før opplasting; dette er øvre grense på serveren. */
+export const MAX_PHOTO_BYTES = 700_000;
+export const MAX_PHOTOS_PER_TASK = 30;
+
+function checkPhoto(dataUrl: unknown): asserts dataUrl is string {
+  if (typeof dataUrl !== "string" || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) throw new StaffError("Ugyldig bilde", 400, "errInvalidPhoto");
+  if (dataUrl.length > MAX_PHOTO_BYTES * 1.37) throw new StaffError("Bildet er for stort", 413, "errPhotoTooBig");
+}
 
 export async function applyStaffAction(s: StaffSession, taskId: string, a: StaffAction) {
   const t = await ownTask(s, taskId);
-  const r = reportFor(s.orgId, t.id);
+  const store = getStaffStore();
   const now = new Date().toISOString();
-  switch (a.type) {
+  const report = (await store.getReport(s.orgId, t.id)) ?? { taskId: t.id, organizationId: s.orgId, startedAt: null, finishedAt: null, cleanerId: s.cleanerId, cleanerName: s.name };
+  const markStarted = async () => {
+    if (!report.startedAt) await store.saveReport({ ...report, startedAt: now, cleanerId: s.cleanerId, cleanerName: s.name });
+  };
+  switch (a?.type) {
     case "start":
-      r.startedAt ??= now;
+      await markStarted();
       if (t.status === "todo") await source.updateTask(s.orgId, t.id, { status: "doing" });
       break;
     case "check": {
-      if (!(a.index >= 0 && a.index < t.checklist.length)) throw new StaffError("Ukjent punkt");
+      if (!(Number.isInteger(a.index) && a.index >= 0 && a.index < t.checklist.length)) throw new StaffError("Ukjent punkt");
       const checklist = t.checklist.map((c, i) => (i === a.index ? { ...c, done: Boolean(a.done) } : c));
       await source.updateTask(s.orgId, t.id, { checklist, ...(t.status === "todo" ? { status: "doing" as const } : {}) });
-      r.startedAt ??= now;
+      await markStarted();
       break;
     }
     case "photo": {
-      if (!/^data:image\/(jpeg|png|webp);base64,/.test(a.dataUrl)) throw new StaffError("Ugyldig bilde");
-      if (a.dataUrl.length > MAX_PHOTO_BYTES * 1.37) throw new StaffError("Bildet er for stort");
-      if (r.photos.length >= 30) throw new StaffError("Maks 30 bilder per oppgave");
-      // I live-modus lastes bildet opp til Supabase Storage (bøtta task-photos) og URL-en lagres i tasks.photos.
-      r.photos.push({ id: randomUUID(), url: a.dataUrl, at: now, by: s.name });
+      checkPhoto(a.dataUrl);
+      if ((await store.listPhotos(s.orgId, t.id)).length >= MAX_PHOTOS_PER_TASK) throw new StaffError("Maks 30 bilder per oppgave", 400, "errMaxPhotos");
+      await store.addPhoto({ id: newId(), organizationId: s.orgId, taskId: t.id, issueId: null, byName: s.name, createdAt: now }, a.dataUrl);
       break;
     }
     case "issue": {
-      const text = a.text.trim().slice(0, 1000);
-      if (!text) throw new StaffError("Skriv hva som er galt");
-      const team = await source.listTeam(s.orgId);
-      const fixer = team.find((m) => /vaktmester/i.test(m.role)) ?? team.find((m) => /admin|eier/i.test(m.role)) ?? team[0];
-      const issueTask = await source.createTask(s.orgId, {
-        title: `Avvik: ${text.slice(0, 60)}${text.length > 60 ? "…" : ""}`,
-        type: "Vedlikehold",
-        propertyId: t.propertyId,
-        bookingId: t.bookingId,
-        assignee: fixer?.name ?? s.name,
-        due: source.today(),
-        status: "todo",
-        priority: a.urgent ? "høy" : "normal",
-        checklist: [{ label: `${text} (meldt av ${s.name})`, done: false }],
-        autoCreated: true,
+      const text = String(a.text ?? "").trim().slice(0, 1000);
+      if (!text) throw new StaffError("Skriv hva som er galt", 400, "errIssueEmpty");
+      const severity: IssueSeverity = a.severity === "lav" || a.severity === "høy" ? a.severity : "normal";
+      const pics = Array.isArray(a.photos) ? a.photos.slice(0, 3) : [];
+      pics.forEach(checkPhoto);
+      if ((await store.listIssues(s.orgId, { taskId: t.id })).length >= 20) throw new StaffError("For mange avvik på samme oppgave", 429, "errTooMany");
+      const issue = await store.saveIssue({
+        id: newId(),
+        organizationId: s.orgId,
+        taskId: t.id,
+        propertyId: t.propertyId || null,
+        bookingId: t.bookingId ?? null,
+        text,
+        severity,
+        status: "open",
+        reportedBy: s.name,
+        followupTaskId: null,
+        createdAt: now,
+        resolvedAt: null,
       });
-      r.issues.push({ id: randomUUID(), text, at: now, by: s.name, taskId: issueTask.id });
+      for (const dataUrl of pics) {
+        await store.addPhoto({ id: newId(), organizationId: s.orgId, taskId: t.id, issueId: issue.id, byName: s.name, createdAt: now }, dataUrl);
+      }
+      if (severity === "høy") await alertManagers(s, t, text);
       break;
     }
     case "meter": {
       const p = await source.getProperty(s.orgId, t.propertyId);
       const bookings = p ? (await source.listBookings(s.orgId, { propertyId: p.id })).filter((b) => b.status !== "avbestilt") : [];
       // "ut" hører til gjesten som reiste; "inn" til neste gjest.
-      const bookingId = a.phase === "ut" ? t.bookingId : (bookings.filter((b) => isoDay(b.checkIn) >= isoDay(t.due)).sort((x, y) => +x.checkIn - +y.checkIn)[0]?.id ?? null);
-      return recordMeter(s.orgId, { propertyId: t.propertyId, bookingId: bookingId ?? null, phase: a.phase, kwh: Number(a.kwh), by: s.name });
+      const bookingId = a.phase === "inn" ? (bookings.filter((b) => isoDay(b.checkIn) >= isoDay(t.due)).sort((x, y) => +x.checkIn - +y.checkIn)[0]?.id ?? null) : t.bookingId;
+      await recordMeter(s.orgId, { propertyId: t.propertyId, bookingId: bookingId ?? null, phase: a.phase === "inn" ? "inn" : "ut", kwh: Number(a.kwh), by: s.name });
+      break;
     }
     case "wood":
-      return adjustWood(s.orgId, t.propertyId, -Math.abs(Math.round(a.used)), s.name, "Lagt fram til gjest");
+      await adjustWood(s.orgId, t.propertyId, -Math.min(20, Math.abs(Math.round(Number(a.used)) || 0)), s.name, "Lagt fram til gjest");
+      break;
     case "done": {
       const missing = t.checklist.filter((c) => !c.done).length;
-      if (missing > 0) throw new StaffError(`${missing} punkt på sjekklisten er ikke krysset av`);
-      if (t.type === "Vask" && r.photos.length === 0) throw new StaffError("Ta minst ett bilde før du melder ferdig");
-      r.finishedAt = now;
+      if (missing > 0) throw new StaffError(`${missing} punkt på sjekklisten er ikke krysset av`, 400, "errChecklist", { n: missing });
+      if (t.type === "Vask" && (await store.listPhotos(s.orgId, t.id)).filter((p) => !p.issueId).length === 0) {
+        throw new StaffError("Ta minst ett bilde før du melder ferdig", 400, "errPhoto");
+      }
+      await store.saveReport({ ...report, startedAt: report.startedAt ?? now, finishedAt: now, cleanerId: s.cleanerId, cleanerName: s.name });
       await source.updateTask(s.orgId, t.id, { status: "done" });
       break;
     }
     case "reopen":
-      r.finishedAt = null;
+      await store.saveReport({ ...report, finishedAt: null });
       await source.updateTask(s.orgId, t.id, { status: "doing" });
       break;
     default:
@@ -219,14 +308,22 @@ export async function applyStaffAction(s: StaffSession, taskId: string, a: Staff
   return { ok: true };
 }
 
-/** For dashboardet: rapport (bilder, avvik, tid) for en oppgave. */
-export function taskReport(orgId: string, taskId: string): TaskReport | null {
-  return reports().get(`${orgId}:${taskId}`) ?? null;
-}
-
-export async function staffLinks(orgId: string) {
-  const team = await source.listTeam(orgId);
-  const properties = await source.listProperties(orgId);
-  const names = new Set([...team.map((m) => m.name), ...properties.map((p) => p.cleaner)]);
-  return [...names].map((name) => ({ name, role: team.find((m) => m.name === name)?.role ?? "Ekstern", link: staffLink(orgId, name) }));
+/** Avvik som haster: lederne får e-post med en gang (uten persondata om gjesten). */
+async function alertManagers(s: StaffSession, t: Task, text: string) {
+  try {
+    const to = await managerEmails(s.orgId);
+    if (to.length === 0) return;
+    const p = await source.getProperty(s.orgId, t.propertyId);
+    const where = p ? p.nickname || p.name : "";
+    const url = `${appUrl()}/app/oppgaver?vis=avvik`;
+    await sendEmail({
+      to,
+      subject: `Avvik som haster: ${where}`,
+      text: `${s.name} har meldt et avvik som haster på ${where}:\n\n${text}\n\nSe avviket: ${url}`,
+      html: emailLayout(`<p>${escapeHtml(s.name)} har meldt et avvik som haster på ${escapeHtml(where)}:</p><p>${escapeHtml(text)}</p><p><a href="${url}">Se avviket</a></p>`, { title: "Avvik som haster" }),
+      tag: "cleaner-issue",
+    });
+  } catch (err) {
+    await reportError(err, { area: "other" });
+  }
 }

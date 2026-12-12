@@ -7,6 +7,6 @@ export async function GET(req: Request) {
     await requirePlatformAdmin(req);
     return json({ requests: await getPaymentStore().listQuoteRequests() });
   } catch (err) {
-    return handleError(err);
+    return handleError(err, "billing");
   }
 }

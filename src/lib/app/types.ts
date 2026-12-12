@@ -40,6 +40,14 @@ export interface Property {
   accessInstructions?: string | null;
   houseRules?: string | null;
   currency?: string;
+  /** Gateadresse og postnummer. */
+  address?: string | null;
+  postalCode?: string | null;
+  /** Kommunenavn og kommunenummer (4 siffer). Kommunenummeret avgjør besøksbidrag. */
+  municipality?: string | null;
+  municipalityCode?: string | null;
+  /** Registreringsnummer for korttidsutleie der kommunen/landet krever det. */
+  registrationNumber?: string | null;
 }
 
 export type BookingStatus = "bekreftet" | "forespørsel" | "avbestilt" | "innsjekket" | "fullført";
@@ -141,12 +149,29 @@ export interface Review {
   categories: { label: string; score: number }[];
 }
 
+export type OrgRoleId = "owner" | "admin" | "manager" | "staff" | "cleaner";
+
 export interface TeamMember {
   id: string;
   name: string;
+  /** Visningsnavn for rollen. */
   role: string;
   avatar: string;
   phone: string;
+  /** Rollen i databasen (org_role). */
+  roleId?: OrgRoleId;
+  email?: string;
+}
+
+/** Ventende invitasjon til teamet. */
+export interface Invitation {
+  id: string;
+  email: string;
+  roleId: OrgRoleId;
+  token: string;
+  createdAt: Date;
+  expiresAt: Date;
+  expired: boolean;
 }
 
 export interface Expense {

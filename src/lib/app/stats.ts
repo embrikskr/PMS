@@ -121,7 +121,8 @@ export function createStats({ properties, activeBookings, today, monthlyRevenue 
     const last = months[months.length - 1];
     return {
       revenue,
-      revenueDelta: last && last.lastYear ? (last.revenue / last.lastYear - 1) * 100 : 0,
+      /** Endring mot samme måned i fjor. null når vi mangler fjorårets tall. */
+      revenueDelta: last && last.lastYear ? (last.revenue / last.lastYear - 1) * 100 : null,
       occ30: occupancy(today, 30),
       adr,
       revpar,

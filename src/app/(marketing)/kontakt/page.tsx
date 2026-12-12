@@ -1,24 +1,30 @@
 import type { Metadata } from "next";
-import { Mail, MessageCircle, MapPin, LifeBuoy } from "lucide-react";
+import { Mail, MapPin, LifeBuoy } from "lucide-react";
 import Link from "next/link";
 import { Container, PageHero } from "@/components/marketing/ui";
 import { LeadForm } from "@/components/marketing/LeadForm";
+import { company } from "@/lib/company";
 
-export const metadata: Metadata = { title: "Kontakt oss", description: "Spørsmål om Fjordly? Skriv til oss, så svarer et menneske." };
+export const metadata: Metadata = { title: "Kontakt oss", description: `Spørsmål om ${company.product}? Skriv til oss.` };
 
-export default function ContactPage() {
+const topics = ["Spørsmål om produktet", "Support", "Salg og byrå", "Integrasjoner", "Jobb", "Presse", "Annet"];
+// Lenker som /kontakt?emne=support velger emnet på forhånd.
+const topicFromQuery: Record<string, string> = { support: "Support", jobb: "Jobb", api: "Integrasjoner", salg: "Salg og byrå" };
+
+export default async function ContactPage({ searchParams }: { searchParams: Promise<{ emne?: string }> }) {
+  const { emne } = await searchParams;
+  const cards = [
+    ...(company.email ? [{ icon: Mail, t: "E-post", d: company.email, href: `mailto:${company.email}` }] : []),
+    { icon: LifeBuoy, t: "Hjelpesenter", d: "Svar på de vanligste spørsmålene", href: "/hjelp" },
+    ...(company.address ? [{ icon: MapPin, t: "Adresse", d: company.address, href: undefined }] : []),
+  ];
   return (
     <>
-      <PageHero eyebrow="Kontakt" title="Snakk med oss." text="Vanligvis innen en time på hverdager mellom 08 og 20. Om natta tar Los imot, og sender videre til oss." />
+      <PageHero eyebrow="Kontakt" title="Snakk med oss." text="Send oss en melding, så svarer vi på e-post så snart vi kan." />
       <section className="py-16 sm:py-24">
         <Container className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
           <div className="space-y-4">
-            {[
-              { icon: Mail, t: "E-post", d: "hei@fjordly.no", href: "mailto:hei@fjordly.no" },
-              { icon: MessageCircle, t: "Chat", d: "Nede i hjørnet når du er logget inn", href: "/logg-inn" },
-              { icon: LifeBuoy, t: "Hjelpesenter", d: "Svar på det meste, døgnet rundt", href: "/hjelp" },
-              { icon: MapPin, t: "Adresse", d: "Oslo, Norge", href: undefined },
-            ].map(({ icon: Icon, t, d, href }) => {
+            {cards.map(({ icon: Icon, t, d, href }) => {
               const inner = (
                 <>
                   <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-fjord-50 text-fjord-700">
@@ -38,12 +44,14 @@ export default function ContactPage() {
             })}
           </div>
           <LeadForm
+            kind="kontakt"
             submitLabel="Send melding"
             success="Vi har fått meldingen din og svarer så snart vi kan."
+            defaults={emne && topicFromQuery[emne] ? { emne: topicFromQuery[emne] } : undefined}
             fields={[
               { name: "navn", label: "Navn", required: true, half: true },
               { name: "epost", label: "E-post", type: "email", required: true, half: true },
-              { name: "emne", label: "Hva gjelder det?", type: "select", options: ["Spørsmål om Fjordly", "Support", "Salg og byrå", "API og integrasjoner", "Presse", "Annet"], required: true },
+              { name: "emne", label: "Hva gjelder det?", type: "select", options: topics, required: true },
               { name: "melding", label: "Melding", type: "textarea", required: true },
             ]}
           />

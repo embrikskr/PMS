@@ -34,7 +34,6 @@ export interface NavItem {
   href: string;
   label: string;
   icon: LucideIcon;
-  badge?: string;
 }
 
 export const navGroups: { label: string; items: NavItem[] }[] = [
@@ -44,7 +43,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
       { href: "/app", label: "Oversikt", icon: LayoutDashboard },
       { href: "/app/kalender", label: "Kalender", icon: CalendarDays },
       { href: "/app/bookinger", label: "Bookinger", icon: BookOpenCheck },
-      { href: "/app/innboks", label: "Innboks", icon: MessagesSquare, badge: "5" },
+      { href: "/app/innboks", label: "Innboks", icon: MessagesSquare },
       { href: "/app/oppgaver", label: "Oppgaver", icon: ClipboardCheck },
       { href: "/app/hytte", label: "Hyttedrift", icon: MountainSnow },
       { href: "/app/smartlas", label: "Smartlås", icon: KeyRound },
@@ -91,3 +90,16 @@ export const bottomNav: NavItem[] = [
 ];
 
 export const allNav = [...navGroups.flatMap((g) => g.items), ...bottomNav];
+
+/**
+ * Menyen filtrert på hvilke lenker brukeren får se. allowedHrefs udefinert = alt vises.
+ * KOBLING: koordinatoren sender inn resultatet av visibleNav(role, hrefs) fra src/lib/permissions.ts.
+ */
+export function filterNav(allowedHrefs?: readonly string[]) {
+  const ok = (i: NavItem) => !allowedHrefs || allowedHrefs.includes(i.href);
+  return {
+    groups: navGroups.map((g) => ({ ...g, items: g.items.filter(ok) })).filter((g) => g.items.length > 0),
+    bottom: bottomNav.filter(ok),
+    all: allNav.filter(ok),
+  };
+}

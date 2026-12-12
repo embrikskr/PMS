@@ -8,7 +8,8 @@ import { appUrl, stripeConfig } from "@/lib/payments/config";
 import { getStripe } from "@/lib/payments/stripe";
 import { getPaymentStore, newId } from "@/lib/payments/store";
 import type { BillingOffer, QuoteRequest } from "@/lib/payments/types";
-import { getPlan, TRIAL_DAYS } from "./plans";
+import { company } from "@/lib/company";
+import { getPlan, planName } from "./plans";
 import { BillingError, syncSubscriptionFromStripe } from "./subscriptions";
 
 export interface CreateOfferInput {
@@ -57,7 +58,8 @@ export async function createOffer(input: CreateOfferInput): Promise<BillingOffer
     interval: input.interval,
     units: input.units,
     directBookingFeeBps: input.directBookingFeeBps ?? null,
-    trialDays: Math.max(0, Math.min(60, input.trialDays ?? 0)),
+    // Ingen gratis prøveperiode, heller ikke i tilbud.
+    trialDays: 0,
     note: input.note?.trim() || null,
     validUntil: input.validUntil || null,
     stripePriceId: null,
@@ -104,7 +106,7 @@ async function productForPlan(plan: "pro" | "business"): Promise<string> {
   const found = await stripe.products.search({ query: `metadata['fjordly_plan']:'${plan}'` });
   if (found.data[0]) return found.data[0].id;
   const created = await stripe.products.create({
-    name: plan === "pro" ? "Fjordly Pro" : "Fjordly Bedrift",
+    name: `${company.product} ${planName(plan)}`,
     unit_label: "enhet",
     metadata: { fjordly_plan: plan },
   });
@@ -192,7 +194,6 @@ export async function acceptOffer(organizationId: string, offerId: string, email
     ).id;
     await store.saveSubscription({ ...current, stripeCustomerId: customer });
   }
-  const trialDays = offer.trialDays || (current.plan === "trial" && !current.trialEndsAt ? TRIAL_DAYS : 0);
   const params: Stripe.Checkout.SessionCreateParams = {
     mode: "subscription",
     customer,
@@ -205,7 +206,6 @@ export async function acceptOffer(organizationId: string, offerId: string, email
     ...(process.env.STRIPE_AUTOMATIC_TAX === "on" ? { automatic_tax: { enabled: true } } : {}),
     subscription_data: {
       metadata,
-      ...(trialDays > 0 ? { trial_period_days: trialDays } : {}),
       ...(taxRate && process.env.STRIPE_AUTOMATIC_TAX !== "on" ? { default_tax_rates: [taxRate] } : {}),
     },
     metadata,

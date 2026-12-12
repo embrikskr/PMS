@@ -45,8 +45,17 @@ export interface ChannelConnection {
   /** HTTP-cache for iCal-henting. */
   etag?: string | null;
   lastModified?: string | null;
+  /** Siste vellykkede synk (også 304 «uendret»). */
   lastSyncedAt?: string | null;
   lastError?: string | null;
+  /** Siste forsøk, uansett utfall. Brukes av «lat» synk så en feed som feiler ikke hentes på hver sidevisning. */
+  lastAttemptAt?: string | null;
+  /** Antall feil på rad. Nullstilles ved vellykket synk. */
+  consecutiveFailures?: number;
+  /** Når verten ble varslet om at kalenderen feiler (én gang per feilperiode). */
+  failureNotifiedAt?: string | null;
+  /** Eksempelkalender i demomodus: hentes fra minnet, ikke fra nettet. */
+  demo?: boolean;
 }
 
 /** ARI: tilgjengelighet per enhet (Channex: POST /availability). */
@@ -127,6 +136,10 @@ export interface StayRecord {
   status: string;
   kind: BookingKind;
   channel: ChannelId;
+  /** Satt for alt som er importert fra en kanal (iCal-UID eller OTA-kode). */
   externalRef?: string | null;
   guestName?: string | null;
+  source?: string | null;
+  /** Bekreftelseskode hos oss, til visning. */
+  code?: string | null;
 }

@@ -1,48 +1,75 @@
 "use client";
 /**
- * Klient for Fjordly AI. Kaller POST /api/ai ({ task, input } → { text, data? }).
- * Endepunktet eies av AI-backenden. Hvis det mangler eller feiler, bruker vi
- * lokale maltekster slik at UI-et alltid kan demonstreres.
+ * Klient for Los (AI). Kaller POST /api/ai ({ task, input } → { text, data? }).
+ *
+ * Ærlighet: feiler kallet eller AI ikke er satt opp, får ekte brukere en
+ * tydelig beskjed (source "unavailable"), aldri et oppdiktet svar. Bare
+ * demo-organisasjonen (ingen database) får enkle eksempler, merket source
+ * "demo", og de er bygget på tallene som sendes inn, ikke på oppdiktede fakta.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 export type AiTask = "reply" | "summary" | "pricing" | "listing" | "website" | "review" | "brief" | "chat" | "translate";
 
 export interface AiResult {
   text: string;
   data?: Record<string, unknown>;
-  source: "ai" | "demo";
+  /** ai = ekte svar. demo = eksempel i demomodus. unavailable = ikke noe svar (se error). */
+  source: "ai" | "demo" | "unavailable";
+  /** Forklaring på norsk når source er "unavailable". */
+  error?: string;
+  code?: string;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Input = Record<string, any>;
 
-export async function askAi(task: AiTask, input: Input): Promise<AiResult> {
+/** Oppgaver der svaret bare vises (ikke settes inn i et tekstfelt): der viser vi forklaringen som tekst. */
+const DISPLAY_ONLY: AiTask[] = ["brief", "summary", "pricing", "chat"];
+
+function unavailable(task: AiTask, error: string, code?: string): AiResult {
+  return { text: DISPLAY_ONLY.includes(task) ? error : "", source: "unavailable", error, code };
+}
+
+export async function askAi(task: AiTask, input: Input, opts: { refresh?: boolean } = {}): Promise<AiResult> {
+  let res: Response;
   try {
-    const res = await fetch("/api/ai", {
+    res = await fetch("/api/ai", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ task, input }),
+      body: JSON.stringify({ task, input, ...(opts.refresh ? { refresh: true } : {}) }),
     });
-    if (res.ok) {
-      const json = await res.json();
-      if (typeof json?.text === "string" && json.text.trim()) return { text: json.text, data: json.data, source: "ai" };
-    }
   } catch {
-    /* faller tilbake til demo */
+    return unavailable(task, "Fikk ikke kontakt med AI-tjenesten. Prøv igjen.", "network");
   }
-  await new Promise((r) => setTimeout(r, 650 + Math.random() * 500));
-  return { ...demo(task, input), source: "demo" };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const json: any = await res.json().catch(() => null);
+  if (res.ok && typeof json?.text === "string" && json.text.trim()) return { text: json.text, data: json.data, source: "ai" };
+  const code: string | undefined = json?.code;
+  if (code === "ai_not_configured") {
+    // Bare demo-organisasjonen får eksempler. Ekte brukere får beskjed om at AI ikke er satt opp.
+    if (json?.demo === true) {
+      const example = demoExample(task, input);
+      if (example) return { ...example, source: "demo" };
+    }
+    return unavailable(task, "AI er ikke satt opp ennå.", code);
+  }
+  const message = typeof json?.error === "string" && json.error ? json.error : "AI-tjenesten svarte ikke. Prøv igjen.";
+  return unavailable(task, message, code);
 }
 
 export function useAi(task: AiTask) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AiResult | null>(null);
+  const runs = useRef(0);
   const run = useCallback(
     async (input: Input) => {
       setLoading(true);
       try {
-        const r = await askAi(task, input);
+        // Morgenbriefen er lagret per dag. Første kall henter dagens, neste kall («Oppdater») lager en ny.
+        const refresh = task === "brief" && runs.current > 0;
+        runs.current += 1;
+        const r = await askAi(task, input, { refresh });
         setResult(r);
         return r;
       } finally {
@@ -58,113 +85,124 @@ const first = (n?: string) => (n ?? "").split(" ")[0];
 
 /** Enkel språkgjetning ut fra selve meldingen (gjestens profil kan være feil). */
 export function detectLanguage(text: string, fallback = "nb") {
-  const t = ` ${text.toLowerCase()} `;
-  if (/ (hej|vår|lilla|väldigt|får vi) /.test(t)) return "sv";
-  if (/ (hallo|wie|und|habt|nordlichter|ihr) /.test(t)) return "de";
-  if (/ (bonjour|pouvons|nous|notre|après) /.test(t)) return "fr";
-  if (/[æøå]| (hei|takk|vi|er|det) /.test(t)) return "nb";
-  if (/ (hi|the|is|we|our|can|what) /.test(t)) return "en";
+  const t = ` ${text.toLowerCase().replace(/[.,!?;:()"]/g, " ")} `;
+  if (/ (hej|och|inte|väldigt|är|får vi) /.test(t)) return "sv";
+  if (/ (hallo|wie|und|habt|nicht|ihr|wir|ist) /.test(t)) return "de";
+  if (/ (bonjour|pouvons|nous|notre|après|merci|est) /.test(t)) return "fr";
+  if (/ (hoi|het|een|niet|wij|bedankt) /.test(t)) return "nl";
+  if (/ (hej|ikke|jeg|også) /.test(t) && / (af|hvad|meget|nogle) /.test(t)) return "da";
+  if (/[æøå]| (hei|takk|vi|er|det|ikke|jeg) /.test(t)) return "nb";
+  if (/ (hi|hello|the|is|we|our|can|what|thanks|you) /.test(t)) return "en";
   return fallback;
 }
 
-function demo(task: AiTask, i: Input): Omit<AiResult, "source"> {
+/**
+ * Eksempler for demo-organisasjonen når AI ikke er koblet til. Bygger bare på
+ * det som sendes inn: ingen oppdiktede koder, priser, navn eller hendelser.
+ */
+function demoExample(task: AiTask, i: Input): Omit<AiResult, "source"> | null {
   switch (task) {
     case "reply": {
-      const msg: string = (i.message ?? "").toLowerCase();
       const lang: string = detectLanguage(i.message ?? "", i.guestLanguage ?? "nb");
       const name = first(i.guestName);
-      const facts = i.propertyFacts ?? {};
-      if (lang === "en" || lang === "fr" || lang === "nl") {
-        if (msg.includes("cancel") || msg.includes("sick"))
-          return { text: `Hi ${name}, I'm so sorry to hear that – I hope she feels better soon. We can happily move your stay to new dates free of charge within the next 12 months. Just tell me which dates suit you and I'll hold them right away. If you'd prefer to cancel, I'll check what we can refund under your booking's policy and get back to you today.` };
-        if (msg.includes("parking") || msg.includes("tesla") || msg.includes("charge"))
-          return { text: `Hi ${name}! Yes, there's free parking for two cars right by the entrance, and an EV charger (Type 2, 11 kW) you're welcome to use. Charging is included in your stay. Let me know if you need anything else before you arrive!` };
-        if (msg.includes("bagage") || msg.includes("luggage") || msg.includes("bagages"))
-          return { text: `Bonjour ${name} ! Bien sûr, vous pouvez laisser vos bagages dans l'entrée jusqu'à 16h30. Fermez simplement la porte derrière vous – la serrure se verrouille automatiquement. Bon voyage !` };
-        return { text: `Hi ${name}! Thanks for your message. Check-in is from ${facts.checkInTime ?? "15:00"} and you'll receive your door code by SMS the day before arrival. Let me know if there's anything else I can help with!` };
-      }
-      if (lang === "de")
-        return { text: `Hallo ${name}! Im Dezember und Januar stehen die Chancen auf Nordlichter sehr gut – bei klarem Himmel oft schon ab 18 Uhr. Wir schicken euch jeden Nachmittag eine Nordlicht-Prognose per SMS. Für Touren empfehlen wir eine Nordlicht-Safari mit Kleinbus, die euch dorthin bringt, wo es nicht bewölkt ist. Soll ich euch ein paar Anbieter schicken?` };
-      if (lang === "sv")
-        return { text: `Hej ${name}! Absolut, lugna hundar är välkomna 🐶 Vi tar en städavgift på 400 kr för husdjur, och det finns en hundbädd och vattenskål på plats. Hör av dig om du undrar något mer!` };
-      if (msg.includes("innsjekk") || msg.includes("tidlig"))
-        return { text: `Hei ${name}! Det skal vi få til. Vasken er ferdig rundt kl 12 den dagen, så du kan sjekke inn fra 12:30 uten ekstra kostnad. Jeg sender dørkoden på SMS når hytta er klar. God tur!` };
-      if (msg.includes("internett") || msg.includes("wi-fi") || msg.includes("wifi"))
-        return { text: `Hei ${name}, så leit! Vi har startet ruteren på nytt fra vår side nå. Prøv å koble til «Fjordly-Gjest» igjen om to minutter. Hvis det fortsatt ikke virker, kommer Ole innom innen en time med en mobil ruter, så dere kan jobbe.` };
-      if (msg.includes("ved") || msg.includes("badstu"))
-        return { text: `Hei ${name}! Ja, ved til både peis og badstue er inkludert. Du finner den i vedskjulet til venstre for inngangen. Badstua tar ca. 45 minutter å varme opp. Kos dere!` };
-      if (msg.includes("barneseng") || msg.includes("barnestol"))
-        return { text: `Hei ${name}! Ja, vi har både barneseng og barnestol. Jeg sørger for at de står klare når dere kommer. Sengetøy til barnesenga er inkludert.` };
-      if (msg.includes("takk"))
-        return { text: `Tusen takk, ${name}! Så hyggelig å høre at dere koste dere. Dere er hjertelig velkomne tilbake – som takk får dere 10 % rabatt med koden VELKOMMEN10 når dere booker direkte hos oss.` };
-      return { text: `Hei ${name}! Takk for meldingen. Jeg ser på det og kommer tilbake til deg i løpet av kort tid.` };
+      const text =
+        lang === "en"
+          ? `Hi ${name}! Thanks for your message. I'll look into it and get back to you shortly.`
+          : lang === "de"
+            ? `Hallo ${name}! Danke für die Nachricht. Ich kümmere mich darum und melde mich in Kürze.`
+            : lang === "sv"
+              ? `Hej ${name}! Tack för meddelandet. Jag kollar upp det och återkommer snart.`
+              : lang === "fr"
+                ? `Bonjour ${name} ! Merci pour votre message. Je regarde cela et je reviens vers vous rapidement.`
+                : `Hei ${name}! Takk for meldingen. Jeg ser på det og kommer tilbake til deg snart.`;
+      return { text, data: { needsHost: true, language: lang, example: true } };
     }
     case "summary": {
       const b = i.booking ?? {};
+      const paid = typeof b.paid === "number" && typeof b.total === "number" ? (b.paid >= b.total ? "Betaling er fullført." : "Betaling er ikke fullført.") : "";
       return {
-        text: `${first(i.guest?.name)} (${i.guest?.country ?? "ukjent land"}) kommer ${b.nights ?? "?"} netter via ${b.channelName ?? "kanal"}. ${i.guest?.stays > 1 ? `Har bodd hos dere ${i.guest.stays} ganger før – stamgjest. ` : "Første opphold. "}${b.notes ? `Merk: ${b.notes.toLowerCase()}. ` : ""}Betaling er ${b.paid >= b.total ? "fullført" : "delvis mottatt – send betalingslenke"}. Ingen åpne problemer i samtalen.`,
+        text: [
+          `${first(i.guest?.name) || "Gjesten"} har booket ${b.nights ?? "?"} netter${b.channelName ? ` via ${b.channelName}` : ""}.`,
+          typeof i.guest?.stays === "number" ? (i.guest.stays > 1 ? `Har bodd hos dere ${i.guest.stays} ganger.` : "Første opphold.") : "",
+          b.notes ? `Notat: ${b.notes}.` : "",
+          paid,
+          "(Enkel oppsummering uten AI.)",
+        ]
+          .filter(Boolean)
+          .join(" "),
       };
     }
     case "pricing": {
-      const rate = Number(i.currentRate ?? 2000);
-      const occ = Number(i.occupancyNext30 ?? 60);
+      const rate = Number(i.currentRate);
+      const occ = Number(i.occupancyNext30);
+      if (!Number.isFinite(rate) || !Number.isFinite(occ)) return null;
       const up = occ > 75;
-      const suggested = Math.round((rate * (up ? 1.12 : 0.9)) / 50) * 50;
+      const suggested = Math.round((rate * (up ? 1.1 : 0.9)) / 50) * 50;
       return {
-        text: up
-          ? `Høy etterspørsel: ${occ} % belegg neste 30 dager og sammenlignbare utleiere i ${i.city ?? "området"} ligger ${Math.round((Number(i.compsAvg ?? rate) / rate - 1) * 100)} % høyere. Hev prisen til ${suggested} kr.`
-          : `Ledige netter nærmer seg uten bookinger. Senk til ${suggested} kr og tillat 2-netters opphold for å fylle hullet.`,
-        data: { rate: suggested },
+        text: `Eksempel uten AI: belegget neste 30 dager er ${occ} %. ${up ? `Det er høyt, så du kan vurdere å heve prisen til rundt ${suggested} kr.` : `Det er ledig kapasitet, så du kan vurdere å senke prisen til rundt ${suggested} kr.`}`,
+        data: { rate: suggested, example: true },
       };
     }
     case "listing": {
       const p = i.property ?? {};
+      if (!p.name) return null;
+      const amenities: string[] = Array.isArray(p.amenities) ? p.amenities : [];
       return {
-        text: `${p.name} – ${(p.amenities ?? []).slice(0, 3).join(", ").toLowerCase()}\n\n${p.description} Her våkner du til stillhet og natur, men har likevel alt du trenger: ${(p.amenities ?? []).join(", ").toLowerCase()}. Plass til ${p.maxGuests} gjester fordelt på ${p.bedrooms} soverom.\n\nSelvinnsjekk med ${String(p.lockType ?? "kodelås").toLowerCase()}, og du får personlige tips om området fra oss før ankomst.`,
+        text: [
+          p.name,
+          p.description ?? "",
+          amenities.length ? `Fasiliteter: ${amenities.join(", ").toLowerCase()}.` : "",
+          p.maxGuests && p.bedrooms ? `Plass til ${p.maxGuests} gjester fordelt på ${p.bedrooms} soverom.` : "",
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
+        data: { example: true },
       };
     }
     case "website": {
-      const units: { city?: string; type?: string }[] = i.units ?? [];
+      const units: { city?: string }[] = i.units ?? [];
       const cities = [...new Set(units.map((u) => u.city).filter(Boolean))] as string[];
-      const where = cities.length > 3 ? "Norden" : cities.length > 2 ? `${cities.slice(0, -1).join(", ")} og ${cities.at(-1)}` : cities.join(" og ") || "Norden";
-      const list = cities.length > 3 ? `${cities.slice(0, 3).join(", ")} og flere steder` : where;
+      const where = cities.length > 2 ? `${cities.slice(0, -1).join(", ")} og ${cities.at(-1)}` : cities.join(" og ");
       const name = i.business?.name ?? "oss";
       const data = {
-        heroTitle: cities.length === 1 ? `Bo godt i ${cities[0]}` : `Steder å bo i ${where}`,
-        heroSubtitle: `${units.length} steder i ${list}. Book direkte hos ${name}, så får du beste pris og svar fra en ekte vert.`,
-        highlights: ["Beste pris når du booker her", "Trygg betaling med kort", "Personlig svar fra verten"],
-        aboutText: `Vi i ${name} leier ut ${units.length} steder i ${list}. Vi kjenner hvert sted godt, og vi passer på at alt er rent og klart når du kommer.\n\nBooker du direkte hos oss, betaler du ingen gebyrer til mellomledd. Har du spørsmål før eller under oppholdet, svarer vi selv.`,
-        seoDescription: `Book overnatting i ${where} direkte hos ${name}. Beste pris, trygg betaling og personlig service.`.slice(0, 155),
+        heroTitle: where ? `Steder å bo i ${where}` : "Book direkte hos oss",
+        heroSubtitle: `${units.length} ${units.length === 1 ? "sted" : "steder"}${where ? ` i ${where}` : ""}. Book direkte hos ${name}.`,
+        highlights: ["Book direkte hos verten", "Trygg betaling med kort", "Svar fra verten selv"],
+        aboutText: `Vi i ${name} leier ut ${units.length} ${units.length === 1 ? "sted" : "steder"}${where ? ` i ${where}` : ""}. Har du spørsmål før eller under oppholdet, svarer vi selv.`,
+        seoDescription: `Book overnatting${where ? ` i ${where}` : ""} direkte hos ${name}.`.slice(0, 155),
+        example: true,
       };
       return { text: i.field === "aboutText" ? data.aboutText : data.heroSubtitle, data };
     }
     case "review": {
-      const r = Number(i.rating ?? 5);
       const name = first(i.guestName);
       const en = i.language === "en";
-      if (r >= 5) return { text: en ? `Thank you so much, ${name}! We're thrilled you enjoyed your stay and hope to welcome you back soon.` : `Tusen takk, ${name}! Så glad vi er for at dere hadde et fint opphold – velkommen tilbake!` };
+      const good = Number(i.rating ?? 5) >= 4;
       return {
         text: en
-          ? `Thank you for the honest feedback, ${name}. You're right, and we're sorry about that. We've already upgraded the router and added a backup 4G modem so it won't happen again. We hope to welcome you back!`
-          : `Takk for ærlig tilbakemelding, ${name}. Det tar vi på alvor, og vi har allerede gjort tiltak slik at det ikke skjer igjen. Håper vi ses igjen!`,
+          ? good
+            ? `Thank you, ${name}! We're glad you enjoyed your stay and hope to welcome you back.`
+            : `Thank you for the honest feedback, ${name}. We take it seriously and will follow up.`
+          : good
+            ? `Tusen takk, ${name}! Så hyggelig at dere hadde et fint opphold. Velkommen tilbake.`
+            : `Takk for ærlig tilbakemelding, ${name}. Det tar vi på alvor og følger opp.`,
+        data: { example: true },
       };
     }
-    case "brief":
-      return {
-        text: `God morgen! I dag har du ${i.arrivals ?? 0} innsjekker og ${i.departures ?? 0} utsjekker. ${i.unread ?? 0} gjester venter på svar – to av dem haster (tidlig innsjekk og Wi-Fi). Belegget neste 30 dager er ${i.occupancy ?? 0} %, og jeg har funnet ${i.gaps ?? 3} ledige hull der en lavere pris kan gi booking. Det er meldt snø i Trysil i natt, så brøyting er lagt inn som oppgave til Ole.`,
-      };
-    case "translate":
-      return { text: i.text ?? "" };
+    case "brief": {
+      const n = (v: unknown) => (typeof v === "number" ? v : Array.isArray(v) ? v.length : 0);
+      const parts = [
+        `I dag har du ${n(i.arrivals)} innsjekk${n(i.arrivals) === 1 ? "" : "er"} og ${n(i.departures)} utsjekk${n(i.departures) === 1 ? "" : "er"}.`,
+        n(i.unread) > 0 ? `${n(i.unread)} ${n(i.unread) === 1 ? "samtale" : "samtaler"} er ulest.` : "Ingen uleste samtaler.",
+        n(i.tasks) > 0 ? `${n(i.tasks)} ${n(i.tasks) === 1 ? "oppgave" : "oppgaver"} har frist i dag.` : "",
+        typeof i.occupancy === "number" ? `Belegget neste 30 dager er ${i.occupancy} %.` : "",
+      ];
+      return { text: parts.filter(Boolean).join(" ") };
+    }
     case "chat":
-    default: {
-      const q: string = (i.question ?? "").toLowerCase();
-      if (q.includes("inntekt") || q.includes("omsetning"))
-        return { text: "Inntektene denne måneden er 12 % høyere enn samme måned i fjor. Trysil Ski-in Lodge står for nesten en tredjedel, drevet av høy juletrafikk. Bryggeloftet har lavest belegg (61 %) – jeg anbefaler å senke prisen på hverdager med 10 %." };
-      if (q.includes("ledig") || q.includes("hull"))
-        return { text: "Jeg fant 6 ledige hull på 1–2 netter de neste tre ukene, mest i Bergen og Oslo. Hvis du åpner for 1-netters opphold og senker prisen med 15 % på disse datoene, anslår jeg ca. 9 800 kr i ekstra inntekt." };
-      if (q.includes("vask") || q.includes("renhold"))
-        return { text: "Det er 7 utvasker de neste tre dagene. Kari har tre på fredag med tett innsjekk etter – jeg foreslår å flytte Hafjell til Rent & Pent AS for å unngå forsinkelse." };
-      return { text: "Jeg kan svare på spørsmål om bookinger, inntekter, belegg, gjester og oppgaver, og jeg kan lage svarutkast, justere priser og opprette oppgaver for deg. Hva vil du vite?" };
-    }
+      return { text: "AI er ikke koblet til i denne demoen, så Los kan ikke svare på spørsmål ennå. Når en API-nøkkel er lagt inn, svarer Los ut fra tallene dine." };
+    case "translate":
+    default:
+      return null;
   }
 }

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
-import { Bath, BedDouble, Check, Clock, Copy, Dog, Droplets, Flame, Loader2, Minus, Plus, Sailboat, Settings2, Smartphone, Snowflake, Sparkles, Thermometer, Zap } from "lucide-react";
+import { Bath, BedDouble, Check, Clock, Copy, Dog, Droplets, Flame, Loader2, Minus, Plus, Sailboat, Settings2, Snowflake, Sparkles, Thermometer, Zap } from "lucide-react";
 import { Badge, Button, Card, CardHeader, PageHeader, Photo, Toggle } from "@/components/app/ui";
 import { UNIT_LABEL } from "@/lib/cabin/calc";
 import { WATER_LABEL, type Addon, type AddonOrder, type CabinSettings, type MeterReading } from "@/lib/cabin/types";
@@ -10,7 +10,7 @@ import { WATER_LABEL, type Addon, type AddonOrder, type CabinSettings, type Mete
 interface Cabin {
   property: { id: string; name: string; type: string; city: string; image: string | null; cleaner: string };
   settings: CabinSettings;
-  nextArrival: { id: string; code: string; at: string; shopLink: string } | null;
+  nextArrival: { id: string; code: string; at: string; shopLink: string | null } | null;
   weather: { snowCm: number | null; minTemp: number | null } | null;
   lastReading: MeterReading | null;
 }
@@ -30,13 +30,14 @@ export function CabinView({
   cabins,
   addons,
   orders,
-  staff,
+  shopEnabled,
   properties,
 }: {
   cabins: Cabin[];
   addons: Addon[];
   orders: AddonOrder[];
-  staff: { name: string; role: string; link: string }[];
+  /** Kan gjester betale tillegg (kortbetaling satt opp)? */
+  shopEnabled: boolean;
   properties: { id: string; name: string }[];
 }) {
   const router = useRouter();
@@ -128,10 +129,12 @@ export function CabinView({
                     <span className="text-xs">
                       Neste ankomst <span className="font-medium">{when(c.nextArrival.at)}</span> · {c.nextArrival.code}
                     </span>
-                    <Button size="sm" variant="ghost" onClick={() => copy(`shop-${c.property.id}`, c.nextArrival!.shopLink)} title="Lenke der gjesten kan kjøpe ved, sengetøy, stamp m.m.">
-                      {copied === `shop-${c.property.id}` ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-                      Tilleggslenke
-                    </Button>
+                    {c.nextArrival.shopLink && (
+                      <Button size="sm" variant="ghost" onClick={() => copy(`shop-${c.property.id}`, c.nextArrival!.shopLink!)} title="Lenke der gjesten kan kjøpe ved, sengetøy, stamp m.m.">
+                        {copied === `shop-${c.property.id}` ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                        Tilleggslenke
+                      </Button>
+                    )}
                   </div>
                 ) : (
                   <p className="text-xs text-muted">Ingen kommende ankomster.</p>
@@ -159,34 +162,19 @@ export function CabinView({
       </div>
 
       <div className="mt-8 grid gap-6 xl:grid-cols-[1fr_380px]">
-        <AddonCatalog addons={addons} propName={propName} busy={busy} act={act} />
+        <AddonCatalog addons={addons} propName={propName} busy={busy} act={act} shopEnabled={shopEnabled} />
         <div className="space-y-6">
-          <Card>
-            <CardHeader title="Renholder-appen" subtitle="Personlig lenke per person. Åpnes på mobilen, uten innlogging." icon={<Smartphone className="h-5 w-5 text-fjord-500" />} />
-            <ul className="divide-y divide-sand-100 pb-2">
-              {staff.map((p) => (
-                <li key={p.name} className="flex items-center justify-between gap-3 px-5 py-2.5">
-                  <div>
-                    <p className="text-sm font-medium">{p.name}</p>
-                    <p className="text-xs text-muted">{p.role}</p>
-                  </div>
-                  <div className="flex gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => copy(`staff-${p.name}`, p.link)}>
-                      {copied === `staff-${p.name}` ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
-                      Kopier
-                    </Button>
-                    <a href={p.link} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center rounded-xl px-3 text-xs text-muted hover:bg-sand-100">
-                      Åpne
-                    </a>
-                  </div>
-                </li>
-              ))}
-            </ul>
+          <Card className="p-5">
+            <p className="text-sm font-semibold">Vaskeappen</p>
+            <p className="mt-1 text-sm text-muted">Vaskere og vaktmestere får sin egen lenke under Oppgaver. Der ser du også bilder, tidsbruk og avvik.</p>
+            <a href="/app/oppgaver?vis=vaskere" className="mt-3 inline-flex h-8 items-center rounded-xl bg-sand-100 px-3 text-xs font-medium ring-1 ring-sand-300 hover:bg-sand-200">
+              Gå til vaskere
+            </a>
           </Card>
           <Card>
             <CardHeader title="Siste tilleggsbestillinger" />
             {orders.length === 0 ? (
-              <p className="px-5 pb-5 text-sm text-muted">Ingen bestillinger ennå. Send tilleggslenken i velkomstmeldingen.</p>
+              <p className="px-5 pb-5 text-sm text-muted">{shopEnabled ? "Ingen bestillinger ennå. Send tilleggslenken i velkomstmeldingen." : "Ingen bestillinger. Bestilling åpner når kortbetaling er satt opp."}</p>
             ) : (
               <ul className="divide-y divide-sand-100 pb-2">
                 {orders.map((o) => (
@@ -279,13 +267,13 @@ function SettingsForm({ s, busy, onSave }: { s: CabinSettings; busy: boolean; on
   );
 }
 
-function AddonCatalog({ addons, propName, busy, act }: { addons: Addon[]; propName: (id: string) => string; busy: string | null; act: (k: string, p: unknown, ok?: (d: unknown) => string) => Promise<void> }) {
+function AddonCatalog({ addons, propName, busy, act, shopEnabled }: { addons: Addon[]; propName: (id: string) => string; busy: string | null; act: (k: string, p: unknown, ok?: (d: unknown) => string) => Promise<void>; shopEnabled: boolean }) {
   const [draft, setDraft] = useState<{ name: string; price: string; unit: Addon["unit"]; description: string } | null>(null);
   return (
     <Card>
       <CardHeader
-        title="Tillegg gjesten kan kjøpe"
-        subtitle="Vises på tilleggslenken. Oppgaven til renholder lages når gjesten har betalt."
+        title={shopEnabled ? "Tillegg gjesten kan kjøpe" : "Tillegg gjesten kan kjøpe (kommer snart)"}
+        subtitle={shopEnabled ? "Vises på tilleggslenken. Oppgaven til vaskeren lages når gjesten har betalt." : "Gjester kan ikke bestille ennå: kortbetaling er ikke satt opp. Du kan legge inn tilleggene nå, så er de klare."}
         action={
           <Button size="sm" onClick={() => setDraft({ name: "", price: "", unit: "per_opphold", description: "" })}>
             <Plus className="h-3.5 w-3.5" />

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
 import { Check, Minus } from "lucide-react";
@@ -15,7 +14,6 @@ const plans: { key: PlanKey; price?: number; href: string; popular?: boolean }[]
 ];
 
 export function PricingCards() {
-  const [yearly, setYearly] = useState(false);
   const { t } = useI18n();
   const pt = t.pricing;
   return (
@@ -39,13 +37,9 @@ export function PricingCards() {
           {p.price ? (
             <div className="mt-6">
               <p className="flex items-baseline gap-1.5">
-                <span className="font-display text-5xl font-semibold">{yearly ? Math.round((p.price * 10) / 12) : p.price}</span>
+                <span className="font-display text-5xl font-semibold">{p.price}</span>
                 <span className="text-sm text-muted">{pt.perUnit}</span>
               </p>
-              <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-muted">
-                <input type="checkbox" checked={yearly} onChange={(e) => setYearly(e.target.checked)} className="accent-fjord-700" />
-                {pt.yearly}
-              </label>
             </div>
           ) : (
             <div className="mt-6">

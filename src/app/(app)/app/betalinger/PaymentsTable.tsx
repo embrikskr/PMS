@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Copy, CreditCard, ExternalLink, FileText, Undo2 } from "lucide-react";
 import { Btn, Panel, StatusPill, inputClass } from "@/components/payments/ui";
 import { ProviderMark } from "@/components/payments/marks";
@@ -132,30 +132,54 @@ export function PaymentsTable({ payments, invoiceByPayment }: { payments: Paymen
   );
 }
 
+type Preview = { policy: { name: string; lines: string[] }; daysBefore: number; pct: number; policyAmount: number; nonRefundable: number; maxRefundable: number };
+
+/** Refusjon: serveren regner ut beløpet etter avbestillingsregelen. Verten kan velge et annet beløp eksplisitt. */
 function RefundDialog({ payment, onClose }: { payment: Payment; onClose: () => void }) {
   const router = useRouter();
   const max = payment.capturedAmount - payment.refundedAmount;
-  const [amount, setAmount] = useState((max / 100).toFixed(2).replace(".", ","));
-  const [reason, setReason] = useState("Avbestilling");
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [mode, setMode] = useState<"policy" | "custom">("policy");
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const money = (v: number) => formatMoney(v, payment.currency, { decimals: true });
+
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/payments/${payment.id}/refund`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: Preview | null) => {
+        if (!alive) return;
+        setPreview(d);
+        if (d && d.policyAmount <= 0) setMode("custom");
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [payment.id]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const minor = toMinor(Number(amount.replace(/\s/g, "").replace(",", ".")));
-    if (!minor || minor <= 0 || minor > max) {
-      setError(`Velg et beløp mellom 0 og ${formatMoney(max, payment.currency, { decimals: true })}`);
-      return;
+    let body: Record<string, unknown>;
+    if (mode === "policy") {
+      body = { cancellation: true, reason: reason.trim() || undefined };
+    } else {
+      const minor = toMinor(Number(amount.replace(/\s/g, "").replace(",", ".")));
+      if (!minor || minor <= 0 || minor > max) {
+        setError(`Velg et beløp mellom 0 og ${money(max)}`);
+        return;
+      }
+      body = { overrideAmount: minor, reason: reason.trim() || "Refusjon" };
     }
     setBusy(true);
-    const res = await fetch(`/api/payments/${payment.id}/refund`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ amount: minor, reason }),
-    });
-    const data = await res.json();
+    setError(null);
+    const res = await fetch(`/api/payments/${payment.id}/refund`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const data = await res?.json().catch(() => null);
     setBusy(false);
-    if (!res.ok) return setError(data.error ?? "Refusjonen feilet");
+    if (!res?.ok) return setError(data?.error ?? "Refusjonen feilet");
     onClose();
     router.refresh();
   }
@@ -164,17 +188,41 @@ function RefundDialog({ payment, onClose }: { payment: Payment; onClose: () => v
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" role="dialog" aria-modal="true" onClick={onClose}>
       <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
         <h3 className="font-display text-lg font-semibold text-fjord-900">Refunder {payment.guest.name}</h3>
-        <p className="mt-1 text-sm text-muted">
-          Pengene sendes tilbake til {payment.provider === "vipps" ? "Vipps MobilePay" : payment.provider === "swish" ? "Swish" : "kortet"}. Det lages en kreditnota med riktig mva automatisk.
-        </p>
-        <label className="mt-4 block text-sm font-medium">
-          Beløp ({payment.currency})
-          <input className={`${inputClass} mt-1 tabular-nums`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
-          <span className="mt-1 block text-xs text-muted">Maks {formatMoney(max, payment.currency, { decimals: true })}</span>
-        </label>
+        <p className="mt-1 text-sm text-muted">Pengene sendes tilbake til kortet. Det lages en kreditnota med riktig mva automatisk.</p>
+        {preview && (
+          <div className="mt-4 rounded-xl bg-sand-50 p-3 text-sm ring-1 ring-sand-200">
+            <p className="font-medium">Avbestillingsregel: {preview.policy.name}</p>
+            <ul className="mt-1 space-y-0.5 text-xs text-muted">
+              {preview.policy.lines.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs">
+              {preview.daysBefore > 0 ? `${preview.daysBefore} dager til innsjekk` : "Innsjekk er passert"}: regelen gir {preview.pct} %, altså <b>{money(preview.policyAmount)}</b>.
+              {preview.nonRefundable > 0 && ` Skadegebyret på ${money(preview.nonRefundable)} refunderes ikke.`}
+            </p>
+          </div>
+        )}
+        <div className="mt-4 space-y-2 text-sm">
+          <label className="flex items-center gap-2">
+            <input type="radio" name="mode" checked={mode === "policy"} disabled={!preview || preview.policyAmount <= 0} onChange={() => setMode("policy")} />
+            Avbestilling: refunder etter regelen{preview ? ` (${money(preview.policyAmount)})` : ""}
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="radio" name="mode" checked={mode === "custom"} onChange={() => setMode("custom")} />
+            Refunder et annet beløp
+          </label>
+        </div>
+        {mode === "custom" && (
+          <label className="mt-3 block text-sm font-medium">
+            Beløp ({payment.currency})
+            <input className={`${inputClass} mt-1 tabular-nums`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
+            <span className="mt-1 block text-xs text-muted">Maks {money(max)}</span>
+          </label>
+        )}
         <label className="mt-3 block text-sm font-medium">
-          Årsak
-          <input className={`${inputClass} mt-1`} value={reason} onChange={(e) => setReason(e.target.value)} />
+          Årsak (står på kreditnotaen)
+          <input className={`${inputClass} mt-1`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={mode === "policy" ? "Avbestilling" : "Refusjon"} />
         </label>
         {error && <p className="mt-3 rounded-xl bg-rose-50 p-2 text-sm text-rose-700">{error}</p>}
         <div className="mt-6 flex justify-end gap-2">

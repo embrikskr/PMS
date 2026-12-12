@@ -1,26 +1,31 @@
-import { formatMoney } from "@/lib/billing/money";
-import { formatRate, type StayQuote } from "@/lib/billing/tax";
+import type { StayQuote } from "@/lib/billing/tax";
+import type { GuestLang } from "@/lib/guest-lang";
+import { formatGuestMoney, formatGuestRate, lineLabel, payT } from "@/lib/payments/i18n";
 
-export function PriceBreakdown({ quote, compact }: { quote: StayQuote; compact?: boolean }) {
+/** Prislinjer med mva og besøksbidrag. `lang` er gjestens språk (norsk for verten). */
+export function PriceBreakdown({ quote, compact, lang = "nb" }: { quote: StayQuote; compact?: boolean; lang?: GuestLang }) {
   const c = quote.currency;
+  const t = payT(lang);
+  const m = (v: number, decimals?: boolean) => formatGuestMoney(v, c, lang, decimals === undefined ? undefined : { decimals });
+  const municipality = quote.lodgingTax?.rule.municipality ?? null;
   return (
     <div className="text-sm">
       <ul className="space-y-2">
         {quote.lines.map((l, i) => (
           <li key={i} className="flex items-baseline justify-between gap-4">
             <span className="text-ink">
-              {l.description}
+              {lineLabel(l, lang, municipality)}
               {l.kind === "accommodation" && l.quantity > 1 && (
-                <span className="text-muted"> · {formatMoney(Math.round(l.gross / l.quantity), c)} per natt</span>
+                <span className="text-muted"> · {m(Math.round(l.gross / l.quantity))} {t.perNight}</span>
               )}
             </span>
-            <span className="tabular-nums text-ink">{formatMoney(l.gross, c)}</span>
+            <span className="tabular-nums text-ink">{m(l.gross)}</span>
           </li>
         ))}
       </ul>
       <div className="mt-3 flex items-baseline justify-between border-t border-sand-200 pt-3 text-base font-semibold">
-        <span>Totalt</span>
-        <span className="tabular-nums">{formatMoney(quote.grossTotal, c, { decimals: true })}</span>
+        <span>{t.total}</span>
+        <span className="tabular-nums">{m(quote.grossTotal, true)}</span>
       </div>
       {!compact && (
         <div className="mt-2 space-y-0.5 text-xs text-muted">
@@ -28,23 +33,15 @@ export function PriceBreakdown({ quote, compact }: { quote: StayQuote; compact?:
             quote.vatByRate
               .filter((r) => r.vat > 0)
               .map((r) => (
-                <div key={r.rate} className="flex justify-between">
-                  <span>
-                    Herav {quote.vatLabel.toLowerCase()} {formatRate(r.rate)} av {formatMoney(r.net, c, { decimals: true })}
-                  </span>
-                  <span className="tabular-nums">{formatMoney(r.vat, c, { decimals: true })}</span>
+                <div key={r.rate} className="flex justify-between gap-4">
+                  <span>{t.vatOf(quote.vatLabel, formatGuestRate(r.rate, lang), m(r.net, true))}</span>
+                  <span className="tabular-nums">{m(r.vat, true)}</span>
                 </div>
               ))
           ) : (
-            <div>Utleier er ikke mva-registrert. Ingen {quote.vatLabel.toLowerCase()} beregnet.</div>
+            <div>{t.noVat}</div>
           )}
-          {quote.lodgingTax && (
-            <div>
-              Besøksbidraget går til {quote.lodgingTax.rule.municipality} kommune og er {formatRate(quote.lodgingTax.rule.rate)} av
-              overnattingsprisen ekskl. mva.
-            </div>
-          )}
-          {quote.depositTotal > 0 && <div>Depositum {formatMoney(quote.depositTotal, c)} kommer i tillegg og refunderes etter oppholdet.</div>}
+          {quote.lodgingTax && <div>{t.lodgingTaxInfo(quote.lodgingTax.rule.municipality, formatGuestRate(quote.lodgingTax.rule.rate, lang))}</div>}
         </div>
       )}
     </div>

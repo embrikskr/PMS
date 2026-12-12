@@ -22,15 +22,15 @@ export const solutions: Solution[] = [
     short: "For korttidsutleie av leiligheter i Oslo, Bergen, Stockholm og København.",
     title: "Byleiligheter med hotellfølelse",
     intro:
-      "Gjester i byen forventer selvbetjent innsjekk, raske svar og et skinnende rent bad. Fjordly gjør det mulig uten at du må være tilgjengelig hele døgnet.",
+      "Gjester i byen forventer tydelig innsjekkinfo, raske svar og et skinnende rent bad. Fjordly hjelper deg med å levere det uten at alt går via deg.",
     photo: "copenhagen",
     pains: ["Mange korte opphold og mye vask", "Spørsmål midt på natta", "Regler for utleiedager i byen"],
     points: [
-      { title: "Nøkkelfri innsjekk", text: "Unik kode per gjest, sendt automatisk." },
-      { title: "Los svarer om natta", text: "Wifi-passord, parkering og innsjekk besvares på sekunder." },
-      { title: "Teller utleiedager", text: "Hold oversikt over antall netter per år per enhet." },
+      { title: "Innsjekkinfo til riktig tid", text: "Automatisk melding med adresse og innsjekkinfo før ankomst." },
+      { title: "Los hjelper med svarene", text: "Los foreslår svar om wifi, parkering og innsjekk, eller svarer selv på Halvautomatisk." },
+      { title: "Vask etter hver utsjekk", text: "Renholderen får oppgaven med sjekkliste når gjesten reiser." },
     ],
-    features: ["innboks", "ai", "smartlas", "rapporter"],
+    features: ["innboks", "ai", "renhold-og-oppgaver", "rapporter"],
   },
   {
     slug: "hytteutleie",
@@ -38,12 +38,12 @@ export const solutions: Solution[] = [
     short: "For feriehus, hytter og rorbuer på fjellet eller ved sjøen.",
     title: "Hytteutleie uten helgearbeid",
     intro:
-      "Hytta skal være et sted å slappe av, også for deg. Fjordly tar seg av meldinger, kalender og vask, så du slipper å svare på spørsmål om vedovnen en lørdag kveld.",
+      "Hytta skal være et sted å slappe av, også for deg. Fjordly holder orden på meldinger, kalender og vask, og Los foreslår svar når gjesten spør om vedovnen en lørdag kveld.",
     photo: "snowCabin",
     pains: ["Dobbeltbookinger i vinterferien", "Gjester som spør om det samme hver uke", "Vaskeplan på lapper og SMS"],
     points: [
       { title: "Hytte-spesifikke tillegg", text: "Sengetøy, vedsekk, sen utsjekk og vaskeleie som tillegg i bookingen." },
-      { title: "Sesongpriser som passer fjellet", text: "Vinterferie, påske og høstferie vektes for hver region." },
+      { title: "Sesongpriser som passer fjellet", text: "Vinterferie, påske og høstferie ligger inne i prisforslagene." },
       { title: "Gjesteguide for hytteliv", text: "Hvordan badstua fyres, hvor vannet stenges og hvilke løyper som er kjørt." },
     ],
     features: ["kanalstyring", "gjesteguide", "renhold-og-oppgaver", "dynamisk-prising"],
@@ -51,7 +51,7 @@ export const solutions: Solution[] = [
   {
     slug: "utleiebyraer",
     name: "Utleiebyråer",
-    short: "For deg som drifter utleie for andre eiere, fra 10 til flere hundre enheter.",
+    short: "For deg som drifter utleie for andre eiere.",
     title: "Skalér byrået uten å ansette like mye",
     intro:
       "Når porteføljen vokser, er det oppgjør, eierkommunikasjon og koordinering av renhold som tar tiden. Fjordly er bygget for team med flere roller og mange eiere.",
@@ -59,8 +59,8 @@ export const solutions: Solution[] = [
     pains: ["Månedlige eieroppgjør i regneark", "Mange ansatte med ulike behov", "Eiere som vil ha innsyn"],
     points: [
       { title: "Roller og tilgang", text: "Gjestekontakt, renhold, regnskap og eiere ser bare det de trenger." },
-      { title: "Automatiske eieroppgjør", text: "Provisjon og kostnader trekkes, rapport sendes." },
-      { title: "API og integrasjoner", text: "Koble Fjordly til egne verktøy via et åpent API." },
+      { title: "Eieroppgjør", text: "Provisjon og kostnader trekkes fra, og eieren ser oppgjøret i portalen." },
+      { title: "Regnskapseksport", text: "Eksporter bilag som CSV-fil til Fiken og Tripletex." },
     ],
     features: ["eierportal", "betaling", "renhold-og-oppgaver", "rapporter"],
   },
@@ -70,12 +70,12 @@ export const solutions: Solution[] = [
     short: "For deg som skal leie ut for første gang og vil gjøre det riktig fra start.",
     title: "Kom i gang med utleie, trygt",
     intro:
-      "Du trenger ikke kunne alt om kanaler, priser og skatt fra dag én. Fjordly guider deg gjennom oppsettet, og Los forklarer underveis.",
+      "Du trenger ikke kunne alt om kanaler og priser fra dag én. Fjordly guider deg gjennom oppsettet.",
     photo: "hostLaptop",
     pains: ["Usikker på hva du skal ta i pris", "Vet ikke hvilke regler som gjelder", "Redd for å gjøre feil med gjestene"],
     points: [
-      { title: "Oppsett med hjelp", text: "En steg-for-steg-veiviser, og en ekte person på chat hvis du står fast." },
-      { title: "Prisforslag fra dag én", text: "Se hva lignende enheter i området tar." },
+      { title: "Oppsett med hjelp", text: "En steg-for-steg-veiviser, og hjelp på e-post hvis du står fast." },
+      { title: "Prisforslag fra dag én", text: "Los foreslår pris ut fra sesong, helligdager og belegg." },
       { title: "Maler som funker", text: "Husregler, velkomstmeldinger og gjesteguide klare til bruk." },
     ],
     features: ["kanalstyring", "dynamisk-prising", "innboks", "gjesteguide"],
@@ -88,7 +88,7 @@ export const getSolution = (slug: string) => solutions.find((s) => s.slug === sl
 
 export type Integration = {
   name: string;
-  category: "Kanaler" | "Betaling" | "Kommunikasjon" | "Regnskap" | "Automatisering" | "Drift";
+  category: "Kanaler" | "Betaling" | "Regnskap" | "Drift";
   text: string;
   icon?: BrandIconKey;
   /** Brukes når vi ikke har et ikon: farge på ordmerket. */
@@ -96,27 +96,18 @@ export type Integration = {
   status?: "Tilgjengelig" | "Kommer snart";
 };
 
+/** Bare det som finnes i produktet står som «Tilgjengelig». Resten er merket «Kommer snart». */
 export const integrations: Integration[] = [
-  { name: "Airbnb", category: "Kanaler", icon: "airbnb", text: "Bookinger, kalender og meldinger.", status: "Tilgjengelig" },
-  { name: "Booking.com", category: "Kanaler", icon: "booking", text: "Priser, tilgjengelighet og reservasjoner.", status: "Tilgjengelig" },
-  { name: "Vrbo", category: "Kanaler", color: "#245ABC", text: "Feriehus-gjester fra hele verden.", status: "Tilgjengelig" },
-  { name: "Expedia", category: "Kanaler", icon: "expedia", text: "Nå reisende via Expedia-gruppen.", status: "Kommer snart" },
+  { name: "Airbnb", category: "Kanaler", icon: "airbnb", text: "Kalendersynk med iCal. Full tilkobling via Channex.", status: "Tilgjengelig" },
+  { name: "Booking.com", category: "Kanaler", icon: "booking", text: "Kalendersynk med iCal. Full tilkobling via Channex.", status: "Tilgjengelig" },
+  { name: "Vrbo", category: "Kanaler", color: "#245ABC", text: "Kalendersynk med iCal.", status: "Tilgjengelig" },
+  { name: "Channex", category: "Kanaler", color: "#1F6FEB", text: "Kanallaget vårt for toveis tilkobling: priser, tilgjengelighet og bookinger. Settes opp sammen med oss.", status: "Tilgjengelig" },
+  { name: "Stripe", category: "Betaling", icon: "stripe", text: "Kortbetaling, Apple Pay og Google Pay på bookingsiden.", status: "Tilgjengelig" },
+  { name: "Fiken", category: "Regnskap", color: "#2F6F5E", text: "Eksport som CSV-fil du laster opp i Fiken. Ingen direkte kobling.", status: "Tilgjengelig" },
+  { name: "Tripletex", category: "Regnskap", color: "#0060AF", text: "Eksport som CSV-fil du laster opp i Tripletex. Ingen direkte kobling.", status: "Tilgjengelig" },
+  { name: "Expedia", category: "Kanaler", icon: "expedia", text: "Planlagt via Channex.", status: "Kommer snart" },
   { name: "Google Vacation Rentals", category: "Kanaler", icon: "google", text: "Vis enhetene dine i Google-søk.", status: "Kommer snart" },
-  { name: "Tripadvisor", category: "Kanaler", icon: "tripadvisor", text: "Synkroniser kalender og anmeldelser.", status: "Kommer snart" },
-  { name: "Hotels.com", category: "Kanaler", icon: "hotels", text: "Del av Expedia-tilkoblingen.", status: "Kommer snart" },
-  { name: "Stripe", category: "Betaling", icon: "stripe", text: "Kortbetaling, depositum og utbetalinger.", status: "Tilgjengelig" },
-  { name: "Klarna", category: "Betaling", icon: "klarna", text: "Del opp betalingen for lengre opphold.", status: "Kommer snart" },
-  { name: "Google Kalender", category: "Kommunikasjon", icon: "googlecalendar", text: "Se bookinger og oppgaver i kalenderen din.", status: "Tilgjengelig" },
-  { name: "Fiken", category: "Regnskap", color: "#2F6F5E", text: "Bilag og salg rett inn i Fiken.", status: "Kommer snart" },
-  { name: "Tripletex", category: "Regnskap", color: "#0060AF", text: "Eksport av inntekter og oppgjør.", status: "Kommer snart" },
-  { name: "Xero", category: "Regnskap", icon: "xero", text: "For deg med selskap utenfor Norge.", status: "Kommer snart" },
-  { name: "Zapier", category: "Automatisering", icon: "zapier", text: "Koble Fjordly til tusenvis av apper.", status: "Kommer snart" },
-  { name: "Make", category: "Automatisering", icon: "make", text: "Visuelle automatiseringer.", status: "Kommer snart" },
-  { name: "n8n", category: "Automatisering", icon: "n8n", text: "Selvhostede arbeidsflyter.", status: "Kommer snart" },
-  { name: "HubSpot", category: "Automatisering", icon: "hubspot", text: "Gjester og eiere som kontakter i CRM.", status: "Kommer snart" },
-  { name: "Mailchimp", category: "Automatisering", icon: "mailchimp", text: "Nyhetsbrev til tidligere gjester (med samtykke).", status: "Kommer snart" },
-  { name: "Yale", category: "Drift", icon: "yale", text: "Smartlåskoder per booking.", status: "Kommer snart" },
-  { name: "PriceLabs", category: "Drift", color: "#3C3CE0", text: "Ekstern dynamisk prising.", status: "Kommer snart" },
+  { name: "Smartlås", category: "Drift", color: "#1B3A4B", text: "Egen dørkode per booking.", status: "Kommer snart" },
 ];
 
 /* ---------- Blogg ---------- */
@@ -146,8 +137,8 @@ export const posts: Post[] = [
     body: [
       { p: "Å legge ut hytta på både Airbnb og Booking.com er den raskeste veien til høyere belegg. Det er også den raskeste veien til en dobbeltbooking, hvis kalenderne ikke snakker sammen." },
       { h: "Hvorfor skjer det?", p: "De fleste kanaler deler kalender via iCal, en enkel fil som hentes med jevne mellomrom. Kanalene bestemmer selv hvor ofte de henter, og det kan gå fra noen minutter til flere timer. Kommer to bookinger inn i det vinduet, har du et problem." },
-      { h: "iCal er en god start", p: "For én eller to enheter med moderat etterspørsel fungerer iCal fint. Det er gratis, krever ingen godkjenning, og kan settes opp på fem minutter. Sørg for at alle kanaler importerer fra ett sentralt system, ikke fra hverandre." },
-      { h: "API-tilkobling er tryggest", p: "Med en direkte tilkobling sendes endringer i løpet av sekunder, og du kan i tillegg styre priser og minimumsnetter fra ett sted. Fjordly starter deg på iCal og flytter deg til API når du er klar, uten at du trenger å sette opp noe på nytt." },
+      { h: "iCal er en god start", p: "For én eller to enheter med moderat etterspørsel fungerer iCal fint. Det krever ingen godkjenning fra kanalene, og kan settes opp på fem minutter. Sørg for at alle kanaler importerer fra ett sentralt system, ikke fra hverandre." },
+      { h: "API-tilkobling er tryggest", p: "Med en direkte tilkobling sendes endringer fortløpende, og du kan i tillegg styre priser og minimumsnetter fra ett sted. I Fjordly starter du på iCal, og kan gå over til full tilkobling via Channex når du er klar." },
       { h: "Tre raske tips", p: "Bruk én hovedkalender. Legg inn buffer for vask mellom opphold. Og sjekk at gamle kalenderlenker du ikke bruker lenger er fjernet fra kanalene." },
     ],
   },
@@ -164,13 +155,13 @@ export const posts: Post[] = [
       { p: "Reglene for skatt på utleie avhenger av hva slags bolig du leier ut, hvor mye og hvor lenge. Denne artikkelen er en generell oversikt, ikke skatterådgivning. Sjekk alltid oppdaterte regler hos Skatteetaten." },
       { h: "Fritidsbolig", p: "For utleie av fritidsbolig finnes det et skattefritt beløp per år, og en sjablongregel for den delen som overstiger det. Har du utgifter som er større, kan det lønne seg å føre faktiske inntekter og kostnader." },
       { h: "Korttidsutleie av egen bolig", p: "Leier du ut deler av eller hele boligen du bor i, gjelder egne regler for korttidsutleie. Hvor mye som er skattepliktig, avhenger av hvor mye du leier ut i løpet av året." },
-      { h: "Hva du bør ha oversikt over", p: "Samlet leieinntekt per bolig, antall utleide dager, gebyrer til kanalene og kostnader til renhold og vedlikehold. Rapportene i Fjordly samler dette for deg, klart til skattemeldingen." },
+      { h: "Hva du bør ha oversikt over", p: "Samlet leieinntekt per bolig, antall utleide dager, gebyrer til kanalene og kostnader til renhold og vedlikehold. Rapportene i Fjordly viser inntekter og kostnader per enhet, som du kan bruke som grunnlag." },
     ],
   },
   {
     slug: "ai-i-gjestekommunikasjon",
     title: "AI i gjestekommunikasjon: hva fungerer, og hva bør du passe på?",
-    excerpt: "Vi har latt Los svare på tusenvis av testmeldinger. Her er hva vi lærte om tone, fakta og når et menneske bør ta over.",
+    excerpt: "Hva passer AI til i gjestekommunikasjon, og når bør et menneske ta over? Slik har vi tenkt da vi laget Los.",
     category: "Produkt",
     date: "2026-11-12",
     readMinutes: 5,
@@ -178,9 +169,9 @@ export const posts: Post[] = [
     photo: "auroraCabin",
     body: [
       { p: "De fleste spørsmål fra gjester handler om de samme tingene: innsjekk, wifi, parkering og hvordan noe fungerer. Det er perfekte oppgaver for en AI, så lenge den har riktige fakta." },
-      { h: "Fakta først", p: "Los svarer bare med det som står i gjesteguiden, husreglene og tidligere svar. Finnes ikke svaret der, sier Los fra til deg i stedet for å gjette." },
-      { h: "Tone som passer deg", p: "Du kan gi Los noen eksempler på hvordan du skriver. Den lærer om du er formell, hyggelig og kort, eller litt mer pratsom." },
-      { h: "Når et menneske bør ta over", p: "Klager, refusjoner og alt som handler om sikkerhet sendes alltid til deg. Du kan også velge at Los aldri sender noe uten at du har godkjent det." },
+      { h: "Fakta først", p: "Los svarer ut fra det som står i gjesteguiden og husreglene. Finnes ikke svaret der, sier Los fra til deg i stedet for å gjette." },
+      { h: "Du leser før det sendes", p: "På nivået Forslag skriver Los et utkast og spør alltid før noe sendes. Du kan endre teksten så den høres ut som deg." },
+      { h: "Når et menneske bør ta over", p: "Klager, refusjoner og alt som handler om sikkerhet bør alltid gå til deg. På Halvautomatisk svarer Los bare selv på enkle spørsmål, og alt den er usikker på venter på deg." },
     ],
   },
   {
@@ -206,10 +197,11 @@ export const getPost = (slug: string) => posts.find((p) => p.slug === slug);
 /* ---------- Felles FAQ ---------- */
 
 export const faqs = [
-  { q: "Hvor lang tid tar det å komme i gang?", a: "De fleste er i gang samme dag. Med iCal kobler du kanalene på noen minutter, og vi hjelper deg med å flytte over eksisterende bookinger." },
-  { q: "Må jeg binde meg?", a: "Nei. Du betaler månedlig og kan si opp når du vil. Velger du årlig betaling, får du to måneder gratis." },
-  { q: "Hvor lagres dataene?", a: "Alle data lagres i EU. Vi følger GDPR, og gjesteopplysninger brukes aldri til å trene AI-modeller." },
-  { q: "Fungerer det for bare én enhet?", a: "Ja. Fjordly passer for alt fra én leilighet til flere hundre enheter, og med 1–3 enheter ser du prisen rett på prissiden." },
-  { q: "Hvilke språk støttes?", a: "Fjordly er på norsk, svensk, dansk, finsk og engelsk. Los kan kommunisere med gjester på over 30 språk." },
-  { q: "Kan jeg bytte fra et annet system?", a: "Ja. Vi importerer enheter, fremtidige bookinger og gjester, og hjelper deg gratis med flyttingen." },
+  { q: "Hvor lang tid tar det å komme i gang?", a: "Med iCal kobler du kanalene på noen minutter. Vi hjelper deg gjerne med oppsettet." },
+  { q: "Må jeg binde meg?", a: "Nei. Du betaler månedlig og kan si opp når du vil." },
+  { q: "Hva koster det?", a: "Start koster 149 kr per enhet per måned for 1–3 enheter. Proff og Byrå har pris etter avtale. På direktebookinger tar vi 1 % på Start, 0,5 % på Proff og 0 % på Byrå, og kortgebyr kommer i tillegg." },
+  { q: "Hvem behandler dataene?", a: "Vi følger GDPR og har en databehandleravtale du kan lese på nettsiden. Underleverandørene våre står på en egen liste. Los bruker Claude fra Anthropic, og gjesteopplysninger brukes ikke til å trene AI-modeller." },
+  { q: "Fungerer det for bare én enhet?", a: "Ja. Med 1–3 enheter ser du prisen rett på prissiden. Har du flere, ber du om tilbud." },
+  { q: "Hvilke språk støttes?", a: "Systemet er på norsk, svensk, dansk, finsk og engelsk. Los kan skrive til gjester på mange språk." },
+  { q: "Kan jeg bytte fra et annet system?", a: "Ja. Vi hjelper deg med å legge inn enhetene og hente fremtidige bookinger fra kanalene." },
 ];

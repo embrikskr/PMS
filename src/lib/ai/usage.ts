@@ -1,3 +1,4 @@
+import { reportError } from "@/lib/observability";
 import type { AiCaller } from "./auth";
 
 export type AiUsageEvent = {
@@ -32,14 +33,14 @@ export async function reportUsage(event: AiUsageEvent) {
     try {
       await event.caller.recordUsage(event);
     } catch (err) {
-      console.error("[ai] recordUsage failed", err);
+      void reportError(err, { area: "ai", task: event.task, step: "record_usage" });
     }
   }
   for (const hook of hooks) {
     try {
       await hook(event);
     } catch (err) {
-      console.error("[ai] usage hook failed", err);
+      void reportError(err, { area: "ai", task: event.task, step: "usage_hook" });
     }
   }
 }

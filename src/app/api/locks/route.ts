@@ -1,4 +1,4 @@
-import { requireOrganizationId } from "@/lib/payments/auth";
+import { requireOpsOrg } from "@/lib/ops/auth";
 import { body, handleOpsError, json } from "@/lib/ops/http";
 import { assignLock, createManualCode, importLocks, lockOverview, LockError, revokeCode, syncLockCodes, updateLockSettings } from "@/lib/locks/service";
 import type { LockProviderId, LockSettings } from "@/lib/locks/types";
@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 export async function GET() {
   try {
-    return json(await lockOverview(await requireOrganizationId()));
+    return json(await lockOverview((await requireOpsOrg()).orgId));
   } catch (err) {
     return handleOpsError(err);
   }
@@ -23,7 +23,7 @@ type Action =
 
 export async function POST(req: Request) {
   try {
-    const orgId = await requireOrganizationId();
+    const orgId = (await requireOpsOrg()).orgId;
     const a = await body<Action>(req);
     switch (a.action) {
       case "sync":

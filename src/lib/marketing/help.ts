@@ -16,8 +16,8 @@ export const helpTopics = [
   { slug: "kom-i-gang", title: "Kom i gang", text: "Opprett konto, legg inn første enhet og koble kanaler." },
   { slug: "kanaler", title: "Kanaler og kalender", text: "Synkronisering, blokkeringer og minimumsnetter." },
   { slug: "los", title: "Los og meldinger", text: "Automatiske meldinger og AI-svar." },
-  { slug: "betaling", title: "Betaling", text: "Kortbetaling, depositum og utbetalinger." },
-  { slug: "drift", title: "Renhold og drift", text: "Oppgaver, sjekklister og smartlåser." },
+  { slug: "betaling", title: "Betaling", text: "Kortbetaling og utbetalinger." },
+  { slug: "drift", title: "Renhold og drift", text: "Oppgaver og sjekklister." },
   { slug: "konto", title: "Konto og personvern", text: "Abonnement, faktura og GDPR." },
 ] as const;
 
@@ -56,7 +56,7 @@ export const helpArticles: HelpArticle[] = [
     intro: "Du kan gi kollegaer, renholdere og regnskapsfører tilgang uten å dele passordet ditt.",
     steps: [
       "Gå til «Innstillinger» og «Team».",
-      "Skriv inn e-postadressen og velg en rolle: eier, gjestekontakt, renhold eller regnskap.",
+      "Skriv inn e-postadressen og velg en rolle, for eksempel administrator, ansatt eller renholder.",
       "Personen får en invitasjon på e-post og lager sitt eget passord.",
     ],
     tip: "Renholdere ser bare oppgavene sine og enhetene de skal vaske, ikke gjester eller økonomi.",
@@ -68,21 +68,19 @@ export const helpArticles: HelpArticle[] = [
     intro: "Fjordly henter iCal-kalenderne fra kanalene jevnlig, vanligvis hvert 10.–15. minutt.",
     sections: [
       { h: "Hvorfor ikke med en gang?", p: "iCal er et enkelt format der hver kanal publiserer en fil som andre leser. Kanalene oppdaterer filen sin med ujevne mellomrom, så det kan gå noen minutter før en ny booking vises overalt." },
-      { h: "Hva med dobbeltbookinger?", p: "Risikoen er liten, men den finnes i de få minuttene mellom synkroniseringene. Leier du ut mye i høysesong, anbefaler vi API-tilkobling, som oppdaterer kanalene med en gang." },
+      { h: "Hva med dobbeltbookinger?", p: "Risikoen er liten, men den finnes i minuttene mellom synkroniseringene. Leier du ut mye i høysesong, anbefaler vi full tilkobling via Channex, som oppdaterer kanalene fortløpende." },
     ],
   },
   {
     slug: "bytt-fra-ical-til-api",
     topic: "kanaler",
-    title: "Bytt fra iCal til API",
-    intro: "Med API-tilkobling sendes priser, tilgjengelighet og bookinger direkte mellom Fjordly og kanalene, uten forsinkelse.",
-    steps: [
-      "Gå til «Kanaler» og velg «Koble med API» for kanalen du vil bytte.",
-      "Logg inn hos kanalen og godkjenn tilkoblingen.",
-      "Koble hver annonse til riktig enhet i Fjordly.",
-      "Når alt er koblet, fjerner Fjordly de gamle iCal-lenkene for deg.",
+    title: "Fra iCal til full tilkobling via Channex",
+    intro: "Med full tilkobling sendes priser, tilgjengelighet og bookinger mellom Fjordly og kanalene fortløpende. Tilkoblingen går via Channex, som er kanallaget vårt.",
+    sections: [
+      { h: "Slik kommer du i gang", p: "Ta kontakt med oss, så setter vi opp tilkoblingen sammen med deg. Du logger inn hos kanalen og godkjenner tilkoblingen, og hver annonse kobles til riktig enhet." },
+      { h: "Hva skjer med iCal-lenkene?", p: "iCal virker som før til den nye tilkoblingen er på plass. Når en kanal er koblet til via Channex, fjerner du iCal-lenken for den kanalen, så bookingene ikke kommer inn to ganger." },
     ],
-    tip: "API-tilkobling er med i Proff og Byrå. Ta kontakt hvis du vil prøve den først.",
+    tip: "Full tilkobling via Channex er med i Proff og Byrå. Start bruker iCal.",
   },
   {
     slug: "blokker-datoer-for-eier",
@@ -99,9 +97,9 @@ export const helpArticles: HelpArticle[] = [
     slug: "velg-hvor-mye-los-skal-gjore",
     topic: "los",
     title: "Velg hvor mye Los skal gjøre selv",
-    intro: "Los kan foreslå svar som du godkjenner, eller svare gjestene selv. Du bestemmer.",
+    intro: "Los har to nivåer: Forslag og Halvautomatisk. Du bestemmer hvilket som brukes.",
     sections: [
-      { h: "Forslag", p: "Los skriver et utkast til hvert svar. Du ser det i innboksen og trykker «Send» eller endrer det først. Dette er standard." },
+      { h: "Forslag", p: "Los skriver et utkast til hvert svar og spør alltid før noe sendes. Du ser utkastet i innboksen og trykker «Send» eller endrer det først. Dette er standard." },
       { h: "Halvautomatisk", p: "Los svarer selv på enkle spørsmål, som innsjekk, wifi og parkering. Alt annet, og alt den er usikker på, venter på deg." },
       { h: "Av", p: "Los skriver ingenting. Automatiske meldinger fra malene dine sendes fortsatt." },
     ],
@@ -114,9 +112,9 @@ export const helpArticles: HelpArticle[] = [
     intro: "En god velkomstmelding sparer deg for mange spørsmål. Fjordly sender den automatisk før innsjekk.",
     steps: [
       "Gå til «Meldinger» og «Maler».",
-      "Velg «Velkomst» og skriv teksten. Bruk feltene for gjestens navn, innsjekktid og dørkode.",
+      "Velg «Velkomst» og skriv teksten. Bruk feltene for gjestens navn og innsjekktid.",
       "Velg når den skal sendes, for eksempel to dager før ankomst kl. 12.",
-      "Lagre. Meldingen sendes på gjestens språk.",
+      "Lagre. Meldingen sendes automatisk til gjester med nye bookinger.",
     ],
   },
   {
@@ -126,7 +124,7 @@ export const helpArticles: HelpArticle[] = [
     intro: "Skriver gjesten på et annet språk, ser du både originalen og en oversettelse i innboksen.",
     sections: [
       { h: "Når du svarer", p: "Skriv på norsk som vanlig. Los oversetter svaret til gjestens språk før det sendes, og du ser begge versjonene." },
-      { h: "Hvilke språk?", p: "Los håndterer over 30 språk, blant annet engelsk, tysk, fransk, spansk, nederlandsk, italiensk, polsk og alle de nordiske språkene." },
+      { h: "Hvilke språk?", p: "Los håndterer de fleste store språk, blant annet engelsk, tysk, fransk, spansk, nederlandsk, italiensk, polsk og de nordiske språkene." },
     ],
   },
   {
@@ -139,19 +137,7 @@ export const helpArticles: HelpArticle[] = [
       "Velg «Koble til Stripe» og fyll inn opplysningene om selskapet og kontonummeret ditt hos Stripe.",
       "Når Stripe har godkjent kontoen, slår du på kortbetaling for direktebookingsiden din.",
     ],
-    tip: "Kortgebyret trekkes av Stripe. Fjordly tar 1 % per direktebooking på Start, 0,5 % på Proff og 0 % på Byrå.",
-  },
-  {
-    slug: "depositum-ved-ankomst",
-    topic: "betaling",
-    title: "Depositum ved ankomst",
-    intro: "Du kan reservere et depositum på gjestens kort før ankomst, og frigi det automatisk etter utsjekk.",
-    steps: [
-      "Gå til «Betaling» og «Depositum».",
-      "Velg beløp og hvor mange dager før ankomst det skal reserveres.",
-      "Velg hvor lenge etter utsjekk det skal frigis hvis alt er i orden.",
-    ],
-    tip: "Depositum fungerer på direktebookinger. Bookinger via Airbnb og Booking.com følger kanalens egne regler.",
+    tip: "Kortgebyret kommer i tillegg og trekkes av Stripe. Fjordly tar 1 % per direktebooking på Start, 0,5 % på Proff og 0 % på Byrå.",
   },
   {
     slug: "nar-kommer-utbetalingen",
@@ -172,7 +158,7 @@ export const helpArticles: HelpArticle[] = [
       "Gå til «Renhold» og «Regler».",
       "Velg «Ny regel: vask ved utsjekk» og hvilke enheter den gjelder.",
       "Velg renholder eller vaskebyrå, og legg til en sjekkliste.",
-      "Renholderen får oppgaven på mobilen med tidspunkt og sjekkliste.",
+      "Renholderen ser oppgaven på mobilen med tidspunkt og sjekkliste.",
     ],
   },
   {
@@ -195,7 +181,6 @@ export const helpArticles: HelpArticle[] = [
     steps: [
       "Gå til «Renhold» og «Sjekklister», og velg «Ny sjekkliste».",
       "Legg til punktene, for eksempel «Bytt sengetøy» og «Fyll på kaffe».",
-      "Kryss av for punkter som krever bilde, så renholderen tar et bilde når det er gjort.",
       "Koble sjekklisten til en vaskeregel eller en enhet.",
     ],
   },
@@ -203,11 +188,11 @@ export const helpArticles: HelpArticle[] = [
     slug: "endre-abonnement",
     topic: "konto",
     title: "Endre abonnement",
-    intro: "Du kan bytte pakke eller endre antall enheter når du vil.",
+    intro: "Du kan bytte plan eller endre antall enheter når du vil.",
     steps: [
       "Gå til «Innstillinger» og «Abonnement».",
-      "Har du 1–3 enheter, kan du endre antall direkte. Prisen justeres fra neste faktura.",
-      "Får du flere enn tre enheter, tar vi kontakt og lager et tilbud på Proff.",
+      "Har du 1–3 enheter (Start), kan du endre antall direkte. Prisen er 149 kr per enhet per måned og justeres fra neste faktura.",
+      "Får du flere enn tre enheter, ber du om tilbud på Proff eller Byrå.",
     ],
   },
   {
@@ -221,10 +206,10 @@ export const helpArticles: HelpArticle[] = [
     slug: "slett-gjestedata",
     topic: "konto",
     title: "Slett gjestedata",
-    intro: "Gjester har rett til å be om at opplysningene deres slettes. Fjordly gjør det enkelt.",
+    intro: "Gjester har rett til å be om at opplysningene deres slettes.",
     steps: [
       "Søk opp gjesten under «Gjester».",
-      "Velg «Slett persondata». Navn, kontaktinfo og meldinger slettes.",
+      "Be om sletting for gjesten. Navn, kontaktinfo og meldinger slettes eller anonymiseres.",
       "Bookingen beholdes uten personopplysninger, fordi regnskapsloven krever at salget kan dokumenteres.",
     ],
     tip: "Les mer om hvordan vi behandler data i personvernerklæringen.",

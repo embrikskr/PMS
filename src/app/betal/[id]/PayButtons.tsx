@@ -5,7 +5,16 @@ import { CardMarks, SwishMark, VippsMark } from "@/components/payments/marks";
 
 type Choice = "vipps" | "stripe" | "swish";
 
-export function PayButtons({ paymentId, options }: { paymentId: string; options: Choice[] }) {
+export function PayButtons({
+  paymentId,
+  options,
+  labels = { card: "Betal med kort", notSetUp: "Utleier har ikke satt opp betaling ennå.", error: "Noe gikk galt" },
+}: {
+  paymentId: string;
+  options: Choice[];
+  /** Tekster på gjestens språk. */
+  labels?: { card: string; notSetUp: string; error: string };
+}) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,18 +27,18 @@ export function PayButtons({ paymentId, options }: { paymentId: string; options:
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ method }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Noe gikk galt");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(labels.error);
       // Vipps: åpne redirectUrl direkte (ikke i iframe), slik Vipps MobilePay krever.
       window.location.href = data.redirectUrl;
     } catch (e) {
-      setError((e as Error).message);
+      setError((e as Error).message || labels.error);
       setBusy(null);
     }
   }
 
   if (options.length === 0)
-    return <p className="rounded-xl bg-sand-100 p-3 text-sm text-muted">Utleier har ikke satt opp betaling ennå.</p>;
+    return <p className="rounded-xl bg-sand-100 p-3 text-sm text-muted">{labels.notSetUp}</p>;
 
   return (
     <div className="space-y-3">
@@ -57,7 +66,7 @@ export function PayButtons({ paymentId, options }: { paymentId: string; options:
           disabled={busy !== null}
           className="flex h-12 w-full cursor-pointer items-center justify-center gap-3 rounded-xl bg-fjord-800 font-semibold text-white shadow-sm transition hover:bg-fjord-700 disabled:opacity-60"
         >
-          {busy === "stripe" ? <Loader2 className="h-5 w-5 animate-spin" /> : "Betal med kort"}
+          {busy === "stripe" ? <Loader2 className="h-5 w-5 animate-spin" /> : labels.card}
         </button>
       )}
       <div className="flex items-center justify-center gap-3 pt-1">

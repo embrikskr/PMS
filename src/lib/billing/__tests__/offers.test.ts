@@ -3,7 +3,7 @@ import { DEMO_ORG_ID, getPaymentStore } from "@/lib/payments/store";
 import { createPaymentRequest } from "@/lib/payments/service";
 import { acceptOffer, createOffer, getOpenOffer, offerTotal, requestQuote, withdrawOffer } from "../offers";
 import { needsQuote } from "../plans";
-import { startSubscriptionCheckout } from "../subscriptions";
+import { startSubscriptionCheckout, subscriptionState } from "../subscriptions";
 
 beforeEach(() => {
   delete process.env.STRIPE_SECRET_KEY;
@@ -15,10 +15,20 @@ describe("prismodell", () => {
   it("fast pris bare for 1–3 enheter", async () => {
     expect(needsQuote(3)).toBe(false);
     expect(needsQuote(4)).toBe(true);
-    await expect(startSubscriptionCheckout({ organizationId: ORG, planId: "pro", interval: "month", units: 4 })).rejects.toThrow(/tilbud/);
+    await expect(startSubscriptionCheckout({ organizationId: ORG, planId: "starter", interval: "month", units: 4 })).rejects.toThrow(/tilbud/);
+    // Proff og Byrå kan ikke kjøpes selv, uansett antall.
+    await expect(startSubscriptionCheckout({ organizationId: ORG, planId: "pro", interval: "month", units: 3 })).rejects.toThrow(/tilbud/);
     await expect(startSubscriptionCheckout({ organizationId: ORG, planId: "business", interval: "month", units: 10 })).rejects.toThrow(/tilbud/);
-    const ok = await startSubscriptionCheckout({ organizationId: ORG, planId: "pro", interval: "month", units: 3 });
+    const store = getPaymentStore();
+    expect(subscriptionState(await store.getSubscription(ORG))).toBe("none");
+    const ok = await startSubscriptionCheckout({ organizationId: ORG, planId: "starter", interval: "month", units: 3 });
     expect(ok.url).toContain("/app/abonnement");
+    const sub = await store.getSubscription(ORG);
+    expect(sub).toMatchObject({ plan: "starter", status: "active", units: 3, trialEndsAt: null });
+    expect(subscriptionState(sub)).toBe("active");
+    expect(subscriptionState({ ...sub, status: "past_due" })).toBe("past_due");
+    expect(subscriptionState({ ...sub, status: "canceled" })).toBe("ended");
+    expect(subscriptionState({ ...sub, cancelAtPeriodEnd: true })).toBe("ending");
   });
 });
 

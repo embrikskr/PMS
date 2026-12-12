@@ -179,21 +179,46 @@ export function hashString(input: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
+/** Enhetene ligger i Norden; UTC-tidspunkt regnes om til denne sonen hvis ikke annet er oppgitt. */
+export const DEFAULT_TIME_ZONE = "Europe/Oslo";
+
+/**
+ * Kalenderdatoen en iCal-verdi faller på der enheten ligger.
+ * - Heldags (20270102) og lokal tid (20270102T150000, med eller uten TZID): datoen som står der.
+ * - UTC (…Z): regnes om til enhetens tidssone, ellers havner sen innsjekk på feil dag.
+ */
+export function localDate(value: string, timeZone: string = DEFAULT_TIME_ZONE): string | null {
+  const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})?Z$/i.exec(value.trim());
+  if (!m) return fromICalDate(value.trim());
+  const utc = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] ?? 0)));
+  if (Number.isNaN(utc.getTime())) return null;
+  try {
+    // en-CA gir ÅÅÅÅ-MM-DD.
+    return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(utc);
+  } catch {
+    return utc.toISOString().slice(0, 10);
+  }
+}
+
 /**
  * Gjør parsede hendelser om til opphold (halvåpne datoperioder).
  * Hopper over avlyste hendelser og hendelser vi ikke forstår datoene til.
  * Hendelser uten UID får en stabil syntetisk UID basert på datoene.
  */
-export function toSnapshotEvents(events: ParsedICalEvent[]): SnapshotEvent[] {
+export function toSnapshotEvents(
+  events: ParsedICalEvent[],
+  opts: { timeZone?: string } = {},
+): SnapshotEvent[] {
+  const tz = opts.timeZone ?? DEFAULT_TIME_ZONE;
   const out: SnapshotEvent[] = [];
   const seen = new Set<string>();
   for (const ev of events) {
     if (ev.status === "CANCELLED") continue;
-    const checkIn = fromICalDate(ev.start);
+    const checkIn = localDate(ev.start, tz);
     if (!checkIn) continue;
     let checkOut: string | null = null;
     if (ev.end) {
-      checkOut = fromICalDate(ev.end);
+      checkOut = localDate(ev.end, tz);
       // Tidspunkt i løpet av dagen (T…): utsjekksdagen er fortsatt utsjekksdagen.
     } else if (ev.duration) {
       const days = durationDays(ev.duration);

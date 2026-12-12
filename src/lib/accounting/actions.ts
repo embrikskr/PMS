@@ -61,7 +61,7 @@ export async function setStatementStatusAction(ownerId: string, month: string, s
   const owner = data.owners.find((o) => o.id === ownerId);
   if (!owner) throw new Error("Fant ikke eier");
   const period = parseMonth(month, data.today);
-  const st = computeOwnerStatement({ owner, period, properties: data.properties, bookings: data.bookings, expenses: data.expenses, managerVatRegistered: data.settings.vatRegistered, status });
+  const st = computeOwnerStatement({ owner, period, properties: data.properties, bookings: data.bookings, expenses: data.expenses, managerVatRegistered: data.settings.vatRegistered, country: data.settings.country, status });
   await source.setStatementStatus(st, status);
   refresh();
   return { ok: true };

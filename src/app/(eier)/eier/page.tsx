@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarDays, FileText, Home, TrendingUp, Wallet } from "lucide-react";
-import { nok } from "@/lib/accounting/format";
+import { nok as formatNok } from "@/lib/accounting/format";
 import { CHANNEL_LABEL, STATUS_LABEL } from "@/lib/accounting/labels";
 import { addDays, daysBetween, monthKey, shortDate } from "@/lib/accounting/period";
 import { getPortalOwner, loadPortalData } from "@/lib/accounting/source";
@@ -19,6 +19,8 @@ export default async function OwnerPortalPage({ searchParams }: { searchParams: 
   if (!ctx) return <NoAccess />;
   const { owner } = ctx;
   const data = await loadPortalData(owner);
+  // Eierportalen ligger utenfor dashboardet: valutaen sendes eksplisitt.
+  const nok = (minor: number) => formatNok(minor, data.currency);
   const q = ctx.mode === "demo" ? `?eier=${owner.id}` : "";
 
   const today = data.today;

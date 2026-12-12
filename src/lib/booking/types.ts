@@ -28,6 +28,9 @@ export interface Listing {
   fromPrice: number;
   rating: number | null;
   reviewCount: number;
+  /** Gateadresse, vises i bekreftelsen etter betaling. */
+  address?: string | null;
+  houseRules?: string | null;
 }
 
 export interface BookingSite {
@@ -38,6 +41,11 @@ export interface BookingSite {
   heroImage: string;
   accent: string;
   email: string | null;
+  phone?: string | null;
+  /** Vertens logo (data-URL eller https) fra den publiserte nettsiden. */
+  logo?: string | null;
+  /** Vertens egne vilkår (organizations.settings.booking_terms). Tom = standardmalen. */
+  termsText?: string | null;
   listings: Listing[];
 }
 

@@ -2,7 +2,11 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { systemCaller, type AiCaller } from "@/lib/ai/auth";
+import { AiQuotaError } from "@/lib/ai/client";
 import { TASKS } from "@/lib/ai/tasks";
+import { readDoorCode } from "@/lib/inbox/door-code";
+import { hasUnfilled } from "@/lib/inbox/quick-replies";
+import { reportError } from "@/lib/observability";
 import { decide, mayShareAccessInfo, type Confidence } from "./policy";
 import { AutopilotSettingsInput, DEFAULT_AUTOPILOT, rowToSettings, settingsToRow, type AutopilotSettings } from "./settings";
 
@@ -46,7 +50,7 @@ export async function saveAutopilotSettings(
   userId?: string | null,
 ): Promise<AutopilotSettings> {
   const parsed = AutopilotSettingsInput.safeParse(input);
-  if (!parsed.success) throw new AutopilotError("Ugyldige innstillinger for autopilot");
+  if (!parsed.success) throw new AutopilotError("Ugyldige innstillinger for AI-svar");
   const row = {
     organization_id: orgId,
     property_id: propertyId,
@@ -94,8 +98,9 @@ function isoDay(d: Date, timeZone: string) {
 
 /**
  * Lager et AI-svar på siste gjestemelding i samtalen. trigger "manual" gir
- * alltid et utkast; "auto" følger autopilot-innstillingene og kan planlegge
- * utsending (status queued/scheduled – selve leveringen gjør kanallaget).
+ * alltid et utkast. "auto" følger nivået: på Forslag blir det alltid utkast,
+ * på Halvautomatisk kan enkle svar planlegges for utsending (status
+ * queued/scheduled, levert av deliverDueReplies).
  */
 export async function replyToConversation(
   db: Db,
@@ -162,8 +167,8 @@ export async function replyToConversation(
   const timeZone = p?.timezone || org.data?.timezone || "Europe/Oslo";
 
   const { effective: settings } = await getAutopilotSettings(db, opts.orgId, c.property_id);
-  if (opts.trigger === "auto" && settings.mode === "off" && !c.ai_autopilot) {
-    return { action: "skipped", reason: "Autopilot er av" };
+  if (opts.trigger === "auto" && settings.mode === "off") {
+    return { action: "skipped", reason: "AI-svar er av" };
   }
 
   const today = isoDay(now, timeZone);
@@ -192,11 +197,18 @@ export async function replyToConversation(
         guidebok: p.guidebook,
       }
     : {};
-  if (p && shareAccess) {
-    facts.wifi = p.wifi_name ? { navn: p.wifi_name, passord: p.wifi_password } : undefined;
-    facts.adkomst = p.access_instructions;
-  } else if (p && (p.access_instructions || p.wifi_password)) {
-    facts.adkomst = "Dørkode/nøkkel og wifi sendes nærmere innsjekk. Ikke oppgi dem nå.";
+  // Tilgangsinfo bare for bekreftet booking nær innsjekk, og bare det som faktisk finnes.
+  // Dørkoden leses fra smartlås-laget; finnes den ikke, får AI-en «ukjent» og skal ikke oppgi noen kode.
+  const access = p && shareAccess
+    ? {
+        doorCode: await readDoorCode(opts.orgId, c.booking_id),
+        wifiName: p.wifi_name ?? null,
+        wifiPassword: p.wifi_password ?? null,
+        instructions: p.access_instructions ?? null,
+      }
+    : null;
+  if (p && !shareAccess) {
+    facts.adkomst = "Dørkode, nøkkel og wifi sendes nærmere innsjekk. Ikke oppgi dem nå.";
   }
 
   const history = all
@@ -225,6 +237,7 @@ export async function replyToConversation(
           }
         : null,
       propertyFacts: facts,
+      access,
       hostName: org.data?.name ?? null,
     },
     { caller: opts.caller, signal: opts.signal },
@@ -250,7 +263,6 @@ export async function replyToConversation(
     fail(count.error);
     const decision = decide({
       settings,
-      conversationAutopilot: Boolean(c.ai_autopilot),
       ai: { needsHost: data.needsHost, confidence: data.confidence, topic: data.topic },
       bookingStatus: b?.status ?? null,
       autoRepliesToday: count.count ?? 0,
@@ -258,7 +270,10 @@ export async function replyToConversation(
       timeZone,
     });
     reason = decision.reason;
-    if (decision.action === "send") {
+    // Et svar med felt som ikke er fylt ut sendes aldri automatisk.
+    if (decision.action === "send" && hasUnfilled(body)) {
+      reason = "Svaret har felt som må fylles inn";
+    } else if (decision.action === "send") {
       scheduledFor = decision.scheduledFor;
       action = scheduledFor.getTime() - now.getTime() > 60_000 ? "scheduled" : "queued";
     }
@@ -300,8 +315,9 @@ export async function replyToConversation(
 // ---------------------------------------------------------------------------
 
 /**
- * Finner samtaler der siste melding er fra gjesten og autopilot er på, og
- * lager svar. Kjøres hvert 2.–5. minutt med admin-klient.
+ * Finner samtaler der siste melding er fra gjesten og AI-svar er på (Forslag
+ * eller Halvautomatisk), og lager svar. Kjøres hvert 2.–5. minutt med
+ * admin-klient. Organisasjoner som har brukt opp månedens AI-kvote hoppes over.
  */
 export async function runAutopilotSweep(admin: Db, opts: { now?: Date; limit?: number } = {}) {
   const now = opts.now ?? new Date();
@@ -321,14 +337,16 @@ export async function runAutopilotSweep(admin: Db, opts: { now?: Date; limit?: n
     .limit(500);
   fail(convs.error);
 
-  const candidates = (convs.data ?? []).filter((c) => c.ai_autopilot || orgsWithSettings.has(c.organization_id));
+  const candidates = (convs.data ?? []).filter((c) => orgsWithSettings.has(c.organization_id));
   const results: { conversationId: string; result?: AutopilotResult; error?: string }[] = [];
+  const overQuota = new Set<string>();
   for (const c of candidates.slice(0, opts.limit ?? 25)) {
+    if (overQuota.has(c.organization_id)) continue;
     // Respekter svarforsinkelsen: vent til siste melding er gammel nok.
     const row =
       settingRows.find((r) => r.organization_id === c.organization_id && r.property_id === c.property_id) ??
       settingRows.find((r) => r.organization_id === c.organization_id && r.property_id == null);
-    if (row && row.mode === "off" && !c.ai_autopilot) continue;
+    if (!row || row.mode === "off") continue;
     const delay = (row?.reply_delay_minutes ?? 2) * 60_000;
     const last = await admin
       .from("messages")
@@ -344,8 +362,78 @@ export async function runAutopilotSweep(admin: Db, opts: { now?: Date; limit?: n
       const result = await replyToConversation(admin, { orgId: c.organization_id, conversationId: c.id, caller: systemCaller(admin, c.organization_id), trigger: "auto", now });
       if (result.action !== "skipped") results.push({ conversationId: c.id, result });
     } catch (err) {
+      if (err instanceof AiQuotaError) {
+        overQuota.add(c.organization_id);
+        continue;
+      }
+      void reportError(err, { area: "ai", step: "auto_reply" });
       results.push({ conversationId: c.id, error: (err as Error).message });
     }
   }
   return results;
+}
+
+// ---------------------------------------------------------------------------
+// Levering av planlagte halvautomatiske svar
+// ---------------------------------------------------------------------------
+
+export type SendFn = (
+  conversationId: string,
+  text: string,
+  opts: { organizationId: string; senderType: "ai" },
+) => Promise<{ status: string; error: string | null }>;
+
+/**
+ * Sender AI-svar som står i kø (queued/scheduled) og er klare. Sjekker på nytt
+ * rett før sending at nivået fortsatt er Halvautomatisk og at ingen har skrevet
+ * i samtalen i mellomtiden. Ellers blir svaret et utkast som venter på verten.
+ */
+export async function deliverDueReplies(admin: Db, send: SendFn, opts: { now?: Date; limit?: number } = {}) {
+  const now = opts.now ?? new Date();
+  const due = await admin
+    .from("messages")
+    .select("id, organization_id, conversation_id, body, created_at, scheduled_for")
+    .eq("ai_generated", true)
+    .eq("direction", "outbound")
+    .in("status", ["queued", "scheduled"])
+    .or(`scheduled_for.is.null,scheduled_for.lte.${now.toISOString()}`)
+    .order("created_at", { ascending: true })
+    .limit(opts.limit ?? 50);
+  fail(due.error);
+
+  const out = { sent: 0, heldBack: 0, failed: 0 };
+  const toDraft = async (id: string, error?: string) => {
+    await admin.from("messages").update({ status: "draft", scheduled_for: null, error: error ?? null }).eq("id", id);
+  };
+  for (const m of due.data ?? []) {
+    try {
+      const conv = await admin.from("conversations").select("property_id, status").eq("id", m.conversation_id).maybeSingle();
+      const { effective } = await getAutopilotSettings(admin, m.organization_id, conv.data?.property_id ?? null);
+      const newer = await admin
+        .from("messages")
+        .select("id", { count: "exact", head: true })
+        .eq("conversation_id", m.conversation_id)
+        .neq("id", m.id)
+        .neq("status", "draft")
+        .gt("created_at", m.created_at);
+      if (effective.mode !== "auto" || conv.data?.status === "closed" || (newer.count ?? 0) > 0 || hasUnfilled(m.body)) {
+        await toDraft(m.id);
+        out.heldBack++;
+        continue;
+      }
+      const res = await send(m.conversation_id, m.body, { organizationId: m.organization_id, senderType: "ai" });
+      if (res.status === "failed") {
+        // Sendingen feilet (lagret som egen mislykket melding). Behold teksten som utkast til verten.
+        await toDraft(m.id, res.error ?? "Sending feilet");
+        out.failed++;
+      } else {
+        await admin.from("messages").delete().eq("id", m.id);
+        out.sent++;
+      }
+    } catch (err) {
+      void reportError(err, { area: "ai", step: "deliver_auto_reply" });
+      out.failed++;
+    }
+  }
+  return out;
 }

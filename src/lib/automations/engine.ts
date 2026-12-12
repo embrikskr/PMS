@@ -191,6 +191,10 @@ export interface SinkMessage {
   draft: boolean;
   templateId?: string | null;
   automationId: string;
+  /** Firmanavnet til verten (avsendernavn på e-post). */
+  orgName?: string;
+  /** Hvilken ferdigoppskrift automasjonen kom fra, hvis noen. */
+  preset?: string | null;
 }
 
 export interface SinkTask {
@@ -218,7 +222,8 @@ export interface SinkNotification {
 
 /** Der handlingene faktisk havner. */
 export interface AutomationSink {
-  sendMessage(m: SinkMessage): Promise<{ ref?: string | null }>;
+  /** `note` beskriver hvordan meldingen gikk ut (vises i kjøreloggen), f.eks. «E-post sendt til gjesten». */
+  sendMessage(m: SinkMessage): Promise<{ ref?: string | null; note?: string }>;
   createTask(t: SinkTask): Promise<{ ref?: string | null }>;
   notify(n: SinkNotification): Promise<{ ref?: string | null }>;
   addTag(target: "guest" | "booking", id: string, tag: string): Promise<void>;
@@ -277,7 +282,10 @@ async function executeAction(action: Action, run: PlannedRun, ctx: AutomationCon
         draft,
         templateId: action.templateId,
         automationId: run.automation.id,
+        orgName: ctx.orgName,
+        preset: run.automation.preset ?? null,
       });
+      if (res.note) return { type: action.type, ok: true, detail: res.note, ref: res.ref };
       const note = r.missing.length ? ` (lagt som utkast: mangler ${r.missing.join(", ")})` : draft ? " (utkast til godkjenning)" : "";
       return { type: action.type, ok: true, detail: `Melding ${draft ? "klar" : "sendt"}${note}`, ref: res.ref };
     }

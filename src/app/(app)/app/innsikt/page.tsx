@@ -1,9 +1,9 @@
 "use client";
 import { useMemo } from "react";
 import { addDays, differenceInCalendarDays } from "date-fns";
-import { Sparkles } from "lucide-react";
+import { BarChart3, Sparkles } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Button, Card, CardHeader, PageHeader, Progress } from "@/components/app/ui";
+import { Button, Card, CardHeader, Empty, PageHeader, Progress } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
 import { d, kr } from "@/lib/app/format";
 import { useAiDrawer } from "@/components/app/AiDrawer";
@@ -20,19 +20,33 @@ export default function InsightsPage() {
     const buckets = [["0–7 d", 0, 7], ["8–30 d", 8, 30], ["31–60 d", 31, 60], ["61+ d", 61, 999]] as const;
     return buckets.map(([name, a, b]) => ({ name, value: activeBookings.filter((x) => { const l = differenceInCalendarDays(x.checkIn, x.createdAt); return l >= a && l <= b; }).length }));
   }, [activeBookings]);
-  const los = [2, 3, 4, 5, 6, 7].map((n) => ({ name: `${n}${n === 7 ? "+" : ""} n`, value: activeBookings.filter((b) => (n === 7 ? b.nights >= 7 : b.nights === n)).length }));
+  const los = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ name: `${n}${n === 7 ? "+" : ""} n`, value: activeBookings.filter((b) => (b.kind ?? "reservation") === "reservation" && (n === 7 ? b.nights >= 7 : b.nights === n)).length }));
   const origin = useMemo(() => {
     const m = new Map<string, number>();
-    activeBookings.forEach((b) => { const g = guestFor(b); m.set(`${g.flag} ${g.country}`, (m.get(`${g.flag} ${g.country}`) ?? 0) + 1); });
+    // Bare gjester der vi vet landet. Blokkeringer og ukjente telles ikke.
+    activeBookings.forEach((b) => { const g = guestFor(b); if (!g.country || (b.kind ?? "reservation") !== "reservation") return; m.set(`${g.flag} ${g.country}`, (m.get(`${g.flag} ${g.country}`) ?? 0) + 1); });
     return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 7);
   }, [activeBookings, guestFor]);
   const mix = channelMix(addDays(today, -90), addDays(today, 90));
   const totalOrigin = origin.reduce((s, [, v]) => s + v, 0);
   const trend = monthlyRevenue.map((m) => ({ name: d(m.month, "MMM"), Belegg: m.occupancy, ADR: m.adr }));
 
+  // Alle tall regnes fra egne bookinger. Uten bookinger vises en tom tilstand, ikke eksempeltall.
+  const stays = activeBookings.filter((b) => (b.kind ?? "reservation") === "reservation");
+  if (stays.length === 0) {
+    return (
+      <div>
+        <PageHeader title="Innsikt" />
+        <Card>
+          <Empty icon={<BarChart3 className="h-6 w-6" />} title="Ingen tall ennå" text="Innsikten bygger på bookingene dine. Den fylles når de første bookingene er inne." />
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div>
-      <PageHeader title="Innsikt" subtitle="Nøkkeltall for porteføljen din. Spør AI om hva som helst i dataene." actions={<Button variant="ai" onClick={() => ai.open("Hva bør jeg gjøre for å øke inntektene neste måned?")}><Sparkles className="h-4 w-4" />Analyser med AI</Button>} />
+      <PageHeader title="Innsikt" actions={<Button onClick={() => ai.open("Hva bør jeg gjøre for å øke inntektene neste måned?")}><Sparkles className="h-4 w-4" />Spør AI om tallene</Button>} />
 
       <div className="grid gap-6 xl:grid-cols-2">
         <Card>
@@ -63,7 +77,7 @@ export default function InsightsPage() {
                 <YAxis yAxisId="r" orientation="right" tickLine={false} axisLine={false} width={44} tick={{ fontSize: 11, fill: "#5b6b69" }} />
                 <Tooltip contentStyle={tooltip} />
                 <Line yAxisId="l" dataKey="Belegg" stroke="#4a82cd" strokeWidth={2.5} dot={false} />
-                <Line yAxisId="r" dataKey="ADR" stroke="#7c5cff" strokeWidth={2} dot={false} />
+                <Line yAxisId="r" dataKey="ADR" name="Snittpris" stroke="#f5a23a" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -102,6 +116,7 @@ export default function InsightsPage() {
         <Card>
           <CardHeader title="Hvor kommer gjestene fra?" />
           <ul className="space-y-3 px-5 pb-5">
+            {origin.length === 0 && <li className="text-sm text-muted">Vi mangler land på gjestene så langt.</li>}
             {origin.map(([name, v]) => (
               <li key={name}>
                 <div className="mb-1 flex justify-between text-sm"><span>{name}</span><span className="tabular-nums text-muted">{Math.round((v / totalOrigin) * 100)} %</span></div>
@@ -120,7 +135,7 @@ export default function InsightsPage() {
                 <tr key={m.channel} className="border-b border-sand-100">
                   <td className="px-5 py-3"><span className="flex items-center gap-2"><ChannelIcon channel={m.channel} size={22} />{channelName(m.channel)}</span></td>
                   <td className="px-5 py-3 tabular-nums">{m.count}</td>
-                  <td className="px-5 py-3 tabular-nums">{kr(m.revenue / m.count)}</td>
+                  <td className="px-5 py-3 tabular-nums">{kr(m.count ? m.revenue / m.count : 0)}</td>
                   <td className="px-5 py-3 text-right font-medium tabular-nums">{kr(m.revenue)}</td>
                 </tr>
               ))}

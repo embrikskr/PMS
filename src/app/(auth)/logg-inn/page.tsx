@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { company } from "@/lib/company";
 
 export const metadata: Metadata = { title: "Logg inn" };
 
@@ -19,7 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       subtitle="Logg inn for å se bookinger, innboks og kalender."
       footer={
         <>
-          Ny hos Fjordly?{" "}
+          Ny hos {company.product}?{" "}
           <Link href="/registrer" className="font-semibold text-fjord-700 hover:underline">
             Kom i gang
           </Link>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { signIn, signInWithGoogle, signInWithMagicLink } from "@/app/(auth)/actions";
 import { Divider, Field, FormAlert, GoogleIcon, SubmitButton } from "./fields";
+import { googleLoginEnabled } from "./google";
 
 export function LoginForm({ next, initialError }: { next?: string; initialError?: string }) {
   const [mode, setMode] = useState<"password" | "magic">("password");
@@ -12,13 +13,17 @@ export function LoginForm({ next, initialError }: { next?: string; initialError?
 
   return (
     <div>
-      <form action={signInWithGoogle}>
-        <input type="hidden" name="next" value={next ?? ""} />
-        <SubmitButton variant="outline">
-          <GoogleIcon /> Fortsett med Google
-        </SubmitButton>
-      </form>
-      <Divider>eller</Divider>
+      {googleLoginEnabled && (
+        <>
+          <form action={signInWithGoogle}>
+            <input type="hidden" name="next" value={next ?? ""} />
+            <SubmitButton variant="outline">
+              <GoogleIcon /> Fortsett med Google
+            </SubmitButton>
+          </form>
+          <Divider>eller</Divider>
+        </>
+      )}
 
       {mode === "password" ? (
         <form action={action} className="space-y-4">

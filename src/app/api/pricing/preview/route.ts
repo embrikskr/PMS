@@ -30,6 +30,13 @@ const Input = z.object({
   bookedNights: z.array(isoDate).max(400).default([]),
   defaultMinStay: z.number().int().min(1).max(60).optional(),
   useAi: z.boolean().default(false),
+  /** Vertens egne arrangementer. Eneste kilde til arrangementer i prismotoren. */
+  events: z
+    .array(z.object({ name: z.string().min(1).max(80), from: isoDate, to: isoDate, adjustPct: z.number().min(-80).max(300) }))
+    .max(200)
+    .default([]),
+  /** Bookingtakt fra egne bookinger (nye bookinger siste 30 dager og de 30 før). */
+  bookingPace: z.object({ last30: z.number().int().min(0), previous30: z.number().int().min(0) }).nullable().optional(),
 });
 
 /**
@@ -69,6 +76,8 @@ export async function POST(req: Request) {
           occupancyPct: occPct,
           minPrice: input.minPrice,
           maxPrice: input.maxPrice,
+          bookingPace: input.bookingPace ?? null,
+          hostEvents: input.events,
         },
         { caller, maxAdjustPct: input.rules.aiMaxAdjustPct, roundTo: input.rules.roundTo, signal: req.signal },
       );

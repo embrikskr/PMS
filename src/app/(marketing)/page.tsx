@@ -7,7 +7,7 @@ import { ChannelStrip, BrandIcon } from "@/components/marketing/ChannelLogos";
 import { FeatureIcon } from "@/components/marketing/FeatureIcon";
 import { CtaBand, Faq } from "@/components/marketing/sections";
 import { features } from "@/lib/marketing/features";
-import { solutions, posts } from "@/lib/marketing/content";
+import { solutions, posts, integrations } from "@/lib/marketing/content";
 import { getI18n } from "@/i18n/server";
 
 // Bilder å velge mellom i toppen. Test med /?bilde=2 eller /?bilde=3.
@@ -231,9 +231,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             text={h.intText}
           />
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-            {(["airbnb", "booking", "expedia", "google", "tripadvisor", "stripe", "klarna", "hotels", "yale", "zapier", "xero", "googlecalendar"] as const).map((k) => (
-              <div key={k} className="flex aspect-square items-center justify-center rounded-lg bg-white ring-1 ring-fjord-800/5">
-                <BrandIcon name={k} className="h-9 w-9" />
+            {/* Bare integrasjoner som virker i dag. */}
+            {integrations.filter((i) => i.status === "Tilgjengelig").map((i) => (
+              <div key={i.name} className="flex aspect-square items-center justify-center rounded-lg bg-white ring-1 ring-fjord-800/5" title={i.name}>
+                {i.icon ? <BrandIcon name={i.icon} className="h-9 w-9" /> : <span className="text-sm font-bold" style={{ color: i.color }}>{i.name}</span>}
               </div>
             ))}
           </div>

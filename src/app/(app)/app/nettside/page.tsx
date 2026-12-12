@@ -11,6 +11,7 @@ import {
   ImagePlus,
   Laptop,
   Loader2,
+  ShieldCheck,
   Smartphone,
   Sparkles,
   Upload,
@@ -20,19 +21,12 @@ import { useAppT } from "@/components/app/AppI18n";
 import { useData } from "@/lib/app/store";
 import { img } from "@/lib/app/data";
 import { askAi } from "@/lib/app/ai-client";
-import { locales, localeNames, type Locale } from "@/i18n/config";
+import { GUEST_LANGS, GUEST_LANG_NAMES, type GuestLang } from "@/lib/guest-lang";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { siteBuilderText } from "@/i18n/messages/app/site";
-import {
-  CNAME_TARGET,
-  COLOR_PRESETS,
-  SITES_DOMAIN,
-  TEMPLATES,
-  normalizeDomain,
-  readWebsiteSettings,
-  type SiteConfig,
-  type TemplateId,
-} from "@/lib/site/config";
-import { checkSiteDomain, publishSite, saveSiteDraft } from "./actions";
+import { COLOR_PRESETS, SITES_DOMAIN, TEMPLATES, imageUrl, readWebsiteSettings, type SiteConfig, type TemplateId } from "@/lib/site/config";
+import { uploadSiteImage } from "@/components/site/upload-image";
+import { checkSiteDomain, getSiteDomain, publishSite, removeSiteDomain, saveSiteDraft, setSiteDomain, unpublishSite, type DomainState } from "./actions";
 
 type Tab = "design" | "content" | "units" | "pages" | "domain";
 const PREVIEW_COOKIE = "fj_site_preview";
@@ -42,7 +36,7 @@ export default function WebsiteBuilderPage() {
   const { org, properties } = useData();
   const { locale } = useAppT();
   const t = siteBuilderText[locale];
-  const initial = useMemo(() => readWebsiteSettings(org.settings, org, properties[0]?.images[0] ?? ""), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const initial = useMemo(() => readWebsiteSettings(org.settings, org, properties[0]?.images[0] ?? "", { demoPublished: !isSupabaseConfigured }), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [cfg, setCfg] = useState<SiteConfig>(initial.draft);
   const [published, setPublished] = useState<SiteConfig | null>(initial.published);
   const [tab, setTab] = useState<Tab>("design");
@@ -86,7 +80,19 @@ export default function WebsiteBuilderPage() {
       setPublished(r.data.published);
       setNotice(t.publishedOk);
       setTimeout(() => setNotice(null), 4000);
-    } else setNotice(t.error);
+    } else setNotice(r.error || t.error);
+  }
+
+  async function unpublish() {
+    if (!window.confirm(t.unpublishConfirm)) return;
+    setPublishing(true);
+    const r = await unpublishSite();
+    setPublishing(false);
+    if (r.ok) {
+      setPublished(null);
+      setNotice(t.unpublishedOk);
+      setTimeout(() => setNotice(null), 4000);
+    } else setNotice(r.error || t.error);
   }
 
   const dirty = !published || !same(cfg, published);
@@ -103,7 +109,8 @@ export default function WebsiteBuilderPage() {
               {save === "saving" ? <><Loader2 className="h-3.5 w-3.5 animate-spin" />{t.saving}</> : save === "saved" ? t.saved : save === "error" ? <span className="text-rose-600">{t.error}</span> : null}
             </span>
             {status}
-            <a href={sitePath} target="_blank" rel="noreferrer"><Button><ExternalLink className="h-4 w-4" />{t.open}</Button></a>
+            {published && <Button variant="ghost" onClick={unpublish} disabled={publishing}>{t.unpublish}</Button>}
+            <a href={sitePath} target="_blank" rel="noreferrer"><Button><ExternalLink className="h-4 w-4" />{published ? t.open : t.previewSite}</Button></a>
             <Button variant="primary" onClick={publish} disabled={publishing || !dirty}>
               {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Globe className="h-4 w-4" />}
               {publishing ? t.publishing : t.publish}
@@ -111,7 +118,8 @@ export default function WebsiteBuilderPage() {
           </>
         }
       />
-      {notice && <div className="mb-4 rounded-xl bg-fjord-50 px-4 py-2.5 text-sm text-fjord-800 ring-1 ring-fjord-200">{notice}</div>}
+      {notice && <div role="status" className="mb-4 rounded-xl bg-fjord-50 px-4 py-2.5 text-sm text-fjord-800 ring-1 ring-fjord-200">{notice}</div>}
+      {!published && !notice && <div className="mb-4 rounded-xl bg-sol-50 px-4 py-2.5 text-sm text-ink ring-1 ring-sol-200">{t.notPublishedInfo}</div>}
 
       <div className="grid gap-6 xl:grid-cols-[400px_1fr]">
         <Card className="self-start">
@@ -128,12 +136,12 @@ export default function WebsiteBuilderPage() {
             {tab === "content" && <ContentPanel cfg={cfg} set={set} setCfg={setCfg} t={t} properties={properties} org={org} />}
             {tab === "units" && <UnitsPanel cfg={cfg} set={set} t={t} properties={properties} />}
             {tab === "pages" && <PagesPanel cfg={cfg} set={set} t={t} properties={properties} />}
-            {tab === "domain" && <DomainPanel cfg={cfg} set={set} t={t} slug={org.slug} />}
+            {tab === "domain" && <DomainPanel t={t} slug={org.slug} />}
             <p className="border-t border-sand-200 pt-4 text-xs text-muted">{t.payNote}</p>
           </div>
         </Card>
 
-        <Preview src={ready ? sitePath : "about:blank"} device={device} setDevice={setDevice} frame={frame} t={t} address={`${cfg.customDomain || `${org.slug}.${SITES_DOMAIN}`}`} />
+        <Preview src={ready ? sitePath : "about:blank"} device={device} setDevice={setDevice} frame={frame} t={t} address={`${org.slug}.${SITES_DOMAIN}`} />
       </div>
     </div>
   );
@@ -211,15 +219,17 @@ function TemplateSketch({ id, primary, accent }: { id: TemplateId; primary: stri
 
 function DesignPanel({ cfg, set, setCfg, t }: { cfg: SiteConfig; set: Setter; setCfg: React.Dispatch<React.SetStateAction<SiteConfig>>; t: T }) {
   const [logoError, setLogoError] = useState<string | null>(null);
-  function onLogo(e: React.ChangeEvent<HTMLInputElement>) {
+  const [logoBusy, setLogoBusy] = useState(false);
+  async function onLogo(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (file.size > 250_000) return setLogoError(t.logoTooBig);
     setLogoError(null);
-    const reader = new FileReader();
-    reader.onload = () => set("logo", String(reader.result));
-    reader.readAsDataURL(file);
+    setLogoBusy(true);
+    const r = await uploadSiteImage(file, "logo");
+    setLogoBusy(false);
+    if (r.ok) set("logo", r.url);
+    else setLogoError(r.error);
   }
   return (
     <>
@@ -291,17 +301,17 @@ function DesignPanel({ cfg, set, setCfg, t }: { cfg: SiteConfig; set: Setter; se
         <div className="flex items-center gap-3">
           <div className="flex h-14 w-24 items-center justify-center rounded-xl bg-sand-50 ring-1 ring-sand-200">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            {cfg.logo ? <img src={cfg.logo} alt="" className="max-h-10 max-w-20 object-contain" /> : <ImagePlus className="h-5 w-5 text-muted" />}
+            {cfg.logo ? <img src={imageUrl(cfg.logo, 200)} alt="" className="max-h-10 max-w-20 object-contain" /> : <ImagePlus className="h-5 w-5 text-muted" />}
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-medium ring-1 ring-sand-300 hover:bg-sand-100">
-              <Upload className="h-3.5 w-3.5" />{t.uploadLogo}
-              <input type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" className="hidden" onChange={onLogo} />
+              {logoBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}{logoBusy ? t.uploading : t.uploadLogo}
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden" onChange={onLogo} disabled={logoBusy} />
             </label>
             {cfg.logo && <button onClick={() => set("logo", "")} className="cursor-pointer text-left text-xs text-muted hover:text-ink">{t.remove}</button>}
           </div>
         </div>
-        <p className={clsx("mt-2 text-xs", logoError ? "text-rose-600" : "text-muted")}>{logoError ?? t.logoHint}</p>
+        <p className={clsx("mt-2 text-xs", logoError ? "text-rose-600" : "text-muted")}>{logoError ?? t.imageHint}</p>
       </Section>
 
       <Field label={t.siteName}>
@@ -314,8 +324,30 @@ function DesignPanel({ cfg, set, setCfg, t }: { cfg: SiteConfig; set: Setter; se
 function ImagePicker({ value, onChange, properties, t }: { value: string; onChange: (v: string) => void; properties: Prop[]; t: T }) {
   const all = [...new Set(properties.flatMap((p) => p.images))].slice(0, 15);
   const [url, setUrl] = useState(/^https:/.test(value) ? value : "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const custom = /^(https:|data:)/.test(value);
+  async function onFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError(null);
+    setBusy(true);
+    const r = await uploadSiteImage(file, "photo");
+    setBusy(false);
+    if (r.ok) {
+      onChange(r.url);
+      setUrl(/^https:/.test(r.url) ? r.url : "");
+    } else setError(r.error);
+  }
   return (
     <div>
+      {custom && (
+        <div className="mt-1 overflow-hidden rounded-lg ring-2 ring-fjord-500">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={value} alt="" className="aspect-[16/7] w-full object-cover" />
+        </div>
+      )}
       <div className="mt-1 grid grid-cols-5 gap-1.5">
         {all.map((id) => (
           <button key={id} onClick={() => onChange(id)} className={clsx("cursor-pointer overflow-hidden rounded-lg ring-2", value === id ? "ring-fjord-500" : "ring-transparent")}>
@@ -332,6 +364,11 @@ function ImagePicker({ value, onChange, properties, t }: { value: string; onChan
         }}
         className={clsx(input, "mt-2")}
       />
+      <label className="mt-2 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-xl bg-white px-3 text-xs font-medium ring-1 ring-sand-300 hover:bg-sand-100">
+        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}{busy ? t.uploading : t.uploadImage}
+        <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onFile} disabled={busy} />
+      </label>
+      <p className={clsx("mt-1.5 text-xs", error ? "text-rose-600" : "text-muted")}>{error ?? t.imageHint}</p>
     </div>
   );
 }
@@ -490,8 +527,8 @@ function PagesPanel({ cfg, set, t, properties }: { cfg: SiteConfig; set: Setter;
         </div>
       </Section>
       <Field label={t.language}>
-        <select value={cfg.language} onChange={(e) => set("language", e.target.value as Locale)} className={input}>
-          {locales.map((l) => <option key={l} value={l}>{localeNames[l]}</option>)}
+        <select value={cfg.language} onChange={(e) => set("language", e.target.value as GuestLang)} className={input}>
+          {GUEST_LANGS.map((l) => <option key={l} value={l}>{GUEST_LANG_NAMES[l]}</option>)}
         </select>
       </Field>
       <Section title={t.seo}>
@@ -504,90 +541,145 @@ function PagesPanel({ cfg, set, t, properties }: { cfg: SiteConfig; set: Setter;
   );
 }
 
-function DomainPanel({ cfg, set, t, slug }: { cfg: SiteConfig; set: Setter; t: T; slug: string }) {
-  const sub = `${slug}.${SITES_DOMAIN}`;
+function CopyValue({ value, t }: { value: string; t: T }) {
   const [copied, setCopied] = useState(false);
-  const [raw, setRaw] = useState(cfg.customDomain);
-  const [check, setCheck] = useState<{ status: "ok" | "wrong" | "missing"; found: string[] } | null>(null);
-  const [checking, setChecking] = useState(false);
-  const domain = normalizeDomain(raw);
-  const host = domain.split(".").length > 2 ? domain.split(".")[0] : "@";
-  async function runCheck() {
-    setChecking(true);
-    const r = await checkSiteDomain(domain);
-    setChecking(false);
-    setCheck(r.ok ? r.data : null);
+  return (
+    <button
+      onClick={() => {
+        navigator.clipboard?.writeText(value);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }}
+      className="ml-1 inline-flex shrink-0 cursor-pointer items-center gap-1 font-sans text-[11px] text-muted hover:text-ink"
+      aria-label={`${t.copy}: ${value}`}
+    >
+      {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+      {copied ? t.copied : t.copy}
+    </button>
+  );
+}
+
+/** Eget domene: legg inn, vis DNS-postene, og verifiser eierskap med «Sjekk nå». */
+function DomainPanel({ t, slug }: { t: T; slug: string }) {
+  const sub = `${slug}.${SITES_DOMAIN}`;
+  const [state, setState] = useState<DomainState | null>(null);
+  const [loaded, setLoaded] = useState(false);
+  const [raw, setRaw] = useState("");
+  const [busy, setBusy] = useState<"save" | "check" | "remove" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let off = false;
+    getSiteDomain().then((r) => {
+      if (off) return;
+      if (r.ok) {
+        setState(r.data);
+        setRaw(r.data?.domain ?? "");
+      } else setError(r.error);
+      setLoaded(true);
+    });
+    return () => {
+      off = true;
+    };
+  }, []);
+
+  async function run(kind: "save" | "check" | "remove") {
+    setBusy(kind);
+    setError(null);
+    if (kind === "remove") {
+      if (!window.confirm(t.domainRemoveConfirm)) return setBusy(null);
+      const r = await removeSiteDomain();
+      if (r.ok) {
+        setState(null);
+        setRaw("");
+      } else setError(r.error);
+    } else {
+      const r = kind === "save" ? await setSiteDomain(raw) : await checkSiteDomain();
+      if (r.ok) {
+        setState(r.data);
+        setRaw(r.data.domain);
+      } else setError(r.error);
+    }
+    setBusy(null);
   }
+
+  const v = state?.verdict;
+  const verified = state?.status === "verified";
   return (
     <>
       <Section title={t.subdomain}>
         <div className="flex items-center gap-2 rounded-xl bg-sand-50 px-3 py-2.5 ring-1 ring-sand-200">
           <Globe className="h-4 w-4 text-fjord-600" />
           <span className="flex-1 truncate font-mono text-sm">{sub}</span>
-          <button
-            onClick={() => {
-              navigator.clipboard?.writeText(`https://${sub}`);
-              setCopied(true);
-              setTimeout(() => setCopied(false), 1500);
-            }}
-            className="flex cursor-pointer items-center gap-1 text-xs text-muted hover:text-ink"
-          >
-            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? t.copied : t.copy}
-          </button>
+          <CopyValue value={`https://${sub}`} t={t} />
         </div>
         <p className="mt-1.5 text-xs text-muted">{t.subdomainHint}</p>
       </Section>
 
-      <Section title={t.customDomain}>
-        <input
-          value={raw}
-          placeholder="book.dittnavn.no"
-          onChange={(e) => {
-            setRaw(e.target.value);
-            setCheck(null);
-            const d = normalizeDomain(e.target.value);
-            if (d || !e.target.value.trim()) set("customDomain", d);
+      <Section title={t.customDomain} action={state ? <Badge tone={verified ? "green" : "amber"}>{verified ? <><ShieldCheck className="h-3 w-3" />{t.domainVerified}</> : t.domainPending}</Badge> : undefined}>
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run("save");
           }}
-          className={input}
-        />
-        <p className="mt-1.5 text-xs text-muted">{t.customDomainHint}</p>
+        >
+          <input value={raw} placeholder="book.dittnavn.no" onChange={(e) => setRaw(e.target.value)} className={clsx(input, "mt-0")} disabled={!loaded} autoCapitalize="none" spellCheck={false} />
+          <Button size="sm" type="submit" className="h-10" disabled={!loaded || busy !== null || !raw.trim() || raw.trim().toLowerCase() === state?.domain}>
+            {busy === "save" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+            {t.domainAdd}
+          </Button>
+        </form>
+        <p className="mt-1.5 text-xs text-muted">{t.customDomainHint} {t.domainOwnership}</p>
+        {error && <p role="alert" className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700 ring-1 ring-rose-200">{error}</p>}
       </Section>
 
-      {domain && (
+      {state && (
         <div className="rounded-2xl bg-sand-50 p-4 text-sm ring-1 ring-sand-200">
           <p className="font-semibold">{t.dnsTitle}</p>
           <ol className="mt-2 list-decimal space-y-2 pl-4 text-xs text-muted">
             <li>{t.dnsStep1}</li>
             <li>
-              {t.dnsStep2}
-              <table className="mt-2 w-full overflow-hidden rounded-lg bg-white text-left font-mono text-[11px] text-ink ring-1 ring-sand-200">
-                <thead className="bg-sand-100 font-sans text-muted">
-                  <tr><th className="px-2 py-1">{t.type}</th><th className="px-2 py-1">{t.name}</th><th className="px-2 py-1">{t.value}</th></tr>
-                </thead>
-                <tbody>
-                  {host === "@" ? (
-                    <tr><td className="px-2 py-1.5">A</td><td className="px-2 py-1.5">@</td><td className="px-2 py-1.5">76.76.21.21</td></tr>
-                  ) : (
-                    <tr><td className="px-2 py-1.5">CNAME</td><td className="px-2 py-1.5">{host}</td><td className="px-2 py-1.5 break-all">{CNAME_TARGET}</td></tr>
-                  )}
-                </tbody>
-              </table>
-              {host !== "@" && <p className="mt-1.5">{t.dnsRoot} <span className="font-mono">76.76.21.21</span>.</p>}
+              {t.domainRecords}
+              <div className="mt-2 space-y-2">
+                {state.records.map((r) => (
+                  <div key={r.purpose} className="rounded-lg bg-white p-2.5 text-ink ring-1 ring-sand-200">
+                    <p className="font-sans text-[11px] font-medium text-muted">{r.purpose === "verify" ? t.purposeVerify : t.purposePoint}</p>
+                    <dl className="mt-1.5 grid grid-cols-[44px_1fr] gap-x-2 gap-y-1 font-mono text-[11px]">
+                      <dt className="font-sans text-muted">{t.type}</dt>
+                      <dd>{r.type}</dd>
+                      <dt className="font-sans text-muted">{t.name}</dt>
+                      <dd className="flex items-start justify-between gap-1"><span className="break-all">{r.name}</span><CopyValue value={r.name} t={t} /></dd>
+                      <dt className="font-sans text-muted">{t.value}</dt>
+                      <dd className="flex items-start justify-between gap-1"><span className="break-all">{r.value}</span><CopyValue value={r.value} t={t} /></dd>
+                    </dl>
+                  </div>
+                ))}
+              </div>
             </li>
             <li>{t.dnsStep3}</li>
           </ol>
-          <div className="mt-3 flex items-center gap-3">
-            <Button size="sm" onClick={runCheck} disabled={checking}>
-              {checking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-              {checking ? t.checking : t.check}
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Button size="sm" variant="primary" onClick={() => run("check")} disabled={busy !== null}>
+              {busy === "check" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+              {busy === "check" ? t.checking : t.checkNow}
             </Button>
-            {check && (
-              <span className={clsx("text-xs", check.status === "ok" ? "text-emerald-700" : "text-sol-600")}>
-                {check.status === "ok" ? t.dnsOk : check.status === "wrong" ? t.dnsWrong(check.found.join(", ")) : t.dnsMissing}
-              </span>
-            )}
+            <button onClick={() => run("remove")} disabled={busy !== null} className="cursor-pointer text-xs text-muted underline-offset-2 hover:text-ink hover:underline">{t.domainRemove}</button>
           </div>
+          {(v || verified) && (
+            <p role="status" className={clsx("mt-3 text-xs", verified && state.pointsHere ? "text-emerald-700" : "text-sol-600")}>
+              {!verified
+                ? t.verifyMissing
+                : state.pointsHere
+                  ? t.verifiedPointing
+                  : v?.pointing === "wrong"
+                    ? t.verifiedWrong(v.found.join(", "))
+                    : t.verifiedNotPointing}
+            </p>
+          )}
+          {state.lastCheckedAt && <p className="mt-1 text-[11px] text-muted">{t.lastChecked}: {new Date(state.lastCheckedAt).toLocaleString()}</p>}
+          {state.simulated && <p className="mt-3 rounded-lg bg-sol-50 px-3 py-2 text-xs text-ink ring-1 ring-sol-200">{t.demoDns}</p>}
+          {!state.simulated && !state.routingEnabled && <p className="mt-3 rounded-lg bg-sol-50 px-3 py-2 text-xs text-ink ring-1 ring-sol-200">{t.routingOff}</p>}
         </div>
       )}
     </>

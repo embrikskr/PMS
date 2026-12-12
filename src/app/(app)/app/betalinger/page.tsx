@@ -29,13 +29,12 @@ export default async function PaymentsPage() {
   const lodging = payments
     .filter((p) => p.capturedAmount > 0 && p.quote.lodgingTax)
     .reduce((s, p) => s + Math.round((p.quote.lodgingTax!.amount * (p.capturedAmount - p.refundedAmount)) / p.amount), 0);
-  const setupMissing = !account.stripeChargesEnabled && !account.vippsMsn;
+  const setupMissing = !account.stripeChargesEnabled;
 
   return (
     <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
       <PageTitle
         title="Betalinger"
-        subtitle="Direktebookinger betalt med kort, med mva og besøksbidrag beregnet automatisk."
         actions={
           <>
             <Link href="/app/innstillinger/betaling" className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white px-3.5 text-sm font-medium ring-1 ring-sand-300 hover:bg-sand-100">
@@ -49,7 +48,7 @@ export default async function PaymentsPage() {
       {(setupMissing || isDemoMode()) && (
         <div className="mb-6 rounded-2xl border border-sol-200 bg-sol-50 p-4 text-sm text-sol-600">
           {isDemoMode()
-            ? "Demomodus: ingen Stripe-nøkler er satt, så betalinger simuleres. Legg inn testnøkler i .env.local for å prøve ekte testbetalinger."
+            ? "Demomodus: betalinger simuleres, og ingen penger flyttes."
             : "Koble til Stripe under Oppsett for å ta imot kortbetaling."}
         </div>
       )}

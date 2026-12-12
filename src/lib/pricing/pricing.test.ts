@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { addDaysISO, easterSunday, isoWeek } from "./dates";
 import { findGaps, priceNights } from "./engine";
-import { holidaysOn } from "./holidays";
+import { AI_PRICING_TASK, nightTable, type AiPricingContext } from "./ai-context";
+import { holidaysOn, knownPeriods, norwegianPublicHolidays, publicHolidayOn, schoolHolidayOn } from "./holidays";
 import { PricingRules, isSmallChange } from "./settings";
 
 const rules = (over: Record<string, unknown> = {}) => PricingRules.parse(over);
@@ -109,5 +110,111 @@ describe("halvautomatisk prising", () => {
     expect(isSmallChange(1000, 900)).toBe(true);
     expect(isSmallChange(1000, 1150)).toBe(false);
     expect(isSmallChange(null, 1000)).toBe(false);
+  });
+});
+
+describe("helligdager og skoleferier", () => {
+  it("beregner norske helligdager fra påskedag", () => {
+    const h = Object.fromEntries(norwegianPublicHolidays(2027).map((x) => [x.name, x.date]));
+    expect(h["Skjærtorsdag"]).toBe("2027-03-25");
+    expect(h["Langfredag"]).toBe("2027-03-26");
+    expect(h["2. påskedag"]).toBe("2027-03-29");
+    expect(h["Kristi himmelfartsdag"]).toBe("2027-05-06");
+    expect(h["2. pinsedag"]).toBe("2027-05-17");
+    expect(h["1. juledag"]).toBe("2027-12-25");
+    expect(norwegianPublicHolidays(2027)).toHaveLength(12);
+    expect(publicHolidayOn("2026-05-17")).toBe("17. mai");
+    expect(publicHolidayOn("2026-05-18")).toBeNull();
+  });
+
+  it("kjenner de vanlige skoleferiene", () => {
+    expect(schoolHolidayOn("2027-02-23")).toBe("Vinterferie"); // uke 8
+    expect(schoolHolidayOn("2027-03-24")).toBe("Påskeferie");
+    expect(schoolHolidayOn("2027-07-10")).toBe("Sommerferie");
+    expect(schoolHolidayOn("2027-10-06")).toBe("Høstferie"); // uke 40
+    expect(schoolHolidayOn("2026-12-28")).toBe("Juleferie");
+    expect(schoolHolidayOn("2027-11-10")).toBeNull();
+  });
+
+  it("slår sammen dager til perioder og merker dem som helligdag eller skoleferie", () => {
+    const periods = knownPeriods("2026-12-12", 40);
+    expect(periods.find((p) => p.name === "Juleferie")).toMatchObject({ kind: "skoleferie", from: "2026-12-21", to: "2027-01-02" });
+    expect(periods.filter((p) => p.kind === "helligdag").map((p) => p.name)).toEqual(["1. juledag", "2. juledag", "1. nyttårsdag"]);
+    expect(periods.every((p) => p.kind === "helligdag" || p.kind === "skoleferie")).toBe(true);
+  });
+
+  it("begrunnelsen merker høytid som helligdag/skoleferie, aldri som arrangement", () => {
+    const out = priceNights({
+      today: "2027-05-14",
+      days: 4,
+      basePrice: 1000,
+      propertyType: "apartment",
+      currentPrices: {},
+      bookedNights: new Set(),
+      rules: rules({ lastMinute: { days: 0, discountPct: 0 }, occupancy: { targetPct: 50, maxAdjustPct: 0, windowDays: 30 }, maxChangePct: 100 }),
+    });
+    const may16 = out.find((n) => n.date === "2027-05-16")!;
+    expect(may16.reasons.join()).toContain("(helligdag)");
+    expect(out.flatMap((n) => n.reasons).join().toLowerCase()).not.toContain("arrangement");
+  });
+});
+
+describe("vertens egne arrangementer", () => {
+  const input = {
+    today: "2026-03-02",
+    days: 7,
+    basePrice: 1000,
+    propertyType: "apartment",
+    currentPrices: {},
+    bookedNights: new Set<string>(),
+    rules: rules({ lastMinute: { days: 0, discountPct: 0 }, occupancy: { targetPct: 50, maxAdjustPct: 0, windowDays: 30 }, weekendUpliftPct: 0, maxChangePct: 100 }),
+  };
+
+  it("uten arrangementer fra verten finnes det ingen arrangementer i prisingen", () => {
+    const out = priceNights(input);
+    expect(out.every((n) => n.price === 1000)).toBe(true);
+    expect(out.flatMap((n) => n.reasons)).toEqual(Array(7).fill("Grunnpris"));
+  });
+
+  it("justerer bare datoene verten har lagt inn, og største justering vinner ved overlapp", () => {
+    const out = priceNights({
+      ...input,
+      events: [
+        { name: "Messe", from: "2026-03-03", to: "2026-03-04", adjustPct: 20 },
+        { name: "Konsert", from: "2026-03-04", to: "2026-03-04", adjustPct: 40 },
+      ],
+    });
+    expect(out.find((n) => n.date === "2026-03-02")!.price).toBe(1000);
+    expect(out.find((n) => n.date === "2026-03-03")!.price).toBe(1200);
+    expect(out.find((n) => n.date === "2026-03-04")!.price).toBe(1400);
+    expect(out.find((n) => n.date === "2026-03-04")!.reasons).toEqual(["Konsert (eget arrangement) +40 %"]);
+    expect(out.find((n) => n.date === "2026-03-05")!.price).toBe(1000);
+  });
+});
+
+describe("det som sendes til AI-en", () => {
+  it("inneholder bare egne data og faste datoer, ingen markedstall", () => {
+    const nights = priceNights({
+      today: "2026-12-23",
+      days: 4,
+      basePrice: 1000,
+      propertyType: "cabin",
+      currentPrices: {},
+      bookedNights: new Set(),
+      rules: rules({}),
+      events: [{ name: "Romjulskonsert", from: "2026-12-26", to: "2026-12-26", adjustPct: 10 }],
+    });
+    const table = nightTable(nights);
+    expect(table).toContain("2026-12-25 fre");
+    expect(table).toContain("[1. juledag, Juleferie]");
+    expect(table).toContain("Romjulskonsert (eget arrangement)");
+    for (const word of ["konkurrent", "marked", "comps", "snitt"]) expect(table.toLowerCase()).not.toContain(word);
+
+    // Oppdraget ber aldri AI-en finne arrangementer selv, og sier fra at markedsdata ikke finnes.
+    expect(AI_PRICING_TASK).toContain("Du har ikke markedsdata, konkurrentpriser eller noen arrangementskalender");
+    expect(AI_PRICING_TASK).not.toMatch(/festivaler|messer|idrettsarrangementer/);
+
+    const ctx: AiPricingContext = { propertyName: "Hytta", currency: "NOK", occupancyPct: 40, bookingPace: { last30: 2, previous30: 1 }, hostEvents: [] };
+    expect(Object.keys(ctx).some((k) => /comp|market|competitor|event(?!s)/i.test(k) && k !== "hostEvents")).toBe(false);
   });
 });

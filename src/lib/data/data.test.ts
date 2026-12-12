@@ -94,3 +94,77 @@ describe("forespørsel med hold", () => {
     expect(buildQuote({ property: prop, checkIn: day(40), checkOut: day(43), bookings: [{ ...b, hold: true }], calendar: {} }).reason).toBe(NOT_AVAILABLE);
   });
 });
+
+describe("DemoRepo: eiendommer, organisasjon og team", () => {
+  it("lagrer eiendomsfelt, bilderekkefølge og status, og arkiverer bare uten kommende opphold", async () => {
+    const repo = new DemoRepo();
+    const created = await repo.createProperty({ name: "Testhytta ved vannet", baseRate: 1200, status: "utkast" });
+    expect(created.status).toBe("utkast");
+    expect(created.images).toEqual([]);
+
+    const patch = { address: "Fjellveien 1", postalCode: "2420", municipality: "Trysil", municipalityCode: "3421", registrationNumber: "REG-123", houseRules: "Ingen fest", amenities: ["Wifi", "Badstue"], images: ["https://example.com/b.jpg", "https://example.com/a.jpg"], status: "aktiv" as const, extraGuestFee: 150, minNights: 3 };
+    await repo.updateProperty(created.id, patch);
+    const saved = await repo.getProperty(created.id);
+    expect(saved).toMatchObject(patch);
+    expect((await repo.snapshot()).properties.find((p) => p.id === created.id)?.images[0]).toBe("https://example.com/b.jpg");
+
+    const { id: bookingId } = await repo.createBooking({ propertyId: created.id, checkIn: day(40), checkOut: day(44), adults: 2, guest: { name: "Kari Test" } });
+    await expect(repo.archiveProperty(created.id)).rejects.toThrow(/kommende opphold/);
+    await repo.cancelBooking(bookingId);
+    await repo.archiveProperty(created.id);
+    expect(await repo.getProperty(created.id)).toBeNull();
+    expect((await repo.listProperties()).some((p) => p.id === created.id)).toBe(false);
+  });
+
+  it("lagrer organisasjonsinnstillinger og profil", async () => {
+    const repo = new DemoRepo();
+    const before = (await repo.snapshot()).org;
+    const org = await repo.updateOrg({ name: "Testutleie AS", email: "post@test.no", currency: "SEK", timezone: "Europe/Stockholm", locale: "sv", defaultCheckInTime: "16:00", defaultCheckOutTime: "10:00" });
+    expect(org).toMatchObject({ name: "Testutleie AS", email: "post@test.no", currency: "SEK", timezone: "Europe/Stockholm", locale: "sv" });
+    const snap = await repo.snapshot();
+    expect(snap.org.name).toBe("Testutleie AS");
+    expect(snap.org.settings.default_check_in_time).toBe("16:00");
+    // Nye eiendommer arver standard inn-/utsjekk og valuta.
+    const p = await repo.createProperty({ name: "Arver standard" });
+    expect(p).toMatchObject({ checkInTime: "16:00", checkOutTime: "10:00", currency: "SEK" });
+    await repo.archiveProperty(p.id);
+
+    await repo.updateProfile({ name: "Nytt Navn", phone: "+47 400 00 000" });
+    expect((await repo.snapshot()).user.name).toBe("Nytt Navn");
+    // Rydd opp (demo-tilstanden deles i prosessen).
+    await repo.updateProfile({ name: "Embrik" });
+    await repo.updateOrg({ name: before.name, email: null, currency: "NOK", timezone: "Europe/Oslo", locale: "nb", defaultCheckInTime: "15:00", defaultCheckOutTime: "11:00" });
+  });
+
+  it("inviterer, fornyer og trekker tilbake invitasjoner", async () => {
+    const repo = new DemoRepo();
+    const inv = await repo.createInvitation("  Ny.Vasker@Test.no ", "cleaner");
+    expect(inv.email).toBe("ny.vasker@test.no");
+    expect(inv.token.length).toBeGreaterThan(10);
+    expect((await repo.listInvitations()).map((i) => i.id)).toContain(inv.id);
+    await expect(repo.createInvitation("ny.vasker@test.no", "staff")).rejects.toThrow(/allerede en invitasjon/);
+    await expect(repo.createInvitation("ikke-epost", "staff")).rejects.toThrow(/gyldig e-post/);
+    await expect(repo.createInvitation("sjef@test.no", "owner")).rejects.toThrow(/rolle/);
+    const renewed = await repo.renewInvitation(inv.id);
+    expect(+renewed.expiresAt).toBeGreaterThanOrEqual(+inv.expiresAt);
+    await repo.revokeInvitation(inv.id);
+    expect((await repo.listInvitations()).some((i) => i.id === inv.id)).toBe(false);
+  });
+
+  it("endrer rolle og fjerner medlem, men aldri siste eier", async () => {
+    const repo = new DemoRepo();
+    const team = await repo.listTeam();
+    const owner = team.find((m) => m.roleId === "owner")!;
+    const other = team.find((m) => m.roleId !== "owner")!;
+    await expect(repo.updateMemberRole(owner.id, "admin")).rejects.toThrow(/minst én eier/);
+    await expect(repo.removeMember(owner.id)).rejects.toThrow(/eneste eieren/);
+
+    await repo.updateMemberRole(other.id, "admin");
+    expect((await repo.snapshot()).team.find((m) => m.id === other.id)).toMatchObject({ roleId: "admin", role: "Administrator" });
+    await repo.updateMemberRole(other.id, other.roleId!);
+
+    await repo.removeMember(other.id);
+    expect((await repo.listTeam()).some((m) => m.id === other.id)).toBe(false);
+    await expect(repo.removeMember(other.id)).rejects.toThrow(/Fant ikke/);
+  });
+});

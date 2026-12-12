@@ -3,9 +3,10 @@
  *
  * Lagres i organizations.settings.website som { draft, published, publishedAt }.
  * Utkastet redigeres i /app/nettside, og gjestene ser bare den publiserte versjonen.
- * Mangler publisert versjon, viser siden et standardoppsett laget fra organisasjonen.
+ * Mangler publisert versjon, er nettsiden ikke offentlig (404). Eget domene ligger ikke her,
+ * men i tabellen site_domains (se domain-store.ts), fordi det krever eierskapsbevis.
  */
-import { isLocale, type Locale } from "@/i18n/config";
+import { isGuestLang, type GuestLang } from "@/lib/guest-lang";
 
 export const TEMPLATE_IDS = ["fjord", "studio", "kveld"] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
@@ -14,7 +15,7 @@ export interface SiteConfig {
   template: TemplateId;
   /** Navnet som vises i toppen av siden. */
   name: string;
-  /** Logo som data-URL eller https-adresse. Tom = bare navnet. */
+  /** Logo som https-adresse (opplastet) eller liten data-URL (demo). Tom = bare navnet. */
   logo: string;
   primary: string;
   accent: string;
@@ -35,17 +36,17 @@ export interface SiteConfig {
   showAbout: boolean;
   showContact: boolean;
   /** Språket gjestene ser først (de kan bytte selv). */
-  language: Locale;
+  language: GuestLang;
   seoTitle: string;
   seoDescription: string;
-  /** Eget domene, f.eks. book.minhytte.no. Tomt = bare underdomenet. */
-  customDomain: string;
 }
 
 export interface WebsiteSettings {
   draft: SiteConfig;
   published: SiteConfig | null;
   publishedAt: string | null;
+  /** Satt når verten selv har tatt siden ned (så demomodus ikke publiserer den igjen). */
+  unpublished?: boolean;
 }
 
 export interface TemplateInfo {
@@ -95,15 +96,18 @@ export function defaultSiteConfig(org: { name: string }, heroImage = ""): SiteCo
     language: "nb",
     seoTitle: "",
     seoDescription: "",
-    customDomain: "",
   };
 }
+
+/** Største data-URL vi lagrer i innstillingene (tegn). Ekte bilder lastes opp til Storage. */
+export const MAX_DATA_URL = 300_000;
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const clip = (v: unknown, max: number, fallback = "") => (typeof v === "string" ? v.slice(0, max) : fallback);
 const imageRef = (v: unknown, fallback = "") => {
   if (typeof v !== "string") return fallback;
-  if (v.startsWith("data:image/") && v.length <= 400_000) return v;
+  // Data-URL er bare reserve i demomodus (uten lagring). SVG slippes ikke inn som data-URL.
+  if (/^data:image\/(png|jpeg|webp);base64,/.test(v) && v.length <= MAX_DATA_URL) return v;
   if (/^https:\/\//.test(v) && v.length <= 2000) return v;
   if (/^[\w-]{6,80}$/.test(v)) return v; // Unsplash-id fra demodataene
   return fallback;
@@ -133,10 +137,9 @@ export function normalizeSiteConfig(input: unknown, base: SiteConfig): SiteConfi
     units: i.units === null ? null : Array.isArray(i.units) ? i.units.filter((u): u is string => typeof u === "string").slice(0, 500) : base.units,
     showAbout: typeof i.showAbout === "boolean" ? i.showAbout : base.showAbout,
     showContact: typeof i.showContact === "boolean" ? i.showContact : base.showContact,
-    language: isLocale(i.language) ? i.language : base.language,
+    language: isGuestLang(i.language) ? i.language : base.language,
     seoTitle: clip(i.seoTitle, 70, base.seoTitle),
     seoDescription: clip(i.seoDescription, 170, base.seoDescription),
-    customDomain: normalizeDomain(clip(i.customDomain, 253, base.customDomain)),
   };
 }
 
@@ -146,13 +149,38 @@ export function normalizeDomain(v: string): string {
   return /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(d) ? d : "";
 }
 
-/** Leser settings.website fra organisasjonen. */
-export function readWebsiteSettings(settings: Record<string, unknown> | undefined, org: { name: string }, heroImage = ""): WebsiteSettings {
+/**
+ * Leser settings.website fra organisasjonen.
+ * `demoPublished`: i demomodus regnes siden som publisert (med standardoppsettet) til verten
+ * selv tar den ned, slik at demoen har en nettside å vise.
+ */
+export function readWebsiteSettings(
+  settings: Record<string, unknown> | undefined,
+  org: { name: string },
+  heroImage = "",
+  opts: { demoPublished?: boolean } = {},
+): WebsiteSettings {
   const raw = (settings?.website ?? {}) as Partial<Record<keyof WebsiteSettings, unknown>>;
   const base = defaultSiteConfig(org, heroImage);
   const draft = normalizeSiteConfig(raw.draft, base);
-  const published = raw.published ? normalizeSiteConfig(raw.published, base) : null;
-  return { draft, published, publishedAt: typeof raw.publishedAt === "string" ? raw.publishedAt : null };
+  const unpublished = raw.unpublished === true;
+  let published = raw.published ? normalizeSiteConfig(raw.published, base) : null;
+  let publishedAt = published && typeof raw.publishedAt === "string" ? raw.publishedAt : null;
+  if (!published && !unpublished && opts.demoPublished) {
+    published = draft;
+    publishedAt = null;
+  }
+  return { draft, published, publishedAt, ...(unpublished ? { unpublished } : {}) };
+}
+
+/** Publiser = kopier utkastet til publisert versjon. */
+export function publishSettings(ws: WebsiteSettings, draft: SiteConfig, now = new Date()): WebsiteSettings {
+  return { draft, published: draft, publishedAt: now.toISOString() };
+}
+
+/** Ta siden ned. Utkastet beholdes. */
+export function unpublishSettings(ws: WebsiteSettings): WebsiteSettings {
+  return { draft: ws.draft, published: null, publishedAt: null, unpublished: true };
 }
 
 /** Domenet underdomenene ligger på, f.eks. «nordichosts.fjordly.site». */

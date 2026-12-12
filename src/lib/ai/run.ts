@@ -1,15 +1,19 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
+import { reportError } from "@/lib/observability";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
-  AI_MODEL,
   AiNotConfiguredError,
+  AiQuotaError,
   AiRefusalError,
   FALLBACK_BETA,
   getClient,
   isAiConfigured,
 } from "./client";
 import type { AiCaller } from "./auth";
+import { modelForTask, supportsServerFallback } from "./models";
+import { quotaMessage } from "./quota";
 import { reportUsage } from "./usage";
 
 export type Effort = "low" | "medium" | "high";
@@ -24,13 +28,16 @@ export type RunOptions = {
   signal?: AbortSignal;
 };
 
-function baseParams(opts: RunOptions) {
+/** Parametre til Claude for en oppgave. Eksportert for tester. */
+export function baseParams(opts: RunOptions) {
+  const model = modelForTask(opts.task);
   return {
-    model: AI_MODEL,
+    model,
     max_tokens: opts.maxTokens ?? 8000,
-    betas: [FALLBACK_BETA],
-    fallbacks: "default" as const,
-    // Fast systemprompt først gjør at prompt-caching treffer på tvers av kall.
+    // Reservemodell ved avslag finnes ikke for alle modeller (ikke Haiku).
+    ...(supportsServerFallback(model) ? { betas: [FALLBACK_BETA], fallbacks: "default" as const } : {}),
+    // Den faste delen (stemme + oppgave) ligger i system og merkes for prompt-caching.
+    // Data som varierer (booking, meldinger, tall) ligger alltid i messages, etter cache-punktet.
     system: [{ type: "text" as const, text: opts.system, cache_control: { type: "ephemeral" as const } }],
     messages: opts.messages,
   };
@@ -38,6 +45,33 @@ function baseParams(opts: RunOptions) {
 
 function ensureConfigured() {
   if (!isAiConfigured()) throw new AiNotConfiguredError();
+}
+
+/**
+ * Sjekker konfigurasjon og kvote før et kall, og sørger for at kallet måles.
+ * Kastes AiQuotaError, er månedens tak (eller demo-grensen) nådd.
+ */
+async function prepare(opts: RunOptions): Promise<RunOptions> {
+  ensureConfigured();
+  let caller = opts.caller;
+  if (caller && caller.orgId && !caller.demo && (!caller.checkQuota || !caller.recordUsage) && isSupabaseConfigured) {
+    try {
+      caller = (await import("./auth")).withMetering(caller);
+    } catch (err) {
+      void reportError(err, { area: "ai", step: "metering" });
+    }
+  }
+  if (caller?.checkQuota) {
+    const q = await caller.checkQuota();
+    if (!q.ok) {
+      throw new AiQuotaError(
+        caller.demo ? "Demoen har nådd grensen for AI-kall i dag. Prøv igjen i morgen." : quotaMessage(q, caller.plan),
+        { used: q.used, limit: q.limit, resetsAt: q.resetsAt },
+        Boolean(caller.demo),
+      );
+    }
+  }
+  return caller === opts.caller ? opts : { ...opts, caller };
 }
 
 function textOf(message: Anthropic.Beta.BetaMessage): string {
@@ -67,8 +101,8 @@ function checkStop(message: Anthropic.Beta.BetaMessage) {
 }
 
 /** Fritekstsvar. */
-export async function generateText(opts: RunOptions): Promise<string> {
-  ensureConfigured();
+export async function generateText(input: RunOptions): Promise<string> {
+  const opts = await prepare(input);
   const startedAt = Date.now();
   const message = await getClient().beta.messages.create(
     { ...baseParams(opts), output_config: { effort: opts.effort ?? "low" } },
@@ -81,9 +115,9 @@ export async function generateText(opts: RunOptions): Promise<string> {
 
 /** Strukturert svar validert mot et zod-skjema. */
 export async function generateStructured<S extends z.ZodType>(
-  opts: RunOptions & { schema: S },
+  input: RunOptions & { schema: S },
 ): Promise<z.infer<S>> {
-  ensureConfigured();
+  const opts = { ...(await prepare(input)), schema: input.schema };
   const startedAt = Date.now();
   const message = await getClient().beta.messages.parse(
     {
@@ -101,8 +135,8 @@ export async function generateStructured<S extends z.ZodType>(
 }
 
 /** Strømmer tekst-deltaer som en ReadableStream (UTF-8). */
-export function streamText(opts: RunOptions): ReadableStream<Uint8Array> {
-  ensureConfigured();
+export async function streamText(input: RunOptions): Promise<ReadableStream<Uint8Array>> {
+  const opts = await prepare(input);
   const startedAt = Date.now();
   const encoder = new TextEncoder();
   const stream = getClient().beta.messages.stream(
@@ -125,7 +159,7 @@ export function streamText(opts: RunOptions): ReadableStream<Uint8Array> {
         }
         controller.close();
       } catch (err) {
-        console.error("[ai] stream failed", err);
+        void reportError(err, { area: "ai", task: opts.task, step: "stream" });
         controller.error(err);
       }
     },

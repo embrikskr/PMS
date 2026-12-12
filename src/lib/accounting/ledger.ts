@@ -30,7 +30,7 @@ export function buildJournal(data: AccountingData, period: Period, startVoucher 
     const date = b.checkOut < period.to ? b.checkOut : addDays(period.to, -1);
     const lines: JournalLine[] = [];
     const dept = p.nickname;
-    const q = quoteBooking(b, p, s.vatRegistered, settings.pricesIncludeVat);
+    const q = quoteBooking(b, p, s.vatRegistered, settings.pricesIncludeVat, data.lodgingTaxRules);
     const lodging = q.lines.find((l) => l.kind === "lodging_tax");
 
     if (s.isOrg) {
@@ -44,7 +44,7 @@ export function buildJournal(data: AccountingData, period: Period, startVoucher 
     } else {
       const owner = s.owner!;
       const a = owner.agreement;
-      const l = bookingLine(b, p, a, vat);
+      const l = bookingLine(b, p, a, vat, 1, b.nights, settings.country);
       const commissionGross = l.commission + l.commissionVat;
       if (commissionGross) lines.push({ account: acc.managementFeeRevenue, amount: -commissionGross, vatCode: vat ? "3" : undefined, description: `Honorar ${a.commissionPercent} %`, department: dept });
       if (a.cleaningFeeTo === "manager" && b.cleaningFee) lines.push({ account: acc.cleaningRevenue, amount: -b.cleaningFee, vatCode: vat ? "3" : undefined, department: dept });
@@ -66,7 +66,7 @@ export function buildJournal(data: AccountingData, period: Period, startVoucher 
     const lines: JournalLine[] = [];
     const owner = p?.ownerId ? data.owners.find((o) => o.id === p.ownerId) : undefined;
     if (e.billableToOwner && owner) {
-      const l = expenseLine(e, p!.nickname, owner.agreement, vat);
+      const l = expenseLine(e, p!.nickname, owner.agreement, vat, settings.country);
       lines.push({ account: acc.ownerPayable, amount: e.amount, description: `Utlegg for ${owner.name}`, department: dept });
       if (l.markup) {
         lines.push({ account: acc.ownerPayable, amount: l.markup, description: "Påslag utlegg", department: dept });
@@ -85,7 +85,7 @@ export function buildJournal(data: AccountingData, period: Period, startVoucher 
   const months = monthsIn(period);
   for (const owner of data.owners) {
     for (const m of months) {
-      const st = computeOwnerStatement({ owner, period: m, properties: data.properties, bookings: data.bookings, expenses: data.expenses, managerVatRegistered: vat });
+      const st = computeOwnerStatement({ owner, period: m, properties: data.properties, bookings: data.bookings, expenses: data.expenses, managerVatRegistered: vat, country: settings.country });
       const fee = st.totals.monthlyFee + st.totals.monthlyFeeVat;
       if (fee) {
         entries.push({
@@ -104,7 +104,7 @@ export function buildJournal(data: AccountingData, period: Period, startVoucher 
     const [y, mo] = period.from.split("-").map(Number);
     const prev = mo === 1 ? monthPeriod(y - 1, 12) : monthPeriod(y, mo - 1);
     for (const m of [prev, ...months]) {
-      const st = computeOwnerStatement({ owner, period: m, properties: data.properties, bookings: data.bookings, expenses: data.expenses, managerVatRegistered: vat });
+      const st = computeOwnerStatement({ owner, period: m, properties: data.properties, bookings: data.bookings, expenses: data.expenses, managerVatRegistered: vat, country: settings.country });
       if (st.totals.payout > 0 && inPeriod(st.payoutDate, period)) {
         entries.push({
           date: st.payoutDate,

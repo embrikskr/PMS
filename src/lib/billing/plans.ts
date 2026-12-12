@@ -1,10 +1,12 @@
 /**
  * Abonnementsplaner for verter (SaaS-fakturering via Stripe Billing).
  *
- * Prismodell (bestemt av Embrik 12.12.2026): bare små verter (1–3 enheter) ser fast pris og kan
- * kjøpe selv. Større kunder får et eget tilbud per bedrift, som Fjordly-admin setter
- * (se offers.ts). Plan-id-ene matcher enum-en organizations.plan (trial | starter | pro | business).
- * Prisene er utkast og justeres her, ett sted.
+ * Prismodell (bestemt av Embrik): Start har fast pris og kjøpes selv (1–3 enheter, 149 kr per
+ * enhet per måned). Proff og Byrå har pris etter avtale: Fjordly-admin lager et tilbud per bedrift
+ * (se offers.ts). Ingen gratis plan og ingen prøveperiode.
+ *
+ * Interne nøkler følger enum-en organizations.plan: starter = Start, pro = Proff, business = Byrå.
+ * "trial" i databasen betyr bare «ingen plan valgt ennå» og vises aldri som prøveperiode.
  */
 export type PlanId = "starter" | "pro" | "business";
 export type OrgPlan = PlanId | "trial";
@@ -15,97 +17,94 @@ export const SELF_SERVE_MAX_UNITS = 3;
 
 export interface Plan {
   id: PlanId;
+  /** Navnet kunden ser. Samme som på nettsiden. */
   name: string;
   tagline: string;
   /** Kan kjøpes selv med fast pris (bare for opptil SELF_SERVE_MAX_UNITS enheter). */
   selfServe: boolean;
-  /** Pris per enhet per måned i øre, ekskl. mva. 0 = gratis. Kun for selvbetjente planer. */
+  /** Pris per enhet per måned i øre, ekskl. mva. Kun for selvbetjente planer. */
   pricePerUnitMonthly: number;
-  /** Månedspris ved årlig betaling (to måneder gratis). */
+  /** Månedspris ved årlig betaling. Årlig betaling tilbys ikke nå (lik månedsprisen). */
   pricePerUnitYearlyMonthly: number;
   minUnits: number;
   /** Maks enheter, null = ubegrenset. */
   maxUnits: number | null;
   /** Plattformgebyr på direktebookinger i basispunkter (100 = 1 %). Tilbud kan overstyre.
-   *  Embrik 12.12.2026: Start 1 %, Proff 0,5 %, Byrå 0 %, kortgebyr kommer i tillegg. */
+   *  Start 1 %, Proff 0,5 %, Byrå 0 %. Kortgebyret til Stripe kommer i tillegg. */
   directBookingFeeBps: number;
   channels: "ical" | "api";
   features: string[];
   highlighted?: boolean;
-  /** Stripe lookup_key for faste priser. Opprettes med scripts/stripe-setup.mjs. */
+  /** Stripe lookup_key for faste priser. Prisen opprettes automatisk første gang den trengs. */
   lookupKeys: Partial<Record<BillingInterval, string>>;
 }
 
-/** Ingen gratis prøveperiode (Embrik 2026-12-12: betalt fra første kunde). Sett over 0 for å slå den på igjen. */
+/** Ingen gratis prøveperiode. */
 export const TRIAL_DAYS = 0;
-/** Mva på Fjordly-abonnementet (norsk selskap, tjeneste til norsk næringsdrivende). */
+/** Mva på abonnementet (norsk selskap, tjeneste til norsk næringsdrivende). */
 export const SAAS_VAT_RATE = 0.25;
 
 export const PLANS: Plan[] = [
   {
     id: "starter",
     name: "Start",
-    tagline: "Gratis for deg som leier ut en hytte eller to",
-    selfServe: true,
-    pricePerUnitMonthly: 0,
-    pricePerUnitYearlyMonthly: 0,
-    minUnits: 0,
-    maxUnits: SELF_SERVE_MAX_UNITS,
-    directBookingFeeBps: 100,
-    channels: "ical",
-    features: [
-      "1–3 enheter",
-      "Kalendersynk med iCal (Airbnb, Booking.com, Vrbo)",
-      "Felles kalender og bookingoversikt",
-      "Direktebooking med Vipps og kort (1 % gebyr + kortgebyr)",
-      "Automatisk mva og besøksbidrag",
-    ],
-    lookupKeys: {},
-  },
-  {
-    id: "pro",
-    name: "Pro",
-    tagline: "Kanalmanager med ekte API-tilkobling",
+    tagline: "For deg med 1–3 enheter",
     selfServe: true,
     pricePerUnitMonthly: 149_00,
-    pricePerUnitYearlyMonthly: 124_00,
+    pricePerUnitYearlyMonthly: 149_00,
     minUnits: 1,
     maxUnits: SELF_SERVE_MAX_UNITS,
     directBookingFeeBps: 100,
     channels: "api",
-    features: [
-      "1–3 enheter",
-      "API-tilkobling til Airbnb, Booking.com og Vrbo (priser og tilgjengelighet)",
-      "AI-svar til gjester og automatiske meldinger",
-      "Direktebooking med 1 % gebyr + kortgebyr",
-      "Renholdsplan, oppgaver og fakturaer med mva",
-    ],
+    features: ["1–3 enheter", "Egen bookingside med kortbetaling", "1 % gebyr på direktebookinger, kortgebyr kommer i tillegg", "Ingen provisjon på bookinger fra kanalene"],
     highlighted: true,
-    lookupKeys: { month: "fjordly_pro_unit_monthly", year: "fjordly_pro_unit_yearly" },
+    lookupKeys: { month: "fjordly_start_unit_monthly" },
   },
   {
-    id: "business",
-    name: "Bedrift",
-    tagline: "For 4 enheter eller flere, med pris tilpasset dere",
+    id: "pro",
+    name: "Proff",
+    tagline: "For 3–100 enheter, pris etter avtale",
     selfServe: false,
     pricePerUnitMonthly: 0,
     pricePerUnitYearlyMonthly: 0,
-    minUnits: SELF_SERVE_MAX_UNITS + 1,
-    maxUnits: null,
-    // Proff: 0,5 %. Byrå får 0 % via tilbudet (billing_offers.direct_booking_fee_bps).
+    minUnits: SELF_SERVE_MAX_UNITS,
+    maxUnits: 100,
     directBookingFeeBps: 50,
     channels: "api",
-    features: [
-      "Alt i Pro, uten enhetsgrense",
-      "Eierportal og eieroppgjør",
-      "Flere brukere og roller",
-      "Åpent API og webhooks",
-      "Dynamisk prising",
-      "Egen kontaktperson og hjelp med oppstart",
-    ],
+    features: ["3–100 enheter", "Egen bookingside med kortbetaling", "0,5 % gebyr på direktebookinger, kortgebyr kommer i tillegg", "Pris tilpasset bedriften"],
+    lookupKeys: {},
+  },
+  {
+    id: "business",
+    name: "Byrå",
+    tagline: "For forvaltere med mange enheter, pris etter avtale",
+    selfServe: false,
+    pricePerUnitMonthly: 0,
+    pricePerUnitYearlyMonthly: 0,
+    minUnits: SELF_SERVE_MAX_UNITS,
+    maxUnits: null,
+    directBookingFeeBps: 0,
+    channels: "api",
+    features: ["3–500+ enheter", "Egen bookingside med kortbetaling", "Ingen gebyr på direktebookinger (0 %), kortgebyr kommer i tillegg", "Pris tilpasset bedriften"],
     lookupKeys: {},
   },
 ];
+
+/** Navnet kunden ser for en plan-nøkkel (Start / Proff / Byrå). */
+export function planName(id: string | null | undefined): string {
+  return PLANS.find((p) => p.id === id)?.name ?? "Ingen plan";
+}
+
+/** Gebyr på direktebooking i basispunkter: tilbudets sats hvis satt, ellers planens. Uten plan: Start-satsen. */
+export function directBookingFeeBps(plan: OrgPlan, override: number | null | undefined): number {
+  if (override != null) return override;
+  return (getPlan(plan) ?? getPlan("starter"))!.directBookingFeeBps;
+}
+
+/** Plattformgebyret i øre for en direktebooking på `gross` øre. */
+export function applicationFeeFor(gross: number, bps: number): number {
+  return Math.max(0, Math.round((gross * bps) / 10_000));
+}
 
 export function getPlan(id: string | null | undefined): Plan | undefined {
   return PLANS.find((p) => p.id === id);

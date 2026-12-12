@@ -50,6 +50,25 @@ export interface ConflictRecord {
   overlapTo: ISODate;
 }
 
+/** En lagret konflikt med status og varslingstidspunkt. */
+export interface StoredConflict extends ConflictRecord {
+  id: string;
+  status: "open" | "resolved" | "dismissed";
+  detectedAt: string;
+  resolvedAt?: string | null;
+  /** Når eier ble varslet på e-post. Null = ikke varslet ennå. */
+  notifiedAt?: string | null;
+}
+
+export interface NewConnection {
+  organizationId: string;
+  propertyId: string | null;
+  unitId: string;
+  provider: ProviderId;
+  channel: ChannelId;
+  icalImportUrl?: string | null;
+}
+
 export interface SyncRunRecord {
   connectionId: string;
   organizationId: string;
@@ -72,6 +91,9 @@ export interface ChannelStore {
   listConnections(filter?: { provider?: ProviderId; organizationId?: string }): Promise<ChannelConnection[]>;
   getConnection(id: string): Promise<ChannelConnection | null>;
   updateConnection(id: string, patch: Partial<ChannelConnection>): Promise<void>;
+  createConnection(input: NewConnection): Promise<ChannelConnection>;
+  /** Sletter koblingen og de lagrede iCal-hendelsene. Bookinger røres ikke her. */
+  deleteConnection(id: string): Promise<void>;
 
   /** Finn kobling for en Channex room type (brukes av webhook og feed). */
   findConnectionByExternalUnit(provider: ProviderId, externalUnitRef: string): Promise<ChannelConnection | null>;
@@ -91,7 +113,26 @@ export interface ChannelStore {
   /** Erstatt alle åpne konflikter for enheten med denne listen. */
   replaceOpenConflicts(organizationId: string, unitId: string, conflicts: ConflictRecord[]): Promise<void>;
 
+  /** Alle konflikter for organisasjonen, nyeste først. */
+  listConflicts(organizationId: string, status?: StoredConflict["status"]): Promise<StoredConflict[]>;
+  markConflictsNotified(ids: string[], at: string): Promise<void>;
+  /** Slå opp opphold på ID (også avlyste), til visning av konflikter. */
+  getStays(ids: string[]): Promise<StayRecord[]>;
+
   recordSyncRun(run: SyncRunRecord): Promise<void>;
+  listSyncRuns(organizationId: string, limit: number): Promise<SyncRunRecord[]>;
+  /** Rydder gammel synklogg. */
+  pruneSyncRuns(before: string): Promise<void>;
+
+  /** Eksportadressen for enheten (uten kanalfilter), eller null hvis ingen er laget. */
+  getUnitExportToken(organizationId: string, unitId: string): Promise<string | null>;
+  /** Lager ny eksportadresse for enheten og trekker tilbake den gamle. */
+  replaceUnitExportToken(organizationId: string, unitId: string, token: string): Promise<void>;
+
+  /** E-postadressene til organisasjonens eiere (for varsler). */
+  listOwnerEmails(organizationId: string): Promise<string[]>;
+  /** Navn til visning i varsler. */
+  getUnitName(unitId: string): Promise<string>;
 
   /** Priser/restriksjoner per dag for enheten (unit_calendar). */
   listCalendar(unitId: string, from: ISODate, to: ISODate): Promise<CalendarDay[]>;

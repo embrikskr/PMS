@@ -3,6 +3,8 @@ import { PageTitle, Panel, Pill } from "@/components/payments/ui";
 import { requirePlatformAdmin } from "@/lib/billing/admin";
 import { formatMoney } from "@/lib/billing/money";
 import { offerTotal } from "@/lib/billing/offers";
+import { planName } from "@/lib/billing/plans";
+import { paymentsPersisted } from "@/lib/payments/store";
 import { DEMO_ORG_ID, getPaymentStore } from "@/lib/payments/store";
 import { OfferForm } from "./OfferForm";
 import { WithdrawButton } from "./WithdrawButton";
@@ -22,7 +24,7 @@ export default async function OffersAdminPage({ searchParams }: { searchParams: 
   try {
     await requirePlatformAdmin();
   } catch {
-    redirect("/");
+    redirect("/admin/logg-inn");
   }
   const sp = await searchParams;
   const store = getPaymentStore();
@@ -30,7 +32,8 @@ export default async function OffersAdminPage({ searchParams }: { searchParams: 
 
   return (
     <div>
-      <PageTitle title="Tilbud og egne priser" subtitle="Bedrifter med flere enn 3 enheter får pris etter avtale. Lag tilbudet her; kunden godtar det under Abonnement." />
+      <PageTitle title="Tilbud og egne priser" />
+      <p className="-mt-3 mb-6 text-sm text-muted">Proff og Byrå har pris etter avtale. Lag tilbudet her; kunden godtar det under Abonnement.</p>
       <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
         <div className="space-y-6">
           <Panel>
@@ -73,7 +76,7 @@ export default async function OffersAdminPage({ searchParams }: { searchParams: 
                   <div>
                     <div className="font-medium">{o.customerName}</div>
                     <div className="text-muted">
-                      {o.plan === "business" ? "Bedrift" : "Pro"}, {o.units} enheter ·{" "}
+                      {planName(o.plan)}, {o.units} enheter ·{" "}
                       {o.pricing === "per_unit" ? `${formatMoney(o.amount, "NOK")} per enhet` : "fast pris"} ·{" "}
                       {formatMoney(offerTotal(o), "NOK")}/{o.interval === "year" ? "år" : "mnd"}
                     </div>
@@ -90,7 +93,7 @@ export default async function OffersAdminPage({ searchParams }: { searchParams: 
         </div>
         <OfferForm
           defaults={{
-            organizationId: sp.org ?? (process.env.NODE_ENV !== "production" ? DEMO_ORG_ID : ""),
+            organizationId: sp.org ?? (paymentsPersisted() ? "" : DEMO_ORG_ID),
             customerName: sp.navn ?? "",
             units: sp.enheter ?? "10",
           }}

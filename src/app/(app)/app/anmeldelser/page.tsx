@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Sparkles, Star, Send, ThumbsUp, AlertTriangle } from "lucide-react";
-import { Avatar, Badge, Button, Card, CardHeader, PageHeader, Tabs, Progress } from "@/components/app/ui";
+import { Sparkles, Star, Send } from "lucide-react";
+import { Avatar, Badge, Button, Card, Empty, PageHeader, Tabs, Progress } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
 import { d } from "@/lib/app/format";
 import { askAi } from "@/lib/app/ai-client";
@@ -11,7 +11,7 @@ import { useData } from "@/lib/app/store";
 import { respondToReviewAction } from "../actions";
 
 export default function ReviewsPage() {
-  const { getGuest, getProperty, reviews: seed } = useData();
+  const { getGuest, getProperty, reviews: seed, mode } = useData();
   const [items, setItems] = useState<Review[]>(seed);
   useEffect(() => setItems(seed), [seed]);
   const [error, setError] = useState<string | null>(null);
@@ -50,19 +50,37 @@ export default function ReviewsPage() {
     setBusy(r.id);
     const g = getGuest(r.guestId);
     const res = await askAi("review", { guestName: g.name, rating: r.rating, text: r.text, language: /[æøå]/i.test(r.text) ? "nb" : "en" });
-    setDrafts((s) => ({ ...s, [r.id]: res.text }));
+    // Uten ekte AI-svar brukes ikke ferdigskrevne eksempeltekster for ekte kunder.
+    if (res.source === "demo" && mode !== "demo") setError("AI er ikke tilgjengelig akkurat nå. Skriv svaret selv, eller prøv igjen senere.");
+    else setDrafts((s) => ({ ...s, [r.id]: res.text }));
     setBusy(null);
+  }
+
+  // Ingen anmeldelser: ærlig tom tilstand. Anmeldelser kommer fra kanalene, og iCal har dem ikke.
+  if (items.length === 0) {
+    return (
+      <div>
+        <PageHeader title="Anmeldelser" />
+        <Card>
+          <Empty
+            icon={<Star className="h-6 w-6" />}
+            title="Ingen anmeldelser ennå"
+            text={mode === "demo" ? "Demodataene har ingen anmeldelser." : "Anmeldelser hentes når kanalkoblingen (Channex) er på. Kalendersynk (iCal) overfører ikke anmeldelser."}
+          />
+        </Card>
+      </div>
+    );
   }
 
   return (
     <div>
-      <PageHeader title="Anmeldelser" subtitle="Alle anmeldelser fra alle kanaler, med AI-svar på sekunder" actions={<Button variant="ai" disabled={!!busy} onClick={draftAll}><Sparkles className="h-4 w-4" />Lag svar på alle ubesvarte</Button>} />
+      <PageHeader title="Anmeldelser" actions={<Button disabled={!!busy || items.every((x) => x.response || drafts[x.id])} onClick={draftAll}><Sparkles className="h-4 w-4" />Lag svarutkast på alle ubesvarte</Button>} />
 
-      <div className="mb-6 grid gap-4 lg:grid-cols-4">
+      <div className="mb-6 grid gap-4 lg:grid-cols-3">
         <Card className="p-5">
           <p className="text-xs text-muted">Snittkarakter</p>
           <p className="mt-1 flex items-center gap-2 text-4xl font-semibold">{avg.toFixed(2)}<Star className="h-6 w-6 fill-sol-400 text-sol-400" /></p>
-          <p className="mt-1 text-xs text-muted">{items.length} anmeldelser totalt</p>
+          <p className="mt-1 text-xs text-muted">{items.length} {items.length === 1 ? "anmeldelse" : "anmeldelser"} totalt</p>
         </Card>
         <Card className="p-5 lg:col-span-2">
           <p className="mb-3 text-xs text-muted">Kategorier</p>
@@ -72,11 +90,6 @@ export default function ReviewsPage() {
               <div key={l as string}><div className="mb-1 flex justify-between text-xs"><span>{l}</span><span className="font-medium">{(v as number).toFixed(1)}</span></div><Progress value={((v as number) / 5) * 100} color="bg-sol-400" /></div>
             ))}
           </div>
-        </Card>
-        <Card className="border-violet-200 bg-[linear-gradient(180deg,#f6f3ff,white)] p-5">
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-violet-900"><Sparkles className="h-4 w-4" />AI-innsikt</p>
-          <p className="mt-2 text-sm text-violet-950/80"><ThumbsUp className="mr-1 inline h-3.5 w-3.5" />Gjester elsker badstue og utsikt.</p>
-          <p className="mt-1 text-sm text-violet-950/80"><AlertTriangle className="mr-1 inline h-3.5 w-3.5" />Wi-Fi nevnt negativt 3 ganger i det siste.</p>
         </Card>
       </div>
 
@@ -105,18 +118,19 @@ export default function ReviewsPage() {
               {r.response ? (
                 <div className="mt-3 rounded-xl bg-sand-50 p-3 text-sm ring-1 ring-sand-200"><p className="mb-1 text-xs font-semibold text-muted">Ditt svar</p>{r.response}</div>
               ) : drafts[r.id] ? (
-                <div className="mt-3 rounded-xl bg-violet-50 p-3 ring-1 ring-violet-200">
-                  <textarea value={drafts[r.id]} onChange={(e) => setDrafts((s) => ({ ...s, [r.id]: e.target.value }))} rows={3} className="w-full resize-none bg-transparent text-sm outline-none" />
-                  <Button size="sm" variant="primary" onClick={() => publish(r)}><Send className="h-3.5 w-3.5" />Publiser svar</Button>
+                <div className="mt-3 rounded-xl bg-fjord-50 p-3 ring-1 ring-fjord-100">
+                  <textarea aria-label="Svarutkast" value={drafts[r.id]} onChange={(e) => setDrafts((s) => ({ ...s, [r.id]: e.target.value }))} rows={3} className="w-full resize-none bg-transparent text-sm outline-none" />
+                  <Button size="sm" variant="primary" onClick={() => publish(r)}><Send className="h-3.5 w-3.5" />Lagre svar</Button>
+                  {/* Uten Channex kan vi ikke sende svaret til kanalen. */}
+                  <p className="mt-2 text-[11px] text-muted">Svaret lagres her. Lim det inn hos kanalen selv til kanalkoblingen (Channex) er på.</p>
                 </div>
               ) : (
-                <Button size="sm" variant="ai" className="mt-3" disabled={busy === r.id} onClick={() => draft(r)}><Sparkles className="h-3.5 w-3.5" />{busy === r.id ? "Skriver …" : "Lag svar med AI"}</Button>
+                <Button size="sm" className="mt-3" disabled={busy === r.id} onClick={() => draft(r)}><Sparkles className="h-3.5 w-3.5" />{busy === r.id ? "Skriver …" : "Lag svarutkast"}</Button>
               )}
             </Card>
           );
         })}
       </div>
-      <CardHeader title="" className="hidden" />
     </div>
   );
 }

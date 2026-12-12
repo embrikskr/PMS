@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Btn, Field, inputClass } from "@/components/payments/ui";
 
 export function QuoteForm({ defaultUnits, onClose, onSent }: { defaultUnits: number; onClose: () => void; onSent: () => void }) {
-  const [form, setForm] = useState({ units: String(Math.max(4, defaultUnits)), contactName: "", email: "", phone: "", message: "" });
+  const [form, setForm] = useState({ units: String(Math.max(3, defaultUnits)), contactName: "", email: "", phone: "", message: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
@@ -27,7 +27,7 @@ export function QuoteForm({ defaultUnits, onClose, onSent }: { defaultUnits: num
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" role="dialog" aria-modal="true" onClick={onClose}>
       <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
         <h3 className="font-display text-lg font-semibold text-fjord-900">Be om tilbud</h3>
-        <p className="mt-1 text-sm text-muted">Fortell litt om dere, så lager vi en pris som passer. Dere hører fra oss innen én arbeidsdag.</p>
+        <p className="mt-1 text-sm text-muted">Fortell litt om dere, så lager vi en pris som passer.</p>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <Field label="Antall enheter"><input required inputMode="numeric" className={inputClass} value={form.units} onChange={set("units")} /></Field>
           <Field label="Navn"><input required className={inputClass} value={form.contactName} onChange={set("contactName")} /></Field>

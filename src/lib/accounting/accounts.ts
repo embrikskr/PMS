@@ -1,3 +1,4 @@
+import { vatRate, type Country } from "../billing/tax";
 import type { AccountMap, ExpenseCategory } from "./types";
 
 /**
@@ -76,4 +77,13 @@ export const CATEGORY_LABEL: Record<ExpenseCategory, string> = {
   other: "Annet",
 };
 
+/** Alminnelig mva-sats i Norge (honorar). Bruk managementFeeVatRate(land) i ny kode. */
 export const MANAGEMENT_FEE_VAT_RATE = 0.25;
+
+/**
+ * Mva på forvaltningshonorar: landets alminnelige sats (NO/SE/DK 25 %, FI 25,5 %).
+ * Satsene vedlikeholdes i billing/tax.
+ */
+export function managementFeeVatRate(country: Country = "NO", date: string = new Date().toISOString().slice(0, 10)): number {
+  return vatRate(country, "extra_service", date);
+}

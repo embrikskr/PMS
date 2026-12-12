@@ -9,13 +9,12 @@ export function OfferForm({ defaults }: { defaults: { organizationId: string; cu
   const [f, setF] = useState({
     organizationId: defaults.organizationId,
     customerName: defaults.customerName,
-    plan: "business",
+    plan: "pro",
     pricing: "per_unit",
     amount: "119",
     interval: "month",
     units: defaults.units,
     fee: "",
-    trialDays: "0",
     validUntil: "",
     note: "",
   });
@@ -43,7 +42,6 @@ export function OfferForm({ defaults }: { defaults: { organizationId: string; cu
         interval: f.interval,
         units,
         directBookingFeeBps: f.fee === "" ? null : Math.round(Number(f.fee.replace(",", ".")) * 100),
-        trialDays: Number(f.trialDays) || 0,
         validUntil: f.validUntil || null,
         note: f.note,
       }),
@@ -63,8 +61,8 @@ export function OfferForm({ defaults }: { defaults: { organizationId: string; cu
         <div className="col-span-2"><Field label="Kundenavn"><input required className={inputClass} value={f.customerName} onChange={set("customerName")} /></Field></div>
         <Field label="Plan">
           <select className={inputClass} value={f.plan} onChange={set("plan")}>
-            <option value="business">Bedrift</option>
-            <option value="pro">Pro</option>
+            <option value="pro">Proff</option>
+            <option value="business">Byrå</option>
           </select>
         </Field>
         <Field label="Prismodell">
@@ -81,8 +79,7 @@ export function OfferForm({ defaults }: { defaults: { organizationId: string; cu
           </select>
         </Field>
         <Field label="Enheter"><input required inputMode="numeric" className={inputClass} value={f.units} onChange={set("units")} /></Field>
-        <Field label="Gebyr direktebooking %" hint="Tom = planens"><input inputMode="decimal" className={inputClass} value={f.fee} onChange={set("fee")} /></Field>
-        <Field label="Gratis dager"><input inputMode="numeric" className={inputClass} value={f.trialDays} onChange={set("trialDays")} /></Field>
+        <Field label="Gebyr direktebooking %" hint="Tom = planens (Proff 0,5 %, Byrå 0 %)"><input inputMode="decimal" className={inputClass} value={f.fee} onChange={set("fee")} /></Field>
         <Field label="Gyldig til"><input type="date" className={inputClass} value={f.validUntil} onChange={set("validUntil")} /></Field>
         <div className="col-span-2">
           <Field label="Melding til kunden"><textarea rows={3} className={inputClass} value={f.note} onChange={set("note")} /></Field>

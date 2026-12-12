@@ -8,6 +8,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const { id } = await params;
     return json({ offer: await withdrawOffer(id) });
   } catch (err) {
-    return handleError(err);
+    return handleError(err, "billing");
   }
 }

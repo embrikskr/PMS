@@ -5,12 +5,17 @@ import { cookies } from "next/headers";
 import { expenses as demoAppExpenses, properties as demoProperties, img } from "@/lib/app/data";
 import { getRepo } from "@/lib/data";
 import type { Booking as AppBooking, Property as AppProperty } from "@/lib/app/types";
-import { toMinor } from "@/lib/billing/money";
+import { toMinor, type Currency } from "@/lib/billing/money";
+import { currencyFor } from "@/lib/app/format";
 import type { Country } from "@/lib/billing/tax";
 import { getCurrentOrg, getUser } from "@/lib/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_ACCOUNTS } from "./accounts";
+import { EMPTY_COMPLIANCE, type ComplianceSettings } from "./compliance";
+import { loadCompliance } from "./compliance-store";
+import { municipalityFromPlace, findMunicipality } from "./levy-registry";
+import { lodgingTaxRules } from "./visitor-levy";
 import { CATEGORY_FROM_LABEL, DEMO_MUNICIPALITIES, DEMO_OWNER_BY_NAME, DEMO_SETTINGS, demoHistoricExpenses, demoOwners } from "./demo";
 import { isoDay } from "./period";
 import type { AccountingData } from "./reports";
@@ -22,6 +27,8 @@ export interface LoadedAccounting extends AccountingData {
   mode: "demo" | "live";
   today: string;
   statementStatus: StatementStatusMap;
+  /** Dagsgrenser, kanalinnkreving og egne lokale avgifter (se compliance-store). */
+  compliance: ComplianceSettings;
 }
 
 export interface OwnerInput {
@@ -52,17 +59,30 @@ const STATUS: Record<string, AcctBookingStatus> = {
   fullført: "completed",
 };
 
-function fromAppProperty(p: AppProperty, ownerOverride?: Record<string, string | null>): AcctProperty {
-  const m = DEMO_MUNICIPALITIES[p.city];
+const COUNTRIES: Country[] = ["NO", "SE", "DK", "FI"];
+const asCountry = (v: unknown): Country => (COUNTRIES.includes(String(v ?? "").toUpperCase() as Country) ? (String(v).toUpperCase() as Country) : "NO");
+
+/** Kommune for en eiendom: det som er lagret, ellers forslag ut fra stedsnavnet (bare kommuner i listen). */
+function municipalityOf(code: string | null | undefined, name: string | null | undefined, city: string | null | undefined, country: Country) {
+  if (code) return { municipalityCode: code, municipality: name || findMunicipality(code)?.name || city || null, municipalitySuggested: false };
+  const guess = country === "NO" ? municipalityFromPlace(name) ?? municipalityFromPlace(city) : null;
+  if (guess) return { municipalityCode: guess, municipality: findMunicipality(guess)?.name ?? name ?? city ?? null, municipalitySuggested: true };
+  return { municipalityCode: null, municipality: name || city || null, municipalitySuggested: false };
+}
+
+function fromAppProperty(p: AppProperty, ownerOverride?: Record<string, string | null>, demo = false): AcctProperty {
+  // Demo: kommunenummer for demostedene, så rapportene har noe å vise uten at noe er lagt inn.
+  const m = demo ? DEMO_MUNICIPALITIES[p.city] : undefined;
+  const country = COUNTRY[p.country] ?? "NO";
   const ownerId =
     ownerOverride && p.id in ownerOverride ? ownerOverride[p.id] : p.ownerId ? p.ownerId : p.owner === "Egen" ? null : DEMO_OWNER_BY_NAME[p.owner] ?? null;
   return {
     id: p.id,
     name: p.name,
     nickname: p.nickname,
-    country: COUNTRY[p.country] ?? "NO",
-    municipalityCode: m?.code ?? null,
-    municipality: m?.name ?? p.city,
+    country,
+    ...municipalityOf(p.municipalityCode ?? m?.code, p.municipality ?? m?.name, p.city, country),
+    registrationNumber: p.registrationNumber ?? null,
     ownerId,
     image: p.images[0] ? img(p.images[0], 160) : undefined,
   };
@@ -87,6 +107,7 @@ function fromAppBooking(b: AppBooking, guestName: (id: string) => string | undef
     taxes: toMinor(b.taxes),
     total: toMinor(b.total),
     channelFee: toMinor(b.channelFee),
+    guests: Math.max(1, (b.adults ?? 0) + (b.children ?? 0)),
   };
 }
 
@@ -108,7 +129,7 @@ const g = globalThis as unknown as { __fjordlyAccounting?: DemoState };
 function demoState(): DemoState {
   if (!g.__fjordlyAccounting) {
     const today = isoDay(new Date());
-    const props = demoProperties.map((p) => fromAppProperty(p));
+    const props = demoProperties.map((p) => fromAppProperty(p, undefined, true));
     const appExpenses: AcctExpense[] = demoAppExpenses.map((e) => {
       const category: ExpenseCategory = CATEGORY_FROM_LABEL[e.category] ?? "other";
       const amount = toMinor(e.amount);
@@ -209,32 +230,37 @@ async function loadLive(): Promise<LoadedAccounting> {
   if (!org) throw new Error("Ingen organisasjon");
   const orgId = org.organization.id;
   const db = await sb();
-  const [owners, agreements, props, bookings, expenses, statements, settings, payAcc] = await Promise.all([
+  const [owners, agreements, props, bookings, expenses, statements, settings, payAcc, compliance] = await Promise.all([
     db.from("owners").select("*").eq("organization_id", orgId).is("archived_at", null).order("name"),
     db.from("owner_agreements").select("*").eq("organization_id", orgId),
-    db.from("properties").select("id,name,internal_name,country,municipality_code,city,owner_id,cover_image_url").eq("organization_id", orgId),
+    db.from("properties").select("*").eq("organization_id", orgId),
     db
       .from("bookings")
-      .select("id,confirmation_code,property_id,channel,check_in,check_out,nights,status,kind,accommodation_amount,cleaning_fee,extra_fees,discount_amount,tax_amount,total_amount,channel_commission,guest:guests(full_name)")
+      .select("id,confirmation_code,property_id,channel,check_in,check_out,nights,status,kind,accommodation_amount,cleaning_fee,extra_fees,discount_amount,tax_amount,total_amount,channel_commission,adults,children,guest:guests(full_name)")
       .eq("organization_id", orgId),
     db.from("expenses").select("*").eq("organization_id", orgId),
     db.from("owner_statements").select("owner_id,period_start,status").eq("organization_id", orgId),
     db.from("accounting_settings").select("*").eq("organization_id", orgId).maybeSingle(),
     db.from("payment_accounts").select("prices_include_vat").eq("organization_id", orgId).maybeSingle(),
+    loadCompliance(),
   ]);
 
   const statementStatus: StatementStatusMap = {};
   for (const s of (statements.data ?? []) as Row[]) statementStatus[`${s.owner_id}:${s.period_start}`] = s.status as OwnerStatement["status"];
 
   const o = org.organization;
+  const country = asCountry(o.country);
   return {
     mode: "live",
     today: isoDay(new Date()),
     statementStatus,
+    compliance,
+    lodgingTaxRules: lodgingTaxRules({ customRules: compliance.customRules }),
     settings: {
       orgName: o.name,
       orgNumber: o.org_number,
-      country: (o.country as Country) ?? "NO",
+      country,
+      currency: currencyFor(o.currency, country) as Currency,
       vatRegistered: o.vat_registered,
       pricesIncludeVat: (payAcc.data as Row | null)?.prices_include_vat !== false,
       accounts: { ...DEFAULT_ACCOUNTS, ...(((settings.data as Row | null)?.accounts as object) ?? {}) },
@@ -244,9 +270,9 @@ async function loadLive(): Promise<LoadedAccounting> {
       id: String(p.id),
       name: String(p.name),
       nickname: String(p.internal_name ?? p.name),
-      country: (String(p.country ?? "NO") as Country) ?? "NO",
-      municipalityCode: (p.municipality_code as string) ?? null,
-      municipality: (p.city as string) ?? null,
+      country: asCountry(p.country),
+      ...municipalityOf(p.municipality_code as string | null, p.municipality as string | null, p.city as string | null, asCountry(p.country)),
+      registrationNumber: (p.registration_number as string) ?? null,
       ownerId: (p.owner_id as string) ?? null,
       image: (p.cover_image_url as string) ?? undefined,
     })),
@@ -267,6 +293,7 @@ async function loadLive(): Promise<LoadedAccounting> {
       taxes: kr2minor(b.tax_amount),
       total: kr2minor(b.total_amount),
       channelFee: kr2minor(b.channel_commission),
+      guests: Math.max(1, Number(b.adults ?? 1) + Number(b.children ?? 0)),
     })),
     expenses: ((expenses.data ?? []) as Row[]).map((e) => ({
       id: String(e.id),
@@ -295,15 +322,20 @@ export async function loadAccounting(): Promise<LoadedAccounting> {
   // (municipality_code, kind, extra_fees, discount_amount).
   const s = demoState();
   const repo = await getRepo();
-  const [props, bookings, guests] = await Promise.all([repo.listProperties(), repo.listBookings(), repo.listGuests()]);
+  const [props, bookings, guests, snapshot, compliance] = await Promise.all([repo.listProperties(), repo.listBookings(), repo.listGuests(), repo.snapshot().catch(() => null), loadCompliance().catch(() => ({ ...EMPTY_COMPLIANCE }))]);
+  // Land og valuta følger demo-organisasjonen (kan endres under Innstillinger).
+  const country = asCountry(snapshot?.org.country ?? s.settings.country);
+  const currency = currencyFor(snapshot?.org.currency, country) as Currency;
   const guestNames = new Map(guests.map((g2) => [g2.id, g2.name]));
   return {
     mode: "demo",
     today: isoDay(new Date()),
     statementStatus: { ...s.statementStatus },
-    settings: s.settings,
+    compliance,
+    lodgingTaxRules: lodgingTaxRules({ customRules: compliance.customRules }),
+    settings: { ...s.settings, orgName: snapshot?.org.name ?? s.settings.orgName, country, currency },
     owners: s.owners.map((o) => ({ ...o, agreement: { ...o.agreement } })),
-    properties: props.map((p) => fromAppProperty(p, s.propertyOwner)),
+    properties: props.map((p) => fromAppProperty(p, s.propertyOwner, true)),
     bookings: bookings.map((b) => fromAppBooking(b, (id) => guestNames.get(id))),
     expenses: [...s.expenses],
   };
@@ -531,6 +563,9 @@ export interface PortalData {
   estimate: OwnerStatement | null;
   orgName: string;
   orgNumber: string | null;
+  /** Forvalterens valuta og land (for beløp og mva på honorar). */
+  currency: Currency;
+  country: Country;
   today: string;
 }
 
@@ -545,7 +580,7 @@ export async function loadPortalData(owner: Owner): Promise<PortalData> {
     const ids = new Set(properties.map((p) => p.id));
     const bookings = data.bookings.filter((b) => ids.has(b.propertyId)).map(firstName);
     const compute = (period: ReturnType<typeof recentMonths>[number]) =>
-      computeOwnerStatement({ owner, period, properties: data.properties, bookings, expenses: data.expenses, managerVatRegistered: data.settings.vatRegistered, status: data.statementStatus[`${owner.id}:${period.from}`] ?? "draft" });
+      computeOwnerStatement({ owner, period, properties: data.properties, bookings, expenses: data.expenses, managerVatRegistered: data.settings.vatRegistered, country: data.settings.country, status: data.statementStatus[`${owner.id}:${period.from}`] ?? "draft" });
     const months = recentMonths(data.today, 12);
     return {
       properties,
@@ -554,6 +589,8 @@ export async function loadPortalData(owner: Owner): Promise<PortalData> {
       estimate: compute(months[0]),
       orgName: data.settings.orgName,
       orgNumber: data.settings.orgNumber,
+      currency: data.settings.currency,
+      country: data.settings.country,
       today: data.today,
     };
   }
@@ -564,14 +601,17 @@ export async function loadPortalData(owner: Owner): Promise<PortalData> {
   const { data: bks } = ids.length
     ? await db.from("bookings").select("id,confirmation_code,property_id,channel,check_in,check_out,nights,status,kind,accommodation_amount,cleaning_fee,extra_fees,discount_amount,tax_amount,total_amount,channel_commission").in("property_id", ids)
     : { data: [] };
-  const { data: orgRows } = await db.rpc("owner_portal_org", { p_owner: owner.id });
+  // v2 gir også valuta og land; faller tilbake til den første funksjonen før migrasjonen er kjørt.
+  const v2 = await db.rpc("owner_portal_org_v2", { p_owner: owner.id });
+  const { data: orgRows } = v2.error ? await db.rpc("owner_portal_org", { p_owner: owner.id }) : v2;
   const org = ((orgRows ?? []) as Row[])[0] ?? null;
+  const orgCountry = asCountry((org as Row | null)?.country);
   return {
     properties: propRows.map((p) => ({
       id: String(p.id),
       name: String(p.name),
       nickname: String(p.name),
-      country: (String(p.country ?? "NO") as Country) ?? "NO",
+      country: asCountry(p.country),
       municipalityCode: (p.municipality_code as string) ?? null,
       municipality: (p.city as string) ?? null,
       ownerId: owner.id,
@@ -599,6 +639,8 @@ export async function loadPortalData(owner: Owner): Promise<PortalData> {
     estimate: null,
     orgName: String((org as Row | null)?.name ?? "Forvalter"),
     orgNumber: ((org as Row | null)?.org_number as string) ?? null,
+    currency: currencyFor((org as Row | null)?.currency as string | null, orgCountry) as Currency,
+    country: orgCountry,
     today: isoDay(new Date()),
   };
 }

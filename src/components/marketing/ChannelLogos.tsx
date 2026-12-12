@@ -11,7 +11,7 @@ export function BrandIcon({ name, className, mono }: { name: BrandIconKey; class
   );
 }
 
-/** Ordmerke for merkevarer uten ikon i Simple Icons (Vrbo, Vipps, Swish …). */
+/** Ordmerke for merkevarer uten ikon i Simple Icons (Vrbo, Fiken …). */
 export function Wordmark({ name, color, className }: { name: string; color: string; className?: string }) {
   return (
     <span className={clsx("font-bold tracking-tight", className)} style={{ color }}>
@@ -27,10 +27,6 @@ export function ChannelStrip({ className, mono, tiles }: { className?: string; m
     { icon: "airbnb", label: "Airbnb" },
     { icon: "booking", label: "Booking.com" },
     { word: "Vrbo", color: "#245ABC" },
-    { icon: "expedia", label: "Expedia" },
-    { icon: "google", label: "Google" },
-    { icon: "tripadvisor", label: "Tripadvisor" },
-    { icon: "stripe", label: "Stripe" },
   ];
   return (
     <ul className={clsx("flex flex-wrap items-center justify-center", tiles ? "gap-2.5" : "gap-x-10 gap-y-6", className)}>

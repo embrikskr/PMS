@@ -2,10 +2,16 @@
  * Forretningslogikk for gjestebetalinger. API-ruter, webhooks og sider kaller bare dette.
  */
 import { buildCreditNote, buildInvoiceFromPayment } from "@/lib/billing/invoice";
-import { getPlan } from "@/lib/billing/plans";
+import { applicationFeeFor, directBookingFeeBps } from "@/lib/billing/plans";
 import { quoteStay, type Country, type StayLineInput, type StayQuote } from "@/lib/billing/tax";
+import { isGuestLang } from "@/lib/guest-lang";
+import { reportError } from "@/lib/observability";
 import { isDemoMode } from "./config";
+import { cancelDepositForPayment, scheduleDepositForPayment } from "./deposits";
+import { getCancellationPolicy } from "./policy-store";
 import { PROVIDERS, checkoutOptions, type CheckoutChoice, type ProviderSnapshot } from "./providers";
+import { sendPaymentReceipt } from "./receipt";
+import { policyRefundForPayment, type PolicyRefund } from "./refunds";
 import { getPaymentStore, newId } from "./store";
 import type { CreatePaymentRequestInput, Invoice, Payment, ProviderId } from "./types";
 
@@ -63,12 +69,28 @@ async function notifyBooking(p: Payment) {
 
 export async function createPaymentRequest(input: CreatePaymentRequestInput): Promise<Payment> {
   const store = getPaymentStore();
-  const quote = await buildQuote(input.organizationId, input.propertyId ?? null, input.taxOverrides, input.stay.checkIn, input.stay.nights, input.lines);
+  // Skadedekning: gebyret legges til som egen linje hvis bookingsiden ikke alt har gjort det.
+  const prot = input.damageProtection ?? null;
+  const lines = [...input.lines];
+  for (const extra of prot?.lines ?? []) {
+    if (!lines.some((l) => l.kind === extra.kind)) lines.push(extra);
+  }
+  // Depositum uten avtalt reservasjon (ingen `deposit` i damageProtection) skal ikke vises som lovet.
+  const deposit = prot?.deposit && prot.deposit.amount > 0 ? prot.deposit : null;
+  const quote = await buildQuote(
+    input.organizationId,
+    input.propertyId ?? null,
+    input.taxOverrides,
+    input.stay.checkIn,
+    input.stay.nights,
+    deposit ? lines : lines.filter((l) => l.kind !== "deposit"),
+  );
   if (quote.grossTotal <= 0) throw new PaymentError("Beløpet må være større enn null");
+  const damageFee = quote.lines.filter((l) => l.kind === "damage_fee").reduce((s, l) => s + l.gross, 0);
 
   const sub = await store.getSubscription(input.organizationId);
-  const plan = getPlan(sub.plan === "trial" ? "pro" : sub.plan);
-  const feeBps = sub.directBookingFeeBps ?? plan?.directBookingFeeBps ?? 0;
+  const feeBps = directBookingFeeBps(sub.plan, sub.directBookingFeeBps);
+  const policy = await getCancellationPolicy(input.organizationId, input.propertyId ?? null);
   const now = new Date();
   const payment: Payment = {
     id: newId(),
@@ -82,7 +104,7 @@ export async function createPaymentRequest(input: CreatePaymentRequestInput): Pr
     authorizedAmount: 0,
     capturedAmount: 0,
     refundedAmount: 0,
-    applicationFee: Math.round((quote.grossTotal * feeBps) / 10_000),
+    applicationFee: applicationFeeFor(quote.grossTotal, feeBps),
     description: input.description ?? `${input.stay.propertyName}, ${input.stay.nights} netter`,
     guest: input.guest,
     stay: input.stay,
@@ -94,6 +116,13 @@ export async function createPaymentRequest(input: CreatePaymentRequestInput): Pr
     paidAt: null,
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
+    cancellationPolicyId: policy.id,
+    protection: damageFee > 0 || deposit ? { damageFee, deposit } : null,
+    guestLang: isGuestLang(input.guestLang) ? input.guestLang : null,
+    sendReceipt: input.sendReceipt !== false,
+    receiptSentAt: null,
+    stripeCustomerId: null,
+    stripePaymentMethodId: null,
   };
   return store.savePayment(payment);
 }
@@ -114,6 +143,24 @@ export async function expireStaleHolds(organizationId: string): Promise<number> 
     if (p.status !== "requires_payment" && p.status !== "pending") continue;
     await notifyBooking(await store.savePayment({ ...p, status: "expired" }));
     n++;
+  }
+  return n;
+}
+
+/** Cron: samme som expireStaleHolds, men for alle organisasjoner. */
+export async function expireAllStaleHolds(): Promise<number> {
+  const store = getPaymentStore();
+  const now = Date.now();
+  let n = 0;
+  for (const p of await store.listStalePayments(new Date(now).toISOString())) {
+    const grace = p.status === "pending" ? 15 * 60_000 : 0;
+    if (!p.expiresAt || Date.parse(p.expiresAt) + grace >= now) continue;
+    try {
+      await notifyBooking(await store.savePayment({ ...p, status: "expired" }));
+      n++;
+    } catch (err) {
+      await reportError(err, { area: "payments", step: "expire", paymentId: p.id });
+    }
   }
   return n;
 }
@@ -158,6 +205,8 @@ export async function startCheckout(paymentId: string, choice: CheckoutChoice): 
 /** Oppdaterer betalingen ut fra leverandørens status. Trekker automatisk når beløpet er reservert. */
 export async function applySnapshot(payment: Payment, snap: ProviderSnapshot): Promise<Payment> {
   const store = getPaymentStore();
+  // Pengene er trukket: et eldre eller forsinket svar uten trekk skal aldri åpne betalingen igjen.
+  if (payment.capturedAmount > 0 && snap.capturedAmount < payment.capturedAmount) return payment;
   const account = await store.getAccount(payment.organizationId);
   const provider = resolveProvider(payment);
 
@@ -168,6 +217,8 @@ export async function applySnapshot(payment: Payment, snap: ProviderSnapshot): P
     capturedAmount: snap.capturedAmount,
     refundedAmount: Math.max(payment.refundedAmount, snap.refundedAmount),
     providerPaymentId: snap.providerPaymentId ?? payment.providerPaymentId,
+    stripeCustomerId: snap.customerId ?? payment.stripeCustomerId ?? null,
+    stripePaymentMethodId: snap.paymentMethodId ?? payment.stripePaymentMethodId ?? null,
   };
 
   // Et mislykket forsøk (gjesten avbrøt i Vipps, kortet ble avvist, Checkout utløp) lukker ikke
@@ -180,19 +231,34 @@ export async function applySnapshot(payment: Payment, snap: ProviderSnapshot): P
   // Booking er en tjeneste som bekreftes ved betaling, så vi trekker reservasjonen med en gang.
   if (next.status === "authorized" && next.capturedAmount === 0) {
     const captured = await provider.capture(next, account, next.authorizedAmount || next.amount);
-    next = { ...next, ...captured, refundedAmount: next.refundedAmount };
+    next = {
+      ...next,
+      status: captured.status,
+      authorizedAmount: captured.authorizedAmount,
+      capturedAmount: captured.capturedAmount,
+      providerPaymentId: captured.providerPaymentId ?? next.providerPaymentId,
+      stripeCustomerId: captured.customerId ?? next.stripeCustomerId ?? null,
+      stripePaymentMethodId: captured.paymentMethodId ?? next.stripePaymentMethodId ?? null,
+    };
   }
 
   if (next.status === "paid" && !payment.paidAt) next.paidAt = new Date().toISOString();
   const saved = await store.savePayment(next);
 
-  if (saved.status === "paid" && payment.status !== "paid" && payment.capturedAmount === 0) {
+  const justPaid = saved.status === "paid" && payment.status !== "paid" && payment.capturedAmount === 0;
+  if (justPaid) {
     await issueReceipt(saved);
+    if (saved.protection?.deposit) {
+      // Feil her skal ikke velte betalingen: bookingen er betalt uansett.
+      await scheduleDepositForPayment(saved).catch((err) => reportError(err, { area: "payments", step: "deposit.schedule", paymentId: saved.id }));
+    }
   }
   if (saved.status !== payment.status) {
     await notifyBooking(saved);
     for (const fn of listeners) await fn(saved, payment.status);
   }
+  // Kvittering på e-post (høyst én gang, kaster aldri). Etter bookingsynken, så bekreftelsen kommer først.
+  if (justPaid) await sendPaymentReceipt(saved);
   return saved;
 }
 
@@ -239,7 +305,14 @@ async function issueReceipt(payment: Payment): Promise<Invoice> {
   ]);
   const number = await store.nextInvoiceNumber(payment.organizationId, "invoice");
   const invoice = buildInvoiceFromPayment({ id: newId(), number, kind: "receipt", payment, account, tax });
-  return store.saveInvoice(invoice);
+  try {
+    return await store.saveInvoice(invoice);
+  } catch (err) {
+    // Webhook og kvitteringsside kan komme samtidig: databasen tillater bare én kvittering per betaling.
+    const other = (await store.listInvoices(payment.organizationId)).find((i) => i.paymentId === payment.id && i.kind !== "credit_note");
+    if (other) return other;
+    throw err;
+  }
 }
 
 export async function getOrCreateInvoiceForPayment(paymentId: string): Promise<Invoice> {
@@ -250,7 +323,11 @@ export async function getOrCreateInvoiceForPayment(paymentId: string): Promise<I
   return issueReceipt(payment);
 }
 
-export async function refundPayment(paymentId: string, amount: number, reason: string) {
+/**
+ * Refunderer `amount` øre og lager kreditnota. `syncBooking: false` brukes ved avbestilling: da er
+ * bookingen allerede avbestilt av verten og skal ikke bekreftes på nytt av bookingsynken.
+ */
+export async function refundPayment(paymentId: string, amount: number, reason: string, opts: { syncBooking?: boolean } = {}) {
   const store = getPaymentStore();
   const payment = await store.getPayment(paymentId);
   if (!payment) throw new PaymentError("Fant ikke betalingen", 404);
@@ -283,9 +360,39 @@ export async function refundPayment(paymentId: string, amount: number, reason: s
     refundedAmount,
     status: refundedAmount >= payment.capturedAmount ? "refunded" : "partially_refunded",
   });
-  await notifyBooking(updated);
+  if (opts.syncBooking !== false) await notifyBooking(updated);
   for (const fn of listeners) await fn(updated, payment.status);
+  if (updated.status === "refunded") {
+    await cancelDepositForPayment(paymentId).catch((err) => reportError(err, { area: "payments", step: "deposit.cancel", paymentId }));
+  }
   return { payment: updated, refund, creditNote: credit };
+}
+
+/** Hva avbestillingsregelen gir for betalingen i dag. Regelen fra kjøpet brukes hvis den er lagret. */
+export async function previewPolicyRefund(payment: Payment, today?: Date): Promise<PolicyRefund> {
+  const fallback = payment.cancellationPolicyId ? undefined : await getCancellationPolicy(payment.organizationId, payment.propertyId);
+  return policyRefundForPayment(payment, today, fallback);
+}
+
+/**
+ * Refusjon ved avbestilling. Beløpet regnes ut på serveren fra avbestillingsregelen.
+ * `overrideAmount` (øre) er vertens eksplisitte valg om å refundere et annet beløp, f.eks. mer
+ * enn regelen gir. Avlyser også et eventuelt depositum.
+ */
+export async function refundForCancellation(paymentId: string, opts: { reason?: string; overrideAmount?: number | null } = {}) {
+  const store = getPaymentStore();
+  const payment = await store.getPayment(paymentId);
+  if (!payment) throw new PaymentError("Fant ikke betalingen", 404);
+  const preview = await previewPolicyRefund(payment);
+  const override = opts.overrideAmount;
+  if (override != null && (!Number.isInteger(override) || override < 0 || override > preview.maxRefundable))
+    throw new PaymentError("Beløpet er høyere enn det som kan refunderes");
+  const amount = override ?? preview.amount;
+  await cancelDepositForPayment(paymentId).catch((err) => reportError(err, { area: "payments", step: "deposit.cancel", paymentId }));
+  if (amount <= 0) return { payment, refund: null, creditNote: null, preview, amount: 0 };
+  const reason = opts.reason?.trim() || `Avbestilling (${preview.policy.name.toLowerCase()}, ${override != null && override !== preview.amount ? "beløp satt av utleier" : `${preview.pct} %`})`;
+  const res = await refundPayment(paymentId, amount, reason, { syncBooking: false });
+  return { ...res, preview, amount };
 }
 
 export async function cancelPayment(paymentId: string) {

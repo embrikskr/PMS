@@ -3,6 +3,7 @@ import { useState } from "react";
 import { FileSignature, Loader2 } from "lucide-react";
 import { Btn, Pill } from "@/components/payments/ui";
 import { formatMoney } from "@/lib/billing/money";
+import { planName } from "@/lib/billing/plans";
 import type { BillingOffer } from "@/lib/payments/types";
 
 export function OfferCard({ offer }: { offer: BillingOffer }) {
@@ -42,7 +43,7 @@ export function OfferCard({ offer }: { offer: BillingOffer }) {
             <span className="text-sm text-muted">/ {per} ekskl. mva</span>
           </div>
           <p className="mt-1 text-sm text-muted">
-            {offer.plan === "business" ? "Bedrift" : "Pro"} for {offer.units} enheter
+            {planName(offer.plan)} for {offer.units} enheter
             {offer.pricing === "per_unit" ? ` (${formatMoney(offer.amount, "NOK")} per enhet per ${per})` : ", fast pris"}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -51,7 +52,6 @@ export function OfferCard({ offer }: { offer: BillingOffer }) {
                 Gebyr på direktebooking: {(offer.directBookingFeeBps / 100).toLocaleString("nb-NO")} %
               </Pill>
             )}
-            {offer.trialDays > 0 && <Pill tone="green">{offer.trialDays} dager gratis først</Pill>}
           </div>
           {offer.note && <p className="mt-4 whitespace-pre-line rounded-xl bg-sand-50 p-3 text-sm text-ink">{offer.note}</p>}
         </div>

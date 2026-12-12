@@ -5,6 +5,7 @@
 import type Stripe from "stripe";
 import { MOBILE_PAYMENTS_ENABLED } from "./flags";
 import { appUrl, stripeConfig, vippsConfig } from "./config";
+import { STRIPE_LOCALE, formatGuestDate, payT } from "./i18n";
 import { getStripe, stripeCurrency } from "./stripe";
 import { SwishClient, swishConfig, swishInstructionId, type SwishPaymentRequest } from "./swish";
 import { VippsClient, vippsReference, type VippsPayment } from "./vipps";
@@ -22,6 +23,9 @@ export interface ProviderSnapshot {
   capturedAmount: number;
   refundedAmount: number;
   providerPaymentId?: string | null;
+  /** Stripe-kunde og lagret kort (når kortet lagres for depositum). */
+  customerId?: string | null;
+  paymentMethodId?: string | null;
 }
 
 export interface PaymentProvider {
@@ -124,6 +128,8 @@ export function snapshotFromIntent(pi: Stripe.PaymentIntent): ProviderSnapshot {
     capturedAmount: captured,
     refundedAmount: refunded,
     providerPaymentId: pi.id,
+    customerId: typeof pi.customer === "string" ? pi.customer : (pi.customer?.id ?? null),
+    paymentMethodId: typeof pi.payment_method === "string" ? pi.payment_method : (pi.payment_method?.id ?? null),
   };
 }
 
@@ -134,11 +140,16 @@ export const stripeProvider: PaymentProvider = {
   async start(payment, account) {
     const stripe = getStripe();
     const useConnect = Boolean(account.stripeAccountId && account.stripeChargesEnabled);
+    const lang = payment.guestLang ?? "nb";
+    const t = payT(lang);
+    // Avtalt depositum: kortet lagres på en Stripe-kunde så reservasjonen kan legges nær innsjekk.
+    const saveCard = Boolean(payment.protection?.deposit);
     const session = await stripe.checkout.sessions.create(
       {
         mode: "payment",
-        locale: "nb",
+        locale: STRIPE_LOCALE[lang],
         customer_email: payment.guest.email,
+        ...(saveCard ? { customer_creation: "always" as const } : {}),
         client_reference_id: payment.id,
         line_items: [
           {
@@ -148,7 +159,7 @@ export const stripeProvider: PaymentProvider = {
               unit_amount: payment.amount,
               product_data: {
                 name: payment.stay.propertyName,
-                description: `${payment.stay.checkIn} – ${payment.stay.checkOut} · ${payment.stay.nights} netter`,
+                description: `${formatGuestDate(payment.stay.checkIn, lang, { day: "numeric", month: "short", year: "numeric" })} – ${formatGuestDate(payment.stay.checkOut, lang, { day: "numeric", month: "short", year: "numeric" })} · ${t.nights(payment.stay.nights)}`,
                 ...(payment.stay.imageUrl ? { images: [payment.stay.imageUrl] } : {}),
               },
             },
@@ -157,6 +168,7 @@ export const stripeProvider: PaymentProvider = {
         payment_intent_data: {
           description: payment.description,
           metadata: { fjordly_payment_id: payment.id, organization_id: payment.organizationId },
+          ...(saveCard ? { setup_future_usage: "off_session" as const } : {}),
           ...(useConnect
             ? {
                 transfer_data: { destination: account.stripeAccountId! },
@@ -293,7 +305,13 @@ export const demoProvider: PaymentProvider = {
     };
   },
   async capture(payment, _account, amount) {
-    return { status: "paid", authorizedAmount: payment.authorizedAmount, capturedAmount: amount, refundedAmount: payment.refundedAmount };
+    return {
+      status: "paid",
+      authorizedAmount: payment.authorizedAmount,
+      capturedAmount: amount,
+      refundedAmount: payment.refundedAmount,
+      ...(payment.protection?.deposit ? { customerId: "cus_demo", paymentMethodId: "pm_demo" } : {}),
+    };
   },
   async refund() {
     return { providerRefundId: `demo-re-${Date.now()}` };

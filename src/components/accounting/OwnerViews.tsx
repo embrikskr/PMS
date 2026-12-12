@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { Building2, Check, ChevronRight, ExternalLink, Home, KeyRound, Mail, Plus, Printer, Send, User, Wallet, X } from "lucide-react";
 import { Badge, Button, Card, CardHeader, PageHeader, Photo, Stat, Tabs, Toggle } from "@/components/app/ui";
 import { StatementDocument } from "@/components/accounting/StatementDocument";
+import { useCurrency } from "@/components/app/AppI18n";
 import { saveAgreementAction, saveOwnerAction, setPortalAccessAction, setStatementStatusAction } from "@/lib/accounting/actions";
 import { nok, nok2, pctLabel } from "@/lib/accounting/format";
 import { COMMISSION_BASE_LABEL, RECOGNITION_LABEL, STATUS_LABEL, STATUS_TONE } from "@/lib/accounting/labels";
@@ -25,7 +26,8 @@ export interface OwnerRow {
   ytdPayout: number;
 }
 
-export function OwnersList({ rows, unassigned, monthLabel, prevLabel, mode }: { rows: OwnerRow[]; unassigned: AcctProperty[]; monthLabel: string; prevLabel: string; mode: "demo" | "live" }) {
+export function OwnersList({ rows, unassigned, monthLabel, prevLabel, mode, currency }: { rows: OwnerRow[]; unassigned: AcctProperty[]; monthLabel: string; prevLabel: string; mode: "demo" | "live"; currency?: string }) {
+  useCurrency(currency);
   const [creating, setCreating] = useState(false);
   const totalPrev = rows.reduce((s, r) => s + Math.max(0, r.previous.totals.payout), 0);
   const fees = rows.reduce((s, r) => s + r.current.totals.commission + r.current.totals.monthlyFee, 0);
@@ -263,6 +265,7 @@ export function OwnerDetail({
   orgName,
   orgNumber,
   mode,
+  currency,
   initialTab,
 }: {
   owner: Owner;
@@ -274,8 +277,10 @@ export function OwnerDetail({
   orgName: string;
   orgNumber: string | null;
   mode: "demo" | "live";
+  currency?: string;
   initialTab: DetailTab;
 }) {
+  useCurrency(currency);
   const router = useRouter();
   const [tab, setTab] = useState<DetailTab>(initialTab);
   const [editing, setEditing] = useState(false);

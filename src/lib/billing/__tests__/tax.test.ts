@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { allocate, formatMoney } from "../money";
 import { findLodgingTaxRule, quoteStay, splitRefundByVat, vatRate } from "../tax";
-import { planPrice, getPlan, planFromLookupKey } from "../plans";
+import { PLANS, applicationFeeFor, directBookingFeeBps, planPrice, getPlan, planFromLookupKey } from "../plans";
 
 describe("vatRate", () => {
   it("bruker 12 % på overnatting i Norge og 25 % på tilleggstjenester", () => {
@@ -147,11 +147,30 @@ describe("money", () => {
 });
 
 describe("plans", () => {
-  it("regner pris per enhet med minimum", () => {
-    const pro = getPlan("pro")!;
-    expect(planPrice(pro, 4, "month")).toBe(4 * 149_00);
-    const biz = getPlan("business")!;
-    expect(biz.selfServe).toBe(false);
-    expect(planFromLookupKey("fjordly_pro_unit_yearly")?.interval).toBe("year");
+  it("Start: 149 kr per enhet per måned, kan kjøpes selv", () => {
+    const start = getPlan("starter")!;
+    expect(start.name).toBe("Start");
+    expect(start.selfServe).toBe(true);
+    expect(planPrice(start, 3, "month")).toBe(3 * 149_00);
+    expect(planPrice(start, 0, "month")).toBe(149_00);
+    expect(planFromLookupKey("fjordly_start_unit_monthly")?.plan.id).toBe("starter");
+  });
+  it("Proff og Byrå har pris etter avtale og riktige navn", () => {
+    expect(getPlan("pro")).toMatchObject({ name: "Proff", selfServe: false });
+    expect(getPlan("business")).toMatchObject({ name: "Byrå", selfServe: false });
+    expect(PLANS.map((p) => p.name)).toEqual(["Start", "Proff", "Byrå"]);
+  });
+  it("gebyr på direktebooking: Start 1 %, Proff 0,5 %, Byrå 0 %", () => {
+    expect(directBookingFeeBps("starter", null)).toBe(100);
+    expect(directBookingFeeBps("pro", null)).toBe(50);
+    expect(directBookingFeeBps("business", null)).toBe(0);
+    // Uten plan brukes Start-satsen. Tilbud kan overstyre, også til 0.
+    expect(directBookingFeeBps("trial", null)).toBe(100);
+    expect(directBookingFeeBps("pro", 0)).toBe(0);
+    expect(directBookingFeeBps("business", 25)).toBe(25);
+    expect(applicationFeeFor(10_000_00, 100)).toBe(100_00);
+    expect(applicationFeeFor(10_000_00, 50)).toBe(50_00);
+    expect(applicationFeeFor(10_000_00, 0)).toBe(0);
+    expect(applicationFeeFor(1999, 50)).toBe(10);
   });
 });

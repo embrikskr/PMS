@@ -18,6 +18,10 @@ export interface SyncResult {
   conflicts: Overlap[];
   warnings: string[];
   error?: string;
+  /** Antall opphold/sperringer i kalenderen akkurat nå (null ved 304 eller revisjonsfeed). */
+  found?: number | null;
+  /** Feil på rad etter denne kjøringen (0 når den gikk bra). */
+  consecutiveFailures?: number;
 }
 
 export interface SyncDeps {
@@ -48,8 +52,12 @@ export async function syncConnection(
     const pulled = await deps.provider.pullBookings(connection);
     const patch: Partial<ChannelConnection> = {
       lastSyncedAt: startedAt,
+      lastAttemptAt: startedAt,
       lastError: null,
+      consecutiveFailures: 0,
+      failureNotifiedAt: null,
     };
+    result.consecutiveFailures = 0;
 
     if (pulled.mode === "snapshot") {
       patch.etag = pulled.etag ?? null;
@@ -57,6 +65,7 @@ export async function syncConnection(
       if (pulled.notModified) {
         result.skipped = true;
       } else {
+        result.found = pulled.events.length;
         await applySnapshot(connection, pulled.events, deps.store, todayISO(now), result);
       }
     } else {
@@ -73,8 +82,20 @@ export async function syncConnection(
   } catch (err) {
     result.ok = false;
     result.error = (err as Error).message;
-    await deps.store.updateConnection(connection.id, { lastError: result.error }).catch(() => {});
+    result.consecutiveFailures = (connection.consecutiveFailures ?? 0) + 1;
+    await deps.store
+      .updateConnection(connection.id, {
+        lastError: result.error,
+        lastAttemptAt: startedAt,
+        consecutiveFailures: result.consecutiveFailures,
+      })
+      .catch(() => {});
   }
+
+  // Loggen skal vise det som skjedde, ikke hvert tiende minutt uten endringer.
+  const worthLogging =
+    !result.ok || result.warnings.length > 0 || result.created + result.updated + result.cancelled > 0 || !connection.lastSyncedAt;
+  if (!worthLogging) return result;
 
   await deps.store
     .recordSyncRun({
@@ -225,6 +246,7 @@ export async function syncMany(
   providerFor: (c: ChannelConnection) => ChannelProvider | null,
   store: ChannelStore,
   concurrency = 4,
+  now?: Date,
 ): Promise<SyncResult[]> {
   const queue = connections.filter((c) => c.enabled);
   const results: SyncResult[] = [];
@@ -247,7 +269,7 @@ export async function syncMany(
         });
         continue;
       }
-      results.push(await syncConnection(c, { store, provider }));
+      results.push(await syncConnection(c, { store, provider, now }));
     }
   });
   await Promise.all(workers);

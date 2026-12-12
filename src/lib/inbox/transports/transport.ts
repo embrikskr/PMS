@@ -6,6 +6,8 @@ export interface SendContext {
   text: string;
   /** Kildens ID for siste innkommende melding (e-post: Message-ID for tråding). */
   replyToExternalId: string | null;
+  /** Reserve-adresse for Reply-To (e-post). */
+  replyTo?: string | null;
 }
 
 export interface MessageTransport {

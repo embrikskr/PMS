@@ -1,13 +1,17 @@
 /**
- * Lagring for betalinger. `PaymentStore` er grensesnittet; i dag brukes en minnebasert
- * implementasjon med demodata slik at sidene fungerer uten database. Supabase-tabellene ligger i
- * supabase/migrations/20261212120000_payments.sql, og en Supabase-implementasjon av samme
- * grensesnitt kobles inn her når databasen er på plass.
+ * Lagring for betalinger. `PaymentStore` er grensesnittet. Med Supabase satt opp (URL, anon-nøkkel
+ * og SUPABASE_SERVICE_ROLE_KEY) lagres alt i databasen (supabase-store.ts). Uten Supabase brukes
+ * en minnebasert implementasjon med demodata, slik at sidene virker lokalt uten kontoer.
  */
 import { randomUUID } from "node:crypto";
 import { quoteStay } from "@/lib/billing/tax";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import type { CancellationPolicyId } from "./policies";
+import { SupabasePaymentStore } from "./supabase-store";
 import type {
   BillingOffer,
+  DamageProtectionSetting,
+  DepositHold,
   QuoteRequest,
   Invoice,
   Payment,
@@ -27,6 +31,17 @@ export interface PaymentStore {
   /** Returnerer false hvis hendelsen allerede er behandlet (idempotens for webhooks). */
   recordEvent(e: Omit<PaymentEvent, "id" | "receivedAt">): Promise<boolean>;
   listEvents(paymentId: string): Promise<PaymentEvent[]>;
+  /**
+   * Webhooks: tar hendelsen til behandling. false hvis den allerede er ferdig behandlet eller
+   * behandles akkurat nå. Etterpå: markEventProcessed (ok) eller releaseEvent (feilet, prøv igjen).
+   */
+  claimEvent(e: Omit<PaymentEvent, "id" | "receivedAt">): Promise<boolean>;
+  markEventProcessed(provider: PaymentEvent["provider"], externalId: string): Promise<void>;
+  releaseEvent(provider: PaymentEvent["provider"], externalId: string): Promise<void>;
+  /** Setter receiptSentAt atomisk. false hvis kvitteringen allerede er sendt. */
+  claimReceipt(paymentId: string): Promise<boolean>;
+  /** Ubetalte bookingbetalinger som har gått ut på tid, på tvers av organisasjoner (cron). */
+  listStalePayments(nowIso: string): Promise<Payment[]>;
 
   saveRefund(r: Refund): Promise<Refund>;
   listRefunds(paymentId: string): Promise<Refund[]>;
@@ -55,13 +70,119 @@ export interface PaymentStore {
 
   saveQuoteRequest(q: QuoteRequest): Promise<QuoteRequest>;
   listQuoteRequests(organizationId?: string): Promise<QuoteRequest[]>;
+  /** Abonnement som løper i Stripe (for daglig synk av antall enheter). */
+  listStripeSubscriptions(): Promise<Subscription[]>;
+  /** Antall aktive enheter i PMS-et, eller null når lageret ikke vet det (demo). */
+  countUnits(organizationId: string): Promise<number | null>;
+
+  /** Avbestillingsregler: propertyId null = organisasjonens standard. */
+  listPolicySettings(organizationId: string): Promise<{ propertyId: string | null; policyId: CancellationPolicyId }[]>;
+  /** policyId null fjerner raden (eiendommen følger standarden igjen). */
+  savePolicySetting(organizationId: string, propertyId: string | null, policyId: CancellationPolicyId | null): Promise<void>;
+
+  listProtectionSettings(organizationId: string): Promise<DamageProtectionSetting[]>;
+  saveProtectionSetting(s: DamageProtectionSetting): Promise<DamageProtectionSetting>;
+  deleteProtectionSetting(organizationId: string, propertyId: string | null): Promise<void>;
+
+  saveDepositHold(h: DepositHold): Promise<DepositHold>;
+  getDepositHold(id: string): Promise<DepositHold | null>;
+  findDepositHoldByPayment(paymentId: string): Promise<DepositHold | null>;
+  listDepositHolds(organizationId: string): Promise<DepositHold[]>;
+  /** Reservasjoner som cron må se på: planlagte som skal legges, og aktive (frigis/fornyes). */
+  listOpenDepositHolds(): Promise<DepositHold[]>;
 }
 
 export const DEMO_ORG_ID = "00000000-0000-4000-8000-000000000001";
 
 const now = () => new Date().toISOString();
 
-class MemoryStore implements PaymentStore {
+export class MemoryStore implements PaymentStore {
+  policySettings = new Map<string, CancellationPolicyId>();
+  protectionSettings = new Map<string, DamageProtectionSetting>();
+  depositHolds = new Map<string, DepositHold>();
+  receipts = new Set<string>();
+
+  async claimEvent(e: Omit<PaymentEvent, "id" | "receivedAt">) {
+    const existing = this.events.find((x) => x.provider === e.provider && x.externalId === e.externalId);
+    if (existing) {
+      // Et avbrutt forsøk (prosessen døde midt i) kan tas på nytt etter to minutter.
+      if (existing.processedAt || Date.now() - Date.parse(existing.receivedAt) < 120_000) return false;
+      existing.receivedAt = now();
+      return true;
+    }
+    this.events.push({ ...e, id: randomUUID(), receivedAt: now(), processedAt: null });
+    return true;
+  }
+  async markEventProcessed(provider: PaymentEvent["provider"], externalId: string) {
+    const e = this.events.find((x) => x.provider === provider && x.externalId === externalId);
+    if (e) e.processedAt = now();
+  }
+  async releaseEvent(provider: PaymentEvent["provider"], externalId: string) {
+    this.events = this.events.filter((x) => !(x.provider === provider && x.externalId === externalId && !x.processedAt));
+  }
+  async claimReceipt(paymentId: string) {
+    const p = this.payments.get(paymentId);
+    if (!p || p.receiptSentAt || this.receipts.has(paymentId)) return false;
+    this.receipts.add(paymentId);
+    this.payments.set(paymentId, { ...p, receiptSentAt: now() });
+    return true;
+  }
+  async listStalePayments(nowIso: string) {
+    return [...this.payments.values()].filter(
+      (p) => p.bookingId && p.expiresAt && p.expiresAt < nowIso && (p.status === "requires_payment" || p.status === "pending"),
+    );
+  }
+  async listStripeSubscriptions() {
+    return [...this.subscriptions.values()].filter((s) => s.stripeSubscriptionId);
+  }
+  async countUnits(): Promise<number | null> {
+    return null;
+  }
+
+  async listPolicySettings(organizationId: string) {
+    const out: { propertyId: string | null; policyId: CancellationPolicyId }[] = [];
+    for (const [k, policyId] of this.policySettings) {
+      const [org, propertyId] = k.split("|");
+      if (org === organizationId) out.push({ propertyId: propertyId || null, policyId });
+    }
+    return out;
+  }
+  async savePolicySetting(organizationId: string, propertyId: string | null, policyId: CancellationPolicyId | null) {
+    const k = `${organizationId}|${propertyId ?? ""}`;
+    if (policyId) this.policySettings.set(k, policyId);
+    else this.policySettings.delete(k);
+  }
+
+  async listProtectionSettings(organizationId: string) {
+    return [...this.protectionSettings.values()].filter((s) => s.organizationId === organizationId);
+  }
+  async saveProtectionSetting(s: DamageProtectionSetting) {
+    this.protectionSettings.set(`${s.organizationId}|${s.propertyId ?? ""}`, s);
+    return s;
+  }
+  async deleteProtectionSetting(organizationId: string, propertyId: string | null) {
+    this.protectionSettings.delete(`${organizationId}|${propertyId ?? ""}`);
+  }
+
+  async saveDepositHold(h: DepositHold) {
+    const saved = { ...h, updatedAt: now() };
+    this.depositHolds.set(h.id, saved);
+    return saved;
+  }
+  async getDepositHold(id: string) {
+    return this.depositHolds.get(id) ?? null;
+  }
+  async findDepositHoldByPayment(paymentId: string) {
+    for (const h of this.depositHolds.values()) if (h.paymentId === paymentId) return h;
+    return null;
+  }
+  async listDepositHolds(organizationId: string) {
+    return [...this.depositHolds.values()].filter((h) => h.organizationId === organizationId).sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+  }
+  async listOpenDepositHolds() {
+    return [...this.depositHolds.values()].filter((h) => h.status === "scheduled" || h.status === "held");
+  }
+
   payments = new Map<string, Payment>();
   events: PaymentEvent[] = [];
   refunds = new Map<string, Refund>();
@@ -114,7 +235,7 @@ class MemoryStore implements PaymentStore {
 
   async recordEvent(e: Omit<PaymentEvent, "id" | "receivedAt">) {
     if (this.events.some((x) => x.provider === e.provider && x.externalId === e.externalId)) return false;
-    this.events.push({ ...e, id: randomUUID(), receivedAt: now() });
+    this.events.push({ ...e, id: randomUUID(), receivedAt: now(), processedAt: now() });
     return true;
   }
   async listEvents(paymentId: string) {
@@ -199,9 +320,10 @@ class MemoryStore implements PaymentStore {
         organizationId,
         stripeCustomerId: null,
         stripeSubscriptionId: null,
-        plan: "starter" as const,
+        // Ingen rad = ikke noe abonnement ennå. "trial" er databasens verdi for «ingen plan».
+        plan: "trial" as const,
         interval: "month" as const,
-        status: "active" as const,
+        status: "incomplete" as const,
         units: 0,
         currentPeriodEnd: null,
         cancelAtPeriodEnd: false,
@@ -251,20 +373,49 @@ function seed(store: MemoryStore) {
     pricesIncludeVat: true,
     municipalityCode: "5501",
   });
-  store.subscriptions.set(DEMO_ORG_ID, {
+  store.accounts.get(DEMO_ORG_ID)!.displayName = "Nordlys Utleie";
+  // Demo: to depositum så /app/avtaler viser flyten (planlagt og reservert).
+  const holdBase = {
     organizationId: DEMO_ORG_ID,
-    stripeCustomerId: null,
-    stripeSubscriptionId: null,
-    plan: "trial",
-    interval: "month",
-    status: "trialing",
-    units: 6,
-    currentPeriodEnd: null,
-    cancelAtPeriodEnd: false,
-    trialEndsAt: `${daysFromNow(9)}T23:59:59.000Z`,
-    offerId: null,
-    directBookingFeeBps: null,
+    paymentId: null,
+    bookingId: null,
+    propertyId: null,
+    currency: "NOK" as const,
+    capturedAmount: 0,
+    captureReason: null,
+    stripeCustomerId: "cus_demo",
+    stripePaymentMethodId: "pm_demo",
+    lastError: null,
+    createdAt: now(),
     updatedAt: now(),
+  };
+  store.depositHolds.set("demo-hold-1", {
+    ...holdBase,
+    id: "demo-hold-1",
+    status: "scheduled",
+    amount: 3000_00,
+    guestName: "Emma Larsen",
+    propertyName: "Sjøhuset Tromvik",
+    checkIn: daysFromNow(12),
+    checkOut: daysFromNow(15),
+    holdOn: daysFromNow(10),
+    releaseOn: daysFromNow(18),
+    heldAt: null,
+    stripePaymentIntentId: null,
+  });
+  store.depositHolds.set("demo-hold-2", {
+    ...holdBase,
+    id: "demo-hold-2",
+    status: "held",
+    amount: 2000_00,
+    guestName: "Lukas Berg",
+    propertyName: "Nordlysloftet sentrum",
+    checkIn: daysFromNow(1),
+    checkOut: daysFromNow(3),
+    holdOn: daysFromNow(-1),
+    releaseOn: daysFromNow(6),
+    heldAt: new Date(Date.now() - 864e5).toISOString(),
+    stripePaymentIntentId: "pi_demo_seed",
   });
   store.quoteRequests.set("demo-quote-1", {
     id: "demo-quote-1",
@@ -414,11 +565,21 @@ function seed(store: MemoryStore) {
 
 const globalForStore = globalThis as unknown as { __fjordlyPaymentStore?: PaymentStore };
 
+/** true når betalinger lagres i Supabase (ellers minne/demo). */
+export function paymentsPersisted(): boolean {
+  return isSupabaseConfigured && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
 export function getPaymentStore(): PaymentStore {
   if (!globalForStore.__fjordlyPaymentStore) {
-    const store = new MemoryStore();
-    if (process.env.FJORDLY_DEMO_DATA !== "off") seed(store);
-    globalForStore.__fjordlyPaymentStore = store;
+    if (paymentsPersisted()) {
+      globalForStore.__fjordlyPaymentStore = new SupabasePaymentStore();
+    } else {
+      const store = new MemoryStore();
+      // Demodata bare når Supabase ikke er satt opp i det hele tatt: ekte brukere ser aldri demorader.
+      if (!isSupabaseConfigured && process.env.FJORDLY_DEMO_DATA !== "off") seed(store);
+      globalForStore.__fjordlyPaymentStore = store;
+    }
   }
   return globalForStore.__fjordlyPaymentStore;
 }

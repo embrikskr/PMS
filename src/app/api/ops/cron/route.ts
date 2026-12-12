@@ -1,34 +1,58 @@
-import { timingSafeEqual } from "node:crypto";
 import { runCabinChecks } from "@/lib/cabin/service";
 import { syncLockCodes } from "@/lib/locks/service";
-import { DEMO_ORG_ID } from "@/lib/ops/source";
+import { reportError } from "@/lib/observability";
+import { listOrgIds } from "@/lib/ops/auth";
+import { isCronAuthorized } from "@/lib/server/cron";
+import { runCleanerCron } from "@/lib/staff/notify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-function authorized(req: Request): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return false;
-  const a = Buffer.from(req.headers.get("authorization") ?? "");
-  const b = Buffer.from(`Bearer ${secret}`);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 /**
- * Drift i bakgrunnen, kalles av cron hvert 15. minutt med `Authorization: Bearer $CRON_SECRET`:
- * dørkoder for kommende bookinger, og (én gang i timen) brøyting, frostvakt og vedlager.
- * TODO(datalag): gå gjennom alle organisasjoner når getServiceRepo er på main.
+ * Drift i bakgrunnen. Kalles av cron hvert 15. minutt med `Authorization: Bearer $CRON_SECRET`.
+ * Per organisasjon:
+ *  - vaskere: fast vasker på nye oppgaver, e-post om nye/endrede/avlyste oppgaver de neste 48 timene,
+ *    og kveldsoppsummering (første kjøring etter kl. 18 norsk tid). Trygt å kjøre ofte: ingenting sendes to ganger.
+ *  - dørkoder for kommende bookinger
+ *  - én gang i timen (eller med ?alt=1): brøyting, frostvakt og vedlager
+ * Én organisasjon som feiler stopper ikke de andre.
  */
 async function handle(req: Request) {
-  if (!authorized(req)) return Response.json({ error: "Ikke autorisert" }, { status: 401 });
-  const orgs = [DEMO_ORG_ID];
-  const out = [];
+  if (!isCronAuthorized(req)) return Response.json({ error: "Ikke autorisert" }, { status: 401 });
   const hourly = new Date().getMinutes() < 15 || new URL(req.url).searchParams.get("alt") === "1";
+  const out = [];
+  let orgs: string[];
+  try {
+    orgs = await listOrgIds();
+  } catch (err) {
+    await reportError(err, { area: "cron" });
+    return Response.json({ error: "Kunne ikke hente organisasjoner" }, { status: 500 });
+  }
   for (const orgId of orgs) {
-    const locks = await syncLockCodes(orgId);
-    const cabin = hourly ? await runCabinChecks(orgId) : [];
-    out.push({ orgId, locks: { ...locks, failed: locks.failed.length }, cabinTasks: cabin.flatMap((c) => c.created).length });
+    const row: Record<string, unknown> = { orgId };
+    try {
+      row.cleaners = await runCleanerCron(orgId);
+    } catch (err) {
+      row.cleanersError = true;
+      await reportError(err, { area: "cron" });
+    }
+    try {
+      const locks = await syncLockCodes(orgId);
+      row.locks = { ...locks, failed: locks.failed.length };
+    } catch (err) {
+      row.locksError = true;
+      await reportError(err, { area: "locks" });
+    }
+    if (hourly) {
+      try {
+        row.cabinTasks = (await runCabinChecks(orgId)).flatMap((c) => c.created).length;
+      } catch (err) {
+        row.cabinError = true;
+        await reportError(err, { area: "cron" });
+      }
+    }
+    out.push(row);
   }
   return Response.json({ ok: true, results: out });
 }

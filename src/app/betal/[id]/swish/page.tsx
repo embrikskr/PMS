@@ -22,7 +22,7 @@ export default async function SwishPage({
   if (!p || p.provider !== "swish" || !ref || p.providerReference !== ref) notFound();
   const receipt = `${appUrl()}/betal/${p.id}/kvittering?ref=${ref}`;
   return (
-    <div className="mx-auto max-w-sm">
+    <div className="mx-auto max-w-sm px-4 py-8 sm:py-12">
       <div className="rounded-3xl bg-[#1f8a5b] p-6 text-white shadow-xl">
         <p className="text-xs uppercase tracking-wider opacity-80">Swish</p>
         <p className="mt-6 text-sm opacity-90">{p.description}</p>

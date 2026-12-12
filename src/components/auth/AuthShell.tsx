@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
+import { company } from "@/lib/company";
 
 const HERO_IMAGE =
   "https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=1600&q=80";
 
-/** Delt ramme for innloggingssidene: skjema til venstre, bilde og sitat til høyre. */
+/** Delt ramme for innloggingssidene: skjema til venstre, bilde til høyre. */
 export function AuthShell({
   title,
   subtitle,
@@ -29,7 +30,7 @@ export function AuthShell({
           {footer && <div className="mt-8 text-sm text-muted">{footer}</div>}
         </main>
         <p className="text-xs text-muted">
-          © {new Date().getFullYear()} Fjordly · Data lagres i EU ·{" "}
+          © {new Date().getFullYear()} {company.product} ·{" "}
           <Link href="/personvern" className="underline-offset-2 hover:underline">
             Personvern
           </Link>
@@ -41,18 +42,9 @@ export function AuthShell({
       >
         <div className="absolute inset-0 bg-gradient-to-t from-fjord-950/90 via-fjord-900/40 to-fjord-900/10" />
         <div className="absolute inset-x-0 bottom-0 p-12 text-white">
-          <blockquote className="max-w-lg font-display text-2xl leading-snug">
-            «Før brukte jeg søndagene på å svare gjester og flytte bookinger mellom kalendere. Nå tar Fjordly
-            seg av det, og jeg får tid til hytta igjen.»
-          </blockquote>
-          <p className="mt-4 text-sm text-fjord-100">Eksempel på utleier · 6 hytter i Hallingdal</p>
-          <ul className="mt-8 flex flex-wrap gap-2 text-xs">
-            {["Airbnb", "Booking.com", "Vrbo", "Kortbetaling", "AI-innboks"].map((t) => (
-              <li key={t} className="rounded-full bg-white/10 px-3 py-1 backdrop-blur">
-                {t}
-              </li>
-            ))}
-          </ul>
+          <p className="max-w-lg font-display text-2xl leading-snug">
+            Kalender, bookinger, gjestemeldinger og din egen bookingside på ett sted.
+          </p>
         </div>
       </aside>
     </div>

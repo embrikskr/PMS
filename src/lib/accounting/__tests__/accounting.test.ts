@@ -72,7 +72,7 @@ const expense = (over: Partial<AcctExpense>): AcctExpense => ({
 });
 
 const data = (bookings: AcctBooking[], expenses: AcctExpense[] = []): AccountingData => ({
-  settings: { orgName: "Test AS", orgNumber: null, country: "NO", vatRegistered: true, pricesIncludeVat: true, accounts: DEFAULT_ACCOUNTS },
+  settings: { orgName: "Test AS", orgNumber: null, country: "NO", currency: "NOK", vatRegistered: true, pricesIncludeVat: true, accounts: DEFAULT_ACCOUNTS },
   owners: [owner],
   properties: props,
   bookings,

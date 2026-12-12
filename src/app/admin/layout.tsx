@@ -1,6 +1,6 @@
 import { Logo } from "@/components/brand/Logo";
 
-export const metadata = { title: "Fjordly admin", robots: { index: false, follow: false } };
+export const metadata = { title: "Admin", robots: { index: false, follow: false } };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (

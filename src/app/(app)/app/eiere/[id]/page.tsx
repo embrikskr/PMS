@@ -18,7 +18,7 @@ export default async function OwnerPage({ params, searchParams }: { params: Prom
 
   const status = (from: string) => data.statementStatus[`${owner.id}:${from}`] ?? "draft";
   const compute = (period: ReturnType<typeof parseMonth>) =>
-    computeOwnerStatement({ owner, period, properties: data.properties, bookings: data.bookings, expenses: data.expenses, managerVatRegistered: data.settings.vatRegistered, status: status(period.from) });
+    computeOwnerStatement({ owner, period, properties: data.properties, bookings: data.bookings, expenses: data.expenses, managerVatRegistered: data.settings.vatRegistered, country: data.settings.country, status: status(period.from) });
 
   // Standard: forrige måned (den som skal gjøres opp nå).
   const recent = recentMonths(data.today, 12);
@@ -41,6 +41,7 @@ export default async function OwnerPage({ params, searchParams }: { params: Prom
       orgName={data.settings.orgName}
       orgNumber={data.settings.orgNumber}
       mode={data.mode}
+      currency={data.settings.currency}
       initialTab={(TABS as readonly string[]).includes(sp.fane ?? "") ? (sp.fane as (typeof TABS)[number]) : "oppgjor"}
     />
   );

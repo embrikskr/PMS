@@ -178,6 +178,30 @@ export class SupabaseSink implements AutomationSink {
     return data.id;
   }
 
+  /** Lagrer en melding som allerede er sendt (e-post til direktegjest) i samtalen, uten å sende den igjen. */
+  async recordSent(m: SinkMessage) {
+    const conversationId = await this.conversationFor(m);
+    const { data, error } = await this.db
+      .from("messages")
+      .insert({
+        organization_id: this.orgId,
+        conversation_id: conversationId,
+        direction: "outbound",
+        sender_type: "system",
+        medium: m.medium,
+        status: "sent",
+        body: m.subject ? `${m.subject}\n\n${m.body}` : m.body,
+        language: m.guest?.language ?? null,
+        template_id: isUuid(m.templateId) ? m.templateId : null,
+        ai_generated: false,
+        sent_at: new Date().toISOString(),
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    return { ref: data.id };
+  }
+
   async sendMessage(m: SinkMessage) {
     const conversationId = await this.conversationFor(m);
     const body = m.subject && m.medium === "email" ? `${m.subject}\n\n${m.body}` : m.body;

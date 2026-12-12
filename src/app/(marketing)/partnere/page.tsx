@@ -2,21 +2,22 @@ import type { Metadata } from "next";
 import { Brush, Calculator, Building2, Plug } from "lucide-react";
 import { Container, PageHero, SectionHeading } from "@/components/marketing/ui";
 import { LeadForm } from "@/components/marketing/LeadForm";
+import { company } from "@/lib/company";
 
-export const metadata: Metadata = { title: "Partnere", description: "Bli partner med Fjordly: renhold, regnskap, byråer og teknologi." };
+export const metadata: Metadata = { title: "Partnere", description: `Samarbeid med ${company.product}: renhold, regnskap, byråer og teknologi.` };
 
 export default function PartnersPage() {
   return (
     <>
-      <PageHero eyebrow="Partnere" title="Sammen gjør vi utleie enklere." text="Vi samarbeider med de som hjelper utleiere hver dag, og deler gjerne inntekter med dem." photo="modernLiving" />
+      <PageHero eyebrow="Partnere" title="Sammen gjør vi utleie enklere." text="Vi vil gjerne snakke med dere som hjelper utleiere hver dag. Vi har ikke et ferdig partnerprogram ennå, så fortell oss hva dere ser for dere." photo="modernLiving" />
       <section className="py-20 sm:py-28">
         <Container>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { icon: Brush, t: "Renholdsbyråer", d: "Få oppdrag rett i mobilen og bli anbefalt til utleiere i ditt område." },
-              { icon: Calculator, t: "Regnskapsførere", d: "Gratis tilgang til kundenes rapporter og eksport til regnskapssystemet." },
-              { icon: Building2, t: "Eiendomsmeglere og byråer", d: "Anbefal Fjordly og få provisjon på hver kunde." },
-              { icon: Plug, t: "Teknologipartnere", d: "Bygg en integrasjon og nå nordiske utleiere." },
+              { icon: Brush, t: "Renholdsbyråer", d: "Renholdere får oppgavene på mobilen via en lenke, med sjekkliste og tidspunkt." },
+              { icon: Calculator, t: "Regnskapsførere", d: "Kundene kan eksportere bilag som CSV-fil til Fiken og Tripletex." },
+              { icon: Building2, t: "Eiendomsmeglere og byråer", d: "Kjenner dere utleiere som trenger et system? Ta kontakt, så finner vi en ordning." },
+              { icon: Plug, t: "Teknologipartnere", d: "Har dere et produkt som passer sammen med vårt? Vi hører gjerne fra dere." },
             ].map(({ icon: Icon, t, d }) => (
               <div key={t} className="rounded-lg bg-white p-7 ring-1 ring-fjord-800/5">
                 <Icon className="h-7 w-7 text-fjord-600" aria-hidden />
@@ -29,10 +30,11 @@ export default function PartnersPage() {
       </section>
       <section className="bg-sand-100 py-20 sm:py-28">
         <Container className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
-          <SectionHeading eyebrow="Bli partner" title="Fortell oss om deg." />
+          <SectionHeading eyebrow="Samarbeid" title="Fortell oss om deg." />
           <LeadForm
+            kind="partner"
             submitLabel="Send"
-            success="Takk! Vi tar kontakt for en prat."
+            success="Vi har fått henvendelsen og tar kontakt for en prat."
             fields={[
               { name: "firma", label: "Firma", required: true, half: true },
               { name: "navn", label: "Kontaktperson", required: true, half: true },

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, Home, User, BookOpenCheck, CornerDownLeft, Sparkles } from "lucide-react";
 import clsx from "clsx";
-import { allNav } from "./nav";
+import { filterNav } from "./nav";
 import { useData } from "@/lib/app/store";
 import { range } from "@/lib/app/format";
 import { useAiDrawer } from "./AiDrawer";
@@ -11,7 +11,7 @@ import { useAppT } from "./AppI18n";
 
 type Hit = { id: string; label: string; sub?: string; href?: string; icon: React.ReactNode; ai?: string };
 
-export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function CommandPalette({ open, onClose, allowedHrefs }: { open: boolean; onClose: () => void; allowedHrefs?: string[] }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(0);
   const router = useRouter();
@@ -21,7 +21,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   const hits = useMemo<Hit[]>(() => {
     const s = q.trim().toLowerCase();
-    const pages: Hit[] = allNav
+    const pages: Hit[] = filterNav(allowedHrefs).all
       .filter((n) => !s || (a.nav[n.href] ?? n.label).toLowerCase().includes(s))
       .map((n) => ({ id: n.href, label: a.nav[n.href] ?? n.label, sub: "Side", href: n.href, icon: <n.icon className="h-4 w-4" /> }));
     if (!s) return pages.slice(0, 8);
@@ -47,9 +47,9 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       ...props,
       ...bs,
       ...gs,
-      { id: "ai", label: `Spør Fjordly AI: «${q}»`, sub: "AI", icon: <Sparkles className="h-4 w-4 text-nordlys" />, ai: q },
+      { id: "ai", label: `Spør Fjordly AI: «${q}»`, sub: "AI", icon: <Sparkles className="h-4 w-4" />, ai: q },
     ];
-  }, [q, properties, bookings, guests, guestFor, getProperty, a]);
+  }, [q, properties, bookings, guests, guestFor, getProperty, a, allowedHrefs]);
 
   useEffect(() => {
     setSel(0);

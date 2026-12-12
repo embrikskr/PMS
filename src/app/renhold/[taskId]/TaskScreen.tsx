@@ -3,19 +3,15 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
-import { AlertTriangle, ArrowLeft, Camera, Check, CheckCircle2, Flame, KeyRound, Loader2, MapPin, Play, Users, Zap } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Camera, Check, CheckCircle2, Clock, Flame, KeyRound, Loader2, MapPin, MessageSquareText, Play, Users, Zap } from "lucide-react";
+import { checklistLabel, formatMinutes, st, STAFF_LOCALE, taskTitle, type StaffKey, type StaffLang } from "@/lib/staff/i18n";
 import type { taskDetail } from "@/lib/staff/service";
+import { LangPicker } from "../LangPicker";
 
 type Detail = Awaited<ReturnType<typeof taskDetail>>;
+type Severity = "lav" | "normal" | "høy";
 
-/** Datoer uten klokkeslett (midnatt UTC) vises som bare dag. */
-const time = (iso: string) => {
-  const d = new Date(iso);
-  const dateOnly = d.getUTCHours() === 0 && d.getUTCMinutes() === 0;
-  return new Intl.DateTimeFormat("nb-NO", { timeZone: "Europe/Oslo", weekday: "short", day: "numeric", month: "short", ...(dateOnly ? {} : { hour: "2-digit", minute: "2-digit" }) }).format(d);
-};
-
-/** Skalerer bildet ned på telefonen før opplasting (maks 1280 px, JPEG). */
+/** Skalerer bildet ned på telefonen før opplasting (maks 1280 px, JPEG), så det går raskt på mobilnett. */
 async function shrink(file: File): Promise<string> {
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
@@ -26,138 +22,181 @@ async function shrink(file: File): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.72);
 }
 
-export function TaskScreen({ token, detail }: { token: string; detail: Detail }) {
+export function TaskScreen({ lang, detail }: { lang: StaffLang; detail: Detail }) {
   const router = useRouter();
+  const t = (key: StaffKey, vars?: Record<string, string | number>) => st(lang, key, vars);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [issue, setIssue] = useState("");
-  const [urgent, setUrgent] = useState(false);
+  const [severity, setSeverity] = useState<Severity>("normal");
+  const [issuePhotos, setIssuePhotos] = useState<string[]>([]);
   const [kwh, setKwh] = useState("");
   const [showCode, setShowCode] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const issueFileRef = useRef<HTMLInputElement>(null);
   const { task, property, nextArrival, report, cabin } = detail;
   const done = task.status === "done";
   const left = task.checklist.filter((c) => !c.done).length;
+  const proofPhotos = report.photos.filter((p) => !p.issueId);
 
-  async function send(key: string, action: unknown, ok?: string) {
+  const day = (iso: string) => {
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Intl.DateTimeFormat(STAFF_LOCALE[lang], { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(new Date(Date.UTC(y, m - 1, d)));
+  };
+  const dateTime = (iso: string) => new Intl.DateTimeFormat(STAFF_LOCALE[lang], { timeZone: "Europe/Oslo", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  const clock = (iso: string) => new Intl.DateTimeFormat(STAFF_LOCALE[lang], { timeZone: "Europe/Oslo", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+
+  async function send(key: string, action: unknown, ok?: string): Promise<boolean> {
     setBusy(key);
     setError(null);
     try {
-      const res = await fetch(`/api/renhold/${task.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: token, action }) });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Noe gikk galt");
+      const res = await fetch(`/api/renhold/${task.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? t("errGeneric"));
       if (ok) {
         setToast(ok);
         setTimeout(() => setToast(null), 2500);
       }
       router.refresh();
-      return data;
+      return true;
     } catch (e) {
-      setError((e as Error).message);
+      setError((e as Error).message || t("errGeneric"));
+      return false;
     } finally {
       setBusy(null);
     }
   }
 
+  const sevOptions: { id: Severity; label: string }[] = [
+    { id: "lav", label: t("sevLow") },
+    { id: "normal", label: t("sevNormal") },
+    { id: "høy", label: t("sevHigh") },
+  ];
+
   return (
     <div className="mx-auto max-w-md pb-28">
-      <div className="relative h-44">
+      <div className="relative h-44 bg-fjord-800">
         {property.image && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={property.image} alt="" className="h-full w-full bg-fjord-200 object-cover" />
+          <img src={property.image} alt="" className="h-full w-full object-cover" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/30" />
-        <Link href={`/renhold?t=${encodeURIComponent(token)}`} className="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] flex h-10 w-10 items-center justify-center rounded-full bg-white/90" aria-label="Tilbake">
+        <div className="absolute inset-0 bg-black/35" />
+        <Link href="/renhold" className="absolute left-3 top-[max(0.75rem,env(safe-area-inset-top))] flex h-10 w-10 items-center justify-center rounded-full bg-white/90" aria-label={t("back")}>
           <ArrowLeft className="h-5 w-5" />
         </Link>
+        <div className="absolute right-3 top-[max(0.75rem,env(safe-area-inset-top))]">
+          <LangPicker lang={lang} dark />
+        </div>
         <div className="absolute bottom-3 left-4 right-4 text-white">
-          <p className="text-xs opacity-80">{property.name}</p>
-          <h1 className="text-xl font-semibold leading-tight">{task.title}</h1>
-          <p className="text-xs opacity-80">Frist {time(task.due)}</p>
+          <p className="text-xs opacity-90">{property.name}</p>
+          <h1 className="text-xl font-semibold leading-tight">{taskTitle(lang, task.title, task.type)}</h1>
+          <p className="text-xs opacity-90">
+            {t("due", { time: day(task.due) })}
+            {task.type === "Vask" ? ` · ${t("from", { time: property.checkOutTime })}` : ""}
+          </p>
         </div>
       </div>
 
       <div className="space-y-4 px-4 py-4">
         {detail.sameDayTurnover && (
           <p className="flex items-center gap-2 rounded-xl bg-sol-50 px-3 py-2 text-sm font-medium text-sol-600">
-            <AlertTriangle className="h-4 w-4" /> Ny gjest samme dag. Ferdig før kl. {property.checkInTime}.
+            <AlertTriangle className="h-4 w-4 shrink-0" /> {t("sameDayTurnover", { time: property.checkInTime })}
           </p>
         )}
 
         <section className="grid grid-cols-2 gap-2">
-          {detail.doorCodes.length > 0 ? (
+          {detail.doorCode && (
             <button onClick={() => setShowCode((v) => !v)} className="rounded-2xl bg-white p-3 text-left ring-1 ring-sand-200">
               <p className="flex items-center gap-1.5 text-xs text-muted">
-                <KeyRound className="h-3.5 w-3.5" /> Din dørkode
+                <KeyRound className="h-3.5 w-3.5" /> {t("doorCode")}
               </p>
-              <p className="mt-1 font-mono text-lg font-semibold tracking-widest">{showCode ? detail.doorCodes[0].code : "Vis"}</p>
+              <p className="mt-1 font-mono text-lg font-semibold tracking-widest">{showCode ? detail.doorCode : t("show")}</p>
             </button>
-          ) : (
-            <div className="rounded-2xl bg-white p-3 ring-1 ring-sand-200">
-              <p className="flex items-center gap-1.5 text-xs text-muted">
-                <KeyRound className="h-3.5 w-3.5" /> Inngang
-              </p>
-              <p className="mt-1 text-sm font-medium">{property.lockType}</p>
-            </div>
           )}
           {property.mapsUrl ? (
-            <a href={property.mapsUrl} target="_blank" rel="noreferrer" className="rounded-2xl bg-white p-3 ring-1 ring-sand-200">
+            <a href={property.mapsUrl} target="_blank" rel="noreferrer" className={clsx("rounded-2xl bg-white p-3 ring-1 ring-sand-200", !detail.doorCode && "col-span-2")}>
               <p className="flex items-center gap-1.5 text-xs text-muted">
-                <MapPin className="h-3.5 w-3.5" /> Veibeskrivelse
+                <MapPin className="h-3.5 w-3.5" /> {t("directions")}
               </p>
-              <p className="mt-1 text-sm font-medium">{property.city}</p>
+              <p className="mt-1 text-sm font-medium">{property.address ?? property.city}</p>
             </a>
           ) : (
-            <div />
+            (property.address || property.city) && (
+              <div className={clsx("rounded-2xl bg-white p-3 ring-1 ring-sand-200", !detail.doorCode && "col-span-2")}>
+                <p className="flex items-center gap-1.5 text-xs text-muted">
+                  <MapPin className="h-3.5 w-3.5" /> {t("address")}
+                </p>
+                <p className="mt-1 text-sm font-medium">{property.address ?? property.city}</p>
+              </div>
+            )
           )}
         </section>
 
-        {nextArrival && (
+        {detail.hostNotes.length > 0 && (
           <section className="rounded-2xl bg-white p-4 ring-1 ring-sand-200">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
-              <Users className="h-3.5 w-3.5" /> Neste gjest
+              <MessageSquareText className="h-3.5 w-3.5" /> {t("hostNote")}
             </p>
-            <p className="mt-1 text-sm">
-              <span className="font-medium">{nextArrival.firstName}</span> kommer {time(nextArrival.at)}, {nextArrival.guests} personer{nextArrival.children ? ` (${nextArrival.children} barn)` : ""}, {nextArrival.nights} netter.
-            </p>
-            {nextArrival.extras.length > 0 && (
-              <ul className="mt-2 space-y-1">
-                {nextArrival.extras.map((x) => (
-                  <li key={x} className="flex items-center gap-2 rounded-lg bg-fjord-50 px-2.5 py-1.5 text-sm text-fjord-800">
-                    <Check className="h-3.5 w-3.5" /> {x}
-                  </li>
-                ))}
-              </ul>
-            )}
+            {detail.hostNotes.map((n, i) => (
+              <p key={i} className="mt-1 whitespace-pre-wrap text-sm">
+                {n}
+              </p>
+            ))}
           </section>
         )}
 
-        <section className="rounded-2xl bg-white ring-1 ring-sand-200">
-          <p className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-muted">Sjekkliste</p>
-          <ul className="divide-y divide-sand-100">
-            {task.checklist.map((c, i) => (
-              <li key={i}>
-                <button
-                  disabled={done || busy !== null}
-                  onClick={() => send(`c${i}`, { type: "check", index: i, done: !c.done })}
-                  className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left"
-                >
-                  <span className={clsx("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ring-1", c.done ? "bg-emerald-600 text-white ring-emerald-600" : "bg-white ring-sand-300")}>
-                    {busy === `c${i}` ? <Loader2 className="h-4 w-4 animate-spin" /> : c.done && <Check className="h-4 w-4" />}
-                  </span>
-                  <span className={clsx("text-[15px]", c.done && "text-muted line-through")}>{c.label}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+        <section className="rounded-2xl bg-white p-4 ring-1 ring-sand-200">
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted">
+            <Users className="h-3.5 w-3.5" /> {t("nextGuests")}
+          </p>
+          {nextArrival ? (
+            <>
+              <p className="mt-1 text-sm">
+                {t("nextArrival", { time: dateTime(nextArrival.at), n: nextArrival.guests, nights: nextArrival.nights })}
+                {nextArrival.children ? ` ${t("childrenCount", { n: nextArrival.children })}` : ""}
+              </p>
+              {nextArrival.extras.length > 0 && (
+                <>
+                  <p className="mt-2 text-xs text-muted">{t("extras")}</p>
+                  <ul className="mt-1 space-y-1">
+                    {nextArrival.extras.map((x) => (
+                      <li key={x} className="flex items-center gap-2 rounded-lg bg-fjord-50 px-2.5 py-1.5 text-sm text-fjord-800">
+                        <Check className="h-3.5 w-3.5" /> {x}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </>
+          ) : (
+            <p className="mt-1 text-sm text-muted">{t("noNextArrival")}</p>
+          )}
         </section>
+
+        {task.checklist.length > 0 && (
+          <section className="rounded-2xl bg-white ring-1 ring-sand-200">
+            <p className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-muted">{t("checklist")}</p>
+            <ul className="divide-y divide-sand-100">
+              {task.checklist.map((c, i) => (
+                <li key={i}>
+                  <button disabled={done || busy !== null} onClick={() => send(`c${i}`, { type: "check", index: i, done: !c.done })} className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left">
+                    <span className={clsx("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ring-1", c.done ? "bg-emerald-600 text-white ring-emerald-600" : "bg-white ring-sand-300")}>
+                      {busy === `c${i}` ? <Loader2 className="h-4 w-4 animate-spin" /> : c.done && <Check className="h-4 w-4" />}
+                    </span>
+                    <span className={clsx("text-[15px]", c.done && "text-muted line-through")}>{checklistLabel(lang, c.label)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className="rounded-2xl bg-white p-4 ring-1 ring-sand-200">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Bilder ({report.photos.length})</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("photos", { n: proofPhotos.length })}</p>
             <button onClick={() => fileRef.current?.click()} disabled={busy !== null} className="flex h-9 items-center gap-1.5 rounded-xl bg-sand-100 px-3 text-sm font-medium ring-1 ring-sand-300">
-              {busy === "photo" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />} Ta bilde
+              {busy === "photo" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />} {t("takePhoto")}
             </button>
             <input
               ref={fileRef}
@@ -170,18 +209,21 @@ export function TaskScreen({ token, detail }: { token: string; detail: Detail })
                 e.target.value = "";
                 if (!f) return;
                 setBusy("photo");
+                let dataUrl: string;
                 try {
-                  await send("photo", { type: "photo", dataUrl: await shrink(f) }, "Bildet er lagret");
+                  dataUrl = await shrink(f);
                 } catch {
-                  setError("Kunne ikke lese bildet");
+                  setError(t("photoFailed"));
                   setBusy(null);
+                  return;
                 }
+                await send("photo", { type: "photo", dataUrl }, t("photoSaved"));
               }}
             />
           </div>
-          {report.photos.length > 0 && (
+          {proofPhotos.length > 0 && (
             <div className="mt-3 grid grid-cols-4 gap-2">
-              {report.photos.map((p) => (
+              {proofPhotos.map((p) => (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img key={p.id} src={p.url} alt="" className="aspect-square w-full rounded-lg object-cover" />
               ))}
@@ -189,70 +231,111 @@ export function TaskScreen({ token, detail }: { token: string; detail: Detail })
           )}
         </section>
 
-        {cabin && (
+        {cabin && (cabin.woodPerStay > 0 || cabin.metered) && (
           <section className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-sand-200">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">Hytta</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("cabin")}</p>
             {cabin.woodPerStay > 0 && (
               <div className="flex items-center justify-between gap-3">
                 <p className="flex items-center gap-2 text-sm">
-                  <Flame className="h-4 w-4 text-sol-500" /> {cabin.woodStock} sekker ved på lager
+                  <Flame className="h-4 w-4 text-sol-500" /> {t("woodInStock", { n: cabin.woodStock })}
                 </p>
-                <button disabled={busy !== null} onClick={() => send("wood", { type: "wood", used: cabin.woodPerStay }, `Registrert ${cabin.woodPerStay} sekk lagt fram`)} className="h-9 rounded-xl bg-sand-100 px-3 text-sm font-medium ring-1 ring-sand-300">
-                  La fram {cabin.woodPerStay}
+                <button disabled={busy !== null} onClick={() => send("wood", { type: "wood", used: cabin.woodPerStay }, t("woodLogged"))} className="h-9 rounded-xl bg-sand-100 px-3 text-sm font-medium ring-1 ring-sand-300">
+                  {t("putOut", { n: cabin.woodPerStay })}
                 </button>
               </div>
             )}
             {cabin.metered && (
               <form
                 className="flex items-center gap-2"
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  send("meter", { type: "meter", kwh: Number(kwh.replace(",", ".")), phase: "ut" }, "Målerstand lagret").then(() => setKwh(""));
+                  if (await send("meter", { type: "meter", kwh: Number(kwh.replace(",", ".")), phase: "ut" }, t("meterSaved"))) setKwh("");
                 }}
               >
                 <Zap className="h-4 w-4 shrink-0 text-sol-500" />
-                <input inputMode="decimal" required placeholder="Strømmåler (kWh)" value={kwh} onChange={(e) => setKwh(e.target.value)} className="h-10 min-w-0 flex-1 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300" />
+                <input inputMode="decimal" required placeholder={t("meterPlaceholder")} value={kwh} onChange={(e) => setKwh(e.target.value)} className="h-10 min-w-0 flex-1 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300" />
                 <button type="submit" disabled={busy !== null} className="h-10 rounded-xl bg-sand-100 px-3 text-sm font-medium ring-1 ring-sand-300">
-                  Lagre
+                  {t("save")}
                 </button>
               </form>
-            )}
-            {detail.usage && (
-              <p className="text-xs text-muted">
-                Forrige gjest brukte {detail.usage.used} kWh{detail.usage.billable > 0 ? `, ${detail.usage.billable} kWh over det inkluderte (${detail.usage.amount} kr)` : ""}.
-              </p>
             )}
           </section>
         )}
 
         <section className="rounded-2xl bg-white p-4 ring-1 ring-sand-200">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">Meld avvik</p>
-          <textarea value={issue} onChange={(e) => setIssue(e.target.value)} rows={2} placeholder="F.eks. tett sluk, knust glass, mangler toalettpapir" className="mt-2 w-full rounded-xl bg-white p-3 text-sm ring-1 ring-sand-300" />
-          <div className="mt-2 flex items-center justify-between">
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} className="h-4 w-4" /> Haster før neste gjest
-            </label>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("reportIssue")}</p>
+          <textarea value={issue} onChange={(e) => setIssue(e.target.value)} rows={2} maxLength={1000} placeholder={t("issuePlaceholder")} className="mt-2 w-full rounded-xl bg-white p-3 text-sm ring-1 ring-sand-300" />
+          <p className="mt-2 text-xs text-muted">{t("severity")}</p>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {sevOptions.map((o) => (
+              <button key={o.id} type="button" onClick={() => setSeverity(o.id)} className={clsx("min-h-9 rounded-xl px-3 py-1.5 text-sm ring-1", severity === o.id ? (o.id === "høy" ? "bg-rose-600 text-white ring-rose-600" : "bg-fjord-800 text-white ring-fjord-800") : "bg-white ring-sand-300")}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <button type="button" disabled={busy !== null || issuePhotos.length >= 3} onClick={() => issueFileRef.current?.click()} className="flex h-9 items-center gap-1.5 rounded-xl bg-sand-100 px-3 text-sm font-medium ring-1 ring-sand-300 disabled:opacity-50">
+              <Camera className="h-4 w-4" /> {t("addIssuePhoto")}
+              {issuePhotos.length > 0 ? ` (${issuePhotos.length})` : ""}
+            </button>
+            <input
+              ref={issueFileRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (!f) return;
+                try {
+                  const dataUrl = await shrink(f);
+                  setIssuePhotos((l) => [...l, dataUrl].slice(0, 3));
+                } catch {
+                  setError(t("photoFailed"));
+                }
+              }}
+            />
             <button
               disabled={!issue.trim() || busy !== null}
-              onClick={() =>
-                send("issue", { type: "issue", text: issue, urgent }, "Avviket er sendt til vaktmester").then(() => {
+              onClick={async () => {
+                if (await send("issue", { type: "issue", text: issue, severity, photos: issuePhotos }, t("issueSent"))) {
                   setIssue("");
-                  setUrgent(false);
-                })
-              }
-              className="h-9 rounded-xl bg-sand-100 px-3 text-sm font-medium ring-1 ring-sand-300 disabled:opacity-50"
+                  setSeverity("normal");
+                  setIssuePhotos([]);
+                }
+              }}
+              className="flex h-9 items-center gap-1.5 rounded-xl bg-fjord-800 px-4 text-sm font-medium text-white disabled:opacity-50"
             >
-              Send
+              {busy === "issue" && <Loader2 className="h-4 w-4 animate-spin" />} {t("send")}
             </button>
           </div>
+          {issuePhotos.length > 0 && (
+            <div className="mt-2 flex gap-2">
+              {issuePhotos.map((src, i) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={i} src={src} alt="" className="h-14 w-14 rounded-lg object-cover" />
+              ))}
+            </div>
+          )}
           {report.issues.length > 0 && (
-            <ul className="mt-3 space-y-1 text-sm text-muted">
+            <ul className="mt-3 space-y-1.5 border-t border-sand-100 pt-3 text-sm">
               {report.issues.map((i) => (
-                <li key={i.id}>• {i.text}</li>
+                <li key={i.id} className="flex items-start justify-between gap-2">
+                  <span className="text-ink">{i.text}</span>
+                  <span className={clsx("shrink-0 rounded-md px-1.5 py-0.5 text-xs", i.status === "resolved" ? "bg-emerald-50 text-emerald-700" : "bg-sand-100 text-muted")}>{t(i.status === "resolved" ? "issueResolved" : "issueOpen")}</span>
+                </li>
               ))}
             </ul>
           )}
         </section>
+
+        {report.startedAt && (
+          <p className="flex items-center justify-center gap-1.5 text-xs text-muted">
+            <Clock className="h-3.5 w-3.5" />
+            {report.minutes !== null ? t("timeSpent", { time: formatMinutes(report.minutes) }) : t("startedAt", { time: clock(report.startedAt) })}
+          </p>
+        )}
 
         {error && (
           <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700" role="alert">
@@ -264,17 +347,17 @@ export function TaskScreen({ token, detail }: { token: string; detail: Detail })
       <div className="fixed inset-x-0 bottom-0 border-t border-sand-200 bg-white/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
         <div className="mx-auto max-w-md">
           {done ? (
-            <button onClick={() => send("reopen", { type: "reopen" })} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-50 font-semibold text-emerald-700 ring-1 ring-emerald-200">
-              <CheckCircle2 className="h-5 w-5" /> Ferdig. Trykk for å åpne igjen
+            <button onClick={() => send("reopen", { type: "reopen" })} disabled={busy !== null} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-50 font-semibold text-emerald-700 ring-1 ring-emerald-200">
+              <CheckCircle2 className="h-5 w-5" /> {t("doneReopen")}
             </button>
           ) : task.status === "todo" && !report.startedAt ? (
             <button onClick={() => send("start", { type: "start" })} disabled={busy !== null} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-fjord-800 font-semibold text-white">
-              {busy === "start" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5" />} Start oppdraget
+              {busy === "start" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5" />} {t("start")}
             </button>
           ) : (
-            <button onClick={() => send("done", { type: "done" }, "Bra jobba!")} disabled={busy !== null} className={clsx("flex h-12 w-full items-center justify-center gap-2 rounded-xl font-semibold text-white", left === 0 ? "bg-emerald-600" : "bg-fjord-800")}>
+            <button onClick={() => send("done", { type: "done" }, t("wellDone"))} disabled={busy !== null} className={clsx("flex h-12 w-full items-center justify-center gap-2 rounded-xl font-semibold text-white", left === 0 ? "bg-emerald-600" : "bg-fjord-800")}>
               {busy === "done" ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
-              {left === 0 ? "Meld ferdig" : `Meld ferdig (${left} igjen)`}
+              {left === 0 ? t("markDone") : t("markDoneLeft", { n: left })}
             </button>
           )}
         </div>

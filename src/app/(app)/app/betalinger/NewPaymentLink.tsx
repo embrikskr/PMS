@@ -21,12 +21,12 @@ export function NewPaymentLink() {
     guestName: "",
     guestEmail: "",
     guestPhone: "",
-    property: "Fjordhytta Kvaløya",
+    property: "",
     checkIn: addDays(today, 14),
     checkOut: addDays(today, 17),
     guests: "2",
-    nightly: "1890",
-    cleaning: "750",
+    nightly: "",
+    cleaning: "",
   });
   const [quote, setQuote] = useState<StayQuote | null>(null);
   const [link, setLink] = useState<string | null>(null);
@@ -39,7 +39,7 @@ export function NewPaymentLink() {
   ];
 
   useEffect(() => {
-    if (!open || nights <= 0) return;
+    if (!open || nights <= 0 || !(Number(form.nightly) > 0)) return;
     const t = setTimeout(async () => {
       const res = await fetch("/api/payments/quote", {
         method: "POST",
@@ -67,7 +67,6 @@ export function NewPaymentLink() {
           checkOut: form.checkOut,
           nights,
           guests: Number(form.guests) || 1,
-          imageUrl: "https://images.unsplash.com/photo-1792273879698-35387f47a4da?auto=format&fit=crop&w=1200&q=75",
         },
         lines: lines(),
       }),

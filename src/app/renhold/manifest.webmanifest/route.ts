@@ -2,7 +2,7 @@
 export function GET() {
   return Response.json(
     {
-      name: "Fjordly Renhold",
+      name: "Renhold",
       short_name: "Renhold",
       start_url: "/renhold",
       scope: "/renhold",

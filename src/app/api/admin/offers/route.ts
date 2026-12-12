@@ -9,7 +9,7 @@ export async function GET(req: Request) {
     const org = new URL(req.url).searchParams.get("organizationId") ?? undefined;
     return json({ offers: await getPaymentStore().listOffers(org) });
   } catch (err) {
-    return handleError(err);
+    return handleError(err, "billing");
   }
 }
 
@@ -21,6 +21,6 @@ export async function POST(req: Request) {
     const offer = await createOffer({ ...body, createdBy: admin.id });
     return json({ offer }, 201);
   } catch (err) {
-    return handleError(err);
+    return handleError(err, "billing");
   }
 }

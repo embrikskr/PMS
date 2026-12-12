@@ -31,7 +31,7 @@ export default async function OwnerStatementPage({ params, searchParams }: { par
           Last ned PDF
         </a>
       </div>
-      <StatementDocument statement={st} owner={ctx.owner} orgName={data.orgName} orgNumber={data.orgNumber} />
+      <StatementDocument statement={st} owner={ctx.owner} orgName={data.orgName} orgNumber={data.orgNumber} currency={data.currency} />
     </div>
   );
 }

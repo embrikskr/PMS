@@ -2,10 +2,11 @@ import { z } from "zod";
 import type { AiCaller } from "@/lib/ai/auth";
 import { BRAND_VOICE, dataBlock } from "@/lib/ai/prompts";
 import { generateStructured } from "@/lib/ai/run";
-import { weekday, type ISODate } from "./dates";
+import { AI_PRICING_TASK, nightTable, type AiPricingContext } from "./ai-context";
+import type { ISODate } from "./dates";
 import type { PricedNight } from "./engine";
 
-const WEEKDAYS = ["søn", "man", "tir", "ons", "tor", "fre", "lør"];
+export type { AiPricingContext } from "./ai-context";
 
 const AiAdjustments = z.object({
   adjustments: z
@@ -13,32 +14,17 @@ const AiAdjustments = z.object({
       z.object({
         date: z.string().describe("YYYY-MM-DD, må være en av datoene i listen."),
         price: z.number().describe("Ny anbefalt pris."),
-        reason: z.string().describe("Kort begrunnelse på norsk, maks 12 ord."),
+        reason: z.string().describe("Kort begrunnelse på norsk, maks 12 ord. Bare forhold som står i dataene."),
       }),
     )
-    .describe("Bare datoer der du har en tydelig grunn til å avvike fra regelprisen. Tom liste er helt greit."),
-  summary: z.string().describe("1–2 setninger på norsk om prisbildet for perioden."),
+    .describe("Bare datoer der dataene gir en tydelig grunn til å avvike fra regelprisen. Tom liste er helt greit."),
+  summary: z.string().describe("1–2 setninger på norsk om prisbildet for perioden, bare basert på dataene du fikk."),
 });
 
-export type AiPricingContext = {
-  propertyName: string;
-  propertyType?: string | null;
-  city?: string | null;
-  region?: string | null;
-  country?: string | null;
-  maxGuests?: number | null;
-  bedrooms?: number | null;
-  amenities?: string[];
-  currency: string;
-  occupancyPct: number;
-  minPrice?: number | null;
-  maxPrice?: number | null;
-};
-
 /**
- * Lar Claude se over regelprisene og justere enkeltdatoer (arrangementer,
- * skiferie, konserter, messer, lokale høytider). Justeringer holdes innenfor
- * ±maxAdjustPct av regelprisen og vertens min/maks.
+ * Lar Claude se over regelprisene og justere enkeltdatoer ut fra de samme
+ * dataene som regelmotoren har. Justeringer holdes innenfor ±maxAdjustPct av
+ * regelprisen og vertens min/maks.
  */
 export async function aiAdjustPrices(
   nights: PricedNight[],
@@ -47,9 +33,7 @@ export async function aiAdjustPrices(
 ): Promise<{ nights: PricedNight[]; summary: string }> {
   if (!nights.length) return { nights, summary: "" };
   const byDate = new Map(nights.map((n) => [n.date, n]));
-  const table = nights
-    .map((n) => `${n.date} ${WEEKDAYS[weekday(n.date)]} regel=${n.price} nå=${n.currentPrice} (${n.reasons.join("; ")})`)
-    .join("\n");
+  const table = nightTable(nights);
 
   const out = await generateStructured({
     task: "pricing",
@@ -60,8 +44,8 @@ export async function aiAdjustPrices(
     maxTokens: 12000,
     system: `${BRAND_VOICE}
 
-Oppgave: du er revenue manager for nordisk korttidsutleie. En regelmotor har satt nattpriser for ledige netter. Se over listen og juster bare datoer der du har en konkret grunn: kjente arrangementer, festivaler, messer, idrettsarrangementer, skiferie eller skolestart i nabolandene, lokale høytider, eller mønstre regelmotoren ikke fanger.
-Ikke juster bare for å justere. Hold hver justering innenfor ±${opts.maxAdjustPct} % av regelprisen. Er du usikker på om et arrangement finnes på datoen, la være.`,
+${AI_PRICING_TASK}
+Hold hver justering innenfor ±${opts.maxAdjustPct} % av regelprisen.`,
     messages: [
       {
         role: "user",

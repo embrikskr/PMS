@@ -1,10 +1,12 @@
 /**
  * Rene beslutningsregler for AI-svar (ingen database), så de kan testes.
  *
- * To nivåer (Embrik, des. 2026 – full autopilot er fjernet):
- * - "Forslag" (mode off/draft): AI lager bare utkast, verten sender.
- * - "Halvautomatisk" (mode "auto" i databasen): AI svarer selv bare på enkle
- *   spørsmål (wifi, parkering, inn-/utsjekk, veibeskrivelse). Alt annet blir utkast.
+ * To nivåer. Helautomatikk finnes ikke.
+ * - "Forslag" (mode off/draft): AI lager bare utkast. Ingenting sendes til
+ *   gjesten uten at verten trykker send.
+ * - "Halvautomatisk" (mode "auto" i databasen): AI sender selv bare svar på
+ *   enkle, forhåndsgodkjente spørsmålstyper (SIMPLE_TOPICS), og bare når alle
+ *   vilkårene i SEMI_AUTO_RULES er oppfylt. Alt annet blir utkast til verten.
  */
 import type { AutopilotSettings } from "./settings";
 
@@ -16,6 +18,18 @@ export type Topic = (typeof SIMPLE_TOPICS)[number] | "other";
 export function isSimpleTopic(topic: string | null | undefined): boolean {
   return (SIMPLE_TOPICS as readonly string[]).includes(topic ?? "");
 }
+
+/** Vilkårene for at et svar sendes uten godkjenning på Halvautomatisk. Vises i UI. */
+export const SEMI_AUTO_RULES = [
+  "Gjesten spør bare om wifi, parkering, innsjekk, utsjekk eller veibeskrivelse.",
+  "Svaret står i dataene dine. Mangler noe, blir det et forslag til deg.",
+  "Bookingen er bekreftet.",
+  "AI-en er sikker på svaret og mener ikke at du bør se på det.",
+  "Maks antall automatiske svar per samtale per døgn er ikke nådd, og det er ikke stille timer.",
+] as const;
+
+/** Det som alltid venter på verten, også på Halvautomatisk. */
+export const ALWAYS_HOST = "Klager, skader, refusjon, rabatt, endring av datoer, tidlig innsjekk, sen utsjekk og alt annet venter alltid på deg.";
 
 export type Decision =
   | { action: "draft"; reason: string }
@@ -45,8 +59,8 @@ export function nextAllowedTime(from: Date, timeZone: string, start?: string | n
 
 export function decide(opts: {
   settings: AutopilotSettings;
-  /** Samtalen har halvautomatisk slått på manuelt (conversations.ai_autopilot). */
-  conversationAutopilot: boolean;
+  /** Utdatert: bryteren per samtale kan ikke lenger overstyre organisasjonens nivå. Ignoreres. */
+  conversationAutopilot?: boolean;
   ai: { needsHost: boolean; confidence: Confidence; topic?: string | null };
   bookingStatus: string | null;
   autoRepliesToday: number;
@@ -54,13 +68,16 @@ export function decide(opts: {
   timeZone: string;
 }): Decision {
   const { settings, ai } = opts;
-  const mode = opts.conversationAutopilot ? "auto" : settings.mode;
-  if (mode !== "auto") return { action: "draft", reason: "Står på forslag" };
+  // Bare organisasjonens (eller eiendommens) nivå teller. På Forslag sendes aldri noe automatisk.
+  if (settings.mode !== "auto") return { action: "draft", reason: "Står på forslag" };
   if (!isSimpleTopic(ai.topic)) return { action: "draft", reason: "Ikke et enkelt spørsmål, verten svarer" };
   if (ai.needsHost) return { action: "draft", reason: "Trenger vertens vurdering" };
   if (RANK[ai.confidence] < RANK[settings.minConfidence]) return { action: "draft", reason: "For lav sikkerhet til å sende automatisk" };
   if (opts.bookingStatus === "cancelled" || opts.bookingStatus === "no_show") {
     return { action: "draft", reason: "Bookingen er avlyst" };
+  }
+  if (opts.bookingStatus !== "confirmed" && opts.bookingStatus !== "checked_in") {
+    return { action: "draft", reason: "Ingen bekreftet booking, verten svarer" };
   }
   if (opts.autoRepliesToday >= settings.maxAutoRepliesPerDay) {
     return { action: "draft", reason: "Grensen for automatiske svar i dag er nådd" };

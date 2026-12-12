@@ -13,7 +13,11 @@ import type {
   CreateBookingInput,
   Guest,
   GuestInput,
+  Invitation,
   Message,
+  OrgInfo,
+  OrgPatch,
+  OrgRoleId,
   Property,
   PropertyInput,
   PublicRepo,
@@ -23,7 +27,9 @@ import type {
   Snapshot,
   Task,
   TaskInput,
+  TeamMember,
 } from "./types";
+import { assertCanChangeRole, assertCanInvite, assertCanRemove, INVITE_DAYS, normalizeEmail, ROLE_LABEL } from "./team";
 import { buildQuote, busyNightsFrom, NOT_AVAILABLE, priceFor, type BaseRateFn } from "./pricing";
 import { eachNight, iso, toDay } from "./dates";
 
@@ -37,6 +43,23 @@ interface State {
   calendar: CalendarMap;
   settings: Record<string, unknown>;
   seq: number;
+  team: TeamMember[];
+  invitations: Invitation[];
+  org: Omit<OrgInfo, "settings">;
+  userName: string;
+}
+
+/** Demo: innlogget bruker er første teammedlem (eier). */
+export const DEMO_SELF_ID = "t1";
+const DEMO_ROLES: Record<string, OrgRoleId> = { t1: "owner", t2: "cleaner", t3: "staff", t4: "staff", t5: "cleaner" };
+
+function ensure(s: State): State {
+  // Eldre demo-tilstand i minnet (hot reload) kan mangle nye felt.
+  s.team ??= clone(seed.team).map((m) => ({ ...m, roleId: DEMO_ROLES[m.id] ?? "staff" }));
+  s.invitations ??= [];
+  s.org ??= { id: "demo", name: "Nordic Hosts AS", slug: "nordichosts", currency: "NOK", country: "NO", timezone: "Europe/Oslo", locale: "nb", email: null, phone: null, orgNumber: null, address: null, postalCode: null, city: null };
+  s.userName ??= "Embrik";
+  return s;
 }
 
 const g = globalThis as unknown as { __fjordlyDemo?: State };
@@ -57,10 +80,12 @@ function state(): State {
       calendar: {},
       settings: { ai_autopilot: false, auto_cleaning_tasks: true },
       seq: 1000,
-    };
+    } as unknown as State;
   }
-  return g.__fjordlyDemo;
+  return ensure(g.__fjordlyDemo);
 }
+
+export const HAS_UPCOMING = "Eiendommen har kommende opphold. Flytt eller avbestill dem før du arkiverer.";
 
 const id = (prefix: string) => `${prefix}${++state().seq}`;
 
@@ -239,7 +264,7 @@ function toProperty(input: PropertyInput, existing?: Property): Property {
     baseRate: 1500,
     minRate: 900,
     cleaningFee: 600,
-    images: ["1522708323590-d24dbb6b0267"],
+    images: [],
     channels: ["direct"],
     rating: 0,
     reviewCount: 0,
@@ -247,12 +272,12 @@ function toProperty(input: PropertyInput, existing?: Property): Property {
     owner: "Egen",
     cleaner: "",
     amenities: [],
-    checkInTime: "15:00",
-    checkOutTime: "11:00",
+    checkInTime: (state().settings.default_check_in_time as string) || "15:00",
+    checkOutTime: (state().settings.default_check_out_time as string) || "11:00",
     lockType: "Kodelås",
     description: "",
     minNights: 1,
-    currency: "NOK",
+    currency: state().org.currency || "NOK",
   };
   const out: Property = { ...base };
   for (const [k, v] of Object.entries(input)) if (v !== undefined) (out as unknown as Record<string, unknown>)[k] = v;
@@ -268,8 +293,8 @@ export class DemoRepo implements Repo {
     const bookings = s.bookings.map((b) => ({ ...b, status: liveStatus(b) }));
     return clone({
       mode: "demo",
-      org: { id: "demo", name: "Nordic Hosts AS", slug: "nordichosts", currency: "NOK", settings: s.settings },
-      user: { id: "demo", name: "Embrik", email: null, role: "owner" },
+      org: { ...s.org, settings: s.settings },
+      user: { id: "demo", name: s.userName, email: null, role: "owner" },
       properties: s.properties,
       guests: s.guests,
       bookings,
@@ -277,7 +302,7 @@ export class DemoRepo implements Repo {
       tasks: s.tasks,
       reviews: s.reviews,
       expenses: seed.expenses,
-      team: seed.team,
+      team: s.team,
       calendar: this.calendarWithBase(addDays(seed.today, -31), addDays(seed.today, 400)),
     });
   }
@@ -316,6 +341,13 @@ export class DemoRepo implements Repo {
     s.properties[i] = toProperty({ name: s.properties[i].name, ...patch }, s.properties[i]);
     return clone(s.properties[i]);
   }
+  async archiveProperty(pid: string) {
+    const s = state();
+    if (!s.properties.some((p) => p.id === pid)) throw new Error("Fant ikke eiendommen");
+    if (s.bookings.some((b) => b.propertyId === pid && b.status !== "avbestilt" && b.kind !== "block" && b.checkOut > seed.today)) throw new Error(HAS_UPCOMING);
+    s.properties = s.properties.filter((p) => p.id !== pid);
+    s.tasks = s.tasks.filter((t) => !(t.propertyId === pid && t.status !== "done"));
+  }
 
   async getCalendar(from: Date, to: Date, propertyId?: string) {
     return this.calendarWithBase(from, to, propertyId);
@@ -327,6 +359,9 @@ export class DemoRepo implements Repo {
       if (patch === null) delete s.calendar[propertyId][d];
       else s.calendar[propertyId][d] = { ...s.calendar[propertyId][d], ...patch };
     }
+  }
+  async setCalendarBulk(changes: { propertyId: string; dates: string[]; patch: CalendarDay | null }[]) {
+    for (const c of changes) await this.setCalendar(c.propertyId, c.dates, c.patch);
   }
   async quote(propertyId: string, checkIn: Date | string, checkOut: Date | string, guests?: number) {
     const s = state();
@@ -446,13 +481,69 @@ export class DemoRepo implements Repo {
   async updateOrgSettings(patch: Record<string, unknown>) {
     Object.assign(state().settings, patch);
   }
+  async updateOrg(patch: OrgPatch) {
+    const s = state();
+    const { defaultCheckInTime, defaultCheckOutTime, ...rest } = patch;
+    for (const [k, v] of Object.entries(rest)) if (v !== undefined) (s.org as unknown as Record<string, unknown>)[k] = v;
+    if (defaultCheckInTime !== undefined) s.settings.default_check_in_time = defaultCheckInTime;
+    if (defaultCheckOutTime !== undefined) s.settings.default_check_out_time = defaultCheckOutTime;
+    return clone({ ...s.org, settings: s.settings });
+  }
+  async updateProfile(patch: { name?: string; phone?: string }) {
+    const s = state();
+    const me = s.team.find((m) => m.id === DEMO_SELF_ID);
+    if (patch.name !== undefined) {
+      s.userName = patch.name;
+      if (me) me.name = patch.name;
+    }
+    if (patch.phone !== undefined && me) me.phone = patch.phone;
+  }
+
+  private actor = { id: DEMO_SELF_ID, role: "owner" };
+  async listTeam() {
+    return clone(state().team);
+  }
+  async listInvitations() {
+    const now = Date.now();
+    return clone(state().invitations.map((i) => ({ ...i, expired: +i.expiresAt < now })));
+  }
+  async createInvitation(email: string, role: OrgRoleId) {
+    const s = state();
+    assertCanInvite(this.actor, email, role, s.team, s.invitations);
+    const inv: Invitation = { id: id("inv"), email: normalizeEmail(email), roleId: role, token: `demo-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`, createdAt: new Date(), expiresAt: addDays(new Date(), INVITE_DAYS), expired: false };
+    s.invitations.push(inv);
+    return clone(inv);
+  }
+  async renewInvitation(invId: string) {
+    const inv = state().invitations.find((i) => i.id === invId);
+    if (!inv) throw new Error("Fant ikke invitasjonen");
+    inv.expiresAt = addDays(new Date(), INVITE_DAYS);
+    inv.expired = false;
+    return clone(inv);
+  }
+  async revokeInvitation(invId: string) {
+    const s = state();
+    s.invitations = s.invitations.filter((i) => i.id !== invId);
+  }
+  async updateMemberRole(userId: string, role: OrgRoleId) {
+    const s = state();
+    assertCanChangeRole(this.actor, userId, role, s.team);
+    const m = s.team.find((x) => x.id === userId)!;
+    m.roleId = role;
+    m.role = ROLE_LABEL[role];
+  }
+  async removeMember(userId: string) {
+    const s = state();
+    assertCanRemove(this.actor, userId, s.team);
+    s.team = s.team.filter((m) => m.id !== userId);
+  }
 }
 
 export class DemoPublicRepo implements PublicRepo {
   mode = "demo" as const;
   private repo = new DemoRepo();
   async getOrg(slug: string) {
-    return slug === "nordichosts" ? { id: "demo", name: "Nordic Hosts AS", slug: "nordichosts", currency: "NOK", settings: clone(state().settings) } : null;
+    return slug === "nordichosts" ? clone({ ...state().org, settings: state().settings }) : null;
   }
   async getOrgByDomain(host: string) {
     const site = state().settings.website as { published?: { customDomain?: string } } | undefined;
@@ -460,7 +551,7 @@ export class DemoPublicRepo implements PublicRepo {
   }
   async getPublicListings(slug: string) {
     if (slug !== "nordichosts") return [];
-    return (await this.repo.listProperties()).filter((p) => p.status === "aktiv").map((property) => ({ property, organizationId: "demo", orgName: "Nordic Hosts AS" }));
+    return (await this.repo.listProperties()).filter((p) => p.status === "aktiv").map((property) => ({ property, organizationId: "demo", orgName: state().org.name }));
   }
   async getPublicListing(slug: string, propertyId: string) {
     return (await this.getPublicListings(slug)).find((l) => l.property.id === propertyId) ?? null;

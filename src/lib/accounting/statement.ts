@@ -1,4 +1,5 @@
-import { MANAGEMENT_FEE_VAT_RATE } from "./accounts";
+import type { Country } from "../billing/tax";
+import { managementFeeVatRate } from "./accounts";
 import { addDays, daysBetween, inPeriod, nightsInPeriod } from "./period";
 import type {
   AcctBooking,
@@ -41,6 +42,7 @@ export function bookingLine(
   managerVatRegistered: boolean,
   share = 1,
   nights = b.nights,
+  country: Country = "NO",
 ): StatementBookingLine {
   const accommodation = r(b.accommodation * share);
   const cleaningFee = r(b.cleaningFee * share);
@@ -67,7 +69,7 @@ export function bookingLine(
   }
   base = Math.max(0, base);
   const commission = r((base * a.commissionPercent) / 100);
-  const commissionVat = managerVatRegistered ? r(commission * MANAGEMENT_FEE_VAT_RATE) : 0;
+  const commissionVat = managerVatRegistered ? r(commission * managementFeeVatRate(country, b.checkOut)) : 0;
 
   return {
     bookingId: b.id,
@@ -92,9 +94,9 @@ export function bookingLine(
   };
 }
 
-export function expenseLine(e: AcctExpense, propertyName: string, a: OwnerAgreement, managerVatRegistered: boolean): StatementExpenseLine {
+export function expenseLine(e: AcctExpense, propertyName: string, a: OwnerAgreement, managerVatRegistered: boolean, country: Country = "NO"): StatementExpenseLine {
   const markupNet = r((e.amount * a.expenseMarkupPercent) / 100);
-  const markup = managerVatRegistered ? markupNet + r(markupNet * MANAGEMENT_FEE_VAT_RATE) : markupNet;
+  const markup = managerVatRegistered ? markupNet + r(markupNet * managementFeeVatRate(country, e.date)) : markupNet;
   return {
     expenseId: e.id,
     date: e.date,
@@ -114,6 +116,8 @@ export interface StatementInput {
   bookings: AcctBooking[];
   expenses: AcctExpense[];
   managerVatRegistered: boolean;
+  /** Forvalterens land: avgjør mva-sats på honoraret. Standard Norge. */
+  country?: Country;
   status?: OwnerStatement["status"];
 }
 
@@ -129,13 +133,13 @@ export function computeOwnerStatement(input: StatementInput): OwnerStatement {
     if (!p || !isRevenueBooking(b)) continue;
     const { share, nights } = recognizedShare(b, period, a.recognition);
     if (share <= 0) continue;
-    bookings.push(bookingLine(b, p, a, managerVatRegistered, share, nights));
+    bookings.push(bookingLine(b, p, a, managerVatRegistered, share, nights, input.country));
   }
   bookings.sort((x, y) => (x.checkIn < y.checkIn ? -1 : x.checkIn > y.checkIn ? 1 : 0));
 
   const expenses: StatementExpenseLine[] = input.expenses
     .filter((e) => e.billableToOwner && e.propertyId && byId.has(e.propertyId) && inPeriod(e.date, period))
-    .map((e) => expenseLine(e, byId.get(e.propertyId!)!.nickname, a, managerVatRegistered))
+    .map((e) => expenseLine(e, byId.get(e.propertyId!)!.nickname, a, managerVatRegistered, input.country))
     .sort((x, y) => (x.date < y.date ? -1 : 1));
 
   const sum = <T>(list: T[], f: (x: T) => number) => list.reduce((s, x) => s + f(x), 0);
@@ -144,7 +148,7 @@ export function computeOwnerStatement(input: StatementInput): OwnerStatement {
   const commission = sum(bookings, (l) => l.commission);
   const commissionVat = sum(bookings, (l) => l.commissionVat);
   const monthlyFee = props.length > 0 && period.from >= a.validFrom.slice(0, 7) + "-01" ? a.monthlyFee : 0;
-  const monthlyFeeVat = managerVatRegistered ? r(monthlyFee * MANAGEMENT_FEE_VAT_RATE) : 0;
+  const monthlyFeeVat = managerVatRegistered ? r(monthlyFee * managementFeeVatRate(input.country ?? "NO", period.from)) : 0;
   const expenseTotal = sum(expenses, (e) => e.total);
   const payout = revenue - channelFees - commission - commissionVat - monthlyFee - monthlyFeeVat - expenseTotal;
 

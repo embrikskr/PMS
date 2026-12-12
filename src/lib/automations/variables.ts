@@ -122,12 +122,36 @@ export interface RenderResult {
 /** Variabler som hentes ved sending (låser, ID-sjekk, tilleggsbutikk), ikke fra konteksten. */
 export const DYNAMIC_VARIABLES = new Set(["property.door_code", "booking.addon_url", "guest.verification_url"]);
 
+/**
+ * Variabler der linjen utelates når verdien uttrykkelig er tom (""), i stedet for at meldingen stoppes.
+ * Brukes for dørkoden: har eiendommen ingen smartlås, finnes det ingen kode, og da skal det ikke stå noe om den.
+ */
+export const OPTIONAL_LINE_VARIABLES = new Set(["property.door_code"]);
+
+/** Fjerner linjer som bare gir mening med en valgfri variabel, og en ren etikettlinje rett over («Dørkode:»). */
+function dropOptionalLines(template: string, empty: Set<string>): string {
+  if (!empty.size) return template;
+  const out: string[] = [];
+  for (const line of template.split("\n")) {
+    const vars = [...line.matchAll(VAR_RE)].map((m) => m[1]);
+    if (vars.some((k) => empty.has(k))) {
+      const prev = out[out.length - 1];
+      if (prev !== undefined && /:\s*$/.test(prev) && !VAR_RE.test(prev)) out.pop();
+      VAR_RE.lastIndex = 0;
+      continue;
+    }
+    out.push(line);
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n");
+}
+
 export function renderTemplate(template: string, ctx: RenderContext, extra: Record<string, string | undefined> = {}): RenderResult {
   const values: Record<string, string | undefined> = { ...variableValues(ctx), "booking.addon_url": undefined, "guest.verification_url": undefined };
   for (const [k, v] of Object.entries(extra)) if (v !== undefined) values[k] = v;
+  const omit = new Set(Object.entries(extra).filter(([k, v]) => v === "" && OPTIONAL_LINE_VARIABLES.has(k)).map(([k]) => k));
   const missing = new Set<string>();
   const unknown = new Set<string>();
-  const text = template.replace(VAR_RE, (whole, key: string) => {
+  const text = dropOptionalLines(template, omit).replace(VAR_RE, (whole, key: string) => {
     if (!(key in values)) {
       unknown.add(key);
       return whole;

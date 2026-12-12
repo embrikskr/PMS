@@ -5,6 +5,7 @@
  * ("2026-12-24"), slik at data kan sendes rett fra serverkomponenter til klientkomponenter.
  * Perioder er halvåpne: [from, to).
  */
+import type { Currency } from "../billing/money";
 import type { Country } from "../billing/tax";
 
 export type ChannelId = "airbnb" | "booking" | "vrbo" | "expedia" | "google" | "direct" | "other";
@@ -27,6 +28,10 @@ export interface AcctProperty {
   /** Kommunenummer, brukes for besøksbidrag. */
   municipalityCode: string | null;
   municipality: string | null;
+  /** Kommunen er foreslått ut fra stedsnavnet, ikke lagret på eiendommen. */
+  municipalitySuggested?: boolean;
+  /** Registreringsnummer for korttidsutleie, der landet/kommunen krever det. */
+  registrationNumber?: string | null;
   ownerId: string | null; // null = organisasjonens egen eiendom
   image?: string;
 }
@@ -55,6 +60,8 @@ export interface AcctBooking {
   total: number;
   /** Provisjon kanalen trekker. */
   channelFee: number;
+  /** Antall gjester (for lokale avgifter per gjest per natt). */
+  guests?: number;
 }
 
 export type ExpenseCategory =
@@ -145,6 +152,8 @@ export interface AccountingSettings {
   orgName: string;
   orgNumber: string | null;
   country: Country;
+  /** Organisasjonens valuta (NOK, SEK, DKK, EUR). */
+  currency: Currency;
   /** Er organisasjonen (forvalter/utleier) mva-registrert? */
   vatRegistered: boolean;
   /** Er priser til gjest inkl. mva? */

@@ -1,24 +1,31 @@
 # Betaling og fakturering
 
-Fjordly tar betalt på to måter:
+To pengestrømmer:
 
-1. **Gjester betaler verter** for direktebookinger, med Vipps MobilePay (Norge, Danmark, Finland) eller kort, Apple Pay og Google Pay via Stripe. Swish for Sverige kommer senere (grensesnittet `PaymentProvider` er laget for det).
-2. **Verter betaler Fjordly** for abonnementet, via Stripe Billing. Bare 1–3 enheter har fast pris (Start gratis, Pro per enhet). Bedrifter med flere enheter ber om tilbud og får en egen pris som Fjordly-admin setter (per enhet eller fast beløp, eget gebyr på direktebooking, gratisdager). Kunden godtar tilbudet i dashboardet, og det lages en egen Stripe-pris for det.
+1. **Gjester betaler verter** for direktebookinger med kort (også Apple Pay og Google Pay) via Stripe. Vipps MobilePay og Swish er bygget, men skjult (`MOBILE_PAYMENTS_ENABLED` i `src/lib/payments/flags.ts`).
+2. **Verter betaler for abonnementet** via Stripe Billing. **Start** (1–3 enheter) kjøpes selv: 149 kr per enhet per måned, antall = antall enheter, ingen prøveperiode. **Proff** og **Byrå** har pris etter avtale: kunden ber om tilbud, plattformadmin lager det i `/admin/tilbud`, kunden godtar det under Abonnement. Interne nøkler: `starter` = Start, `pro` = Proff, `business` = Byrå (`trial` i databasen betyr bare «ingen plan»).
 
-Uten nøkler kjører alt i **demomodus**: betalinger simuleres, og demodata vises i dashboardet.
+Uten Stripe-nøkkel kjører alt i **demomodus**: betalinger og depositum simuleres.
+
+## Lagring
+
+`getPaymentStore()` (`src/lib/payments/store.ts`) gir Supabase-lageret (`supabase-store.ts`) når `NEXT_PUBLIC_SUPABASE_URL`, anon-nøkkelen og `SUPABASE_SERVICE_ROLE_KEY` er satt, ellers minnelageret med demodata. Supabase-lageret bruker service_role (gjestesiden, webhooks og cron har ingen innlogget bruker); tilgang sjekkes i rutene med `requireOrganizationId()` (`auth.ts`), som henter organisasjonen fra innlogget brukers sesjon og krever leder-rolle for endringer.
+
+Tabeller: `20261212120000_payments.sql` (betalinger, hendelser, fakturaer, refusjoner, abonnement, tilbud) og `20261213050000_payments_persist.sql` (ekstra kolonner, `cancellation_policy_settings`, `damage_protection_settings`, `deposit_holds`). Land og mva-registrering leses fra `organizations`; `organizations.plan` følger `subscriptions` via trigger.
 
 ## Sider
 
 | Rute | Hva |
 | --- | --- |
-| `/betal/[id]` | Betalingssiden gjesten får lenke til. Prisdetaljer med mva og besøksbidrag, valg mellom Vipps MobilePay og kort. |
-| `/betal/[id]/kvittering` | Retur fra Vipps/Stripe. Spør leverandøren direkte hvis webhooken ikke er kommet. |
+| `/betal/[id]` | Betalingssiden gjesten får lenke til, på gjestens språk (nb, en, de, sv, da, fi). Vertens navn/logo øverst, avbestillingsregel, prisdetaljer med mva og besøksbidrag. |
+| `/betal/[id]/kvittering` | Retur fra Stripe. Spør leverandøren direkte hvis webhooken ikke er kommet. |
 | `/betal/[id]/demo` | Simulert betaling (bare i demomodus). |
-| `/app/betalinger` | Oversikt for verten: nøkkeltall, betalingslenker, refusjon, fakturaer. |
+| `/app/betalinger` | Betalingslenker, refusjon (etter regel eller eget beløp), fakturaer. |
 | `/app/fakturaer/[id]` | Kvittering, faktura eller kreditnota, klar for utskrift/PDF. |
-| `/app/abonnement` | Fast pris for 1–3 enheter, «Be om tilbud» for flere, og tilbudet med «Godta» når det finnes. Kundeportal. |
-| `/admin/tilbud` | Fjordly-admin: forespørsler og tilbud med egen pris per bedrift. |
-| `/app/innstillinger/betaling` | Vipps-salgsenhet, Stripe Connect, mva-registrering, kommune for besøksbidrag, fakturaopplysninger. |
+| `/app/abonnement` | Start, «Be om tilbud» for Proff/Byrå, tilbud med «Godta», kundeportal. Banner når abonnement mangler, er forfalt, sagt opp eller avsluttet (ingenting låses). |
+| `/app/avtaler` | Skadedekning (skadegebyr/depositum) og avbestillingsregel: standard og per eiendom. Depositum-reservasjoner med ekte tilstand. |
+| `/app/innstillinger/betaling` | Stripe Connect, mva-registrering, kommune for besøksbidrag, fakturaopplysninger. |
+| `/admin/tilbud` | Plattformadmin: forespørsler og tilbud. Åpent bare lokalt; ellers `FJORDLY_ADMIN_TOKEN` (innlogging på `/admin/logg-inn`). |
 
 ## API
 
@@ -27,21 +34,43 @@ Uten nøkler kjører alt i **demomodus**: betalinger simuleres, og demodata vise
 | GET/POST | `/api/payments` | List / opprett betalingslenke (vert) |
 | POST | `/api/payments/quote` | Prisberegning med mva og besøksbidrag |
 | GET | `/api/payments/[id]` | Offentlig status for gjestesiden |
-| POST | `/api/payments/[id]/checkout` | `{ method: "vipps" \| "stripe" }` → `redirectUrl` |
+| POST | `/api/payments/[id]/checkout` | `{ method: "stripe" }` → `redirectUrl` |
 | POST | `/api/payments/[id]/sync` | Hent fersk status fra leverandøren |
-| POST | `/api/payments/[id]/refund` | `{ amount, reason }`, beløp i øre. Lager kreditnota. |
+| GET | `/api/payments/[id]/refund` | Hva avbestillingsregelen gir i dag |
+| POST | `/api/payments/[id]/refund` | `{ cancellation: true }` (serveren regner ut etter regelen) eller `{ overrideAmount }` (vertens eksplisitte beløp i øre). Lager kreditnota. |
+| GET/POST | `/api/payments/cancellation` | Regel og refusjon for en booking (`?bookingId&propertyId`), og refusjon ved avbestilling |
+| GET/PUT | `/api/payments/terms` | Avbestillingsregel og skadedekning, standard og per eiendom |
+| GET | `/api/payments/deposits` | Depositum-reservasjoner |
+| POST | `/api/payments/deposits/[id]` | `{ action: "place" \| "release" \| "capture", amount, reason }` |
+| GET/POST | `/api/payments/cron` | Daglig jobb (Bearer `CRON_SECRET`): utløpte betalinger, depositum, antall enheter |
 | POST | `/api/payments/[id]/cancel` | Avbryt en lenke som ikke er betalt |
 | POST | `/api/webhooks/stripe` | Stripe-webhook (betalinger, abonnement, Connect) |
-| POST | `/api/webhooks/vipps` | Vipps MobilePay-webhook (HMAC-signert) |
-| POST | `/api/billing/checkout` | `{ plan, interval, units }` → Stripe Checkout eller planbytte |
+| POST | `/api/billing/checkout` | Start-abonnement: Stripe Checkout, eller oppdater antall enheter |
 | POST | `/api/billing/portal` | Stripe kundeportal |
-| POST | `/api/billing/quote-request` | Kunden ber om tilbud |
+| POST | `/api/billing/quote-request` | Kunden ber om tilbud (varsler også intern innboks) |
 | POST | `/api/billing/offers/[id]/accept` | Kunden godtar tilbudet → Stripe Checkout eller planbytte |
 | GET/POST | `/api/admin/offers` | Admin: list / lag tilbud (beløp i øre ekskl. mva) |
 | POST | `/api/admin/offers/[id]/withdraw` | Admin: trekk tilbud |
 | GET | `/api/admin/quote-requests` | Admin: forespørsler |
 | POST | `/api/billing/connect` | Stripe Connect-oppsett / Express-dashbord |
 | GET/PUT | `/api/billing/settings` | Betalings- og avgiftsoppsett |
+
+## Avbestilling og refusjon
+
+Reglene ligger i `policies.ts` (fleksibel, moderat, streng, ingen refusjon). `getCancellationPolicy(orgId, propertyId)` gir eiendommens regel, ellers organisasjonens standard, ellers moderat. Regelen som gjaldt ved kjøp lagres på betalingen (`cancellationPolicyId`) og brukes ved refusjon. `refunds.ts` regner ut beløpet på serveren: prosent etter regelen av det som er trukket minus skadegebyr, minus tidligere refusjoner. Verten kan velge et annet beløp med `overrideAmount`.
+
+## Skadegebyr og depositum
+
+Verten velger per organisasjon og eventuelt per eiendom (`protection.ts`): ingen, skadegebyr eller depositum.
+
+- **Skadegebyr**: egen prislinje (`damage_fee`), følger mva-satsen for overnatting, holdes utenfor besøksbidraget og refunderes ikke.
+- **Depositum**: kortet lagres ved bookingen (Stripe Checkout med `setup_future_usage: off_session`). `deposits.ts` lager en `deposit_holds`-rad når betalingen er trukket. Cron legger reservasjonen (PaymentIntent med `capture_method: manual`) N dager før innsjekk, fornyer den etter 6 dager ved lange opphold og frigir den X dager etter utsjekk. Verten kan reservere, frigi og trekke helt eller delvis med begrunnelse på `/app/avtaler`.
+
+Bookingsiden: `const prot = await getDamageProtection(orgId, propertyId, lang)`, legg `prot.lines` til prislinjene før `buildQuote()`, og send `damageProtection: prot` til `createPaymentRequest()`.
+
+## Kvittering på e-post
+
+Når en betaling er trukket, sendes kvittering til gjesten på gjestens språk (`receipt.ts`, tag `payment-receipt`), høyst én gang. Slås av per betaling med `sendReceipt: false` i `createPaymentRequest()`.
 
 ## Mva og besøksbidrag
 
@@ -55,32 +84,29 @@ Beregningen ligger i `src/lib/billing/tax.ts` og er dekket av tester.
 
 ## Pengeflyt
 
-- **Stripe**: Checkout Session med «destination charge» til vertens Stripe Connect Express-konto. Plattformgebyr på Start-planen (1,5 %) tas som `application_fee_amount`. Refusjon reverserer overføringen og gebyret. Har verten ikke koblet til Stripe ennå, går betalingen til plattformkontoen (kun aktuelt i test).
-- **Vipps MobilePay**: ePayment API v1, `WEB_REDIRECT`. Fjordly bruker partnernøkler og vertens salgsenhet (MSN). Betalingen reserveres og trekkes med en gang (booking regnes som levert ved bekreftelse). Webhooks verifiseres med HMAC-SHA256, og status hentes alltid fra API-et før noe endres.
-- Alle webhook-hendelser lagres i `payment_events` med unik id, så samme hendelse aldri behandles to ganger.
+- **Stripe**: Checkout Session med «destination charge» til vertens Stripe Connect Express-konto. Gebyret på direktebooking (Start 1 %, Proff 0,5 %, Byrå 0 %, eller tilbudets sats) tas som `application_fee_amount`. Refusjon reverserer overføringen og gebyret forholdsmessig. Har verten ikke koblet til Stripe ennå, går betalingen til plattformkontoen (kun aktuelt i test).
+- **Webhooks**: signaturen verifiseres mot `STRIPE_WEBHOOK_SECRET` eller `STRIPE_CONNECT_WEBHOOK_SECRET`. Hver hendelse «tas» i `payment_events` (unik per leverandør + id) før behandling og merkes ferdig etterpå. Feiler behandlingen, slippes hendelsen og ruten svarer 500, så Stripes neste forsøk behandles. Status hentes alltid fra Stripe før noe endres, og et eldre forsøk kan aldri åpne en betaling som er betalt.
 
-## Database
+## Oppsett i Stripe
 
-`supabase/migrations/20261212120000_payments.sql`: `payment_accounts`, `payments`, `payment_events`, `invoices`, `invoice_lines`, `refunds`, `subscriptions`, `billing_offers`, `quote_requests`. Beløp i øre (`*_minor`). Fakturaer kan ikke endres eller slettes (trigger), bare krediteres. `subscriptions` holder `organizations.plan` i synk, og `payments` holder `bookings.paid_amount` i synk.
+1. Sett `STRIPE_SECRET_KEY` (test: `sk_test_...`).
+2. Slå på **Connect** (Express-kontoer, land NO/SE/DK/FI) og fyll ut plattformprofilen.
+3. Webhook 1 (din konto): `https://<domene>/api/webhooks/stripe` med hendelsene under → `STRIPE_WEBHOOK_SECRET`.
+4. Webhook 2 (**Connected accounts**): samme URL med `account.updated` → `STRIPE_CONNECT_WEBHOOK_SECRET`.
+5. Mva på abonnementet: `STRIPE_AUTOMATIC_TAX=on` (Stripe Tax), eller lag en skattesats på 25 % (ekskl.) og sett `STRIPE_TAX_RATE_ID`.
+6. Slå på kundeportalen (Settings → Billing → Customer portal): oppdatere kort, se fakturaer, si opp ved periodens slutt.
+7. Produkt og pris for Start (149 kr per enhet per måned, lookup_key `fjordly_start_unit_monthly`) opprettes automatisk første gang noen kjøper. Tilbudspriser opprettes når kunden godtar.
+8. Planlegg `/api/payments/cron` minst daglig med `Authorization: Bearer $CRON_SECRET`.
 
-Koden bruker i dag en minnebasert `PaymentStore` (`src/lib/payments/store.ts`) med demodata. Supabase-implementasjonen av samme grensesnitt kobles inn når innloggingen er slått sammen, sammen med `requireOrganizationId()` i `src/lib/payments/auth.ts` (som avviser vertsendepunkter i produksjon til da).
+Hendelser på webhook 1: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled`, `charge.refunded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`, `invoice.paid`, `invoice.payment_failed`.
 
-Admin-endepunktene er åpne lokalt. I produksjon krever de `FJORDLY_ADMIN_TOKEN` (Bearer eller informasjonskapselen `fj_admin`) til innloggingen får en egen plattformadmin-rolle.
-
-## Oppsett i testmodus
-
-1. Kopier `.env.example` til `.env.local`.
-2. Stripe: lag en testkonto, sett `STRIPE_SECRET_KEY=sk_test_...`, kjør `node scripts/stripe-setup.mjs`, og sett `STRIPE_TAX_RATE_ID`. Lokalt: `stripe listen --forward-to localhost:3000/api/webhooks/stripe` og sett `STRIPE_WEBHOOK_SECRET`. Slå på Connect i Stripe Dashboard.
-3. Vipps MobilePay: få testnøkler fra Vipps MobilePay-portalen (testmiljø), sett `VIPPS_*`, og kjør `node --env-file=.env.local scripts/vipps-webhooks.mjs https://<offentlig-url>/api/webhooks/vipps`. Test med Vipps MobilePay sin test-app.
-4. `npm test` kjører enhetstestene.
-
-Stripe-hendelser å abonnere på: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.refunded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `account.updated` (Connect).
+Lokalt: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`. `npm test` kjører enhetstestene.
 
 ## Direktebooking
 
 Offentlig bookingside per utleier: `/book/[org]` (søk på sted, datoer og gjester) og `/book/[org]/[eiendom]` (bilder, fasiliteter, kalender med pris per natt og opptatte datoer, prisoppsett med mva og besøksbidrag). Demo: `/book/nordichosts`.
 
-Flyt: gjesten velger datoer → `POST /api/book/[org]/[eiendom]/reserve` regner prisen på nytt på serveren, lager en ubetalt booking (status «forespørsel») som holder datoene i 30 minutter, og en betaling med `bookingId` → gjesten sendes til `/betal/[id]` (Vipps MobilePay eller kort). Når betalingen er trukket, bekreftes bookingen med innbetalt beløp. Utløper eller avbrytes betalingen, avbestilles bookingen og datoene frigis (`expireStaleHolds`, kjøres før hver ledighetssjekk; bør også kjøres av cron).
+Flyt: gjesten velger datoer → `POST /api/book/[org]/[eiendom]/reserve` regner prisen på nytt på serveren, lager en ubetalt booking (status «forespørsel») som holder datoene i 30 minutter, og en betaling med `bookingId` → gjesten sendes til `/betal/[id]` (kort). Når betalingen er trukket, bekreftes bookingen med innbetalt beløp. Utløper eller avbrytes betalingen, avbestilles bookingen og datoene frigis (`expireStaleHolds`, kjøres før hver ledighetssjekk; bør også kjøres av cron).
 
 | Metode | Rute | |
 | --- | --- | --- |

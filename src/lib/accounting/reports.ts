@@ -1,5 +1,5 @@
 import { findLodgingTaxRule, quoteStay, type LodgingTaxRule, type StayQuote } from "../billing/tax";
-import { inputVatCode, MANAGEMENT_FEE_VAT_RATE, VAT_CODES } from "./accounts";
+import { inputVatCode, managementFeeVatRate, VAT_CODES } from "./accounts";
 import { addDays, inPeriod, monthPeriod, termOf, vatDueDate, vatTerm } from "./period";
 import { computeOwnerStatement, isRevenueBooking } from "./statement";
 import type {
@@ -21,6 +21,8 @@ export interface AccountingData {
   properties: AcctProperty[];
   bookings: AcctBooking[];
   expenses: AcctExpense[];
+  /** Kommunelisten for besøksbidrag (fra levy-registry + egne regler). Utelatt = betalingsmotorens standard. */
+  lodgingTaxRules?: LodgingTaxRule[];
 }
 
 const r = (n: number) => (n < 0 ? -Math.round(-n) : Math.round(n));
@@ -92,7 +94,7 @@ export function computeVatReport(data: AccountingData, year: number, term: numbe
         excludedForeign++;
         continue;
       }
-      const q = quoteBooking(b, p, true, settings.pricesIncludeVat);
+      const q = quoteBooking(b, p, true, settings.pricesIncludeVat, data.lodgingTaxRules);
       for (const v of q.vatByRate) {
         if (v.rate === 0) continue;
         addRow(rows, Math.abs(v.rate - 0.12) < 0.005 ? "33" : "3", v.net, v.vat);
@@ -104,13 +106,13 @@ export function computeVatReport(data: AccountingData, year: number, term: numbe
     for (const owner of data.owners) {
       if (owner.agreement.model !== "agent") continue;
       for (const m of months) {
-        const st = computeOwnerStatement({ owner, period: m, properties: data.properties, bookings: data.bookings, expenses: data.expenses, managerVatRegistered: true });
+        const st = computeOwnerStatement({ owner, period: m, properties: data.properties, bookings: data.bookings, expenses: data.expenses, managerVatRegistered: true, country: settings.country });
         const feeNet = st.totals.commission + st.totals.monthlyFee;
         const feeVat = st.totals.commissionVat + st.totals.monthlyFeeVat;
         if (feeNet) addRow(rows, "3", feeNet, feeVat);
         for (const e of st.expenses) {
           if (!e.markup) continue;
-          const net = r(e.markup / (1 + MANAGEMENT_FEE_VAT_RATE));
+          const net = r(e.markup / (1 + managementFeeVatRate(settings.country)));
           addRow(rows, "3", net, e.markup - net);
         }
       }
@@ -119,7 +121,7 @@ export function computeVatReport(data: AccountingData, year: number, term: numbe
         for (const b of data.bookings) {
           const p = propById.get(b.propertyId);
           if (!p || p.ownerId !== owner.id || !isRevenueBooking(b) || !checkedOutIn(b, period) || !b.cleaningFee) continue;
-          const net = r(b.cleaningFee / (1 + MANAGEMENT_FEE_VAT_RATE));
+          const net = r(b.cleaningFee / (1 + managementFeeVatRate(settings.country)));
           addRow(rows, "3", net, b.cleaningFee - net);
         }
       }
@@ -156,7 +158,7 @@ export function computeVatReport(data: AccountingData, year: number, term: numbe
 export const currentTerm = (today: string) => termOf(today);
 
 /** Besøksbidrag per kommune for opphold med innsjekk i perioden. */
-export function computeLodgingTaxReport(data: AccountingData, period: Period, rules?: LodgingTaxRule[]): LodgingTaxReport {
+export function computeLodgingTaxReport(data: AccountingData, period: Period, rules: LodgingTaxRule[] | undefined = data.lodgingTaxRules): LodgingTaxReport {
   const propById = new Map(data.properties.map((p) => [p.id, p]));
   const rows = new Map<string, LodgingTaxRow>();
   let exemptBookings = 0;
@@ -233,7 +235,7 @@ export function computeProfitAndLoss(data: AccountingData, period: Period) {
     if (!p.ownerId) ownRevenue += b.accommodation + b.cleaningFee + b.extraFees;
   }
   for (const owner of data.owners) {
-    const st = computeOwnerStatement({ owner, period, properties: data.properties, bookings: data.bookings, expenses: data.expenses, managerVatRegistered: data.settings.vatRegistered });
+    const st = computeOwnerStatement({ owner, period, properties: data.properties, bookings: data.bookings, expenses: data.expenses, managerVatRegistered: data.settings.vatRegistered, country: data.settings.country });
     managementFees += st.totals.commission + st.totals.monthlyFee;
     ownerPayouts += st.totals.payout;
     if (owner.agreement.cleaningFeeTo === "manager") {

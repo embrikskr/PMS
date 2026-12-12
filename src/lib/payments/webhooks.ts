@@ -4,7 +4,7 @@
  * fersk status fra leverandøren før vi endrer noe.
  */
 import type Stripe from "stripe";
-import { syncSubscriptionFromStripe } from "@/lib/billing/subscriptions";
+import { BillingError, syncSubscriptionFromStripe } from "@/lib/billing/subscriptions";
 import { syncConnectAccount } from "./connect";
 import { snapshotFromIntent } from "./providers";
 import { getStripe } from "./stripe";
@@ -12,22 +12,50 @@ import { getPaymentStore } from "./store";
 import { applySnapshot, syncPayment } from "./service";
 import type { VippsWebhookEvent } from "./vipps";
 
+/**
+ * Behandler én Stripe-hendelse nøyaktig én gang. Hendelsen «tas» i payment_events før behandling;
+ * lykkes den, merkes den ferdig. Feiler den, slippes den igjen slik at Stripes neste forsøk
+ * behandles (og feilen kastes videre, så ruten svarer 500).
+ */
 export async function handleStripeEvent(event: Stripe.Event): Promise<{ handled: boolean; note?: string }> {
   const store = getPaymentStore();
   const obj = event.data.object as { id?: string; metadata?: Record<string, string> | null };
-  const paymentId =
-    obj.metadata?.fjordly_payment_id ??
-    (event.type.startsWith("checkout.session") ? (event.data.object as Stripe.Checkout.Session).client_reference_id : null);
+  const isSession = event.type.startsWith("checkout.session");
+  const session = isSession ? (event.data.object as Stripe.Checkout.Session) : null;
+  const paymentId = obj.metadata?.fjordly_payment_id ?? (session && session.mode === "payment" ? session.client_reference_id : null);
 
-  const fresh = await store.recordEvent({
-    paymentId: paymentId && event.type.startsWith("checkout.session") && (event.data.object as Stripe.Checkout.Session).mode !== "payment" ? null : paymentId ?? null,
+  const fresh = await store.claimEvent({
+    paymentId: paymentId ?? null,
     provider: "stripe",
     type: event.type,
     externalId: event.id,
-    payload: event,
+    // Bare det vi trenger for feilsøking: ikke hele objektet med kortdetaljer og adresser.
+    payload: { id: event.id, type: event.type, created: event.created, livemode: event.livemode, account: event.account ?? null, object: obj.id ?? null },
   });
   if (!fresh) return { handled: false, note: "duplikat" };
 
+  try {
+    const result = await processStripeEvent(event);
+    await store.markEventProcessed("stripe", event.id);
+    return result;
+  } catch (err) {
+    await store.releaseEvent("stripe", event.id).catch(() => undefined);
+    throw err;
+  }
+}
+
+async function processStripeEvent(event: Stripe.Event): Promise<{ handled: boolean; note?: string }> {
+  try {
+    return await routeStripeEvent(event);
+  } catch (err) {
+    // Abonnement for en Stripe-kunde vi ikke kjenner (f.eks. laget for hånd i Stripe): ikke be om nye forsøk.
+    if (err instanceof BillingError && err.status === 404) return { handled: false, note: "ukjent kunde" };
+    throw err;
+  }
+}
+
+async function routeStripeEvent(event: Stripe.Event): Promise<{ handled: boolean; note?: string }> {
+  const store = getPaymentStore();
   switch (event.type) {
     case "checkout.session.completed":
     case "checkout.session.async_payment_succeeded":
@@ -44,7 +72,11 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<{ handled:
       const payment = session.client_reference_id ? await store.getPayment(session.client_reference_id) : null;
       if (!payment) return { handled: false, note: "ukjent betaling" };
       if (payment.providerReference !== session.id) {
-        await store.savePayment({ ...payment, providerReference: session.id });
+        // En annen Checkout-økt enn den gjeldende. Bare en fullført økt får ta over; utløpte eller
+        // mislykkede eldre forsøk skal ikke røre betalingen.
+        const completed = event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded";
+        if (!completed || payment.capturedAmount > 0) return { handled: false, note: "gammelt forsøk" };
+        await store.savePayment({ ...payment, provider: "stripe", providerReference: session.id });
       }
       await syncPayment(payment.id);
       return { handled: true };
@@ -63,6 +95,8 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<{ handled:
       const payment = id ? await store.getPayment(id) : await store.findPaymentByProviderReference(piId);
       if (!payment) return { handled: false, note: "ukjent betaling" };
       const snap = snapshotFromIntent(pi);
+      // En eldre PaymentIntent (gjesten startet på nytt) skal ikke overskrive en betalt betaling.
+      if (payment.providerPaymentId && payment.providerPaymentId !== pi.id && payment.capturedAmount > 0) return { handled: false, note: "gammelt forsøk" };
       if (event.type === "payment_intent.payment_failed") snap.status = "failed";
       await applySnapshot(payment, snap);
       return { handled: true };

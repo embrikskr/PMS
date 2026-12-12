@@ -1,6 +1,7 @@
 import type { ChannexClient } from "@/lib/channels/channex/client";
 import { otaNameToChannel } from "@/lib/channels/channex/mapping";
 import type { ChannelStore } from "@/lib/channels/store";
+import { CHANNEL_LABEL, isOtaChannel } from "./send-mode";
 import type { InboxStore } from "./store";
 import { createChannexTransport, fromChannexMessage, parseChannexThread } from "./transports/channex";
 import { createPostmarkTransport, emailRouting, fromPostmarkInbound, type PostmarkInbound } from "./transports/email";
@@ -23,6 +24,10 @@ export interface InboxConfig {
   emailWebhookSecret: string | null;
   /** Offentlig base-URL, trengs for å sjekke Twilio-signaturen. */
   publicUrl: string | null;
+  /** E-postinnboks via Postmark inbound. Av som standard: svar går til vertens egen e-post. */
+  emailInboxEnabled?: boolean;
+  /** SMS som kanal i innboksen. Av som standard (koden ligger, men er skjult). */
+  smsEnabled?: boolean;
 }
 
 export function readInboxConfig(env: Record<string, string | undefined> = process.env): InboxConfig {
@@ -37,14 +42,17 @@ export function readInboxConfig(env: Record<string, string | undefined> = proces
         : null,
     emailWebhookSecret: env.INBOX_EMAIL_WEBHOOK_SECRET || null,
     publicUrl: env.PUBLIC_APP_URL || env.NEXT_PUBLIC_APP_URL || null,
+    emailInboxEnabled: env.INBOX_EMAIL_INBOX_ENABLED === "1",
+    smsEnabled: env.INBOX_SMS_ENABLED === "1",
   };
 }
 
 export function buildTransports(cfg: InboxConfig, channexClient?: ChannexClient | null) {
   const t: Partial<Record<Medium, MessageTransport>> = {};
   if (channexClient) t.channel = createChannexTransport(channexClient);
-  if (cfg.postmark) t.email = createPostmarkTransport(cfg.postmark);
-  if (cfg.twilio) t.sms = createTwilioTransport(cfg.twilio);
+  // E-postinnboks og SMS er skjult inntil videre: transportene registreres bare når de er slått på.
+  if (cfg.postmark && cfg.emailInboxEnabled) t.email = createPostmarkTransport(cfg.postmark);
+  if (cfg.twilio && cfg.smsEnabled) t.sms = createTwilioTransport(cfg.twilio);
   return t;
 }
 
@@ -120,6 +128,10 @@ export function chooseMedium(
   guest: { email: string | null; phone: string | null } | null,
   available: Partial<Record<Medium, MessageTransport>>,
 ): Medium | null {
+  // Kanalgjester (Airbnb, Booking.com …) nås bare via kanalens egen tråd. Aldri e-post eller SMS utenom.
+  if (isOtaChannel(conversation.channel)) {
+    return conversation.threadKey?.startsWith("cx:") && available.channel ? "channel" : null;
+  }
   if (lastInbound && available[lastInbound]) return lastInbound;
   if (conversation.threadKey?.startsWith("cx:") && available.channel) return "channel";
   if (conversation.threadKey?.startsWith("sms:") && available.sms) return "sms";
@@ -137,6 +149,8 @@ export interface SendOptions {
   preferredMedium?: "channel" | "email" | "sms";
   /** Malen meldingen ble laget fra (message_templates.id). */
   templateId?: string | null;
+  /** Reserve for Reply-To på e-post når organisasjonen ikke har kontakt-e-post (innlogget brukers e-post). */
+  replyTo?: string | null;
 }
 
 /**
@@ -169,7 +183,9 @@ export async function sendMessage(
   let sentAt: string | null = null;
   if (!medium) {
     status = "failed";
-    error = "Ingen måte å nå gjesten på (mangler kanal, e-post eller telefon, eller tjenesten er ikke satt opp)";
+    error = isOtaChannel(conversation.channel)
+      ? `Ingen måte å nå gjesten på herfra. Svar gjesten i ${CHANNEL_LABEL[conversation.channel] ?? "kanalen"}.`
+      : "Ingen måte å nå gjesten på (gjesten mangler e-postadresse, eller e-post er ikke satt opp)";
   } else {
     try {
       const res = await deps.transports[medium]!.send({
@@ -177,6 +193,7 @@ export async function sendMessage(
         guest,
         text: body,
         replyToExternalId: last?.medium === medium ? last.externalMessageId : null,
+        replyTo: opts.replyTo ?? null,
       });
       externalMessageId = res.externalMessageId;
       sentAt = (deps.now?.() ?? new Date()).toISOString();

@@ -64,7 +64,7 @@ export function contextFromApp(
     checkOutTime: p.checkOutTime || "11:00",
     wifiName: p.wifiName ?? p.nickname ?? p.name,
     wifiPassword: p.wifiPassword ?? null,
-    accessInstructions: p.accessInstructions ?? (p.lockType ? `Inngang med ${p.lockType}. Koden kommer på SMS dagen før.` : null),
+    accessInstructions: p.accessInstructions ?? null,
     parkingInfo: null,
     doorCode: null,
     cleaner: p.cleaner || null,

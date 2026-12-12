@@ -1,22 +1,35 @@
 "use client";
+import { useCallback, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
+import { updateOrgSettingsAction } from "@/app/(app)/app/actions";
+import { useData } from "@/lib/app/store";
 
 /**
- * AI-nivå: «Forslag» (AI lager utkast, du sender) eller «Halvautomatisk»
- * (AI tar de enkle tingene selv, resten venter på deg). Full autopilot finnes ikke.
+ * AI-nivå. Det finnes bare to:
+ * - «Forslag»: Los lager utkast. Ingenting sendes til gjesten før du trykker send.
+ * - «Halvautomatisk»: Los sender selv svar på enkle, forhåndsgodkjente spørsmål
+ *   (wifi, parkering, inn-/utsjekk, veibeskrivelse) når svaret står i dataene dine.
+ *   Alt annet venter på deg.
  */
+export const AI_LEVEL_TEXT = {
+  draft: "Los skriver forslag til svar. Ingenting sendes til gjesten før du trykker send.",
+  semi: "Los sender selv svar på enkle spørsmål om wifi, parkering, innsjekk, utsjekk og veibeskrivelse når svaret står i dataene dine. Alt annet blir forslag som venter på deg.",
+};
+
 export function AiLevel({
   semi,
   onChange,
-  hints,
+  hints = AI_LEVEL_TEXT,
   size = "md",
   label,
+  disabled,
 }: {
   semi: boolean;
   onChange: (semi: boolean) => void;
-  hints: { draft: string; semi: string };
+  hints?: { draft: string; semi: string };
   size?: "sm" | "md";
   label?: string;
+  disabled?: boolean;
 }) {
   const opts = [
     { semi: false, text: "Forslag", hint: hints.draft },
@@ -31,9 +44,10 @@ export function AiLevel({
           role="radio"
           aria-checked={semi === o.semi}
           title={o.hint}
+          disabled={disabled}
           onClick={() => onChange(o.semi)}
           className={clsx(
-            "rounded-md font-medium transition cursor-pointer",
+            "rounded-md font-medium transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-60",
             size === "sm" ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-[11px]",
             semi === o.semi ? "bg-white text-fjord-900 shadow-sm ring-1 ring-sand-200" : "text-muted hover:text-fjord-800",
           )}
@@ -43,4 +57,67 @@ export function AiLevel({
       ))}
     </div>
   );
+}
+
+/**
+ * Leser og lagrer AI-nivået for gjestesvar. Med database ligger nivået i
+ * autopilot_settings (mode "draft" = Forslag, "auto" = Halvautomatisk). I
+ * demomodus ligger det i organisasjonens innstillinger.
+ */
+export function useAiLevel() {
+  const { org, mode } = useData();
+  const [semi, setSemiState] = useState(org.settings.ai_autopilot === true);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const current = useRef<Record<string, unknown> | null>(null);
+
+  useEffect(() => {
+    if (mode !== "live") return;
+    let alive = true;
+    fetch("/api/autopilot/settings")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!alive || !j?.org) return;
+        current.current = j.org;
+        setSemiState(j.org.mode === "auto");
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [mode]);
+
+  const setSemi = useCallback(
+    async (on: boolean) => {
+      const before = semi;
+      setError(null);
+      setSemiState(on);
+      setSaving(true);
+      try {
+        if (mode === "live") {
+          // Behold øvrige innstillinger (stille timer, forsinkelse …), bytt bare nivå.
+          const res = await fetch("/api/autopilot/settings", {
+            method: "PUT",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ ...(current.current ?? {}), mode: on ? "auto" : "draft" }),
+          });
+          if (!res.ok) {
+            const j = await res.json().catch(() => null);
+            throw new Error(j?.error ?? "Kunne ikke lagre AI-nivået.");
+          }
+          current.current = (await res.json().catch(() => null))?.org ?? current.current;
+        }
+        const r = await updateOrgSettingsAction({ ai_autopilot: on });
+        if (mode !== "live" && !r.ok) throw new Error(r.error ?? "Kunne ikke lagre AI-nivået.");
+      } catch (e) {
+        setSemiState(before);
+        setError((e as Error).message);
+      } finally {
+        setSaving(false);
+      }
+    },
+    [mode, semi],
+  );
+
+  return { semi, setSemi, error, saving };
 }

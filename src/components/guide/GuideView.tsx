@@ -1,6 +1,11 @@
 "use client";
 import { useState } from "react";
 import { Car, Check, Clock, Copy, ExternalLink, FileText, Heart, KeyRound, LogOut, MapPin, Phone, ScrollText, Siren, Wifi } from "lucide-react";
+import { LangSwitcher } from "@/components/booking/LangSwitcher";
+import { bt, fmtDate, fmtMoney } from "@/lib/booking/i18n";
+import { company } from "@/lib/company";
+import type { GuestLang } from "@/lib/guest-lang";
+import type { GuestStay } from "@/lib/guidebook/stay";
 import type { PublicGuidebook, SectionKind } from "@/lib/guidebook/types";
 
 const ICONS: Record<SectionKind, React.ComponentType<{ className?: string }>> = {
@@ -15,7 +20,7 @@ const ICONS: Record<SectionKind, React.ComponentType<{ className?: string }>> = 
   custom: FileText,
 };
 
-function CopyButton({ text }: { text: string }) {
+function CopyButton({ text, labels }: { text: string; labels: { copy: string; copied: string } }) {
   const [done, setDone] = useState(false);
   return (
     <button
@@ -28,7 +33,7 @@ function CopyButton({ text }: { text: string }) {
       className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-medium hover:bg-white/25"
     >
       {done ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-      {done ? "Kopiert" : "Kopier"}
+      {done ? labels.copied : labels.copy}
     </button>
   );
 }
@@ -38,7 +43,24 @@ function mapsLink(q: string) {
 }
 
 /** Selve gjesteguiden. Brukes av den offentlige siden og forhåndsvisningen i editoren. */
-export function GuideView({ guide, compact = false }: { guide: PublicGuidebook; compact?: boolean }) {
+export function GuideView({
+  guide,
+  compact = false,
+  lang = "nb",
+  stay = null,
+  product = company.product,
+  switcher = false,
+}: {
+  guide: PublicGuidebook;
+  compact?: boolean;
+  /** Språk for fast tekst (innholdet er vertens eget). */
+  lang?: GuestLang;
+  /** Gjestens eget opphold, når lenken kom fra bookingbekreftelsen. */
+  stay?: GuestStay | null;
+  product?: string;
+  switcher?: boolean;
+}) {
+  const t = bt(lang);
   const f = guide.facts;
   const sections = guide.sections.filter((s) => !s.hidden);
   return (
@@ -49,6 +71,11 @@ export function GuideView({ guide, compact = false }: { guide: PublicGuidebook; 
           <img src={guide.coverImageUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-55" />
         )}
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(6,26,27,0.15),rgba(6,26,27,0.85))]" />
+        {switcher && (
+          <div className="absolute right-4 top-4 z-10 rounded-lg bg-white/90">
+            <LangSwitcher lang={lang} label={t.language} />
+          </div>
+        )}
         <div className={`relative mx-auto max-w-2xl px-5 ${compact ? "pt-16 pb-6" : "pt-28 pb-8 sm:pt-40"}`}>
           <p className="text-xs font-medium uppercase tracking-[0.18em] text-white/70">{[guide.propertyName, guide.city].filter(Boolean).join(" · ")}</p>
           <h1 className={`mt-2 font-display font-semibold leading-tight ${compact ? "text-2xl" : "text-3xl sm:text-4xl"}`}>{guide.title}</h1>
@@ -57,12 +84,13 @@ export function GuideView({ guide, compact = false }: { guide: PublicGuidebook; 
       </header>
 
       <div className={`mx-auto max-w-2xl px-4 ${compact ? "-mt-3" : "-mt-5"} relative`}>
+        {stay && <StayCard stay={stay} lang={lang} checkInTime={f.checkInTime} arrivalId={sections.find((s) => s.kind === "arrival")?.id} />}
         <div className={`grid grid-cols-2 gap-2 ${compact ? "" : "sm:grid-cols-4"}`}>
           {(f.checkInTime || f.checkOutTime) && (
             <div className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-sand-200">
               <p className="flex items-center gap-1 text-[11px] font-medium text-muted">
                 <Clock className="h-3 w-3" />
-                Inn / ut
+                {t.guideInOut}
               </p>
               <p className="mt-0.5 text-sm font-semibold">
                 {f.checkInTime ?? "–"} / {f.checkOutTime ?? "–"}
@@ -76,7 +104,7 @@ export function GuideView({ guide, compact = false }: { guide: PublicGuidebook; 
                   <Wifi className="h-3 w-3" />
                   Wi-Fi
                 </span>
-                {f.wifiPassword && <CopyButton text={f.wifiPassword} />}
+                {f.wifiPassword && <CopyButton text={f.wifiPassword} labels={{ copy: t.guideCopy, copied: t.guideCopied }} />}
               </p>
               <p className="mt-0.5 truncate text-sm font-semibold">
                 {f.wifiName}
@@ -88,7 +116,7 @@ export function GuideView({ guide, compact = false }: { guide: PublicGuidebook; 
             <a href={`tel:${f.hostPhone.replace(/\s/g, "")}`} className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-sand-200 hover:ring-fjord-300">
               <p className="flex items-center gap-1 text-[11px] font-medium text-muted">
                 <Phone className="h-3 w-3" />
-                {f.hostName ?? "Vert"}
+                {f.hostName ?? t.guideHost}
               </p>
               <p className="mt-0.5 truncate text-sm font-semibold text-fjord-700">{f.hostPhone}</p>
             </a>
@@ -99,12 +127,12 @@ export function GuideView({ guide, compact = false }: { guide: PublicGuidebook; 
           <a href={f.mapUrl || mapsLink(f.address)} target="_blank" rel="noreferrer" className="mt-2 flex items-center gap-2 rounded-2xl bg-white p-3 text-sm shadow-sm ring-1 ring-sand-200 hover:ring-fjord-300">
             <MapPin className="h-4 w-4 shrink-0 text-fjord-500" />
             <span className="flex-1">{f.address}</span>
-            <span className="text-xs font-medium text-fjord-600">Vis i kart</span>
+            <span className="text-xs font-medium text-fjord-600">{t.guideShowMap}</span>
           </a>
         )}
 
         {!compact && sections.length > 3 && (
-          <nav className="mt-6 flex gap-2 overflow-x-auto pb-1" aria-label="Innhold">
+          <nav className="mt-6 flex gap-2 overflow-x-auto pb-1" aria-label={t.guideContents}>
             {sections.map((s) => (
               <a key={s.id} href={`#${s.id}`} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-medium ring-1 ring-sand-200 hover:bg-fjord-50">
                 {s.title}
@@ -141,7 +169,7 @@ export function GuideView({ guide, compact = false }: { guide: PublicGuidebook; 
                             href={it.url || mapsLink(`${it.name} ${guide.city ?? ""}`)}
                             target="_blank"
                             rel="noreferrer"
-                            aria-label={`Åpne ${it.name}`}
+                            aria-label={t.guideOpen(it.name)}
                             className="rounded-lg p-1.5 text-fjord-600 hover:bg-white"
                           >
                             <ExternalLink className="h-4 w-4" />
@@ -157,8 +185,54 @@ export function GuideView({ guide, compact = false }: { guide: PublicGuidebook; 
         </div>
       </div>
       <footer className="pb-10 text-center text-xs text-muted">
-        {guide.orgName} · Laget med <span className="font-semibold text-fjord-700">Fjordly</span>
+        {guide.orgName} · {t.guideMadeWith(product)}
       </footer>
     </div>
+  );
+}
+
+/** Oppholdet til gjesten som åpnet lenken fra bekreftelsen: datoer, status og betaling. */
+function StayCard({ stay, lang, checkInTime, arrivalId }: { stay: GuestStay; lang: GuestLang; checkInTime?: string; arrivalId?: string }) {
+  const t = bt(lang);
+  const money = (n: number) => fmtMoney(n, stay.currency, lang);
+  const status = stay.status === "confirmed" ? t.stayConfirmed : stay.status === "awaiting_payment" ? t.stayAwaitingPayment : t.stayExpired;
+  return (
+    <section className="mb-2 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-sand-200">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-display text-base font-semibold text-fjord-900">{t.stayTitle}</h2>
+        <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${stay.status === "confirmed" ? "bg-fjord-50 text-fjord-700" : "bg-sol-50 text-sol-600"}`}>{status}</span>
+      </div>
+      <p className="mt-2 text-sm font-medium">
+        {fmtDate(stay.checkIn, lang, { weekday: "short", day: "numeric", month: "long" })} – {fmtDate(stay.checkOut, lang, { weekday: "short", day: "numeric", month: "long", year: "numeric" })}
+      </p>
+      <p className="mt-0.5 text-sm text-muted">
+        {t.nights(stay.nights)} · {t.guests(stay.guests)} · {stay.bookingCode}
+      </p>
+      {stay.status !== "expired" && (
+        <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+          <div>
+            <dt className="text-[11px] font-medium text-muted">{t.stayPaid}</dt>
+            <dd className="font-semibold tabular-nums">{money(stay.paid)}</dd>
+          </div>
+          {stay.outstanding > 0 && (
+            <div>
+              <dt className="text-[11px] font-medium text-muted">{t.stayOutstanding}</dt>
+              <dd className="font-semibold tabular-nums">{money(stay.outstanding)}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {stay.payUrl && (
+        <a href={stay.payUrl} className="mt-3 inline-flex h-10 items-center rounded-xl bg-fjord-700 px-4 text-sm font-semibold text-white hover:bg-fjord-800">
+          {t.stayPayNow}
+        </a>
+      )}
+      {stay.status === "confirmed" && checkInTime && stay.daysUntilCheckIn >= 0 && <p className="mt-3 text-sm">{t.stayCheckInFrom(checkInTime)}</p>}
+      {stay.status === "confirmed" && arrivalId && stay.daysUntilCheckIn >= 0 && stay.daysUntilCheckIn <= 3 && (
+        <a href={`#${arrivalId}`} className="mt-1 inline-block text-sm font-medium text-fjord-700 underline">
+          {t.stayArrivalSoon}
+        </a>
+      )}
+    </section>
   );
 }

@@ -1,17 +1,22 @@
-import { body, handleOpsError, json } from "@/lib/ops/http";
-import { applyStaffAction, staffSession, StaffError, type StaffAction } from "@/lib/staff/service";
+import { staffRoute } from "@/lib/staff/http";
+import { applyStaffAction, StaffError, type StaffAction } from "@/lib/staff/service";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
-/** Renholder-appen: handlinger på en oppgave. Tilgang med den personlige lenken (t). */
+/**
+ * Vaskeappen: handlinger på én oppgave (start, sjekkliste, bilde, avvik, ferdig).
+ * Tilgang med vaskerens personlige lenke (cookie). Oppgaven må være tildelt vaskeren.
+ */
 export async function POST(req: Request, { params }: { params: Promise<{ taskId: string }> }) {
-  try {
+  return staffRoute(req, {}, async (s) => {
     const { taskId } = await params;
-    const { t, action } = await body<{ t: string; action: StaffAction }>(req);
-    const s = staffSession(t);
-    if (!s) throw new StaffError("Lenken er ugyldig eller utløpt. Be om en ny.", 401);
-    return json(await applyStaffAction(s, taskId, action));
-  } catch (err) {
-    return handleOpsError(err);
-  }
+    let action: StaffAction;
+    try {
+      action = ((await req.json()) as { action: StaffAction }).action;
+    } catch {
+      throw new StaffError("Ugyldig forespørsel");
+    }
+    return applyStaffAction(s, taskId, action);
+  });
 }

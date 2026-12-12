@@ -6,6 +6,7 @@ import { SupabaseChannelStore } from "@/lib/channels/supabase-store";
 import { createAdminClient } from "@/lib/supabase/server";
 import { buildTransports, readInboxConfig, sendMessage as send, type InboxDeps, type SendOptions } from "./service";
 import { SupabaseInboxStore } from "./supabase-store";
+import { createHostEmailTransport } from "./transports/host-email";
 import type { SentMessage } from "./types";
 
 export function createInboxDeps(): InboxDeps {
@@ -15,9 +16,15 @@ export function createInboxDeps(): InboxDeps {
     channelCfg.channex.enabled && channelCfg.channex.apiKey
       ? new ChannexClient({ apiKey: channelCfg.channex.apiKey, baseUrl: channelCfg.channex.baseUrl })
       : null;
+  const transports = buildTransports(readInboxConfig(), channexClient);
+  // Standard: svar til direktebooking-gjester går som vanlig e-post, med vertens e-post som Reply-To.
+  transports.email ??= createHostEmailTransport(async (organizationId) => {
+    const { data } = await db.from("organizations").select("name,email").eq("id", organizationId).maybeSingle();
+    return (data as { name: string | null; email: string | null } | null) ?? null;
+  });
   return {
     store: new SupabaseInboxStore(db),
-    transports: buildTransports(readInboxConfig(), channexClient),
+    transports,
     channex: channexClient ? { client: channexClient, channels: new SupabaseChannelStore(db) } : null,
   };
 }

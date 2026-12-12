@@ -3,33 +3,68 @@ import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import clsx from "clsx";
-import { Download, Gift, Mail, Phone, Search, Star, Users } from "lucide-react";
-import { Avatar, Badge, Button, Card, CardHeader, PageHeader } from "@/components/app/ui";
+import { Download, Mail, Phone, Search, Star, Users } from "lucide-react";
+import { Avatar, Badge, Button, Card, CardHeader, Empty, PageHeader } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
 import { kr, range } from "@/lib/app/format";
 import { useData } from "@/lib/app/store";
+import { isAnonymized } from "@/lib/gdpr/export";
+import { canHandleGdpr, downloadJson } from "./GuestPrivacy";
 
 function Guests() {
-  const { bookings, getProperty, guests } = useData();
+  const { bookings, getProperty, guests, mode, user } = useData();
   const params = useSearchParams();
   const [q, setQ] = useState("");
-  const [sel, setSel] = useState(params.get("g") ?? guests[0].id);
+  const [sel, setSel] = useState(params.get("g") ?? guests[0]?.id ?? "");
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const list = useMemo(
     () => guests.filter((g) => !q || (g.name + g.country + g.email).toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.totalSpent - a.totalSpent),
     [q, guests],
   );
   const g = guests.find((x) => x.id === sel) ?? guests[0];
-  const history = bookings.filter((b) => b.guestId === g.id);
+  const history = g ? bookings.filter((b) => b.guestId === g.id) : [];
+  const allowed = canHandleGdpr(mode, user.role);
+
+  async function exportAll() {
+    setExportError(null);
+    setExporting(true);
+    setExportError(await downloadJson("/api/gdpr/export"));
+    setExporting(false);
+  }
+
+  const header = (
+    <PageHeader
+      title="Gjester"
+      subtitle={`${guests.length} gjester · ${guests.filter((x) => x.stays > 2).length} stamgjester`}
+      actions={
+        allowed ? (
+          <Button onClick={exportAll} disabled={exporting} title="Laster ned alle data for organisasjonen som JSON">
+            <Download className="h-4 w-4" />
+            {exporting ? "Henter …" : "Eksporter alle data"}
+          </Button>
+        ) : undefined
+      }
+    />
+  );
+
+  if (!g)
+    return (
+      <div>
+        {header}
+        {exportError && <p role="alert" className="mb-4 text-sm text-red-600">{exportError}</p>}
+        <Card>
+          <Empty icon={<Users className="h-6 w-6" />} title="Ingen gjester ennå" text="Gjester kommer inn når du får bookinger fra kanalene eller bookingsiden." />
+        </Card>
+      </div>
+    );
   const countries = new Map<string, number>();
   guests.forEach((x) => countries.set(x.flag, (countries.get(x.flag) ?? 0) + 1));
 
   return (
     <div>
-      <PageHeader
-        title="Gjester"
-        subtitle={`${guests.length} gjester · ${guests.filter((x) => x.stays > 2).length} stamgjester`}
-        actions={<><Button><Download className="h-4 w-4" />Eksporter</Button><Button variant="primary"><Mail className="h-4 w-4" />Send kampanje</Button></>}
-      />
+      {header}
+      {exportError && <p role="alert" className="mb-4 text-sm text-red-600">{exportError}</p>}
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <Card>
           <div className="flex flex-wrap items-center gap-3 border-b border-sand-200 p-4">
@@ -47,7 +82,7 @@ function Guests() {
               <tbody>
                 {list.map((x) => (
                   <tr key={x.id} onClick={() => setSel(x.id)} className={clsx("cursor-pointer border-b border-sand-100", x.id === g.id ? "bg-fjord-50" : "hover:bg-sand-50")}>
-                    <td className="px-4 py-3"><div className="flex items-center gap-3"><Avatar name={x.name} color={x.avatar} size={32} /><div><Link href={`/app/gjester/${x.id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:underline">{x.name}</Link><p className="text-xs text-muted">{x.email}</p></div></div></td>
+                    <td className="px-4 py-3"><div className="flex items-center gap-3"><Avatar name={x.name} color={x.avatar} size={32} /><div><Link href={`/app/gjester/${x.id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:underline">{x.name}</Link><p className="text-xs text-muted">{isAnonymized(x) ? "Anonymisert" : x.email}</p></div></div></td>
                     <td className="px-4 py-3">{x.flag} {x.country}</td>
                     <td className="px-4 py-3 tabular-nums">{x.stays}</td>
                     <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{x.tags.map((t) => <Badge key={t} tone="fjord">{t}</Badge>)}</div></td>
@@ -75,13 +110,9 @@ function Guests() {
             </div>
             <Link href={`/app/gjester/${g.id}`} className="mt-3 inline-block text-xs font-medium text-fjord-600 hover:underline">Åpne hele profilen →</Link>
             <ul className="mt-4 space-y-2 text-sm">
-              <li className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted" />{g.email}</li>
-              <li className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted" />{g.phone}</li>
+              {g.email && <li className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted" />{g.email}</li>}
+              {g.phone && <li className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted" />{g.phone}</li>}
             </ul>
-            <div className="mt-4 rounded-xl bg-sol-50 p-3 text-sm text-sol-600">
-              <p className="flex items-center gap-1.5 font-semibold"><Gift className="h-4 w-4" />Gjenkjøpstilbud</p>
-              <p className="mt-0.5 text-xs">Send 10 % rabatt på direktebooking – gjester som har bodd her før, booker 3× oftere direkte.</p>
-            </div>
           </Card>
           <Card>
             <CardHeader title="Opphold" icon={<Users className="h-4 w-4 text-fjord-500" />} />

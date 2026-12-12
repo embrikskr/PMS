@@ -1,11 +1,14 @@
 import { CATEGORY_LABEL } from "@/lib/accounting/accounts";
-import { nok2, pctLabel } from "@/lib/accounting/format";
+import { nok2 as formatNok2, pctLabel } from "@/lib/accounting/format";
+import type { Currency } from "@/lib/billing/money";
 import { CHANNEL_LABEL, COMMISSION_BASE_LABEL, STATUS_LABEL } from "@/lib/accounting/labels";
 import { formatIsoDate, shortDate } from "@/lib/accounting/period";
 import type { Owner, OwnerStatement } from "@/lib/accounting/types";
 
 /** Eieroppgjør som dokument. Brukes i dashboardet, i eierportalen og som utskrift/PDF. */
-export function StatementDocument({ statement: st, owner, orgName, orgNumber }: { statement: OwnerStatement; owner: Owner; orgName: string; orgNumber?: string | null }) {
+export function StatementDocument({ statement: st, owner, orgName, orgNumber, currency }: { statement: OwnerStatement; owner: Owner; orgName: string; orgNumber?: string | null; currency?: Currency }) {
+  // Uten valuta brukes dashboardets (satt av AppI18n). Eierportal og utskrift sender den eksplisitt.
+  const nok2 = (minor: number) => formatNok2(minor, currency);
   const t = st.totals;
   const a = owner.agreement;
   const fees = t.commission + t.commissionVat + t.monthlyFee + t.monthlyFeeVat;
@@ -33,7 +36,7 @@ export function StatementDocument({ statement: st, owner, orgName, orgNumber }: 
           <Row label={`Leieinntekter (${t.bookings} bookinger, ${t.nights} netter)`} value={nok2(t.revenue)} />
           {t.channelFees > 0 && <Row label="Kanalprovisjon" value={`−${nok2(t.channelFees)}`} />}
           <Row label={`Forvaltningshonorar ${pctLabel(a.commissionPercent)} av ${COMMISSION_BASE_LABEL[a.commissionBase].toLowerCase()}`} value={`−${nok2(t.commission)}`} />
-          {t.commissionVat > 0 && <Row label="Mva 25 % på honorar" value={`−${nok2(t.commissionVat)}`} />}
+          {t.commissionVat > 0 && <Row label="Mva på honorar" value={`−${nok2(t.commissionVat)}`} />}
           {t.monthlyFee > 0 && <Row label="Fast månedshonorar inkl. mva" value={`−${nok2(t.monthlyFee + t.monthlyFeeVat)}`} />}
           {t.expenses > 0 && <Row label={`Utlegg (${st.expenses.length})`} value={`−${nok2(t.expenses)}`} />}
           <div className="flex justify-between border-t border-sand-200 pt-2 text-base font-semibold">

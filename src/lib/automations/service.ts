@@ -11,6 +11,9 @@ import { DEMO_ORG, demoRepoContext, demoRepoSink, getDemoState } from "./demo";
 import { DEFAULT_LOOKBACK_MS, executeRun, planDue, planUpcoming, skippedRun, type AutomationSink } from "./engine";
 import { newId } from "./memory-store";
 import { withDynamicVariables } from "./dynamic";
+import { withGuestEmail } from "./direct-email";
+import { orgContactEmail } from "@/lib/booking/emails";
+import { reportError } from "@/lib/observability";
 import type { AutomationStore } from "./store";
 import { SupabaseAutomationStore } from "./supabase-store";
 import { loadLiveContext, SupabaseSink, type Deliver } from "./supabase-live";
@@ -25,6 +28,18 @@ function inboxDeliver(orgId: string): Deliver | undefined {
     if (sent.status === "failed") throw new Error(`Sending feilet: ${sent.error ?? "ukjent feil"}`);
     return { id: sent.id };
   };
+}
+
+const smsConfigured = () => !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN && process.env.TWILIO_FROM);
+
+/** Live-sink: dynamiske variabler, og e-post til gjester som har booket direkte. */
+function liveSink(db: ConstructorParameters<typeof SupabaseSink>[0], orgId: string) {
+  const sink = new SupabaseSink(db, orgId, (text, run) => personalizeWithAi(text, run, orgId), inboxDeliver(orgId));
+  return withGuestEmail(withDynamicVariables(sink, orgId), {
+    replyTo: async () => (await orgContactEmail(orgId)) ?? undefined,
+    record: (m) => sink.recordSent(m),
+    smsConfigured: smsConfigured(),
+  });
 }
 
 export interface AutomationService {
@@ -46,7 +61,12 @@ export async function getAutomationService(): Promise<AutomationService | null> 
       canEdit: true,
       store: state.automations,
       loadContext: () => demoRepoContext(state.guides.books),
-      sink: withDynamicVariables(demoRepoSink(state.automations), DEMO_ORG.id),
+      // demoRepoSink lagrer meldingen i demo-innboksen; e-posten havner i demo-utboksen (sendes ikke på ekte).
+      sink: (() => {
+        const base = demoRepoSink(state.automations);
+        const record = base.sendMessage.bind(base);
+        return withGuestEmail(withDynamicVariables(base, DEMO_ORG.id), { replyTo: async () => (await orgContactEmail(DEMO_ORG.id)) ?? undefined, record });
+      })(),
     };
   }
   const current = await getCurrentOrg();
@@ -59,7 +79,7 @@ export async function getAutomationService(): Promise<AutomationService | null> 
     canEdit: canManage(current.role),
     store: new SupabaseAutomationStore(db, orgId, db, current.user.id),
     loadContext: (now, lookbackMs = DEFAULT_LOOKBACK_MS) => loadLiveContext(db, orgId, { now, lookbackMs, siteUrl: siteUrl() }),
-    sink: withDynamicVariables(new SupabaseSink(db, orgId, (text, run) => personalizeWithAi(text, run, orgId), inboxDeliver(orgId)), orgId),
+    sink: liveSink(db, orgId),
   };
 }
 
@@ -85,7 +105,11 @@ export async function runDueForService(svc: Pick<AutomationService, "orgId" | "s
     runs.push(await executeRun(run, ctx, svc.sink, { now, dryRun: opts.dryRun, newId: () => newId("r_") }));
   }
   for (const s of plan.skipped) runs.push(skippedRun(s, now, newId("r_")));
-  if (!opts.dryRun) await svc.store.recordRuns(runs);
+  if (!opts.dryRun) {
+    await svc.store.recordRuns(runs);
+    // Feilede kjøringer vises i kjøreloggen og varsles (uten gjestedata).
+    for (const r of runs) if (r.status === "failed") await reportError(new Error(`Automasjon feilet: ${r.reason ?? "ukjent feil"}`), { area: "automations", automationId: r.automationId, bookingId: r.bookingId ?? null });
+  }
   return {
     orgId: svc.orgId,
     executed: runs.filter((r) => r.status === "success" || r.status === "dry_run").length,
@@ -114,13 +138,13 @@ export async function runCron(now = new Date()): Promise<RunSummary[]> {
             orgId,
             store: new SupabaseAutomationStore(admin, orgId),
             loadContext: (n, lookbackMs = DEFAULT_LOOKBACK_MS) => loadLiveContext(admin, orgId, { now: n, lookbackMs, siteUrl: siteUrl() }),
-            sink: withDynamicVariables(new SupabaseSink(admin, orgId, (text, run) => personalizeWithAi(text, run, orgId), inboxDeliver(orgId)), orgId),
+            sink: liveSink(admin, orgId),
           },
           now,
         ),
       );
     } catch (e) {
-      console.error(`[automations] org ${orgId} feilet`, e);
+      await reportError(e, { area: "automations", step: "cron", organizationId: orgId });
       out.push({ orgId, executed: 0, failed: 1, skipped: 0, runs: [] });
     }
   }

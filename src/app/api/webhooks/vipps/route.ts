@@ -1,3 +1,4 @@
+import { reportError } from "@/lib/observability";
 import { vippsConfig } from "@/lib/payments/config";
 import { json } from "@/lib/payments/http";
 import { verifyVippsWebhook, type VippsWebhookEvent } from "@/lib/payments/vipps";
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
     const result = await handleVippsEvent(JSON.parse(body) as VippsWebhookEvent);
     return json({ received: true, ...result });
   } catch (err) {
-    console.error("[vipps-webhook]", err);
+    await reportError(err, { area: "payments", step: "vipps-webhook" });
     return json({ error: "Behandling feilet" }, 500);
   }
 }

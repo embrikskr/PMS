@@ -1,26 +1,21 @@
 "use client";
 import Link from "next/link";
-import { use, useState } from "react";
-import { ArrowLeft, CalendarDays, Gift, Mail, MessageSquare, Phone, Plus, Star, StickyNote, UserX } from "lucide-react";
+import { use } from "react";
+import { ArrowLeft, CalendarDays, Mail, MessageSquare, Phone, Plus, Star, UserX } from "lucide-react";
 import { Avatar, Badge, Button, Card, CardHeader, Empty } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
 import { ago, d, kr, range } from "@/lib/app/format";
 import { channelName } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
+import { activeStays, isAnonymized } from "@/lib/gdpr/export";
+import { canHandleGdpr, GuestPrivacy } from "../GuestPrivacy";
 
 const languages: Record<string, string> = { nb: "Norsk", en: "Engelsk", de: "Tysk", sv: "Svensk", da: "Dansk", fr: "Fransk", nl: "Nederlandsk" };
 
 export default function GuestProfile({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { guests, bookings, conversations, reviews, getProperty, today } = useData();
+  const { guests, bookings, conversations, reviews, getProperty, today, mode, user } = useData();
   const g = guests.find((x) => x.id === id);
-  const [notes, setNotes] = useState<{ text: string; at: Date }[]>([
-    { text: "Foretrekker sen innsjekk. Har hund (liten, rolig).", at: new Date(today.getTime() - 86400000 * 40) },
-  ]);
-  const [draft, setDraft] = useState("");
-  const [tags, setTags] = useState<string[]>(g?.tags ?? []);
-  const [blocked, setBlocked] = useState(false);
-
   if (!g)
     return (
       <Card>
@@ -40,6 +35,7 @@ export default function GuestProfile({ params }: { params: Promise<{ id: string 
     return top ? getProperty(top[0]).nickname : "–";
   })();
   const channels = [...new Set(stays.map((b) => b.channel))];
+  const anonymized = isAnonymized(g);
 
   return (
     <div className="space-y-6">
@@ -53,15 +49,15 @@ export default function GuestProfile({ params }: { params: Promise<{ id: string 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-display text-2xl font-semibold tracking-tight text-fjord-900">{g.name}</h1>
-              {g.stays > 2 && <Badge tone="green">Stamgjest</Badge>}
-              {blocked && <Badge tone="red">Blokkert</Badge>}
+              {g.stays > 2 && !anonymized && <Badge tone="green">Stamgjest</Badge>}
+              {anonymized && <Badge>Anonymisert</Badge>}
             </div>
             <p className="mt-1 text-sm text-muted">
               {g.flag} {g.country} · snakker {languages[g.language] ?? g.language}
             </p>
             <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-              <span className="flex items-center gap-1.5"><Mail className="h-4 w-4 text-muted" />{g.email}</span>
-              <span className="flex items-center gap-1.5"><Phone className="h-4 w-4 text-muted" />{g.phone}</span>
+              {g.email && <span className="flex items-center gap-1.5"><Mail className="h-4 w-4 text-muted" />{g.email}</span>}
+              {g.phone && <span className="flex items-center gap-1.5"><Phone className="h-4 w-4 text-muted" />{g.phone}</span>}
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -148,61 +144,33 @@ export default function GuestProfile({ params }: { params: Promise<{ id: string 
         </div>
 
         <div className="space-y-6">
-          <Card className="p-5">
-            <p className="flex items-center gap-1.5 text-sm font-semibold"><StickyNote className="h-4 w-4 text-fjord-500" />Interne notater</p>
-            <p className="text-xs text-muted">Vises bare for teamet ditt, aldri for gjesten.</p>
-            <ul className="mt-3 space-y-2">
-              {notes.map((n, i) => (
-                <li key={i} className="rounded-xl bg-sol-50 p-3 text-sm ring-1 ring-sol-200">
-                  {n.text}
-                  <p className="mt-1 text-[11px] text-muted">{d(n.at)}</p>
-                </li>
-              ))}
-            </ul>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!draft.trim()) return;
-                setNotes([{ text: draft.trim(), at: new Date() }, ...notes]);
-                setDraft("");
-              }}
-              className="mt-3 space-y-2"
-            >
-              <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} placeholder="F.eks. allergier, ønsker, hva som gikk bra" className="w-full resize-none rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-sand-300 outline-none focus:ring-fjord-400" />
-              <Button size="sm" type="submit" disabled={!draft.trim()}>Lagre notat</Button>
-            </form>
-          </Card>
+          {(g.tags.length > 0 || channels.length > 0) && (
+            <Card className="p-5">
+              {g.tags.length > 0 && (
+                <>
+                  <p className="text-sm font-semibold">Merker</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {g.tags.map((t) => <Badge key={t} tone="fjord">{t}</Badge>)}
+                  </div>
+                </>
+              )}
+              {channels.length > 0 && (
+                <>
+                  <p className={g.tags.length > 0 ? "mt-4 text-sm font-semibold" : "text-sm font-semibold"}>Kanaler</p>
+                  <div className="mt-2 flex gap-2">{channels.map((c) => <ChannelIcon key={c} channel={c} size={22} />)}</div>
+                </>
+              )}
+            </Card>
+          )}
 
-          <Card className="p-5">
-            <p className="text-sm font-semibold">Merker</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {tags.map((t) => (
-                <button key={t} onClick={() => setTags(tags.filter((x) => x !== t))} className="cursor-pointer" title="Fjern">
-                  <Badge tone="fjord">{t} ×</Badge>
-                </button>
-              ))}
-              {["VIP", "Familie", "Hund", "Bedrift", "Ikke lei ut igjen"].filter((t) => !tags.includes(t)).map((t) => (
-                <button key={t} onClick={() => setTags([...tags, t])} className="cursor-pointer"><Badge>+ {t}</Badge></button>
-              ))}
-            </div>
-            <p className="mt-4 text-sm font-semibold">Kanaler</p>
-            <div className="mt-2 flex gap-2">{channels.map((c) => <ChannelIcon key={c} channel={c} size={22} />)}</div>
-          </Card>
-
-          <Card className="p-5">
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-sol-600"><Gift className="h-4 w-4" />Få gjesten tilbake</p>
-            <p className="mt-1 text-xs text-muted">Send en personlig rabattkode på 10 % for direktebooking. Den gjelder i 12 måneder.</p>
-            <Link href={convs[0] ? `/app/innboks?c=${convs[0].id}` : "/app/innboks"}><Button size="sm" className="mt-3"><Mail className="h-3.5 w-3.5" />Send tilbud</Button></Link>
-          </Card>
-
-          <Card className="p-5">
-            <p className="text-sm font-semibold">Personvern</p>
-            <p className="mt-1 text-xs text-muted">Gjesten kan be om innsyn eller sletting (GDPR). Bookinger som må lagres for regnskapet, beholdes anonymisert i 5 år.</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button size="sm">Last ned data</Button>
-              <Button size="sm" variant="ghost" onClick={() => setBlocked(!blocked)}>{blocked ? "Opphev blokkering" : "Blokker gjest"}</Button>
-            </div>
-          </Card>
+          <GuestPrivacy
+            guestId={g.id}
+            guestName={g.name}
+            anonymized={anonymized}
+            hasActiveStay={activeStays(bookings, g.id, today).length > 0}
+            allowed={canHandleGdpr(mode, user.role)}
+            demo={mode === "demo"}
+          />
         </div>
       </div>
     </div>

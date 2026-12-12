@@ -1,22 +1,29 @@
-import { requireOrganizationId } from "@/lib/payments/auth";
+import { requireOrgContext } from "@/lib/payments/auth";
 import { handleError, json, readJson } from "@/lib/payments/http";
+import { getPaymentStore } from "@/lib/payments/store";
 import { startSubscriptionCheckout } from "@/lib/billing/subscriptions";
-import type { BillingInterval, PlanId } from "@/lib/billing/plans";
+import type { PlanId } from "@/lib/billing/plans";
 
+/**
+ * Starter Start-abonnementet (Stripe Checkout) eller oppdaterer antall enheter. Antallet hentes
+ * fra PMS-et på serveren; `units` fra klienten brukes bare i demo, der det ikke finnes en database.
+ */
 export async function POST(req: Request) {
   try {
-    const organizationId = await requireOrganizationId();
-    const body = await readJson<{ plan: PlanId; interval?: BillingInterval; units?: number; email?: string }>(req);
+    const ctx = await requireOrgContext({ write: true });
+    const body = await readJson<{ plan: PlanId; units?: number }>(req);
+    const counted = await getPaymentStore().countUnits(ctx.organizationId);
     return json(
       await startSubscriptionCheckout({
-        organizationId,
+        organizationId: ctx.organizationId,
         planId: body.plan,
-        interval: body.interval === "year" ? "year" : "month",
-        units: Number(body.units ?? 1),
-        email: body.email,
+        interval: "month",
+        units: counted ?? Number(body.units ?? 1),
+        email: ctx.email ?? undefined,
+        orgName: ctx.orgName ?? undefined,
       }),
     );
   } catch (err) {
-    return handleError(err);
+    return handleError(err, "billing");
   }
 }

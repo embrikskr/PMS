@@ -17,7 +17,7 @@ export async function GET() {
 /** Verten oppretter en betalingslenke for et opphold. */
 export async function POST(req: Request) {
   try {
-    const organizationId = await requireOrganizationId();
+    const organizationId = await requireOrganizationId({ write: true });
     const body = await readJson<Omit<CreatePaymentRequestInput, "organizationId">>(req);
     if (!body.guest?.name) throw new PaymentError("Gjestens navn mangler");
     if (!body.stay?.checkIn || !body.stay?.checkOut) throw new PaymentError("Datoer mangler");

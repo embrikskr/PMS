@@ -117,6 +117,7 @@ export const DEMO_SETTINGS: AccountingSettings = {
   orgName: "Nordic Hosts AS",
   orgNumber: "999 888 777",
   country: "NO",
+  currency: "NOK",
   vatRegistered: true,
   pricesIncludeVat: true,
   accounts: DEFAULT_ACCOUNTS,

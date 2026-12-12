@@ -4,6 +4,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { allowedAppPath, can, homePath, type Permission } from "@/lib/permissions";
 import type { Enums, Tables } from "@/types/database";
 
 export type OrgRole = Enums<"org_role">;
@@ -73,4 +74,34 @@ export async function requireOrg(): Promise<CurrentOrg> {
 
 export function canManage(role: OrgRole) {
   return role === "owner" || role === "admin" || role === "manager";
+}
+
+/** Rollen i aktiv organisasjon. Demomodus (uten Supabase): eier. Null hvis ikke innlogget/uten organisasjon. */
+export async function getAppRole(): Promise<OrgRole | null> {
+  if (!isSupabaseConfigured) return "owner";
+  return (await getCurrentOrg())?.role ?? null;
+}
+
+/**
+ * Rutevakt for sider og layouter under /app: en rolle som ikke får åpne `pathname`
+ * sendes til startsiden sin (vaskere: /app/oppgaver). Middleware gjør det samme for hele
+ * /app; denne er for sider som vil være sikre selv om middleware ikke traff.
+ * Demomodus: eier, ingen omdirigering.
+ */
+export async function requireAppAccess(pathname: string): Promise<{ role: OrgRole; org: CurrentOrg | null }> {
+  if (!isSupabaseConfigured) return { role: "owner", org: null };
+  const org = await requireOrg();
+  if (!allowedAppPath(org.role, pathname)) redirect(homePath(org.role));
+  return { role: org.role, org };
+}
+
+/** Har innlogget bruker denne tillatelsen? For server actions og serverkomponenter. Demomodus: ja. */
+export async function hasPermission(permission: Permission): Promise<boolean> {
+  const role = await getAppRole();
+  return role !== null && can(role, permission);
+}
+
+/** Kaster en norsk feilmelding hvis tillatelsen mangler. For server actions. */
+export async function requirePermission(permission: Permission, message = "Du har ikke tilgang til dette."): Promise<void> {
+  if (!(await hasPermission(permission))) throw new Error(message);
 }

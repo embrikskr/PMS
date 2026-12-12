@@ -17,7 +17,9 @@ import type {
   Conversation,
   Expense,
   Guest,
+  Invitation,
   Message,
+  OrgRoleId,
   Property,
   Review,
   Task,
@@ -26,7 +28,7 @@ import type {
   TeamMember,
 } from "@/lib/app/types";
 
-export type { Booking, BookingStatus, ChannelId, Conversation, Expense, Guest, Message, Property, Review, Task, TaskStatus, TaskType, TeamMember };
+export type { Booking, BookingStatus, ChannelId, Conversation, Expense, Guest, Invitation, Message, OrgRoleId, Property, Review, Task, TaskStatus, TaskType, TeamMember };
 
 export type DataMode = "demo" | "live";
 
@@ -37,7 +39,40 @@ export interface OrgInfo {
   currency: string;
   /** Innstillinger fra organizations.settings (f.eks. ai_autopilot, auto_cleaning_tasks). */
   settings: Record<string, unknown>;
+  email?: string | null;
+  phone?: string | null;
+  orgNumber?: string | null;
+  address?: string | null;
+  postalCode?: string | null;
+  city?: string | null;
+  /** ISO-landkode: NO, SE, DK, FI. */
+  country?: string;
+  timezone?: string;
+  /** Standardspråk for organisasjonen (nb, sv, da, fi, en). */
+  locale?: string;
 }
+
+/** Felt på organisasjonen som kan endres fra Innstillinger. */
+export interface OrgPatch {
+  name?: string;
+  email?: string | null;
+  phone?: string | null;
+  orgNumber?: string | null;
+  address?: string | null;
+  postalCode?: string | null;
+  city?: string | null;
+  country?: string;
+  currency?: string;
+  timezone?: string;
+  locale?: string;
+  /** Standard inn-/utsjekk for nye eiendommer ("15:00"). Lagres i settings. */
+  defaultCheckInTime?: string;
+  defaultCheckOutTime?: string;
+}
+
+export const ORG_CURRENCIES = ["NOK", "SEK", "DKK", "EUR"] as const;
+export const ORG_COUNTRIES = ["NO", "SE", "DK", "FI"] as const;
+export const ORG_ROLES: OrgRoleId[] = ["owner", "admin", "manager", "staff", "cleaner"];
 
 /** Overstyring for én natt i kalenderen (unit_calendar). */
 export interface CalendarDay {
@@ -45,6 +80,13 @@ export interface CalendarDay {
   minStay?: number;
   closed?: boolean;
   note?: string;
+}
+
+/** Én rad i en masseoppdatering av kalenderen. */
+export interface CalendarBulkChange {
+  propertyId: string;
+  dates: string[];
+  patch: CalendarDay | null;
 }
 
 /** propertyId → ISO-dag → overstyring */
@@ -147,6 +189,12 @@ export interface PropertyInput {
   wifiPassword?: string;
   accessInstructions?: string;
   houseRules?: string;
+  extraGuestFee?: number;
+  address?: string;
+  postalCode?: string;
+  municipality?: string;
+  municipalityCode?: string;
+  registrationNumber?: string;
 }
 
 export interface TaskInput {
@@ -180,11 +228,15 @@ export interface Repo {
   getProperty(id: string): Promise<Property | null>;
   createProperty(input: PropertyInput): Promise<Property>;
   updateProperty(id: string, patch: Partial<PropertyInput>): Promise<Property>;
+  /** Arkiverer eiendommen (skjules overalt, historikk beholdes). Stoppes hvis den har kommende opphold. */
+  archiveProperty(id: string): Promise<void>;
 
   // Kalender og pris
   getCalendar(from: Date, to: Date, propertyId?: string): Promise<CalendarMap>;
   /** Sett pris, minimum netter, stengt eller notat for en eller flere netter. Pusher til kanalene. */
   setCalendar(propertyId: string, dates: string[], patch: CalendarDay | null): Promise<void>;
+  /** Masseoppdatering: flere eiendommer og datoer i ett kall (flervalg i kalenderen). patch null nullstiller. */
+  setCalendarBulk(changes: CalendarBulkChange[]): Promise<void>;
   /** Pris og tilgjengelighet for et opphold. */
   quote(propertyId: string, checkIn: Date | string, checkOut: Date | string, guests?: number): Promise<Quote>;
   /** Opptatte netter (ISO-dager) i perioden, inkl. stengte dager. */
@@ -224,6 +276,21 @@ export interface Repo {
 
   // Organisasjon
   updateOrgSettings(patch: Record<string, unknown>): Promise<void>;
+  /** Navn, kontaktinfo, land, valuta, språk, tidssone og standard inn-/utsjekk. */
+  updateOrg(patch: OrgPatch): Promise<OrgInfo>;
+  /** Innlogget brukers egen profil. */
+  updateProfile(patch: { name?: string; phone?: string }): Promise<void>;
+
+  // Team
+  listTeam(): Promise<TeamMember[]>;
+  /** Ventende invitasjoner (ikke godtatt). Krever eier/admin i live-modus. */
+  listInvitations(): Promise<Invitation[]>;
+  createInvitation(email: string, role: OrgRoleId): Promise<Invitation>;
+  /** Forlenger utløpet med 7 dager og returnerer invitasjonen (for ny e-post). */
+  renewInvitation(id: string): Promise<Invitation>;
+  revokeInvitation(id: string): Promise<void>;
+  updateMemberRole(userId: string, role: OrgRoleId): Promise<void>;
+  removeMember(userId: string): Promise<void>;
 }
 
 /** Offentlig, uinnlogget tilgang for direktebooking og guidebok. Krever orgSlug. */

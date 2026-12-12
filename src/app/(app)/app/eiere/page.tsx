@@ -19,7 +19,7 @@ export default async function OwnersPage() {
       properties: data.properties,
       bookings: data.bookings,
       expenses: data.expenses,
-      managerVatRegistered: data.settings.vatRegistered,
+      managerVatRegistered: data.settings.vatRegistered, country: data.settings.country,
       status: data.statementStatus[`${ownerId}:${period.from}`] ?? "draft",
     });
   };
@@ -30,5 +30,5 @@ export default async function OwnersPage() {
     previous: statementFor(owner.id, previous),
     ytdPayout: monthsThisYear.reduce((s, m) => s + Math.max(0, statementFor(owner.id, m).totals.payout), 0),
   }));
-  return <OwnersList rows={rows} unassigned={data.properties.filter((p) => !p.ownerId)} monthLabel={current.label} prevLabel={previous.label} mode={data.mode} />;
+  return <OwnersList rows={rows} unassigned={data.properties.filter((p) => !p.ownerId)} monthLabel={current.label} prevLabel={previous.label} mode={data.mode} currency={data.settings.currency} />;
 }

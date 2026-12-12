@@ -1,9 +1,13 @@
 /**
  * Regelbasert prismotor. Ren funksjon: ingen database, ingen nettverk.
  * Gir én anbefalt pris per ledig natt med begrunnelser på norsk.
+ *
+ * Grunnlaget er bare det vi faktisk vet: eget belegg, hull mellom bookinger, ukedag,
+ * vertens sesonger, norske helligdager og skoleferier (beregnet), tid til ankomst og
+ * arrangementer verten selv har lagt inn. Ingen markedsdata eller konkurrentpriser.
  */
 import { addDaysISO, diffDays, inMonthDayRange, weekday, type ISODate } from "./dates";
-import { DEFAULT_HOLIDAY_PCT, HOLIDAY_LABELS, holidaysOn, profileFor } from "./holidays";
+import { DEFAULT_HOLIDAY_PCT, HOLIDAY_KIND, HOLIDAY_LABELS, holidaysOn, profileFor } from "./holidays";
 import type { PricingRules } from "./settings";
 
 export type EngineInput = {
@@ -22,6 +26,17 @@ export type EngineInput = {
   /** Netter som er manuelt stengt – prises ikke. */
   closedNights?: Set<ISODate>;
   defaultMinStay?: number;
+  /** Arrangementer og datoer verten selv har lagt inn. Motoren kjenner ingen andre arrangementer. */
+  events?: HostEvent[];
+};
+
+/** Vertens egne arrangementer (konsert, messe, lokal festival …) med prisjustering. */
+export type HostEvent = {
+  name: string;
+  from: ISODate;
+  /** Til og med. */
+  to: ISODate;
+  adjustPct: number;
 };
 
 export type PricedNight = {
@@ -106,7 +121,13 @@ export function priceNights(input: EngineInput): PricedNight[] {
     const hol = holidaysOn(date)
       .map((k) => ({ k, p: holidayPct[k] ?? 0 }))
       .sort((a, b) => Math.abs(b.p) - Math.abs(a.p))[0];
-    if (hol) apply(hol.p, HOLIDAY_LABELS[hol.k]);
+    if (hol) apply(hol.p, `${HOLIDAY_LABELS[hol.k]} (${HOLIDAY_KIND[hol.k]})`);
+
+    // Vertens egne arrangementer: største justering gjelder hvis flere overlapper.
+    const ev = (input.events ?? [])
+      .filter((e) => date >= e.from && date <= e.to && e.adjustPct)
+      .sort((a, b) => Math.abs(b.adjustPct) - Math.abs(a.adjustPct))[0];
+    if (ev) apply(ev.adjustPct, `${ev.name} (eget arrangement)`);
 
     for (const s of rules.seasons) {
       if (inMonthDayRange(date, s.from, s.to)) apply(s.adjustPct, s.name || "Sesong");

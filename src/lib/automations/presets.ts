@@ -12,7 +12,7 @@ export const PRESETS: Preset[] = [
   {
     preset: "booking_confirmation",
     name: "Bookingbekreftelse",
-    blurb: "Takk for bookingen, rett etter at den kommer inn.",
+    blurb: "Takk for bookingen, rett etter at den kommer inn. Direktegjester får i tillegg kvittering på e-post.",
     enabledByDefault: true,
     enabled: true,
     trigger: { type: "booking_created", delayMinutes: 5 },
@@ -40,8 +40,28 @@ export const PRESETS: Preset[] = [
         type: "send_message",
         medium: "channel",
         aiPersonalize: true,
+        subject: "Innsjekkinfo for {{property.name}}",
         body:
           "Hei {{guest.first_name}}, nå nærmer det seg!\n\nInnsjekk er fra kl. {{booking.check_in_time}} på {{booking.check_in}}.\n{{property.access_instructions}}\n\nDørkode:\n{{property.door_code}}\n\nAlt du trenger å vite om {{property.name}} (Wi-Fi, parkering, tips i nærområdet) finner du her: {{property.guidebook_url}}\n\nGod tur!",
+      },
+    ],
+  },
+  {
+    preset: "guidebook",
+    name: "Gjesteguide",
+    blurb: "Lenke til gjesteguiden en uke før ankomst.",
+    enabledByDefault: false,
+    enabled: true,
+    trigger: { type: "check_in", offsetDays: -7, at: "10:00" },
+    conditions: [],
+    actions: [
+      {
+        type: "send_message",
+        medium: "channel",
+        aiPersonalize: true,
+        subject: "Gjesteguide for {{property.name}}",
+        body:
+          "Hei {{guest.first_name}}!\n\nSnart er det din tur på {{property.name}}. I gjesteguiden finner du veibeskrivelse, parkering, Wi-Fi, husregler og tips i nærområdet:\n{{property.guidebook_url}}\n\nInnsjekkinfo kommer noen dager før ankomst.\n\nHilsen {{host.name}}",
       },
     ],
   },
@@ -113,9 +133,28 @@ export const PRESETS: Preset[] = [
     ],
   },
   {
+    preset: "thank_you",
+    name: "Takk for oppholdet",
+    blurb: "En kort takk på utsjekkdagen.",
+    enabledByDefault: true,
+    enabled: true,
+    trigger: { type: "check_out", offsetDays: 0, at: "15:00" },
+    conditions: [],
+    actions: [
+      {
+        type: "send_message",
+        medium: "channel",
+        aiPersonalize: true,
+        subject: "Takk for oppholdet på {{property.name}}",
+        body:
+          "Hei {{guest.first_name}}!\n\nTusen takk for at dere bodde på {{property.name}}. Vi håper dere hadde et fint opphold og kom trygt hjem. Glemte dere noe, eller er det noe vi burde vite om? Bare svar på denne meldingen.\n\nVelkommen tilbake!\n\nHilsen {{host.name}}",
+      },
+    ],
+  },
+  {
     preset: "review_request",
     name: "Be om anmeldelse",
-    blurb: "Takk for besøket og lenke til anmeldelse dagen etter.",
+    blurb: "Be om en anmeldelse dagen etter utsjekk.",
     enabledByDefault: true,
     enabled: true,
     trigger: { type: "check_out", offsetDays: 1, at: "11:00" },

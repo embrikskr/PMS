@@ -1,20 +1,50 @@
 /**
- * Hvilken organisasjon gjelder forespørselen? Innloggingen bygges i en egen del av appen; til den
- * er koblet inn, brukes demo-organisasjonen lokalt. I produksjon avvises vertsendepunktene til
- * innloggingen er på plass, så refusjoner o.l. aldri er åpne.
+ * Hvilken organisasjon gjelder forespørselen? Med Supabase satt opp hentes den fra innlogget
+ * brukers sesjon (aktiv organisasjon), og endringer krever leder-rolle (owner/admin/manager).
+ * Uten Supabase (demo/lokalt) brukes den faste demo-organisasjonen.
  */
 import { DEMO_ORG_ID } from "./store";
 import { demoAuthAllowed } from "@/lib/demo-mode";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export class UnauthorizedError extends Error {
   status = 401;
 }
+export class ForbiddenError extends UnauthorizedError {
+  status = 403;
+}
 
-export async function requireOrganizationId(): Promise<string> {
-  const allowDemo = demoAuthAllowed();
-  // TODO(auth): hent organisasjon fra Supabase-sesjonen og sjekk can_manage(org).
-  if (allowDemo) return DEMO_ORG_ID;
+export interface OrgContext {
+  organizationId: string;
+  /** Organisasjonens navn og innlogget brukers e-post (til Stripe-kunde o.l.). Tomt i demo. */
+  orgName: string | null;
+  email: string | null;
+  canManage: boolean;
+  demo: boolean;
+}
+
+/** `write: true` krever at brukeren kan administrere organisasjonen. */
+export async function requireOrgContext(opts: { write?: boolean } = {}): Promise<OrgContext> {
+  if (isSupabaseConfigured) {
+    const { getCurrentOrg, canManage } = await import("@/lib/auth");
+    const current = await getCurrentOrg();
+    if (!current) throw new UnauthorizedError("Ikke innlogget");
+    const manage = canManage(current.role);
+    if (opts.write && !manage) throw new ForbiddenError("Du har ikke tilgang til å endre dette");
+    return {
+      organizationId: current.organization.id,
+      orgName: current.organization.name,
+      email: current.user.email ?? current.organization.email ?? null,
+      canManage: manage,
+      demo: false,
+    };
+  }
+  if (demoAuthAllowed()) return { organizationId: DEMO_ORG_ID, orgName: null, email: null, canManage: true, demo: true };
   throw new UnauthorizedError("Ikke innlogget");
+}
+
+export async function requireOrganizationId(opts: { write?: boolean } = {}): Promise<string> {
+  return (await requireOrgContext(opts)).organizationId;
 }
 
 /** For sider: sender til innlogging i stedet for å kaste. */

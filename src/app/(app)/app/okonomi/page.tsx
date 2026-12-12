@@ -3,7 +3,8 @@ import { FinanceView } from "@/components/accounting/FinanceView";
 import { ACCOUNT_NAMES } from "@/lib/accounting/accounts";
 import { buildJournal, trialBalance } from "@/lib/accounting/ledger";
 import { monthKey, monthPeriod, parseMonth, recentMonths, termOf, vatTerm } from "@/lib/accounting/period";
-import { computeLodgingTaxReport, computeProfitAndLoss, computeVatReport } from "@/lib/accounting/reports";
+import { computeProfitAndLoss, computeVatReport } from "@/lib/accounting/reports";
+import { computeLevyMonthReport, levyDueDate } from "@/lib/accounting/visitor-levy";
 import { loadAccounting } from "@/lib/accounting/source";
 
 export const metadata: Metadata = { title: "Økonomi" };
@@ -45,7 +46,11 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   });
   const [ty, tt] = (/^\d{4}-[1-6]$/.test(sp.termin ?? "") ? sp.termin! : termOptions[0].key).split("-").map(Number);
   const vat = computeVatReport(data, ty, tt);
-  const lodging = computeLodgingTaxReport(data, period);
+  const levy = computeLevyMonthReport(
+    { properties: data.properties, bookings: data.bookings, owners: data.owners, orgVatRegistered: data.settings.vatRegistered },
+    period,
+    { customRules: data.compliance.customRules, channelCollects: data.compliance.channelCollects, pricesIncludeVat: data.settings.pricesIncludeVat },
+  );
 
   const journal = buildJournal(data, period);
   const balance = trialBalance(journal, data.settings.accounts.outputVat, data.settings.accounts.inputVat);
@@ -75,7 +80,10 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
       owners={data.owners.map((o) => ({ id: o.id, name: o.name }))}
       vat={vat}
       vatRegistered={data.settings.vatRegistered}
-      lodging={lodging}
+      levy={levy}
+      levyDueDate={levyDueDate(period, data.settings.vatRegistered)}
+      currency={data.settings.currency}
+      country={data.settings.country}
       journal={journal}
       balance={balance}
       accountNames={ACCOUNT_NAMES}

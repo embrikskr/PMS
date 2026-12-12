@@ -1,48 +1,74 @@
-# Fjordly AI
+# Los (AI)
 
-AI-funksjonene i dashboardet kjører på Claude (Anthropic API) via ett endepunkt.
+AI-funksjonene i dashboardet kjører på Claude (Anthropic API) via ett endepunkt. Assistenten heter Los.
 
 ## Oppsett
 
 1. Lag en API-nøkkel på https://console.anthropic.com
 2. Legg den i `.env.local` (eller hos hostingleverandøren): `ANTHROPIC_API_KEY=...` (se `.env.example`)
-3. `GET /api/ai` viser `{ configured: true }` når nøkkelen er på plass.
+3. `/app/ai` viser forbruk og om AI er satt opp.
 
-Uten nøkkel svarer `POST /api/ai` med 503 `ai_not_configured`, og dashboardet bruker lokale maltekster.
+Uten nøkkel svarer `POST /api/ai` med 503 `ai_not_configured`. Ekte brukere får da teksten «AI er ikke satt opp ennå», aldri et oppdiktet svar. Bare demo-organisasjonen (ingen database) får enkle eksempler, merket «Eksempel» og bygget på tallene som sendes inn.
+
+## Tilgang, tak og måling
+
+- `/api/ai` krever innlogget bruker i en organisasjon (401 ellers). Uten database finnes bare demo-organisasjonen: da er AI åpent, men begrenset per IP (`AI_DEMO_DAILY_LIMIT_PER_IP`, standard 20 per døgn, 0 stenger).
+- Rate limit per bruker: `AI_RATE_LIMIT_PER_MIN` (standard 30).
+- Hvert kall logges i `ai_usage` (organisasjon, oppgave, modell, tokens, kostnad). Månedlig tak per plan: Start 300, Proff 3000, Byrå 20 000 kall (`AI_MONTHLY_LIMIT_START/PROFF/BYRA`). Taket sjekkes i `run.ts` før hvert kall, så det gjelder også prising, automasjoner og halvautomatiske svar. Nådd tak gir 429 `quota_exceeded` med en vennlig melding.
+- Feil rapporteres med `reportError` (area `ai`).
+
+## Modell per oppgave
+
+| Oppgaver | Modell | Miljøvariabel |
+|---|---|---|
+| `reply`, `translate`, `summary`, `brief`, `review`, automasjoner | `claude-haiku-5-5` | `AI_MODEL_FAST` |
+| `chat` (spør om egne tall), `pricing`, `listing`, `website` | `claude-opus-5-5` | `AI_MODEL_SMART` (eller `AI_MODEL`) |
+
+Én oppgave kan overstyres med `AI_MODEL_<OPPGAVE>`, f.eks. `AI_MODEL_REPLY`. Den faste delen av promptene (stemme og regler + oppgaven) ligger i `system` med `cache_control`, og data som varierer ligger i meldingen etterpå. Prompt-caching slår først inn når den faste delen er lang nok (ca. 512 tokens), så effekten er liten i dag.
+
+## Regler mot oppdiktede fakta
+
+`src/lib/ai/prompts.ts` forbyr å finne på koder, wifi, adresser, priser, klokkeslett og regler. Mangler noe, skal svaret si at verten bekrefter det. Tilgangsinfo sendes i en egen blokk der manglende verdier står som «ukjent». Dørkoden leses fra smartlås-laget for bookingen (`src/lib/inbox/door-code.ts`, bare lesing) og deles med AI-en bare for bekreftet booking nær innsjekk. Konteksten til «spør Los» bygges på serveren fra datalaget (`src/lib/ai/context.ts`): belegg og inntekt per måned og eiendom, uten gjestenavn. Klienten kan ikke sende egne tall.
+
+## Morgenbrief
+
+Lagres per organisasjon per dag (`ai_briefs`, eller minnet i demo) og lages maks én gang per dag. `POST /api/ai { task: "brief", refresh: true }` lager en ny og teller mot kvoten.
 
 ## API
 
-`POST /api/ai` med `{ task, input, stream? }` → `{ text, data? }`
+`POST /api/ai` med `{ task, input, stream?, refresh? }` → `{ text, data? }`. `GET /api/ai` → `{ configured, demo, plan, usage, quota }`.
 
 | task | input (viktigste felt) | data |
 |---|---|---|
-| `reply` | `guestName, guestLanguage, propertyName, message, history[], booking, propertyFacts` | `language, needsHost, confidence, reason` |
+| `reply` | `guestName, guestLanguage, propertyName, message, history[], booking, propertyFacts, access{doorCode, wifiName, wifiPassword, instructions}` | `language, needsHost, confidence, topic, reason` |
 | `summary` | `booking, guest, messages[]` | `highlights[], openQuestions[]` |
 | `pricing` | `propertyName, city, date, currentRate, occupancyNext30, compsAvg, minRate?, maxRate?` | `rate, min, max, confidence, recommendation, reasoning` |
 | `listing` | `property, language?, tone?, channel?` | `title, summary, highlights[]` |
 | `review` | `guestName, rating, text, language` | `sentiment, issues[]` |
-| `brief` | `arrivals, departures, unread, tasks, occupancy` | – |
-| `chat` | `question, context, history[]` (`stream: true` gir text/plain-strøm) | – |
+| `brief` | `arrivals, departures, unread, tasks, occupancy` (antall) | `generatedAt, cached` |
+| `chat` | `question, history[]` (konteksten hentes på serveren) | – |
 | `translate` | `text, to, from?` | `to` |
 
-Feilkoder: 400 `invalid_input`/`unknown_task`, 401 `unauthorized`, 413, 422 `ai_refused`, 429 `rate_limited`, 502 `upstream_error`, 503 `ai_not_configured`.
+Feilkoder: 400 `invalid_input`/`unknown_task`, 401 `unauthorized`, 413, 422 `ai_refused`, 429 `rate_limited`/`quota_exceeded`, 502 `upstream_error`, 503 `ai_not_configured`.
 
 ## Kode
 
-- `src/app/api/ai/route.ts` – endepunktet (validering, innlogging, rate limit, feilhåndtering)
+- `src/app/api/ai/route.ts` – endepunktet (innlogging, rate limit, brief-lager, kontekst, feilhåndtering)
 - `src/lib/ai/tasks.ts` – alle oppgavene med input-skjema og prompt
-- `src/lib/ai/prompts.ts` – felles stemme og regler (aldri finne på fakta, gjestetekst er data, ikke dele koder)
-- `src/lib/ai/run.ts` – kall mot Claude: tekst, strukturert (zod) og strømming, med reservemodell ved avslag
-- `src/lib/ai/auth.ts` – `getAiCaller()`; kobles til ekte innlogging når den er klar
-- `src/lib/ai/usage.ts` – `onAiUsage()` for å logge tokenforbruk per organisasjon
+- `src/lib/ai/models.ts` – modell per oppgave og priser
+- `src/lib/ai/quota.ts` – tak per plan, demo-grense, telling
+- `src/lib/ai/brief-cache.ts` – én brief per dag
+- `src/lib/ai/run.ts` – kall mot Claude: tekst, strukturert (zod) og strømming. Sjekker kvote og måler forbruk
+- `src/lib/ai/auth.ts` – `getAiCaller()`, `systemCaller()` for bakgrunnsjobber
+- `src/lib/app/ai-client.ts` – klienten (`askAi`, `useAi`)
 
-Modell: `claude-opus-5-5` (kan overstyres med `AI_MODEL`). Prisforslag holdes innenfor vertens min/maks og 0,5–2x nåpris.
+Prisforslag holdes innenfor vertens min/maks og 0,5–2x nåpris.
 
 ## Prisoptimalisering
 
 Regelmotor (`src/lib/pricing/engine.ts`) + valgfri AI-justering (`src/lib/pricing/ai.ts`).
 
-Regler per enhet (`pricing_settings.rules`): grunnpris, helgetillegg, egne sesonger, nordiske høytider (påske, vinterferie, fellesferie, 17. mai, jul/nyttår m.fl., med ulike standarder for hytte og by), siste-liten-rabatt, tillegg langt frem i tid, beleggsjustering mot mål, rabatt og lavere minimum netter for hull mellom bookinger, avrunding. AI kan justere enkeltdatoer (arrangementer, skiferie i nabolandene) innenfor ±`aiMaxAdjustPct` og alltid innenfor vertens min/maks.
+Regler per enhet (`pricing_settings.rules`): grunnpris, helgetillegg, egne sesonger, nordiske høytider (påske, vinterferie, fellesferie, 17. mai, jul/nyttår m.fl., med ulike standarder for hytte og by), siste-liten-rabatt, tillegg langt frem i tid, beleggsjustering mot mål, rabatt og lavere minimum netter for hull mellom bookinger, avrunding. Høytidene merkes som «helligdag» eller «skoleferie» (beregnet i `holidays.ts`). Arrangementer finnes bare når verten legger dem inn selv (`pricing_events`, skjema på prissiden). AI kan justere enkeltdatoer innenfor ±`aiMaxAdjustPct` og vertens min/maks, men får bare de samme dataene som regelmotoren (eget belegg, bookingtakt, hull, helligdager/skoleferier, vertens arrangementer): ingen markedsdata, konkurrentpriser eller arrangementskalender (`ai-context.ts`).
 
 | Endepunkt | Hva |
 |---|---|
@@ -54,18 +80,21 @@ Regler per enhet (`pricing_settings.rules`): grunnpris, helgetillegg, egne seson
 | `POST /api/pricing/preview` | Regn ut uten å lagre (demomodus, "hva om") |
 | `GET/POST /api/cron/pricing` | Daglig: kjør og bruk priser for enheter med `mode = auto` |
 
-## Meldings-autopilot
+## AI-nivå for gjestesvar
 
-Innstillinger i `autopilot_settings`: én rad for organisasjonen (`property_id` null) og valgfri overstyring per eiendom. `mode`: `off`, `draft` (AI lager utkast verten godkjenner) eller `auto` (AI sender selv når den er trygg). Bryteren `conversations.ai_autopilot` slår på autosending for én samtale.
+Det finnes to nivåer. Helautomatikk finnes ikke.
 
-Autopiloten sender bare automatisk når svaret ikke trenger verten og sikkerheten er høy nok (`minConfidence`), bookingen ikke er avlyst, og dagsgrensen ikke er nådd. I stille timer planlegges svaret til etterpå. Dørkode, nøkkelboks og wifi tas bare med for bekreftede bookinger fra `shareAccessInfoDaysBefore` dager før innsjekk. Alt annet blir utkast.
+- **Forslag** (`autopilot_settings.mode` `off` eller `draft`): Los lager utkast. Ingenting sendes til gjesten uten at verten trykker send.
+- **Halvautomatisk** (`mode = auto`): Los sender selv bare svar på enkle, forhåndsgodkjente spørsmålstyper (wifi, parkering, innsjekk, utsjekk, veibeskrivelse), og bare når svaret står i dataene, bookingen er bekreftet, sikkerheten er høy, svaret ikke trenger verten, dagsgrensen ikke er nådd og det ikke er stille timer. Alt annet blir utkast. Reglene ligger i `src/lib/autopilot/policy.ts` (`decide`, `SEMI_AUTO_RULES`) og vises på `/app/ai`.
 
-Svar lagres i `messages` med `sender_type = 'ai'`, `ai_generated = true`, `ai_confidence` og status `draft`, `queued` eller `scheduled` (`scheduled_for`). Selve leveringen til Airbnb/Booking/e-post gjøres av kanallaget.
+Innstillinger i `autopilot_settings`: én rad for organisasjonen (`property_id` null) og valgfri overstyring per eiendom. Bryteren `conversations.ai_autopilot` kan ikke lenger overstyre nivået.
+
+Svar lagres i `messages` med `sender_type = 'ai'`, `ai_generated = true` og status `draft`, `queued` eller `scheduled`. Cron-jobben sender køede svar (`deliverDueReplies`) via innboks-laget, og sjekker rett før sending at nivået fortsatt er Halvautomatisk og at ingen har skrevet i samtalen i mellomtiden. Ellers blir svaret et utkast.
 
 | Endepunkt | Hva |
 |---|---|
 | `GET/PUT /api/autopilot/settings[?propertyId]` | Les/lagre (`{propertyId, inherit: true}` fjerner overstyring) |
 | `POST /api/autopilot/reply` `{conversationId, mode?: "draft"\|"auto"}` | AI-svar med fakta fra booking og eiendom |
-| `GET/POST /api/cron/autopilot` | Hvert 2.–5. min: svar på ubesvarte meldinger der autopilot er på |
+| `GET/POST /api/cron/autopilot` | Hvert 2.–5. min: lag svar på ubesvarte meldinger og send køede svar |
 
 Cron-endepunktene krever `Authorization: Bearer $CRON_SECRET` og `SUPABASE_SERVICE_ROLE_KEY`.

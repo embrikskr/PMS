@@ -1,27 +1,91 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, Menu, Search, Sparkles, CalendarPlus, MessageSquareWarning, Star, CreditCard } from "lucide-react";
+import { AlertTriangle, Bell, CalendarPlus, Clock, Inbox, Menu, MessageSquare, Search, Sparkles } from "lucide-react";
 import { Avatar, Button } from "./ui";
 import { CommandPalette } from "./CommandPalette";
 import { useAiDrawer } from "./AiDrawer";
 import { useData } from "@/lib/app/store";
 import { useAppT } from "./AppI18n";
+import { buildNotifications, type NotificationItem, type NotificationKind } from "./notifications";
+import { ago } from "@/lib/app/format";
 import { LanguageSwitcher } from "@/components/marketing/LanguageSwitcher";
 
-const notifications = [
-  { icon: <CalendarPlus className="h-4 w-4 text-emerald-600" />, text: "Ny booking fra Airbnb – Trysil Ski-in Lodge, 5 netter", time: "4 min siden" },
-  { icon: <MessageSquareWarning className="h-4 w-4 text-rose-600" />, text: "Gjest melder at Wi-Fi er nede på Bryggeloftet", time: "22 min siden" },
-  { icon: <Star className="h-4 w-4 text-sol-500" />, text: "Ny 5-stjerners anmeldelse på Reine Rorbu", time: "1 t siden" },
-  { icon: <CreditCard className="h-4 w-4 text-sky-600" />, text: "Utbetaling fra Booking.com: 48 210 kr", time: "3 t siden" },
-];
+const ICONS: Record<NotificationKind, React.ReactNode> = {
+  booking: <CalendarPlus className="h-4 w-4 text-emerald-600" />,
+  request: <Inbox className="h-4 w-4 text-sol-600" />,
+  message: <MessageSquare className="h-4 w-4 text-fjord-500" />,
+  task: <Clock className="h-4 w-4 text-rose-600" />,
+  sync: <AlertTriangle className="h-4 w-4 text-rose-600" />,
+};
 
-export function Topbar({ onMenu }: { onMenu: () => void }) {
+const SEEN_KEY = "app.notifications.seen.v1";
+
+/** Hvilke varsler brukeren har sett (per nettleser). Prikken på bjella vises bare for nye. */
+function useSeen() {
+  const [seen, setSeen] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(SEEN_KEY) ?? "[]");
+      if (Array.isArray(raw)) setSeen(raw.filter((x) => typeof x === "string"));
+    } catch {}
+  }, []);
+  const markSeen = (ids: string[]) => {
+    setSeen(ids);
+    try {
+      localStorage.setItem(SEEN_KEY, JSON.stringify(ids));
+    } catch {}
+  };
+  return [seen, markSeen] as const;
+}
+
+export function Topbar({
+  onMenu,
+  allowedHrefs,
+  extraNotifications,
+}: {
+  onMenu: () => void;
+  allowedHrefs?: string[];
+  /** KOBLING: varsler fra andre deler (mislykket kanalsynk, dobbeltbooking). */
+  extraNotifications?: NotificationItem[];
+}) {
   const [palette, setPalette] = useState(false);
   const [bell, setBell] = useState(false);
   const ai = useAiDrawer();
-  const { user } = useData();
+  const { user, bookings, conversations, tasks, today, guestFor, getGuest, getProperty } = useData();
   const { a } = useAppT();
+  const [seen, markSeen] = useSeen();
+
+  // Varslene bygges fra ekte hendelser: nye bookinger, forespørsler, uleste meldinger og forfalte oppgaver.
+  const notifications = useMemo(
+    () =>
+      buildNotifications({
+        bookings,
+        conversations,
+        tasks,
+        today,
+        guestName: (b) => guestFor(b).name,
+        guestNameById: (id) => getGuest(id).name,
+        propertyName: (id) => {
+          const p = getProperty(id);
+          return p.nickname || p.name;
+        },
+        extra: extraNotifications,
+      }),
+    [bookings, conversations, tasks, today, guestFor, getGuest, getProperty, extraNotifications],
+  );
+  const unseen = notifications.filter((n) => !seen.includes(n.id)).length;
+  const toggleBell = () => {
+    if (!bell) markSeen(notifications.map((n) => n.id));
+    setBell((b) => !b);
+  };
+
+  useEffect(() => {
+    if (!bell) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setBell(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [bell]);
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -57,30 +121,34 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           <Sparkles className="h-4 w-4" /> <span className="hidden sm:inline">{a.shell.askAi}</span>
         </Button>
         <div className="relative">
-          <button onClick={() => setBell((b) => !b)} className="relative rounded-xl p-2 text-muted hover:bg-sand-100 cursor-pointer" aria-label={a.shell.notifications}>
+          <button onClick={toggleBell} aria-expanded={bell} className="relative rounded-xl p-2 text-muted hover:bg-sand-100 cursor-pointer" aria-label={unseen ? `${a.shell.notifications} (${unseen})` : a.shell.notifications}>
             <Bell className="h-5 w-5" />
-            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-sand-50" />
+            {unseen > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-sand-50" />}
           </button>
           {bell && (
-            <div className="absolute right-0 top-11 w-80 rounded-2xl bg-white p-2 shadow-xl ring-1 ring-black/5">
-              <p className="px-2 py-1.5 text-xs font-semibold text-muted">{a.shell.notifications}</p>
-              {notifications.map((n, i) => (
-                <div key={i} className="flex gap-3 rounded-xl px-2 py-2 hover:bg-sand-50">
-                  <span className="mt-0.5">{n.icon}</span>
-                  <div>
-                    <p className="text-sm leading-snug">{n.text}</p>
-                    <p className="text-[11px] text-muted">{n.time}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <>
+              <div className="fixed inset-0 z-10" onClick={() => setBell(false)} />
+              <div className="absolute right-0 top-11 z-20 max-h-[70vh] w-80 overflow-y-auto rounded-2xl bg-white p-2 shadow-xl ring-1 ring-black/5">
+                <p className="px-2 py-1.5 text-xs font-semibold text-muted">{a.shell.notifications}</p>
+                {notifications.length === 0 && <p className="px-2 py-6 text-center text-sm text-muted">Ingen varsler akkurat nå.</p>}
+                {notifications.map((n) => (
+                  <Link key={n.id} href={n.href} onClick={() => setBell(false)} className="flex gap-3 rounded-xl px-2 py-2 hover:bg-sand-50">
+                    <span className="mt-0.5 shrink-0">{ICONS[n.kind]}</span>
+                    <div className="min-w-0">
+                      <p className="text-sm leading-snug">{n.text}</p>
+                      <p className="text-[11px] text-muted" suppressHydrationWarning>{ago(n.at)}</p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </>
           )}
         </div>
         <Link href="/app/innstillinger" className="hidden sm:block">
           <Avatar name={user.name || "Deg"} color="#255fac" size={32} />
         </Link>
       </div>
-      <CommandPalette open={palette} onClose={() => setPalette(false)} />
+      <CommandPalette open={palette} onClose={() => setPalette(false)} allowedHrefs={allowedHrefs} />
     </header>
   );
 }

@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { DEFAULT_SMART_MODEL } from "./models";
 
-/** Modellen alle AI-funksjoner i Fjordly bruker. Kan overstyres med AI_MODEL. */
-export const AI_MODEL = process.env.AI_MODEL || "claude-opus-5-5";
+/** Den sterke modellen (spørsmål om egne tall, prising). Modell per oppgave velges i models.ts. */
+export const AI_MODEL = process.env.AI_MODEL_SMART || process.env.AI_MODEL || DEFAULT_SMART_MODEL;
 
 /**
  * Ved et sikkerhetsavslag kjører API-et samme forespørsel på en reservemodell
@@ -34,5 +35,16 @@ export class AiNotConfiguredError extends Error {
 export class AiRefusalError extends Error {
   constructor(public category: string | null) {
     super("AI-en kunne ikke svare på denne forespørselen.");
+  }
+}
+
+/** Månedens AI-kvote (eller demo-grensen) er brukt opp. */
+export class AiQuotaError extends Error {
+  constructor(
+    message: string,
+    public quota: { used: number; limit: number; resetsAt: string },
+    public demo = false,
+  ) {
+    super(message);
   }
 }

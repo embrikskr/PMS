@@ -20,8 +20,11 @@ import type {
   Expense,
   Guest,
   GuestInput,
+  Invitation,
   Message,
   OrgInfo,
+  OrgPatch,
+  OrgRoleId,
   Property,
   PropertyInput,
   PublicListing,
@@ -37,6 +40,7 @@ import type {
 } from "./types";
 import { buildQuote, busyNightsFrom, NOT_AVAILABLE, priceFor } from "./pricing";
 import { eachNight, iso, toDay } from "./dates";
+import { assertCanChangeRole, assertCanInvite, assertCanRemove, INVITE_DAYS, isOrgRole, normalizeEmail, ROLE_LABEL } from "./team";
 
 type DB = SupabaseClient<Database>;
 type Row<T extends keyof Database["public"]["Tables"]> = Tables<T>;
@@ -147,7 +151,8 @@ const LANGS: Guest["language"][] = ["nb", "en", "de", "sv", "da", "fr", "nl"];
 const AVATAR_COLORS = ["#3f8f89", "#c58b2b", "#5b6abf", "#b5525c", "#4b8b4f", "#8a5cb8", "#2f6f9f"];
 const colorFor = (s: string) => AVATAR_COLORS[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_COLORS.length];
 
-const FALLBACK_IMAGE = "1522708323590-d24dbb6b0267";
+/** Kolonner fra 20261213080000_dashboard_persist.sql som ikke er i de genererte typene ennå. */
+type PropertyExtra = { registration_number?: string | null; municipality?: string | null };
 
 function num(v: number | string | null | undefined, d = 0) {
   if (v === null || v === undefined) return d;
@@ -180,7 +185,8 @@ function mapProperty(
     cleaningFee: num(r.cleaning_fee),
     extraGuestFee: num(r.extra_guest_fee),
     minNights: r.min_nights,
-    images: [r.cover_image_url, ...images].filter(Boolean).length ? ([r.cover_image_url, ...images].filter(Boolean) as string[]) : [FALLBACK_IMAGE],
+    // Ingen bilder = tom liste (UI viser plassholder). Ikke lånte arkivbilder for ekte kunder.
+    images: [r.cover_image_url, ...images].filter((x): x is string => typeof x === "string" && x.length > 0),
     channels: extra.channels?.length ? extra.channels : ["direct"],
     rating: extra.rating ?? 0,
     reviewCount: extra.reviewCount ?? 0,
@@ -199,6 +205,11 @@ function mapProperty(
     accessInstructions: r.access_instructions,
     houseRules: r.house_rules,
     currency: r.currency,
+    address: r.address_line1,
+    postalCode: r.postal_code,
+    municipality: (r as PropertyExtra).municipality ?? null,
+    municipalityCode: r.municipality_code,
+    registrationNumber: (r as PropertyExtra).registration_number ?? null,
   };
 }
 
@@ -228,6 +239,13 @@ function propertyRow(input: Partial<PropertyInput>): Partial<Database["public"][
   if (input.wifiPassword !== undefined) out.wifi_password = input.wifiPassword;
   if (input.accessInstructions !== undefined) out.access_instructions = input.accessInstructions;
   if (input.houseRules !== undefined) out.house_rules = input.houseRules;
+  if (input.extraGuestFee !== undefined) out.extra_guest_fee = input.extraGuestFee;
+  if (input.address !== undefined) out.address_line1 = input.address || null;
+  if (input.postalCode !== undefined) out.postal_code = input.postalCode || null;
+  if (input.municipalityCode !== undefined) out.municipality_code = input.municipalityCode || null;
+  const extra = out as PropertyExtra;
+  if (input.municipality !== undefined) extra.municipality = input.municipality || null;
+  if (input.registrationNumber !== undefined) extra.registration_number = input.registrationNumber || null;
   return out;
 }
 
@@ -363,6 +381,15 @@ function mapOrg(r: Row<"organizations">): OrgInfo {
     slug: r.slug,
     currency: r.currency,
     settings: (r.settings && typeof r.settings === "object" && !Array.isArray(r.settings) ? r.settings : {}) as Record<string, unknown>,
+    email: r.email,
+    phone: r.phone,
+    orgNumber: r.org_number,
+    address: r.address_line1,
+    postalCode: r.postal_code,
+    city: r.city,
+    country: r.country,
+    timezone: r.timezone,
+    locale: r.locale,
   };
 }
 
@@ -445,14 +472,36 @@ export class SupabaseRepo implements Repo {
 
   async getProperty(id: string) {
     const [{ data }, map] = await Promise.all([
-      this.db.from("properties").select("*").eq("organization_id", this.orgId).eq("id", id).maybeSingle(),
+      this.db.from("properties").select("*").eq("organization_id", this.orgId).eq("id", id).neq("status", "archived").maybeSingle(),
       this.propertyContext(),
     ]);
     return data ? map(data) : null;
   }
 
+  /** Bilder: første er forsidebilde (cover_image_url), resten ligger i guidebook.images. */
+  private async imagesRow(id: string | null, images: string[]) {
+    let gb: Record<string, Json> = {};
+    if (id) {
+      const { data } = await this.db.from("properties").select("guidebook").eq("organization_id", this.orgId).eq("id", id).maybeSingle();
+      if (data?.guidebook && typeof data.guidebook === "object" && !Array.isArray(data.guidebook)) gb = data.guidebook as Record<string, Json>;
+    }
+    return { cover_image_url: images[0] ?? null, guidebook: { ...gb, images: images.slice(1) } as Json };
+  }
+
   async createProperty(input: PropertyInput) {
-    const row = propertyRow({ status: "utkast", ...input });
+    const orgRow = await this.getOrgRow();
+    const defaults = mapOrg(orgRow).settings;
+    const row = {
+      // Nye eiendommer arver organisasjonens valuta.
+      currency: orgRow.currency,
+      ...propertyRow({
+        status: "utkast",
+        checkInTime: (defaults.default_check_in_time as string) || undefined,
+        checkOutTime: (defaults.default_check_out_time as string) || undefined,
+        ...input,
+      }),
+      ...(input.images ? await this.imagesRow(null, input.images) : {}),
+    };
     const { data, error } = await this.db
       .from("properties")
       .insert({ ...row, name: input.name, organization_id: this.orgId })
@@ -463,12 +512,32 @@ export class SupabaseRepo implements Repo {
   }
 
   async updateProperty(id: string, patch: Partial<PropertyInput>) {
-    const { error } = await this.db.from("properties").update(propertyRow(patch)).eq("organization_id", this.orgId).eq("id", id);
+    const row = { ...propertyRow(patch), ...(patch.images ? await this.imagesRow(id, patch.images) : {}) };
+    // RLS filtrerer stille bort rader brukeren ikke kan endre: sjekk at noe faktisk ble lagret.
+    const { data: changed, error } = await this.db.from("properties").update(row).eq("organization_id", this.orgId).eq("id", id).select("id");
     fail(error, "Kunne ikke oppdatere eiendom");
+    if (!changed?.length) throw new Error("Eiendommen ble ikke lagret. Du har kanskje ikke tilgang til å endre den.");
     const p = await this.getProperty(id);
     if (!p) throw new Error("Fant ikke eiendommen");
     if (patch.baseRate !== undefined || patch.weekendRate !== undefined || patch.minNights !== undefined) await pushAvailability(p.unitId);
     return p;
+  }
+
+  async archiveProperty(id: string) {
+    const { data: upcoming, error: e1 } = await this.db
+      .from("bookings")
+      .select("id")
+      .eq("organization_id", this.orgId)
+      .eq("property_id", id)
+      .neq("kind", "block")
+      .not("status", "in", "(cancelled,no_show)")
+      .gt("check_out", iso(this.today))
+      .limit(1);
+    fail(e1, "Kunne ikke sjekke bookinger");
+    if (upcoming?.length) throw new Error("Eiendommen har kommende opphold. Flytt eller avbestill dem før du arkiverer.");
+    const { data, error } = await this.db.from("properties").update({ status: "archived" }).eq("organization_id", this.orgId).eq("id", id).select("id");
+    fail(error, "Kunne ikke arkivere eiendommen");
+    if (!data?.length) throw new Error("Eiendommen ble ikke arkivert. Du har kanskje ikke tilgang.");
   }
 
   // ----- kalender -----
@@ -535,6 +604,69 @@ export class SupabaseRepo implements Repo {
       fail(error, "Kunne ikke lagre kalender");
     }
     await pushAvailability(unitId);
+  }
+
+  /** Flervalg i kalenderen: slår opp enhetene én gang, skriver alle rader i ett upsert og pusher per enhet. */
+  async setCalendarBulk(changes: { propertyId: string; dates: string[]; patch: CalendarDay | null }[]) {
+    const work = changes.filter((c) => c.dates.length > 0);
+    if (work.length === 0) return;
+    const propertyIds = [...new Set(work.map((c) => c.propertyId))];
+    const { data: units, error: unitError } = await this.db
+      .from("units")
+      .select("id, property_id, position")
+      .eq("organization_id", this.orgId)
+      .in("property_id", propertyIds)
+      .order("position");
+    fail(unitError, "Kunne ikke hente enheter");
+    const unitByProperty = new Map<string, string>();
+    for (const u of units ?? []) if (!unitByProperty.has(u.property_id)) unitByProperty.set(u.property_id, u.id);
+    const missing = propertyIds.find((id) => !unitByProperty.has(id));
+    if (missing) throw new Error("Eiendommen mangler enhet");
+
+    const unitIds = [...unitByProperty.values()];
+    const allDates = [...new Set(work.flatMap((c) => c.dates))];
+    const { data: existing, error: readError } = await this.db.from("unit_calendar").select("*").in("unit_id", unitIds).in("date", allDates);
+    fail(readError, "Kunne ikke hente kalender");
+    const current = new Map((existing ?? []).map((r) => [`${r.unit_id}:${r.date}`, r]));
+
+    // Senere endringer i listen vinner over tidligere for samme natt.
+    const rows = new Map<string, { unit_id: string; organization_id: string; date: string; price: number | null; min_stay: number | null; closed: boolean; note: string | null }>();
+    const clear = new Map<string, Set<string>>();
+    for (const c of work) {
+      const unitId = unitByProperty.get(c.propertyId)!;
+      for (const date of c.dates) {
+        const k = `${unitId}:${date}`;
+        if (c.patch === null) {
+          rows.delete(k);
+          current.delete(k);
+          if (!clear.has(unitId)) clear.set(unitId, new Set());
+          clear.get(unitId)!.add(date);
+          continue;
+        }
+        clear.get(unitId)?.delete(date);
+        const e = rows.get(k) ?? current.get(k);
+        rows.set(k, {
+          unit_id: unitId,
+          organization_id: this.orgId,
+          date,
+          price: c.patch.price !== undefined ? c.patch.price : (e?.price ?? null),
+          min_stay: c.patch.minStay !== undefined ? c.patch.minStay : (e?.min_stay ?? null),
+          closed: c.patch.closed !== undefined ? c.patch.closed : (e?.closed ?? false),
+          note: c.patch.note !== undefined ? c.patch.note : (e?.note ?? null),
+        });
+      }
+    }
+    for (const [unitId, dates] of clear) {
+      if (dates.size === 0) continue;
+      const { error } = await this.db.from("unit_calendar").delete().eq("unit_id", unitId).in("date", [...dates]);
+      fail(error, "Kunne ikke nullstille kalender");
+    }
+    const list = [...rows.values()];
+    for (let i = 0; i < list.length; i += 500) {
+      const { error } = await this.db.from("unit_calendar").upsert(list.slice(i, i + 500), { onConflict: "unit_id,date" });
+      fail(error, "Kunne ikke lagre kalender");
+    }
+    await Promise.all(unitIds.map((id) => pushAvailability(id)));
   }
 
   private async stayContext(propertyId: string, from: Date, to: Date, ignore?: string) {
@@ -963,13 +1095,60 @@ export class SupabaseRepo implements Repo {
   async updateOrgSettings(patch: Record<string, unknown>) {
     const org = await this.getOrgRow();
     const settings = { ...mapOrg(org).settings, ...patch } as Json;
-    const { error } = await this.db.from("organizations").update({ settings }).eq("id", this.orgId);
+    const { data, error } = await this.db.from("organizations").update({ settings }).eq("id", this.orgId).select("id");
     fail(error, "Kunne ikke lagre innstillinger");
+    // RLS: bare eier/admin kan endre organisasjonen. Uten treff ble ingenting lagret.
+    if (!data?.length) throw new Error("Innstillingene ble ikke lagret. Bare eier og administrator kan endre dem.");
     this.org = { ...org, settings };
   }
 
-  private async listTeam(): Promise<TeamMember[]> {
-    const { data: members } = await this.db.from("organization_members").select("user_id, role").eq("organization_id", this.orgId);
+  async updateOrg(patch: OrgPatch) {
+    const org = await this.getOrgRow();
+    const row: Database["public"]["Tables"]["organizations"]["Update"] = {};
+    if (patch.name !== undefined) row.name = patch.name;
+    if (patch.email !== undefined) row.email = patch.email || null;
+    if (patch.phone !== undefined) row.phone = patch.phone || null;
+    if (patch.orgNumber !== undefined) row.org_number = patch.orgNumber || null;
+    if (patch.address !== undefined) row.address_line1 = patch.address || null;
+    if (patch.postalCode !== undefined) row.postal_code = patch.postalCode || null;
+    if (patch.city !== undefined) row.city = patch.city || null;
+    if (patch.country !== undefined) row.country = patch.country;
+    if (patch.currency !== undefined) row.currency = patch.currency;
+    if (patch.timezone !== undefined) row.timezone = patch.timezone;
+    if (patch.locale !== undefined) row.locale = patch.locale;
+    if (patch.defaultCheckInTime !== undefined || patch.defaultCheckOutTime !== undefined) {
+      const settings = { ...mapOrg(org).settings };
+      if (patch.defaultCheckInTime !== undefined) settings.default_check_in_time = patch.defaultCheckInTime;
+      if (patch.defaultCheckOutTime !== undefined) settings.default_check_out_time = patch.defaultCheckOutTime;
+      row.settings = settings as Json;
+    }
+    const { data, error } = await this.db.from("organizations").update(row).eq("id", this.orgId).select("*");
+    fail(error, "Kunne ikke lagre innstillinger");
+    if (!data?.length) throw new Error("Innstillingene ble ikke lagret. Bare eier og administrator kan endre dem.");
+    this.org = data[0];
+    return mapOrg(data[0]);
+  }
+
+  async updateProfile(patch: { name?: string; phone?: string }) {
+    if (!this.user) throw new Error("Krever innlogget bruker");
+    const row: Database["public"]["Tables"]["profiles"]["Update"] = {};
+    if (patch.name !== undefined) row.full_name = patch.name;
+    if (patch.phone !== undefined) row.phone = patch.phone || null;
+    const { data, error } = await this.db.from("profiles").update(row).eq("id", this.user.id).select("id");
+    fail(error, "Kunne ikke lagre profilen");
+    if (!data?.length) throw new Error("Profilen ble ikke lagret.");
+    if (patch.name !== undefined) this.user = { ...this.user, name: patch.name };
+  }
+
+  // ----- team -----
+
+  private actor() {
+    if (!this.user) throw new Error("Krever innlogget bruker");
+    return { id: this.user.id, role: this.user.role };
+  }
+
+  async listTeam(): Promise<TeamMember[]> {
+    const { data: members } = await this.db.from("organization_members").select("user_id, role, created_at").eq("organization_id", this.orgId).order("created_at");
     if (!members?.length) return [];
     const { data: profiles } = await this.db
       .from("profiles")
@@ -979,11 +1158,72 @@ export class SupabaseRepo implements Repo {
         members.map((m) => m.user_id),
       );
     const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
-    const ROLE: Record<string, string> = { owner: "Eier", admin: "Administrator", manager: "Driftsansvarlig", staff: "Medarbeider", cleaner: "Renhold" };
     return members.map((m) => {
       const p = byId.get(m.user_id);
-      return { id: m.user_id, name: p?.full_name || p?.email || "Teammedlem", role: ROLE[m.role] ?? m.role, avatar: colorFor(m.user_id), phone: p?.phone ?? "" };
+      return { id: m.user_id, name: p?.full_name || p?.email || "Teammedlem", role: ROLE_LABEL[m.role] ?? m.role, roleId: m.role, email: p?.email ?? undefined, avatar: colorFor(m.user_id), phone: p?.phone ?? "" };
     });
+  }
+
+  private mapInvitation(r: Row<"organization_invitations">): Invitation {
+    const expiresAt = new Date(r.expires_at);
+    return { id: r.id, email: r.email, roleId: r.role, token: r.token, createdAt: new Date(r.created_at), expiresAt, expired: +expiresAt < Date.now() };
+  }
+
+  async listInvitations(): Promise<Invitation[]> {
+    // RLS: bare eier/admin får rader. Andre får tom liste.
+    const { data, error } = await this.db.from("organization_invitations").select("*").eq("organization_id", this.orgId).is("accepted_at", null).order("created_at");
+    fail(error, "Kunne ikke hente invitasjoner");
+    return (data ?? []).map((r) => this.mapInvitation(r));
+  }
+
+  async createInvitation(email: string, role: OrgRoleId) {
+    const actor = this.actor();
+    const [team, invitations] = await Promise.all([this.listTeam(), this.listInvitations()]);
+    assertCanInvite(actor, email, role, team, invitations);
+    const { data, error } = await this.db
+      .from("organization_invitations")
+      .insert({ organization_id: this.orgId, email: normalizeEmail(email), role, invited_by: actor.id })
+      .select("*")
+      .single();
+    fail(error, "Kunne ikke lage invitasjonen");
+    return this.mapInvitation(data);
+  }
+
+  async renewInvitation(id: string) {
+    this.actor();
+    const expires = addDays(new Date(), INVITE_DAYS).toISOString();
+    const { data, error } = await this.db
+      .from("organization_invitations")
+      .update({ expires_at: expires })
+      .eq("organization_id", this.orgId)
+      .eq("id", id)
+      .is("accepted_at", null)
+      .select("*");
+    fail(error, "Kunne ikke fornye invitasjonen");
+    if (!data?.length) throw new Error("Fant ikke invitasjonen, eller du har ikke tilgang.");
+    return this.mapInvitation(data[0]);
+  }
+
+  async revokeInvitation(id: string) {
+    this.actor();
+    const { data, error } = await this.db.from("organization_invitations").delete().eq("organization_id", this.orgId).eq("id", id).select("id");
+    fail(error, "Kunne ikke trekke tilbake invitasjonen");
+    if (!data?.length) throw new Error("Fant ikke invitasjonen, eller du har ikke tilgang.");
+  }
+
+  async updateMemberRole(userId: string, role: OrgRoleId) {
+    if (!isOrgRole(role)) throw new Error("Ukjent rolle.");
+    assertCanChangeRole(this.actor(), userId, role, await this.listTeam());
+    const { data, error } = await this.db.from("organization_members").update({ role }).eq("organization_id", this.orgId).eq("user_id", userId).select("id");
+    fail(error, "Kunne ikke endre rollen");
+    if (!data?.length) throw new Error("Rollen ble ikke endret. Du har kanskje ikke tilgang.");
+  }
+
+  async removeMember(userId: string) {
+    assertCanRemove(this.actor(), userId, await this.listTeam());
+    const { data, error } = await this.db.from("organization_members").delete().eq("organization_id", this.orgId).eq("user_id", userId).select("id");
+    fail(error, "Kunne ikke fjerne teammedlemmet");
+    if (!data?.length) throw new Error("Teammedlemmet ble ikke fjernet. Du har kanskje ikke tilgang.");
   }
 
   async snapshot(): Promise<Snapshot> {

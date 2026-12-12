@@ -12,7 +12,7 @@ export default function BlogPage() {
   const [first, ...rest] = posts;
   return (
     <>
-      <PageHero eyebrow="Blogg" title="Lær utleie av folk som driver med det." text="Praktiske guider om kanaler, priser, skatt og gjester, skrevet for nordiske utleiere." />
+      <PageHero eyebrow="Blogg" title="Guider for deg som leier ut." text="Praktiske guider om kanaler, priser, skatt og gjester, skrevet for nordiske utleiere." />
       <section className="py-16 sm:py-24">
         <Container>
           <Link href={`/blogg/${first.slug}`} className="group grid items-center gap-10 lg:grid-cols-2">

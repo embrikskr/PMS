@@ -65,3 +65,97 @@ export function holidaysOn(date: ISODate): HolidayKey[] {
   if (inMonthDayRange(date, "12-28", "01-01")) out.push("newYear");
   return out;
 }
+
+/** Hva slags kjent dato dette er. Brukes i begrunnelser og i oversikten på prissiden. */
+export type KnownDateKind = "helligdag" | "skoleferie";
+
+/**
+ * Høytidsnøklene i prismotoren er perioder rundt faste datoer. De merkes som
+ * helligdag eller skoleferie: aldri som «arrangement», det legger verten inn selv.
+ */
+export const HOLIDAY_KIND: Record<HolidayKey, KnownDateKind> = {
+  easter: "skoleferie",
+  winterBreak: "skoleferie",
+  christmas: "skoleferie",
+  newYear: "skoleferie",
+  summerHoliday: "skoleferie",
+  autumnBreak: "skoleferie",
+  may17: "helligdag",
+  ascension: "helligdag",
+  whitsun: "helligdag",
+};
+
+/** Norske offentlige fridager i et år (lov om helligdager og 1. og 17. mai), beregnet fra påskedag. */
+export function norwegianPublicHolidays(year: number): { date: ISODate; name: string }[] {
+  const easter = easterSunday(year);
+  return [
+    { date: `${year}-01-01`, name: "1. nyttårsdag" },
+    { date: addDaysISO(easter, -3), name: "Skjærtorsdag" },
+    { date: addDaysISO(easter, -2), name: "Langfredag" },
+    { date: easter, name: "1. påskedag" },
+    { date: addDaysISO(easter, 1), name: "2. påskedag" },
+    { date: `${year}-05-01`, name: "1. mai" },
+    { date: `${year}-05-17`, name: "17. mai" },
+    { date: addDaysISO(easter, 39), name: "Kristi himmelfartsdag" },
+    { date: addDaysISO(easter, 49), name: "1. pinsedag" },
+    { date: addDaysISO(easter, 50), name: "2. pinsedag" },
+    { date: `${year}-12-25`, name: "1. juledag" },
+    { date: `${year}-12-26`, name: "2. juledag" },
+  ].sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Navnet på helligdagen, eller null. */
+export function publicHolidayOn(date: ISODate): string | null {
+  return norwegianPublicHolidays(Number(date.slice(0, 4))).find((h) => h.date === date)?.name ?? null;
+}
+
+/**
+ * Norske skoleferier. Datoene varierer litt mellom fylker og kommuner, så dette er de
+ * vanlige ukene: vinterferie uke 8–9, høstferie uke 40–41, juleferie, påskeferie og sommerferie.
+ */
+export function schoolHolidayOn(date: ISODate): string | null {
+  const easter = easterSunday(Number(date.slice(0, 4)));
+  if (date >= addDaysISO(easter, -8) && date <= addDaysISO(easter, 1)) return "Påskeferie";
+  const week = isoWeek(date);
+  if (week === 8 || week === 9) return "Vinterferie";
+  if (week === 40 || week === 41) return "Høstferie";
+  if (inMonthDayRange(date, "06-21", "08-17")) return "Sommerferie";
+  if (inMonthDayRange(date, "12-21", "01-02")) return "Juleferie";
+  return null;
+}
+
+export interface KnownPeriod {
+  kind: KnownDateKind;
+  name: string;
+  from: ISODate;
+  /** Til og med. */
+  to: ISODate;
+}
+
+/** Helligdager og skoleferier i perioden, sammenslått til perioder og sortert på startdato. */
+export function knownPeriods(from: ISODate, days: number): KnownPeriod[] {
+  const out: KnownPeriod[] = [];
+  const open = new Map<string, KnownPeriod>();
+  for (let i = 0; i < days; i++) {
+    const date = addDaysISO(from, i);
+    const today: [KnownDateKind, string | null][] = [
+      ["helligdag", publicHolidayOn(date)],
+      ["skoleferie", schoolHolidayOn(date)],
+    ];
+    const seen = new Set<string>();
+    for (const [kind, name] of today) {
+      if (!name) continue;
+      const key = `${kind}:${name}`;
+      seen.add(key);
+      const cur = open.get(key);
+      if (cur) cur.to = date;
+      else {
+        const p = { kind, name, from: date, to: date };
+        open.set(key, p);
+        out.push(p);
+      }
+    }
+    for (const key of [...open.keys()]) if (!seen.has(key)) open.delete(key);
+  }
+  return out.sort((a, b) => a.from.localeCompare(b.from) || a.kind.localeCompare(b.kind));
+}

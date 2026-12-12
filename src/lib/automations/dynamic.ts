@@ -6,6 +6,8 @@ import { features } from "@/lib/features";
 import { addonShopLink } from "@/lib/cabin/service";
 import { requestVerification, verificationLink } from "@/lib/identity/service";
 import { doorCodeText } from "@/lib/locks/message";
+import { getLockStore } from "@/lib/locks/store";
+import { reportError } from "@/lib/observability";
 import type { AutomationSink } from "./engine";
 import type { PlannedRun } from "./types";
 
@@ -21,7 +23,13 @@ export async function resolveDynamicVariables(orgId: string, keys: string[], run
         if (opts.dryRun) out[key] = "[dørkode settes inn ved sending]";
         else {
           const r = await doorCodeText(orgId, b.id, { markSent: true, language: SCANDI.has(run.guest?.language ?? "nb") ? "nb" : "en" });
-          out[key] = r.text || undefined; // tom = ingen kode ennå → meldingen blir utkast
+          if (r.text) out[key] = r.text;
+          else {
+            // Aldri en oppdiktet kode. Har eiendommen ingen smartlås, utelates linjen (""). Har den lås,
+            // men koden er ikke klar, blir verdien stående tom (undefined) og meldingen legges som utkast.
+            const locks = await getLockStore().listLocks(orgId);
+            out[key] = locks.some((l) => !l.propertyId || l.propertyId === b.propertyId) ? undefined : "";
+          }
         }
       } else if (key === "guest.verification_url") {
         // ID-sjekk er slått av: lenken blir tom i stedet for å stoppe meldingen.
@@ -31,7 +39,7 @@ export async function resolveDynamicVariables(orgId: string, keys: string[], run
         out[key] = addonShopLink(orgId, b.id, new Date(`${b.checkOut}T12:00:00Z`));
       }
     } catch (e) {
-      console.error(`[automations] kunne ikke hente ${key}`, e);
+      await reportError(e, { area: "automations", step: "resolve-variable", variable: key });
     }
   }
   return out;

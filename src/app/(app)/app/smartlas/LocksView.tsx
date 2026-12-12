@@ -574,8 +574,8 @@ export function LocksView({
                 {noLock.map((p) => (
                   <li key={p.id} className="text-muted">
                     <span className="font-medium text-ink">{p.name}</span> har
-                    ingen smartlås ({p.lockType}). Gjesten får koden fra
-                    nøkkelboksen i velkomstmeldingen.
+                    ingen smartlås{p.lockType ? ` (${p.lockType})` : ""}. Ingen kode
+                    lages automatisk for denne eiendommen.
                   </li>
                 ))}
               </ul>
@@ -721,7 +721,7 @@ function ConnectPanel({
                 <code className="rounded bg-sand-100 px-1">
                   {info[p.id].env}
                 </code>
-                . Til da brukes demolåsene.
+                .
               </p>
             )}
           </div>

@@ -1,3 +1,4 @@
+import { reportError } from "@/lib/observability";
 import { timingSafeEqual } from "node:crypto";
 import { json } from "@/lib/payments/http";
 import { syncPayment } from "@/lib/payments/service";
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
     const p = await syncPayment(payment.id);
     return json({ received: true, status: p.status });
   } catch (err) {
-    console.error("[swish-callback]", err);
+    await reportError(err, { area: "payments", step: "swish-callback" });
     return json({ error: "Behandling feilet" }, 500);
   }
 }

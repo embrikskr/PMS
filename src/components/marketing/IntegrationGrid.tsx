@@ -6,7 +6,7 @@ import { Search } from "lucide-react";
 import { integrations, type Integration } from "@/lib/marketing/content";
 import { BrandIcon } from "./ChannelLogos";
 
-const cats = ["Alle", "Kanaler", "Betaling", "Kommunikasjon", "Regnskap", "Automatisering", "Drift"] as const;
+const cats = ["Alle", "Kanaler", "Betaling", "Regnskap", "Drift"] as const;
 
 export function IntegrationGrid() {
   const [cat, setCat] = useState<(typeof cats)[number]>("Alle");
@@ -45,7 +45,7 @@ export function IntegrationGrid() {
         {list.map((i) => (
           <Card key={i.name} i={i} />
         ))}
-        {list.length === 0 && <p className="text-muted">Ingen treff. Savner du en integrasjon? Si fra til oss.</p>}
+        {list.length === 0 && <p className="text-muted">Ingen treff. Savner du en integrasjon? Si fra til oss på kontaktsiden.</p>}
       </div>
     </div>
   );

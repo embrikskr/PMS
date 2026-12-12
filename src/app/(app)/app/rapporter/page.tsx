@@ -1,9 +1,10 @@
 "use client";
 import { useMemo, useState } from "react";
 import { addDays, differenceInCalendarDays, startOfMonth, startOfYear, subMonths } from "date-fns";
-import { CalendarClock, Download, FileSpreadsheet, Mail, Plus } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Download, FileSpreadsheet, FileText } from "lucide-react";
 import clsx from "clsx";
-import { Badge, Button, Card, CardHeader, PageHeader, Tabs, Toggle } from "@/components/app/ui";
+import { Button, Card, PageHeader, Tabs } from "@/components/app/ui";
 import { d, kr } from "@/lib/app/format";
 import { channelName } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
@@ -45,11 +46,6 @@ export default function ReportsPage() {
   const [report, setReport] = useState<ReportId>("property");
   const [period, setPeriod] = useState<PeriodId>("lastMonth");
   const [propertyId, setPropertyId] = useState("all");
-  const [schedules, setSchedules] = useState([
-    { id: "s1", name: "Månedsrapport til eiere", report: "Per eiendom", when: "1. hver måned", to: "Alle eiere", on: true },
-    { id: "s2", name: "Ukesrapport til meg", report: "Per kanal", when: "Mandag kl. 07", to: "Meg", on: true },
-  ]);
-
   const [from, to] = useMemo(() => {
     if (period === "thisMonth") return [startOfMonth(today), addDays(today, 1)];
     if (period === "lastMonth") return [startOfMonth(subMonths(today, 1)), startOfMonth(today)];
@@ -145,7 +141,8 @@ export default function ReportsPage() {
       />
 
       <div className="grid gap-6 xl:grid-cols-[260px_1fr]">
-        <Card className="h-fit p-2">
+        <div className="h-fit space-y-4">
+        <Card className="p-2">
           {REPORTS.map((r) => (
             <button
               key={r.id}
@@ -160,6 +157,25 @@ export default function ReportsPage() {
             </button>
           ))}
         </Card>
+        <Card className="p-2">
+          <Link href="/app/rapporter/aarsrapport" className="flex w-full items-start gap-3 rounded-xl p-3 text-left hover:bg-sand-50">
+            <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+            <span className="flex-1">
+              <span className="block text-sm font-medium">Årsrapport til skattemeldingen</span>
+              <span className="block text-xs text-muted">Leieinntekt per kanal, gebyrer, kostnader og utleiedøgn per eiendom og eier</span>
+            </span>
+            <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+          </Link>
+          <Link href="/app/okonomi?fane=besoksbidrag" className="flex w-full items-start gap-3 rounded-xl p-3 text-left hover:bg-sand-50">
+            <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+            <span className="flex-1">
+              <span className="block text-sm font-medium">Besøksbidrag per kommune</span>
+              <span className="block text-xs text-muted">Månedsrapport for alle kanaler</span>
+            </span>
+            <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+          </Link>
+        </Card>
+        </div>
 
         <div className="space-y-6">
           <Card>
@@ -221,31 +237,6 @@ export default function ReportsPage() {
             </div>
           </Card>
 
-          <Card>
-            <CardHeader
-              title="Rapporter som sendes automatisk"
-              subtitle="På e-post som PDF og CSV"
-              icon={<CalendarClock className="h-4 w-4 text-fjord-500" />}
-              action={
-                <Button size="sm" onClick={() => setSchedules([...schedules, { id: `s${schedules.length + 1}`, name: `${title}, månedlig`, report: title, when: "1. hver måned", to: "Meg", on: true }])}>
-                  <Plus className="h-3.5 w-3.5" />Planlegg denne
-                </Button>
-              }
-            />
-            <ul className="divide-y divide-sand-100 border-t border-sand-200">
-              {schedules.map((s) => (
-                <li key={s.id} className="flex items-center gap-3 px-5 py-3 text-sm">
-                  <Mail className="h-4 w-4 text-muted" />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">{s.name}</p>
-                    <p className="text-xs text-muted">{s.report} · {s.when} · til {s.to}</p>
-                  </div>
-                  <Badge tone={s.on ? "green" : "neutral"}>{s.on ? "Aktiv" : "Av"}</Badge>
-                  <Toggle on={s.on} label={`Slå ${s.on ? "av" : "på"} ${s.name}`} onChange={(v) => setSchedules(schedules.map((x) => (x.id === s.id ? { ...x, on: v } : x)))} />
-                </li>
-              ))}
-            </ul>
-          </Card>
         </div>
       </div>
     </div>

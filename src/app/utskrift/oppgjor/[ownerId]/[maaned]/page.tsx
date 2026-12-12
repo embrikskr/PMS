@@ -24,15 +24,15 @@ export default async function PrintStatement({ params }: { params: Promise<{ own
     const owner = data.owners.find((o) => o.id === ownerId);
     if (!owner) notFound();
     const period = parseMonth(maaned, data.today);
-    const st = computeOwnerStatement({ owner, period, properties: data.properties, bookings: data.bookings, expenses: data.expenses, managerVatRegistered: data.settings.vatRegistered, status: data.statementStatus[`${owner.id}:${period.from}`] ?? "draft" });
-    doc = <StatementDocument statement={st} owner={owner} orgName={data.settings.orgName} orgNumber={data.settings.orgNumber} />;
+    const st = computeOwnerStatement({ owner, period, properties: data.properties, bookings: data.bookings, expenses: data.expenses, managerVatRegistered: data.settings.vatRegistered, country: data.settings.country, status: data.statementStatus[`${owner.id}:${period.from}`] ?? "draft" });
+    doc = <StatementDocument statement={st} owner={owner} orgName={data.settings.orgName} orgNumber={data.settings.orgNumber} currency={data.settings.currency} />;
   } else {
     const ctx = await getPortalOwner(ownerId);
     if (!ctx) notFound();
     const portal = await loadPortalData(ctx.owner);
     const st = portal.statements.find((s) => s.period.from.startsWith(maaned));
     if (!st) notFound();
-    doc = <StatementDocument statement={st} owner={ctx.owner} orgName={portal.orgName} orgNumber={portal.orgNumber} />;
+    doc = <StatementDocument statement={st} owner={ctx.owner} orgName={portal.orgName} orgNumber={portal.orgNumber} currency={portal.currency} />;
   }
 
   return (

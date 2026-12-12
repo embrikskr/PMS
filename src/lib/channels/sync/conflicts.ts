@@ -20,6 +20,10 @@ export interface Overlap {
  * - Samme datoer, ulik kanal, begge ser ut som reservasjoner: "possible_echo"
  *   (Booking.com merker alt som "CLOSED - Not available", så vi kan ikke vite sikkert).
  * - Alt annet som overlapper: "double_booking".
+ *
+ * Sperringer som er importert fra en kanal ("Airbnb (Not available)") er aldri
+ * dobbeltbooking: Airbnb sperrer selv dager for forberedelse, kort varsel og
+ * datoer langt frem, og ingen gjest står bak. De opptar fortsatt kalenderen.
  */
 export function findOverlaps(stays: StayRecord[]): Overlap[] {
   const sorted = [...stays].sort(
@@ -33,6 +37,7 @@ export function findOverlaps(stays: StayRecord[]): Overlap[] {
       if (b.checkIn >= a.checkOut) break; // sortert: ingen senere kan overlappe a
       if (a.unitId !== b.unitId) continue;
       if (!staysOverlap(a.checkIn, a.checkOut, b.checkIn, b.checkOut)) continue;
+      if (isImportedBlock(a) || isImportedBlock(b)) continue;
       const sameDates = a.checkIn === b.checkIn && a.checkOut === b.checkOut;
       const crossChannel = a.channel !== b.channel;
       const oneIsBlock = a.kind !== "reservation" || b.kind !== "reservation";
@@ -47,4 +52,8 @@ export function findOverlaps(stays: StayRecord[]): Overlap[] {
     }
   }
   return out;
+}
+
+function isImportedBlock(s: StayRecord): boolean {
+  return s.kind === "block" && !!s.externalRef;
 }

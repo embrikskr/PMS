@@ -1,3 +1,4 @@
+import { CANCELLATION_POLICIES, DEFAULT_POLICY_ID, refundFor, type CancellationPolicy, type CancellationPolicyId } from "@/lib/payments/policies";
 import type { ChannelId } from "./types";
 
 /**
@@ -16,20 +17,12 @@ export function isChannelManaged(channel: ChannelId): boolean {
   return channel in CHANNEL_EXTRANET;
 }
 
-/** Standard avbestillingsvilkår for direktebookinger (moderat). */
-export const DIRECT_POLICY = {
-  name: "Moderat",
-  fullDays: 14,
-  halfDays: 7,
-  text: "Full refusjon frem til 14 dager før innsjekk. 50 % refusjon 7–13 dager før. Ingen refusjon de siste 7 dagene.",
-};
-
-export function cancellationRefund(opts: { paid: number; checkIn: Date; today: Date }) {
-  const days = Math.floor((startOfDay(opts.checkIn) - startOfDay(opts.today)) / 86_400_000);
-  const pct = days >= DIRECT_POLICY.fullDays ? 100 : days >= DIRECT_POLICY.halfDays ? 50 : 0;
-  return { daysBefore: days, pct, amount: Math.round((opts.paid * pct) / 100) };
-}
-
-function startOfDay(d: Date) {
-  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+/**
+ * Refusjon ved avbestilling av en direktebooking etter avbestillingsregelen som gjelder for
+ * bookingen (se src/lib/payments/policies.ts). Uten regel brukes standarden (moderat).
+ * Brukes for visning i dialogen; selve refusjonen regnes ut på serveren.
+ */
+export function cancellationRefund(opts: { paid: number; checkIn: Date; today: Date; policy?: CancellationPolicy | CancellationPolicyId | null }) {
+  const policy = typeof opts.policy === "string" ? CANCELLATION_POLICIES[opts.policy] : opts.policy;
+  return refundFor(policy ?? CANCELLATION_POLICIES[DEFAULT_POLICY_ID], { paid: opts.paid, checkIn: opts.checkIn, today: opts.today });
 }

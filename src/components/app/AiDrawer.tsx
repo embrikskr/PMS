@@ -4,15 +4,16 @@ import clsx from "clsx";
 import { Sparkles, X, ArrowUp, Loader2 } from "lucide-react";
 import { askAi } from "@/lib/app/ai-client";
 
-type Msg = { role: "user" | "ai"; text: string };
+type Msg = { role: "user" | "ai"; text: string; note?: "example" | "error" };
 const Ctx = createContext<{ open: (q?: string) => void }>({ open: () => {} });
 export const useAiDrawer = () => useContext(Ctx);
 
+// Spørsmål Los kan svare på ut fra vertens egne tall (belegg og inntekt per måned og eiendom).
 const suggestions = [
-  "Hvordan går inntektene denne måneden?",
-  "Finn ledige hull neste tre uker",
-  "Hvem vasker hva i morgen?",
-  "Skriv velkomstmelding til alle som kommer i helgen",
+  "Hvordan gikk forrige måned sammenlignet med måneden før?",
+  "Hvilke måneder er tommest fremover?",
+  "Hvilken eiendom har lavest belegg de neste tre månedene?",
+  "Hvilken kanal gir flest netter?",
 ];
 
 export function AiThread({ initial, compact = false }: { initial?: string; compact?: boolean }) {
@@ -27,9 +28,10 @@ export function AiThread({ initial, compact = false }: { initial?: string; compa
     setMsgs((m) => [...m, { role: "user", text }]);
     setQ("");
     setBusy(true);
-    const history = msgs.map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.text }));
+    // Bare ekte svar tas med som historikk. Tallene (konteksten) hentes på serveren fra datalaget.
+    const history = msgs.filter((m) => !m.note).map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.text }));
     const r = await askAi("chat", { question: text, history, context: { page: typeof window !== "undefined" ? window.location.pathname : "" } });
-    setMsgs((m) => [...m, { role: "ai", text: r.text }]);
+    setMsgs((m) => [...m, { role: "ai", text: r.text || r.error || "Fikk ikke svar.", note: r.source === "ai" ? undefined : r.source === "demo" ? "example" : "error" }]);
     setBusy(false);
   }
 
@@ -51,14 +53,14 @@ export function AiThread({ initial, compact = false }: { initial?: string; compa
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
         {msgs.length === 0 && (
           <div className={clsx("text-center", compact ? "py-6" : "py-12")}>
-            <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#7c5cff,#4a82cd)] text-white shadow-lg shadow-violet-500/20">
+            <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-fjord-800 text-white">
               <Sparkles className="h-5 w-5" />
             </div>
-            <p className="font-display text-lg font-semibold text-fjord-900">Hva kan jeg hjelpe med?</p>
-            <p className="mx-auto mt-1 max-w-xs text-sm text-muted">Spør om bookinger, inntekter, gjester og oppgaver. Jeg kan også gjøre ting for deg.</p>
+            <p className="font-display text-lg font-semibold text-fjord-900">Spør om dine egne tall</p>
+            <p className="mx-auto mt-1 max-w-xs text-sm text-muted">Los svarer ut fra belegg og inntekter i bookingene dine. Los kan ikke endre noe for deg.</p>
             <div className="mt-5 grid gap-2">
               {suggestions.map((s) => (
-                <button key={s} onClick={() => send(s)} className="rounded-xl bg-sand-50 px-3 py-2 text-left text-sm text-ink ring-1 ring-sand-200 hover:bg-white hover:ring-[#7c5cff]/40 cursor-pointer">
+                <button key={s} onClick={() => send(s)} className="rounded-xl bg-sand-50 px-3 py-2 text-left text-sm text-ink ring-1 ring-sand-200 hover:bg-white hover:ring-fjord-300 cursor-pointer">
                   {s}
                 </button>
               ))}
@@ -71,16 +73,17 @@ export function AiThread({ initial, compact = false }: { initial?: string; compa
               className={clsx(
                 "max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed",
                 m.role === "user" ? "bg-fjord-800 text-white rounded-br-md" : "bg-white ring-1 ring-sand-200 text-ink rounded-bl-md",
+                m.note === "error" && "text-muted",
               )}
             >
-              {m.role === "ai" && <Sparkles className="mb-1 h-3.5 w-3.5 text-nordlys" />}
+              {m.note === "example" && <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">Eksempel</span>}
               {m.text}
             </div>
           </div>
         ))}
         {busy && (
           <div className="flex items-center gap-2 text-xs text-muted">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-nordlys" /> Fjordly AI tenker …
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-fjord-500" /> Los ser på tallene …
           </div>
         )}
         <div ref={end} />
@@ -92,7 +95,7 @@ export function AiThread({ initial, compact = false }: { initial?: string; compa
         }}
         className="border-t border-sand-200 p-3"
       >
-        <div className="flex items-end gap-2 rounded-2xl bg-white p-1.5 ring-1 ring-sand-300 focus-within:ring-[#7c5cff]/60">
+        <div className="flex items-end gap-2 rounded-2xl bg-white p-1.5 ring-1 ring-sand-300 focus-within:ring-fjord-400">
           <textarea
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -103,10 +106,10 @@ export function AiThread({ initial, compact = false }: { initial?: string; compa
               }
             }}
             rows={1}
-            placeholder="Spør Fjordly AI …"
+            placeholder="Spør Los …"
             className="max-h-32 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted/70"
           />
-          <button type="submit" disabled={!q.trim() || busy} aria-label="Send" className="flex h-8 w-8 items-center justify-center rounded-xl bg-nordlys text-white disabled:opacity-40 cursor-pointer">
+          <button type="submit" disabled={!q.trim() || busy} aria-label="Send" className="flex h-8 w-8 items-center justify-center rounded-xl bg-fjord-800 text-white disabled:opacity-40 cursor-pointer">
             <ArrowUp className="h-4 w-4" />
           </button>
         </div>
@@ -140,12 +143,12 @@ export function AiDrawerProvider({ children }: { children: React.ReactNode }) {
       >
         <div className="flex items-center justify-between border-b border-sand-200 bg-white px-4 py-3">
           <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[linear-gradient(135deg,#7c5cff,#4a82cd)] text-white">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-fjord-800 text-white">
               <Sparkles className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-sm font-semibold">Fjordly AI</p>
-              <p className="text-[11px] text-muted">Kjenner hele porteføljen din</p>
+              <p className="text-sm font-semibold">Los</p>
+              <p className="text-[11px] text-muted">Svarer ut fra tallene dine</p>
             </div>
           </div>
           <button onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-muted hover:bg-sand-100" aria-label="Lukk">

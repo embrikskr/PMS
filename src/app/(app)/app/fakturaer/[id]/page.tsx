@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { Logo } from "@/components/brand/Logo";
+import { company } from "@/lib/company";
 import { formatMoney } from "@/lib/billing/money";
 import { formatRate } from "@/lib/billing/tax";
 import { requireOrganizationIdForPage as requireOrganizationId } from "@/lib/payments/auth";
@@ -121,8 +121,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           <p className="mt-6 rounded-xl bg-sand-50 p-3">Betal til konto {inv.seller.bankAccount}, merk betalingen med {inv.number}.</p>
         )}
         <footer className="mt-10 flex items-center justify-between border-t border-sand-200 pt-4 text-xs text-muted">
-          <span>Laget med</span>
-          <Logo className="scale-75" />
+          <span>Levert av {company.product}</span>
         </footer>
       </article>
     </div>

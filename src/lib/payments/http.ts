@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { BillingError } from "@/lib/billing/subscriptions";
+import { reportError } from "@/lib/observability";
 import { UnauthorizedError } from "./auth";
+import { DepositError } from "./deposits";
 import { PaymentError } from "./service";
 import { VippsError } from "./vipps";
 
@@ -9,20 +11,21 @@ export function json(data: unknown, status = 200) {
 }
 
 /** Gjør kjente feil om til pene svar, og logger resten uten å lekke detaljer. */
-export function handleError(err: unknown) {
+export function handleError(err: unknown, area: "payments" | "billing" = "payments") {
+  if (err instanceof DepositError) return json({ error: err.message }, err.status);
   if (err instanceof PaymentError || err instanceof BillingError || err instanceof UnauthorizedError) {
     return json({ error: err.message }, err.status);
   }
   if (err instanceof VippsError) {
-    console.error("[vipps]", err.status, JSON.stringify(err.body));
+    void reportError(err, { area, provider: "vipps", status: err.status });
     return json({ error: "Vipps MobilePay svarte med en feil. Prøv igjen, eller betal med kort." }, 502);
   }
   const e = err as { type?: string; message?: string };
   if (e?.type?.startsWith?.("Stripe")) {
-    console.error("[stripe]", e.type, e.message);
+    void reportError(err, { area, provider: "stripe", stripeType: e.type });
     return json({ error: "Kortbetalingen kunne ikke startes. Prøv igjen om litt." }, 502);
   }
-  console.error(err);
+  void reportError(err, { area });
   return json({ error: "Noe gikk galt" }, 500);
 }
 

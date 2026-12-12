@@ -5,7 +5,7 @@
  * Kjernedata kommer fra datalaget (getServiceRepo): Supabase når det er satt opp, ellers DemoRepo.
  * Organisasjonen er alltid sjekket før kallet (innlogging, signert lenke eller cron).
  */
-import { addDays } from "date-fns";
+import { addDays, startOfDay } from "date-fns";
 import * as demo from "@/lib/app/data";
 import type { Booking, Guest, Property, Task, TeamMember } from "@/lib/app/types";
 import { getServiceRepo, isDemoMode } from "@/lib/data";
@@ -103,10 +103,10 @@ export async function createTask(orgId: string, input: Omit<Task, "id" | "status
   return repo(orgId).createTask(rest);
 }
 
-/** Dagens dato i demodataene. */
+/** Dagens dato (midnatt). Demo: datoen demodataene er bygget rundt. */
 export function today(): Date {
-  return demo.today;
+  return isDemoMode ? demo.today : startOfDay(new Date());
 }
 
-export const days = (n: number) => addDays(demo.today, n);
+export const days = (n: number) => addDays(today(), n);
 export { isoDay };

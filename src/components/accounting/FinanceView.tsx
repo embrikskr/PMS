@@ -3,16 +3,22 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useMemo, useState, useTransition } from "react";
-import { AlertTriangle, ChevronDown, Download, FileSpreadsheet, Info, Landmark, Paperclip, Plus, Receipt, Trash2, X } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
+import { AlertTriangle, Download, FileSpreadsheet, Info, Landmark, Paperclip, Plus, Printer, Receipt, Trash2, X } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Badge, Button, Card, CardHeader, Empty, PageHeader, Photo, Stat, Tabs, Toggle } from "@/components/app/ui";
 import { addExpenseAction, deleteExpenseAction } from "@/lib/accounting/actions";
 import { CATEGORY_LABEL } from "@/lib/accounting/accounts";
 import { EXPORT_FORMATS, type ExportFormat } from "@/lib/accounting/export";
 import { nok, nok2 } from "@/lib/accounting/format";
+import { LEVY_SOURCES } from "@/lib/accounting/levy-registry";
 import { formatIsoDate, shortDate } from "@/lib/accounting/period";
-import type { AccountMap, AcctExpense, ExpenseCategory, JournalEntry, LodgingTaxReport, VatReport } from "@/lib/accounting/types";
+import type { AccountMap, AcctExpense, ExpenseCategory, JournalEntry, VatReport } from "@/lib/accounting/types";
+import type { LevyMonthReport } from "@/lib/accounting/visitor-levy";
+import type { Currency } from "@/lib/billing/money";
+import type { Country } from "@/lib/billing/tax";
+import { useCurrency } from "@/components/app/AppI18n";
+import { LevyNotes, LevyReportTables } from "./LevyReport";
 
 type Tab = "oversikt" | "utgifter" | "mva" | "besoksbidrag" | "eksport";
 
@@ -47,12 +53,18 @@ export function FinanceView(props: {
   owners: { id: string; name: string }[];
   vat: VatReport;
   vatRegistered: boolean;
-  lodging: LodgingTaxReport;
+  levy: LevyMonthReport;
+  /** Frist for rapportering og innbetaling av besøksbidrag for måneden. */
+  levyDueDate: string;
+  currency: Currency;
+  country: Country;
   journal: JournalEntry[];
   balance: { account: string; name: string; balance: number }[];
   accountNames: Record<string, string>;
   accounts: AccountMap;
 }) {
+  // Beløp i organisasjonens valuta, også før layouten sender valutaen selv.
+  useCurrency(props.currency);
   const router = useRouter();
   const [tab, setTabState] = useState<Tab>(props.initialTab);
   const go = (patch: Record<string, string>) => {
@@ -69,7 +81,7 @@ export function FinanceView(props: {
     <div>
       <PageHeader
         title="Økonomi"
-        subtitle={`${props.month.label} · regnskap, mva, besøksbidrag og eksport til Fiken og Tripletex${props.mode === "demo" ? " · demodata" : ""}`}
+        subtitle={`${props.month.label} · regnskap, mva, besøksbidrag og regnskapseksport${props.mode === "demo" ? " · demodata" : ""}`}
         actions={
           <>
             <select
@@ -108,9 +120,10 @@ export function FinanceView(props: {
 
       {tab === "oversikt" && <Overview {...props} />}
       {tab === "utgifter" && <Expenses expenses={props.expenses} properties={props.properties} mode={props.mode} />}
-      {tab === "mva" && <Vat vat={props.vat} vatRegistered={props.vatRegistered} termKey={props.termKey} termOptions={props.termOptions} onTerm={(t) => go({ termin: t, fane: "mva" })} />}
-      {tab === "besoksbidrag" && <Lodging report={props.lodging} />}
-      {tab === "eksport" && <Export month={props.month} journal={props.journal} balance={props.balance} />}
+      {tab === "mva" && props.country !== "NO" && <ForeignVatNotice country={props.country} />}
+      {tab === "mva" && props.country === "NO" && <Vat vat={props.vat} vatRegistered={props.vatRegistered} termKey={props.termKey} termOptions={props.termOptions} onTerm={(t) => go({ termin: t, fane: "mva" })} />}
+      {tab === "besoksbidrag" && <Levy report={props.levy} month={props.month} currency={props.currency} vatRegistered={props.vatRegistered} dueDate={props.levyDueDate} />}
+      {tab === "eksport" && <Export month={props.month} journal={props.journal} balance={props.balance} country={props.country} />}
     </div>
   );
 }
@@ -479,80 +492,105 @@ function Vat({ vat, vatRegistered, termKey, termOptions, onTerm }: { vat: VatRep
 
 // ---------------------------------------------------------------------------
 
-function Lodging({ report }: { report: LodgingTaxReport }) {
-  const [open, setOpen] = useState<string | null>(null);
+const VAT_AUTHORITY: Record<Country, { name: string; url: string }> = {
+  NO: { name: "Skatteetaten", url: "https://www.skatteetaten.no/" },
+  SE: { name: "Skatteverket", url: "https://www.skatteverket.se/" },
+  DK: { name: "Skattestyrelsen", url: "https://skat.dk/" },
+  FI: { name: "Verohallinto", url: "https://vero.fi/en/businesses-and-corporations/taxes-and-charges/vat/rates-of-vat/" },
+};
+
+/** Mva-meldingen her følger norske koder og terminer. Andre land får ikke en melding som ser riktig ut uten å være det. */
+function ForeignVatNotice({ country }: { country: Country }) {
+  const a = VAT_AUTHORITY[country];
+  return (
+    <Card className="flex items-start gap-3 p-5 text-sm">
+      <Info className="mt-0.5 h-4 w-4 shrink-0 text-fjord-500" />
+      <div className="space-y-1 text-muted">
+        <p className="font-medium text-ink">Mva-oppstillingen finnes bare for norske organisasjoner</p>
+        <p>Oppstillingen bruker norske mva-koder og terminer. Priser og kvitteringer til gjest regnes med satsen i landet eiendommen ligger i, men selve momsrapporten må du ta i regnskapssystemet ditt.</p>
+        <p>
+          <a href={a.url} target="_blank" rel="noreferrer" className="text-fjord-600 hover:underline">Momsregler hos {a.name}</a>
+        </p>
+      </div>
+    </Card>
+  );
+}
+
+function Levy({ report, month, currency, vatRegistered, dueDate }: { report: LevyMonthReport; month: { key: string; label: string }; currency: Currency; vatRegistered: boolean; dueDate: string }) {
+  const t = report.totals;
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
-      <Card>
-        <CardHeader title="Besøksbidrag" subtitle={`Opphold med innsjekk i ${report.period.label.toLowerCase()} · 3 % av overnattingsprisen ekskl. mva`} />
+      <Card className="pb-4">
+        <CardHeader
+          title={`Besøksbidrag per kommune, ${month.label.toLowerCase()}`}
+          subtitle="Netter som faller i måneden, alle kanaler"
+          action={
+            report.rows.length > 0 ? (
+              <div className="flex gap-2">
+                <a href={`/utskrift/besoksbidrag/${month.key}`} target="_blank" rel="noreferrer">
+                  <Button size="sm">
+                    <Printer className="h-3.5 w-3.5" />
+                    Skriv ut
+                  </Button>
+                </a>
+                <a href={`/api/okonomi/besoksbidrag?maaned=${month.key}`} download>
+                  <Button size="sm" variant="primary">
+                    <Download className="h-3.5 w-3.5" />
+                    CSV
+                  </Button>
+                </a>
+              </div>
+            ) : undefined
+          }
+        />
         {report.rows.length === 0 ? (
-          <Empty icon={<Landmark className="h-5 w-5" />} title="Ikke noe besøksbidrag denne måneden" text={`${report.exemptBookings} bookinger er i kommuner uten godkjent besøksbidrag${report.longStays ? `, ${report.longStays} opphold er 30 netter eller lengre` : ""}. Tromsø, Vågan og Stranda kan kreve inn fra 1. januar 2027.`} />
+          <Empty icon={<Landmark className="h-5 w-5" />} title="Ingen avgift å rapportere denne måneden" text="Ingen opphold i måneden ligger i en kommune der avgiften har trådt i kraft." />
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-y border-sand-200 text-left text-xs text-muted">
-                <th className="px-5 py-2 font-medium">Kommune</th>
-                <th className="px-5 py-2 text-right font-medium">Bookinger</th>
-                <th className="px-5 py-2 text-right font-medium">Netter</th>
-                <th className="px-5 py-2 text-right font-medium">Grunnlag</th>
-                <th className="px-5 py-2 text-right font-medium">Besøksbidrag</th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.rows.map((r) => (
-                <Fragment key={r.municipalityCode}>
-                  <tr className="cursor-pointer border-b border-sand-100 hover:bg-sand-50" onClick={() => setOpen(open === r.municipalityCode ? null : r.municipalityCode)}>
-                    <td className="px-5 py-3">
-                      <ChevronDown className={clsx("mr-1 inline h-3.5 w-3.5 transition", open === r.municipalityCode && "rotate-180")} />
-                      {r.municipality} <span className="text-xs text-muted">({r.municipalityCode})</span>
-                    </td>
-                    <td className="px-5 py-3 text-right tabular-nums">{r.bookings}</td>
-                    <td className="px-5 py-3 text-right tabular-nums">{r.nights}</td>
-                    <td className="px-5 py-3 text-right tabular-nums">{nok2(r.base)}</td>
-                    <td className="px-5 py-3 text-right font-medium tabular-nums">{nok2(r.amount)}</td>
-                  </tr>
-                  {open === r.municipalityCode &&
-                    r.lines.map((l) => (
-                      <tr key={l.bookingId} className="border-b border-sand-100 bg-sand-50/60 text-xs">
-                        <td className="py-2 pl-10 pr-5">
-                          {l.propertyName} · {l.code} {l.ownerName && <span className="text-muted">· eier {l.ownerName}</span>}
-                        </td>
-                        <td className="px-5 py-2 text-right">{shortDate(l.checkIn)}</td>
-                        <td className="px-5 py-2 text-right tabular-nums">{l.nights}</td>
-                        <td className="px-5 py-2 text-right tabular-nums">{nok2(l.base)}</td>
-                        <td className="px-5 py-2 text-right tabular-nums">{nok2(l.amount)}</td>
-                      </tr>
-                    ))}
-                </Fragment>
-              ))}
-              <tr className="font-semibold">
-                <td className="px-5 py-3" colSpan={4}>
-                  Sum å rapportere
-                </td>
-                <td className="px-5 py-3 text-right tabular-nums">{nok2(report.total)}</td>
-              </tr>
-            </tbody>
-          </table>
+          <LevyReportTables report={report} currency={currency} />
         )}
+        <div className="px-5 pt-4">
+          <LevyNotes report={report} />
+        </div>
       </Card>
-      <Card className="h-fit space-y-2 p-5 text-xs text-muted">
-        <p className="flex items-center gap-1.5 font-medium text-ink">
-          <AlertTriangle className="h-3.5 w-3.5 text-sol-500" />
-          Om besøksbidrag
-        </p>
-        <p>Loven trådte i kraft 1. juli 2026. Kommuner med godkjent plan kan kreve 3 % av overnattingsprisen ekskl. mva for opphold under 30 døgn, også ved privat utleie. Mva beregnes oppå bidraget.</p>
-        <p>Godkjent 28.10.2026: Tromsø, Vågan og Stranda, tidligst fra 1.1.2027. Sjekk lokal forskrift for startdato og innrapportering.</p>
-        <p>Ved formidling er eieren utleier og ansvarlig for bidraget; Fjordly krever det inn fra gjesten og viser det per eier.</p>
-        <p>{report.exemptBookings} bookinger denne måneden er i kommuner uten besøksbidrag.</p>
-      </Card>
+      <div className="space-y-4">
+        {report.rows.length > 0 && (
+          <Card className="p-5">
+            <p className="text-xs text-muted">Du betaler inn for {month.label.toLowerCase()}</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{nok2(t.hostPays)}</p>
+            <p className="mt-1 text-xs text-muted">Kanalene er ansvarlige for {nok2(t.channelResponsible)} av {nok2(t.amount)}.</p>
+            <p className="mt-3 text-xs text-muted">
+              {vatRegistered ? `Følger mva-terminen: frist ${formatIsoDate(dueDate)}.` : `Ikke mva-registrert: betales årlig, frist ${formatIsoDate(dueDate)}.`} Eiere som selv er selger kan ha en annen frist.
+            </p>
+          </Card>
+        )}
+        <Card className="h-fit space-y-2 p-5 text-xs text-muted">
+          <p className="flex items-center gap-1.5 font-medium text-ink">
+            <AlertTriangle className="h-3.5 w-3.5 text-sol-500" />
+            Slik regner vi
+          </p>
+          <p>Besøksbidraget er 3 % av prisen for overnattingen uten mva, for opphold under 30 døgn. Mva kommer i tillegg. Kanalprovisjon trekkes ikke fra grunnlaget.</p>
+          <p>Den som selger overnattingen betaler inn til kommunen. Er selgeren ikke mva-registrert og kanalen krever inn betalingen fra gjesten, er kanalen ansvarlig. Hvilke kanaler det gjelder velger du under <Link href="/app/regler" className="text-fjord-600 hover:underline">Regler</Link>.</p>
+          <p>Vi vet ikke om kanalen faktisk har betalt inn. Kontroller mot utbetalingsrapporten fra kanalen.</p>
+          <p>Startdato per kommune følger lokal forskrift. Der datoen ikke er bekreftet, står det i rapporten.</p>
+          <ul className="space-y-0.5 pt-1">
+            {LEVY_SOURCES.map((x) => (
+              <li key={x.url}>
+                <a href={x.url} target="_blank" rel="noreferrer" className="text-fjord-600 hover:underline">{x.label}</a>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------
 
-function Export({ month, journal, balance }: { month: { key: string; label: string; from: string; to: string }; journal: JournalEntry[]; balance: { account: string; name: string; balance: number }[] }) {
-  const [format, setFormat] = useState<ExportFormat>("tripletex");
+function Export({ month, journal, balance, country }: { month: { key: string; label: string; from: string; to: string }; journal: JournalEntry[]; balance: { account: string; name: string; balance: number }[]; country: Country }) {
+  // Fiken og Tripletex er norske regnskapssystemer: andre land får bare den generelle hovedboken.
+  const formats = country === "NO" ? EXPORT_FORMATS : EXPORT_FORMATS.filter((f) => f.id === "hovedbok");
+  const [format, setFormat] = useState<ExportFormat>(country === "NO" ? "tripletex" : "hovedbok");
   const [startVoucher, setStartVoucher] = useState(1);
   const href = `/api/okonomi/eksport?${new URLSearchParams({ format, fra: month.from, til: month.to, bilag: String(startVoucher) }).toString()}`;
   const counts = useMemo(() => {
@@ -566,7 +604,7 @@ function Export({ month, journal, balance }: { month: { key: string; label: stri
         <Card>
           <CardHeader title={`Eksport for ${month.label.toLowerCase()}`} subtitle={`${journal.length} bilag: ${counts.booking} bookinger, ${counts.expense} utgifter, ${counts.owner_settlement} månedshonorar, ${counts.owner_payout} utbetalinger til eiere`} icon={<FileSpreadsheet className="h-4 w-4 text-fjord-500" />} />
           <div className="grid gap-3 px-5 sm:grid-cols-3">
-            {EXPORT_FORMATS.map((f) => (
+            {formats.map((f) => (
               <button key={f.id} onClick={() => setFormat(f.id)} className={clsx("cursor-pointer rounded-xl border p-3 text-left transition", format === f.id ? "border-fjord-500 bg-fjord-50" : "border-sand-200 hover:border-sand-300")}>
                 <p className="text-sm font-semibold">{f.name}</p>
                 <p className="mt-1 text-xs text-muted">{f.description}</p>

@@ -15,6 +15,7 @@ export function SearchForm({
   showPlace,
   guestLabels,
   compact,
+  lang,
 }: {
   action: string;
   t: Pick<SiteText, "where" | "checkIn" | "checkOut" | "guests" | "search">;
@@ -23,6 +24,8 @@ export function SearchForm({
   /** Etiketter for 1, 2, … gjester (funksjoner kan ikke sendes til klientkomponenter). */
   guestLabels: string[];
   compact?: boolean;
+  /** Settes når språket er valgt i adressen, så søket beholder det. */
+  lang?: string;
 }) {
   const router = useRouter();
   const [f, setF] = useState<Values>({ inn: "", ut: "", gjester: "2", sted: "", ...defaults });
@@ -30,6 +33,7 @@ export function SearchForm({
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
+    if (lang) q.set("lang", lang);
     router.push(`${action}?${q}`);
   }
   const field = "h-11 w-full rounded-lg border border-[var(--line)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)] outline-none focus:border-[var(--p)]";

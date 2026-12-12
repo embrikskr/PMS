@@ -1,6 +1,5 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { features } from "@/lib/features";
 import { useState } from "react";
 import { CheckCircle2, CreditCard, Landmark, Receipt } from "lucide-react";
 import { Btn, Field, Panel, Pill, inputClass } from "@/components/payments/ui";
@@ -74,7 +73,7 @@ export function PaymentSettingsForm({
     <form onSubmit={save} className="space-y-6">
       {env.demo && (
         <div className="rounded-2xl border border-sol-200 bg-sol-50 p-4 text-sm text-sol-600">
-          Demomodus. Legg inn STRIPE_SECRET_KEY (testnøkkel) i .env.local for ekte testbetalinger.
+          Demomodus: betalinger simuleres, og Stripe-tilkoblingen er ikke ekte.
         </div>
       )}
 

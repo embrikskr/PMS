@@ -1,13 +1,13 @@
-import { requireOrganizationId } from "@/lib/payments/auth";
+import { requireOrgContext } from "@/lib/payments/auth";
 import { handleError, json } from "@/lib/payments/http";
 import { acceptOffer } from "@/lib/billing/offers";
 
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const org = await requireOrganizationId();
+    const ctx = await requireOrgContext({ write: true });
     const { id } = await params;
-    return json(await acceptOffer(org, id));
+    return json(await acceptOffer(ctx.organizationId, id, ctx.email ?? undefined));
   } catch (err) {
-    return handleError(err);
+    return handleError(err, "billing");
   }
 }

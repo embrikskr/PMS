@@ -1,8 +1,8 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, differenceInCalendarDays, format, isSameDay } from "date-fns";
 import clsx from "clsx";
-import { AlarmClock, Camera, CheckSquare, Plus, Smartphone, Sparkles, Zap, ChevronRight, ChevronLeft, X } from "lucide-react";
+import { AlarmClock, CheckSquare, Plus, Zap, ChevronRight, ChevronLeft, X } from "lucide-react";
 import { Avatar, Badge, Button, Card, CardHeader, PageHeader, Photo, Tabs, Progress } from "@/components/app/ui";
 import { d, kr } from "@/lib/app/format";
 import type { Task, TaskStatus, TaskType } from "@/lib/app/types";
@@ -11,6 +11,11 @@ import { useData } from "@/lib/app/store";
 import { createTaskAction, updateTaskAction } from "../actions";
 import { useAppT } from "@/components/app/AppI18n";
 import { TaskSchedule, UNASSIGNED } from "@/components/app/tasks/TaskSchedule";
+import { CleanersPanel, IssuesPanel, PayoutsPanel, ProofDialog, ReportsPanel, useCleaningData } from "@/components/app/tasks/CleaningPanels";
+import { notifyCleanersNowAction } from "./actions";
+
+type View = "kalender" | "tavle" | "vaskeplan" | "rapporter" | "avvik" | "vaskere" | "utbetaling";
+const VIEWS: View[] = ["kalender", "tavle", "vaskeplan", "rapporter", "avvik", "vaskere", "utbetaling"];
 
 const cols: { id: TaskStatus; label: string }[] = [
   { id: "todo", label: "Å gjøre" },
@@ -33,7 +38,23 @@ export default function TasksPage() {
   const [items, setItems] = useState<Task[]>(seed);
   const [creating, setCreating] = useState(false);
   useEffect(() => setItems(seed), [seed]);
-  const [view, setView] = useState<"kalender" | "tavle" | "vaskeplan">("kalender");
+  const [view, setView] = useState<View>("kalender");
+  const [proof, setProof] = useState<{ taskId: string } | { bookingId: string } | null>(null);
+  const cleaning = useCleaningData();
+  const notifyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Lenker som /app/oppgaver?vis=avvik åpner riktig fane.
+  useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get("vis") as View | null;
+    if (v && VIEWS.includes(v)) setView(v);
+  }, []);
+  useEffect(() => () => {
+    if (notifyTimer.current) clearTimeout(notifyTimer.current);
+  }, []);
+  /** Vaskeren får e-post litt etter siste endring (samlet), uten å vente på neste cron-kjøring. */
+  const notifySoon = () => {
+    if (notifyTimer.current) clearTimeout(notifyTimer.current);
+    notifyTimer.current = setTimeout(() => void notifyCleanersNowAction(), 20_000);
+  };
   const [who, setWho] = useState("alle");
   const [type, setType] = useState<TaskType | "alle">("alle");
   const { a } = useAppT();
@@ -46,6 +67,7 @@ export default function TasksPage() {
     setItems((list) => list.map((x) => (x.id === id ? { ...x, ...patch } : x)));
     void updateTaskAction(id, patch).then((r) => {
       if (!r.ok) setItems((list) => list.map((x) => (x.id === id ? before : x)));
+      else if (patch.assignee !== undefined || patch.due !== undefined) notifySoon();
     });
   };
 
@@ -65,11 +87,18 @@ export default function TasksPage() {
     <div>
       <PageHeader
         title="Oppgaver og renhold"
-        subtitle="Vask opprettes automatisk ved hver utsjekk og sendes til renholderens mobil."
         actions={
           <>
-            <Tabs value={view} onChange={setView} tabs={[{ id: "kalender", label: tx.views.calendar }, { id: "tavle", label: tx.views.board }, { id: "vaskeplan", label: tx.views.plan }]} />
-            {view !== "vaskeplan" && (
+            <Tabs value={view} onChange={setView} tabs={[
+              { id: "kalender", label: tx.views.calendar },
+              { id: "tavle", label: tx.views.board },
+              { id: "vaskeplan", label: tx.views.plan },
+              { id: "rapporter", label: "Rapporter" },
+              { id: "avvik", label: "Avvik", count: cleaning.data?.issues.filter((i) => i.status === "open").length || undefined },
+              { id: "vaskere", label: "Vaskere" },
+              { id: "utbetaling", label: "Utbetaling" },
+            ]} />
+            {(view === "kalender" || view === "tavle") && (
               <select value={type} onChange={(e) => setType(e.target.value as TaskType | "alle")} className="h-9 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300">
                 <option value="alle">{tx.allTypes}</option>
                 {TASK_TYPES.map((ty) => <option key={ty} value={ty}>{tx.types[ty] ?? ty}</option>)}
@@ -86,20 +115,16 @@ export default function TasksPage() {
         }
       />
 
-      {view !== "kalender" && <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {(view === "tavle" || view === "vaskeplan") && <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <Card className="p-4"><p className="text-xs text-muted">Åpne oppgaver</p><p className="mt-1 text-2xl font-semibold">{items.filter((t) => t.status !== "done").length}</p></Card>
-        <Card className="p-4"><p className="text-xs text-muted">Vask neste 7 dager</p><p className="mt-1 text-2xl font-semibold">{items.filter((t) => t.type === "Vask" && t.status !== "done").length}</p></Card>
-        <Card className="p-4"><p className="text-xs text-muted">Tette bytter (ut og inn samme dag)</p><p className="mt-1 text-2xl font-semibold text-rose-600">{items.filter((t) => t.type === "Vask" && t.priority === "høy" && t.status !== "done").length}</p></Card>
-        <Card className="flex items-center gap-3 bg-fjord-900 p-4 text-white">
-          <Smartphone className="h-8 w-8 text-sol-300" />
-          <div className="text-sm"><p className="font-semibold">Renholder-appen</p><p className="text-xs text-fjord-100/70">Sjekklister, bilder og timer – uten innlogging</p></div>
-        </Card>
+        <Card className="p-4"><p className="text-xs text-muted">Vask som ikke er ferdig</p><p className="mt-1 text-2xl font-semibold">{items.filter((t) => t.type === "Vask" && t.status !== "done").length}</p></Card>
+        <Card className="p-4"><p className="text-xs text-muted">Åpne avvik</p><p className="mt-1 text-2xl font-semibold">{cleaning.data ? cleaning.data.issues.filter((i) => i.status === "open").length : "–"}</p></Card>
       </div>}
 
       {creating && <NewTask onClose={() => setCreating(false)} />}
 
       {view === "kalender" ? (
-        <TaskSchedule items={items} onUpdate={update} typeFilter={type} />
+        <TaskSchedule items={items} onUpdate={update} typeFilter={type} extraPeople={cleaning.data?.cleaners.filter((c) => c.active).map((c) => c.name)} onShowReport={(taskId) => setProof({ taskId })} />
       ) : view === "tavle" ? (
         <div className="grid gap-4 lg:grid-cols-3">
           {cols.map((col) => {
@@ -111,21 +136,34 @@ export default function TasksPage() {
                   <span className="rounded-full bg-white px-2 text-xs text-muted ring-1 ring-sand-200">{list.length}</span>
                 </div>
                 <div className="space-y-2.5">
-                  {list.map((t) => <TaskCard key={t.id} t={t} onMove={move} />)}
+                  {list.map((t) => <TaskCard key={t.id} t={t} onMove={move} onReport={(id) => setProof({ taskId: id })} />)}
                   {list.length === 0 && <p className="py-8 text-center text-xs text-muted">Tomt</p>}
                 </div>
               </div>
             );
           })}
         </div>
-      ) : (
+      ) : view === "vaskeplan" ? (
         <CleaningPlan />
+      ) : view === "utbetaling" ? (
+        <PayoutsPanel />
+      ) : cleaning.error ? (
+        <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">{cleaning.error}</p>
+      ) : !cleaning.data ? (
+        <p className="text-sm text-muted">Henter …</p>
+      ) : view === "rapporter" ? (
+        <ReportsPanel data={cleaning.data} onOpenProof={(taskId) => setProof({ taskId })} onOpenBooking={(bookingId) => setProof({ bookingId })} />
+      ) : view === "avvik" ? (
+        <IssuesPanel data={cleaning.data} reload={cleaning.reload} onOpenProof={(taskId) => setProof({ taskId })} />
+      ) : (
+        <CleanersPanel data={cleaning.data} reload={cleaning.reload} />
       )}
+      {proof && <ProofDialog target={proof} onClose={() => setProof(null)} />}
     </div>
   );
 }
 
-function TaskCard({ t, onMove }: { t: Task; onMove: (id: string, dir: 1 | -1) => void }) {
+function TaskCard({ t, onMove, onReport }: { t: Task; onMove: (id: string, dir: 1 | -1) => void; onReport: (id: string) => void }) {
   const { getProperty, team, today } = useData();
   const p = getProperty(t.propertyId);
   const member = team.find((m) => m.name === t.assignee);
@@ -156,7 +194,8 @@ function TaskCard({ t, onMove }: { t: Task; onMove: (id: string, dir: 1 | -1) =>
         <Avatar name={t.assignee} color={member?.avatar ?? "#5b6b69"} size={22} />
         <span className="truncate text-xs text-muted">{t.assignee}</span>
         {t.cost && <span className="text-xs text-muted">· {kr(t.cost)}</span>}
-        <div className="ml-auto flex gap-1">
+        <div className="ml-auto flex items-center gap-1">
+          {t.status !== "todo" && <button onClick={() => onReport(t.id)} className="rounded-md px-1.5 py-1 text-[11px] text-fjord-700 hover:bg-sand-100">Rapport</button>}
           {t.status !== "todo" && <button onClick={() => onMove(t.id, -1)} className="rounded-md p-1 text-muted hover:bg-sand-100" aria-label="Flytt tilbake"><ChevronLeft className="h-3.5 w-3.5" /></button>}
           {t.status !== "done" && <button onClick={() => onMove(t.id, 1)} className="rounded-md p-1 text-muted hover:bg-sand-100" aria-label="Flytt fram"><ChevronRight className="h-3.5 w-3.5" /></button>}
         </div>
@@ -169,7 +208,7 @@ function CleaningPlan() {
   const { activeBookings, getProperty, today } = useData();
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(today, i)), [today]);
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
+    <div>
       <Card>
         <CardHeader title="Vaskeplan neste 7 dager" subtitle="Vinduet mellom utsjekk og neste innsjekk" />
         <div className="divide-y divide-sand-100">
@@ -193,7 +232,7 @@ function CleaningPlan() {
                           <p className="text-sm font-medium">{p.name}</p>
                           <p className="text-xs text-muted">Ut {p.checkOutTime}{next ? ` → inn ${p.checkInTime} (${Math.round((Number(p.checkInTime.slice(0, 2)) - Number(p.checkOutTime.slice(0, 2))))} t vindu)` : " · ingen ankomst samme dag"}</p>
                         </div>
-                        <span className="text-xs text-muted">{p.cleaner}</span>
+                        {p.cleaner && <span className="text-xs text-muted">{p.cleaner}</span>}
                         {next ? <Badge tone="red">Tett bytte</Badge> : <Badge tone="green">Fleksibel</Badge>}
                       </div>
                     );
@@ -204,21 +243,6 @@ function CleaningPlan() {
           })}
         </div>
       </Card>
-      <div className="space-y-6">
-        <Card className="border-violet-200 bg-[linear-gradient(180deg,#f6f3ff,white)] p-5">
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-violet-900"><Sparkles className="h-4 w-4" />AI-planlegger</p>
-          <p className="mt-2 text-sm text-violet-950/80">Kari har tre tette bytter på samme dag i ulike byer. Jeg foreslår å flytte Hafjell til Rent & Pent AS og gi Kari kjøretid mellom Trysil og Balestrand.</p>
-          <Button size="sm" variant="ai" className="mt-3">Bruk forslaget</Button>
-        </Card>
-        <Card className="p-5">
-          <p className="text-sm font-semibold">Siste vaskerapport</p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {["1505691938895-1758d7feb511", "1513694203232-719a280e022f", "1586023492125-27b2c045efd7"].map((id) => <Photo key={id} src={img(id, 240)} alt="" className="h-20 w-full rounded-lg" />)}
-          </div>
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-muted"><Camera className="h-3.5 w-3.5" />Kari Nilsen · Fjordhytta · i går 14:32 · 2 t 10 min</p>
-          <p className="mt-2 rounded-lg bg-sol-50 p-2 text-xs text-sol-600">Merknad: Glass knust på kjøkkenet. Erstatning kan kreves fra gjesten.</p>
-        </Card>
-      </div>
     </div>
   );
 }

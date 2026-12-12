@@ -7,7 +7,8 @@ import { toMinor, toMajor, type Currency } from "@/lib/billing/money";
 import type { Country } from "@/lib/billing/tax";
 import { DEMO_ORG_ID } from "@/lib/payments/store";
 import { municipalityFromCity } from "./municipality";
-import { addDaysIso, todayIso } from "./dates";
+import { addDaysIso, eachNight, todayIso } from "./dates";
+import { listReleasableHolds } from "./holds";
 import type { BookingRepo, BookingSite, Listing } from "./types";
 
 interface DLProperty {
@@ -31,6 +32,8 @@ interface DLProperty {
   description: string;
   municipalityCode?: string | null;
   minNights?: number;
+  address?: string | null;
+  houseRules?: string | null;
 }
 
 export interface PublicRepoLike {
@@ -98,6 +101,8 @@ export function createDataBookingRepo(repo: PublicRepoLike): BookingRepo {
       fromPrice: toMinor(open.length ? Math.min(...open) : 0),
       rating: p.reviewCount > 0 ? p.rating : null,
       reviewCount: p.reviewCount,
+      address: p.address ?? null,
+      houseRules: p.houseRules ?? null,
     };
   }
 
@@ -106,14 +111,20 @@ export function createDataBookingRepo(repo: PublicRepoLike): BookingRepo {
     if (!org) return null;
     const listings = await Promise.all((await repo.getPublicListings(slug)).map((l) => toListing(l.property)));
     const s = org.settings as Record<string, string | undefined>;
+    // Navn, logo og kontakt fra den publiserte nettsiden når den finnes.
+    const web = ((org.settings.website as { published?: Record<string, unknown> | null } | undefined)?.published ?? {}) as Record<string, unknown>;
+    const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
     return {
       organizationId: org.id === "demo" ? DEMO_ORG_ID : org.id,
       slug: org.slug,
-      name: s.booking_title ?? org.name,
+      name: str(s.booking_title) ?? str(web.name) ?? org.name,
       tagline: s.booking_tagline ?? "Book direkte og få beste pris.",
       heroImage: s.booking_hero ?? listings[0]?.images[0] ?? "",
-      accent: s.booking_accent ?? "#255fac",
-      email: s.booking_email ?? null,
+      accent: str(s.booking_accent) ?? str(web.primary) ?? "#255fac",
+      email: str(s.booking_email) ?? str(web.email),
+      phone: str(web.phone),
+      logo: str(web.logo),
+      termsText: str(s.booking_terms),
       listings,
     };
   }
@@ -126,11 +137,14 @@ export function createDataBookingRepo(repo: PublicRepoLike): BookingRepo {
       return s && listing ? { site: s, listing } : null;
     },
     async getBlockedNights(listingId, from, to) {
-      const [busy, prices] = await Promise.all([
+      const [busy, prices, expired] = await Promise.all([
         repo.busyNights(listingId, localDate(from), localDate(to)),
         repo.getNightlyPrices(listingId, localDate(from), localDate(to)),
+        // Utløpte, ubetalte hold som ennå ikke er ryddet skal aldri blokkere.
+        listReleasableHolds(new Date(), listingId).catch(() => []),
       ]);
       const blocked = new Set(busy);
+      for (const h of expired) for (const n of eachNight(h.checkIn, h.checkOut)) blocked.delete(n);
       for (const p of prices) if (p.closed) blocked.add(p.date);
       return [...blocked].filter((d) => d >= from && d < to).sort();
     },

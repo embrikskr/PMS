@@ -86,16 +86,21 @@ select public.accept_invitation(current_setting('test.token')) is not null;
 reset role;
 select pg_temp.assert((select role from public.organization_members where user_id = '00000000-0000-0000-0000-00000000000c') = 'cleaner', 'Carl er vasker');
 set role authenticated;
-select pg_temp.assert((select count(*) from public.properties) = 1, 'vasker ser eiendom');
+select pg_temp.assert((select count(*) from public.properties) = 0, 'vasker ser ikke eiendom uten oppgave');
 select pg_temp.assert((select count(*) from public.guests) = 0, 'vasker ser ikke gjester');
 select pg_temp.assert((select count(*) from public.bookings) = 0, 'vasker ser ikke bookinger uten oppgave');
 select pg_temp.assert((select count(*) from public.messages) = 0, 'vasker ser ikke meldinger');
 select pg_temp.assert((select count(*) from public.tasks) = 0, 'vasker ser ikke andres oppgaver');
+-- Tildeling skjer som service_role (uten innlogget bruker)
 reset role;
+select set_config('request.jwt.claim.sub', '', false);
 update public.tasks set assigned_to = '00000000-0000-0000-0000-00000000000c', status = 'todo';
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', false);
 set role authenticated;
 select pg_temp.assert((select count(*) from public.tasks) = 1, 'vasker ser egen oppgave');
-select pg_temp.assert((select count(*) from public.bookings) = 1, 'vasker ser booking for egen oppgave');
+select pg_temp.assert((select count(*) from public.properties) = 1, 'vasker ser eiendommen til egen oppgave');
+select pg_temp.assert((select count(*) from public.bookings) = 0, 'vasker ser ikke bookingraden, heller ikke for egen oppgave');
+select pg_temp.assert((select count(*) from public.my_task_stays() where check_out > check_in) = 1, 'vasker får oppholdsdatoer for egen oppgave');
 update public.tasks set status = 'done';
 select pg_temp.assert((select completed_by from public.tasks) = '00000000-0000-0000-0000-00000000000c', 'fullført av');
 do $$ begin

@@ -12,3 +12,25 @@ export { ChannexClient } from "./channex/client";
 export { findOverlaps } from "./sync/conflicts";
 export { buildAvailability, buildRestrictions } from "./sync/ari";
 export { syncConnection, applyRevision, refreshConflicts, syncMany } from "./sync/engine";
+export { DemoChannelStore, DEMO_ORG_ID } from "./demo-store";
+export {
+  buildOverview,
+  channelLabel,
+  connectCalendar,
+  ensureExportToken,
+  notifyOrganization,
+  openConflicts,
+  removeCalendar,
+  rotateExportToken,
+  syncConnections,
+  syncEverything,
+  syncOrganization,
+  ICAL_CHANNELS,
+  type ChannelOverview,
+  type ConflictView,
+  type ConnectionView,
+  type ICalChannel,
+  type ManageCtx,
+} from "./manage";
+// Bare for serveren (bruker databasen og e-post):
+export { getChannelStore, getManageCtx, listOpenConflicts, syncIfStale } from "./server";

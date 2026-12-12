@@ -1,5 +1,7 @@
 import type { Currency } from "@/lib/billing/money";
 import type { Country, StayLineInput, StayQuote } from "@/lib/billing/tax";
+import type { GuestLang } from "@/lib/guest-lang";
+import type { CancellationPolicyId } from "./policies";
 
 export type ProviderId = "stripe" | "vipps" | "swish" | "demo";
 
@@ -57,6 +59,72 @@ export interface Payment {
   paidAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Avbestillingsregelen som gjaldt da betalingen ble opprettet. */
+  cancellationPolicyId?: CancellationPolicyId | null;
+  /** Skadegebyr (inngår i amount, refunderes ikke) og avtalt depositum. */
+  protection?: PaymentProtection | null;
+  /** Gjestens språk: betalingsside, Stripe Checkout og kvittering på e-post. */
+  guestLang?: GuestLang | null;
+  /** false: ingen kvittering på e-post (f.eks. når bookingbekreftelsen dekker betalingen). */
+  sendReceipt?: boolean;
+  receiptSentAt?: string | null;
+  /** Stripe-kunde og lagret kort, brukt til depositum-reservasjon nær innsjekk. */
+  stripeCustomerId?: string | null;
+  stripePaymentMethodId?: string | null;
+}
+
+export interface PaymentProtection {
+  /** Skadegebyr inkl. mva i øre. Del av amount, refunderes ikke ved avbestilling. */
+  damageFee: number;
+  deposit: { amount: number; holdDaysBefore: number; releaseDaysAfter: number } | null;
+}
+
+export type DamageProtectionMode = "none" | "fee" | "deposit";
+
+/** Vertens valg for skadedekning. propertyId null = organisasjonens standard. */
+export interface DamageProtectionSetting {
+  organizationId: string;
+  propertyId: string | null;
+  mode: DamageProtectionMode;
+  /** Skadegebyr i øre (slik verten har satt prisen, se pricesIncludeVat). */
+  feeAmount: number;
+  /** Depositum i øre. */
+  depositAmount: number;
+  /** Reservasjonen legges på kortet så mange dager før innsjekk. */
+  holdDaysBefore: number;
+  /** Frigis så mange dager etter utsjekk hvis verten ikke har trukket. */
+  releaseDaysAfter: number;
+}
+
+export type DepositHoldStatus = "scheduled" | "held" | "released" | "captured" | "failed" | "cancelled";
+
+/** Depositum som reservasjon på gjestens kort. */
+export interface DepositHold {
+  id: string;
+  organizationId: string;
+  paymentId: string | null;
+  bookingId: string | null;
+  propertyId: string | null;
+  status: DepositHoldStatus;
+  currency: Currency;
+  amount: number;
+  capturedAmount: number;
+  captureReason: string | null;
+  guestName: string;
+  propertyName: string;
+  checkIn: string;
+  checkOut: string;
+  /** ISO-dato reservasjonen legges på kortet. */
+  holdOn: string;
+  /** ISO-dato den frigis automatisk. */
+  releaseOn: string;
+  heldAt: string | null;
+  stripeCustomerId: string | null;
+  stripePaymentMethodId: string | null;
+  stripePaymentIntentId: string | null;
+  lastError: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface PaymentEvent {
@@ -68,6 +136,8 @@ export interface PaymentEvent {
   externalId: string;
   payload: unknown;
   receivedAt: string;
+  /** Satt når hendelsen er ferdig behandlet (webhooks). */
+  processedAt?: string | null;
 }
 
 export interface Refund {
@@ -108,6 +178,9 @@ export interface PaymentAccount {
   bankAccount: string | null;
   invoicePrefix: string;
   nextInvoiceNumber: number;
+  /** Navnet gjesten kjenner verten under (organisasjonens navn), og logo hvis den finnes. */
+  displayName?: string | null;
+  logoUrl?: string | null;
 }
 
 export interface InvoiceLine {
@@ -223,4 +296,13 @@ export interface CreatePaymentRequestInput {
   expiresInHours?: number;
   /** Overstyrer organisasjonens avgiftsoppsett for denne eiendommen (land og kommune). */
   taxOverrides?: { country?: import("@/lib/billing/tax").Country; municipalityCode?: string | null };
+  /** Gjestens språk (nb, en, de, sv, da, fi). */
+  guestLang?: GuestLang | null;
+  /** Sett false for å slå av kvittering på e-post for denne betalingen. Standard: true. */
+  sendReceipt?: boolean;
+  /**
+   * Resultatet av getDamageProtection(orgId, propertyId). Skadegebyret legges til som egen linje
+   * (hvis det ikke allerede ligger i lines), og depositum reserveres på kortet nær innsjekk.
+   */
+  damageProtection?: { lines: StayLineInput[]; deposit: PaymentProtection["deposit"] } | null;
 }

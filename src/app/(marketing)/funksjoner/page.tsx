@@ -8,7 +8,7 @@ import { features, featureGroups } from "@/lib/marketing/features";
 
 export const metadata: Metadata = {
   title: "Funksjoner",
-  description: "Kanalstyring, felles innboks, AI, dynamisk prising, kortbetaling, renhold og eieroppgjør i ett utleiesystem.",
+  description: "Kanalstyring, innboks, AI-forslag, dynamisk prising, kortbetaling, renhold og eieroppgjør i ett utleiesystem.",
 };
 
 export default function FeaturesPage() {
@@ -16,8 +16,8 @@ export default function FeaturesPage() {
     <>
       <PageHero
         eyebrow="Plattformen"
-        title="Tolv moduler som snakker sammen."
-        text="Tolv moduler som henger sammen, slik at en booking på Airbnb automatisk blir til en velkomstmelding, en vaskeoppgave og en linje i eieroppgjøret."
+        title="Moduler som snakker sammen."
+        text="Modulene henger sammen, slik at en booking blir til en velkomstmelding, en vaskeoppgave og en linje i eieroppgjøret."
       >
         <Button href="/registrer" size="lg" arrow>Kom i gang</Button>
         <Button href="/demo" size="lg" variant="secondary">Bestill demo</Button>

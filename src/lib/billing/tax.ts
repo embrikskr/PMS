@@ -23,6 +23,7 @@ export type LineKind =
   | "cleaning" // obligatorisk sluttrengjøring, del av overnattingen
   | "mandatory_fee" // andre obligatoriske gebyrer (sengetøy, strøm) solgt sammen med overnattingen
   | "extra_service" // frivillige tillegg (sykkelleie, badestamp, transport): alminnelig sats
+  | "damage_fee" // skadegebyr på direktebooking: obligatorisk, følger overnattingen, refunderes ikke
   | "discount" // rabatt på overnatting (negativt beløp)
   | "deposit"; // depositum, ingen mva
 

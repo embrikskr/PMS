@@ -18,9 +18,13 @@ describe("autopilot-regler", () => {
   it("utkast-modus sender aldri", () => {
     expect(decide({ ...base, settings: { ...auto, mode: "draft" }, ai: { needsHost: false, confidence: "high", topic: "parking" } }).action).toBe("draft");
   });
-  it("samtale-bryter slår på autosending", () => {
+  it("bryter per samtale kan ikke overstyre Forslag", () => {
     const d = decide({ ...base, settings: { ...auto, mode: "off" }, conversationAutopilot: true, ai: { needsHost: false, confidence: "high", topic: "parking" } });
-    expect(d.action).toBe("send");
+    expect(d.action).toBe("draft");
+  });
+  it("sender ikke automatisk uten bekreftet booking", () => {
+    expect(decide({ ...base, bookingStatus: null, ai: { needsHost: false, confidence: "high", topic: "wifi" } }).action).toBe("draft");
+    expect(decide({ ...base, bookingStatus: "inquiry", ai: { needsHost: false, confidence: "high", topic: "wifi" } }).action).toBe("draft");
   });
   it("halvautomatisk svarer bare på enkle spørsmål", () => {
     expect(decide({ ...base, ai: { needsHost: false, confidence: "high", topic: "other" } }).action).toBe("draft");

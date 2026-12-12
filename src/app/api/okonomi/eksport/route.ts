@@ -32,6 +32,10 @@ export async function GET(req: NextRequest) {
   }
 
   const data = await loadAccounting();
+  // Fiken og Tripletex er norske regnskapssystemer med norske mva-koder.
+  if (data.settings.country !== "NO" && format !== "hovedbok") {
+    return NextResponse.json({ error: "Eksport til Fiken og Tripletex gjelder bare norske organisasjoner. Bruk hovedbok-formatet." }, { status: 400 });
+  }
   const entries = buildJournal(data, { from, to, label: `${from}–${to}` }, start);
   const bad = unbalanced(entries);
   if (bad.length) return NextResponse.json({ error: `Bilag i ubalanse: ${bad.map((b) => b.voucher).join(", ")}` }, { status: 500 });

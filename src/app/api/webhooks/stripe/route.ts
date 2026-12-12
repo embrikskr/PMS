@@ -3,11 +3,12 @@ import { stripeConfig } from "@/lib/payments/config";
 import { json } from "@/lib/payments/http";
 import { getStripe } from "@/lib/payments/stripe";
 import { handleStripeEvent } from "@/lib/payments/webhooks";
+import { reportError } from "@/lib/observability";
 
 export const runtime = "nodejs";
 
 /**
- * Stripe-webhook. Registrer i Stripe Dashboard (testmodus) med hendelsene i README-en, eller lokalt:
+ * Stripe-webhook. Registrer i Stripe Dashboard med hendelsene i docs/payments.md, eller lokalt:
  * stripe listen --forward-to localhost:3000/api/webhooks/stripe
  */
 export async function POST(req: Request) {
@@ -26,14 +27,18 @@ export async function POST(req: Request) {
       /* prøv neste hemmelighet */
     }
   }
+  if (!cfg.webhookSecret && !cfg.connectWebhookSecret) {
+    await reportError(new Error("STRIPE_WEBHOOK_SECRET mangler"), { area: "payments", step: "stripe-webhook" });
+    return json({ error: "Webhook-hemmelighet mangler" }, 503);
+  }
   if (!event) return json({ error: "Ugyldig signatur" }, 400);
 
   try {
     const result = await handleStripeEvent(event);
     return json({ received: true, ...result });
   } catch (err) {
-    console.error("[stripe-webhook]", event.type, err);
-    // 500 gjør at Stripe prøver igjen senere.
+    await reportError(err, { area: event.type.startsWith("customer.subscription") || event.type.startsWith("invoice.") ? "billing" : "payments", step: "stripe-webhook", eventType: event.type, eventId: event.id });
+    // 500 gjør at Stripe prøver igjen senere (hendelsen er sluppet igjen i payment_events).
     return json({ error: "Behandling feilet" }, 500);
   }
 }

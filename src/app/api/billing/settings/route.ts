@@ -19,7 +19,7 @@ export async function GET() {
 
 export async function PUT(req: Request) {
   try {
-    const org = await requireOrganizationId();
+    const org = await requireOrganizationId({ write: true });
     const store = getPaymentStore();
     const body = await readJson<{
       legalName?: string;

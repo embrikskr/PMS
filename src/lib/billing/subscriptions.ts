@@ -7,7 +7,8 @@ import { appUrl, stripeConfig } from "@/lib/payments/config";
 import { getStripe } from "@/lib/payments/stripe";
 import { getPaymentStore } from "@/lib/payments/store";
 import type { Subscription } from "@/lib/payments/types";
-import { SELF_SERVE_MAX_UNITS, TRIAL_DAYS, getPlan, planFromLookupKey, type BillingInterval, type PlanId } from "./plans";
+import { company } from "@/lib/company";
+import { SELF_SERVE_MAX_UNITS, getPlan, planFromLookupKey, type BillingInterval, type Plan, type PlanId } from "./plans";
 
 export class BillingError extends Error {
   constructor(
@@ -35,12 +36,45 @@ async function ensureCustomer(organizationId: string, email?: string, name?: str
   return customer.id;
 }
 
-async function priceForLookupKey(key: string): Promise<Stripe.Price> {
-  const res = await getStripe().prices.list({ lookup_keys: [key], active: true, limit: 1 });
-  if (!res.data[0]) throw new BillingError(`Fant ingen Stripe-pris med lookup_key ${key}. Kjør scripts/stripe-setup.mjs.`, 500);
-  return res.data[0];
+async function priceForLookupKey(key: string, plan: Plan): Promise<Stripe.Price> {
+  const stripe = getStripe();
+  const res = await stripe.prices.list({ lookup_keys: [key], active: true, limit: 1 });
+  if (res.data[0]) return res.data[0];
+  // Første gang: opprett produkt og pris i Stripe, så ingenting må settes opp for hånd.
+  if (!plan.pricePerUnitMonthly) throw new BillingError(`Fant ingen Stripe-pris med lookup_key ${key}`, 500);
+  const found = await stripe.products.search({ query: `metadata['fjordly_plan']:'${plan.id}'` }).catch(() => ({ data: [] as Stripe.Product[] }));
+  const product =
+    found.data.find((p) => p.active) ??
+    (await stripe.products.create({
+      name: `${company.product} ${plan.name}`,
+      description: "Pris per utleieenhet per måned",
+      unit_label: "enhet",
+      metadata: { fjordly_plan: plan.id },
+    }));
+  return stripe.prices.create({
+    product: product.id,
+    currency: "nok",
+    unit_amount: plan.pricePerUnitMonthly,
+    recurring: { interval: "month", usage_type: "licensed" },
+    tax_behavior: "exclusive",
+    lookup_key: key,
+    nickname: `${plan.name} per enhet (månedlig)`,
+    metadata: { fjordly_plan: plan.id },
+  });
 }
 
+/** Demo (ingen Stripe-nøkkel): abonnementet aktiveres direkte i lageret. */
+function periodFromNow(interval: BillingInterval): string {
+  const end = new Date();
+  if (interval === "year") end.setUTCFullYear(end.getUTCFullYear() + 1);
+  else end.setUTCMonth(end.getUTCMonth() + 1);
+  return end.toISOString();
+}
+
+/**
+ * Start-planen: Stripe Checkout med 149 kr per enhet per måned, antall = antall enheter, ingen
+ * prøveperiode. Proff og Byrå kjøpes ikke her, de går via tilbud (offers.ts).
+ */
 export async function startSubscriptionCheckout(args: {
   organizationId: string;
   planId: PlanId;
@@ -53,34 +87,20 @@ export async function startSubscriptionCheckout(args: {
   if (!plan) throw new BillingError("Ukjent plan");
   const store = getPaymentStore();
   const current = await store.getSubscription(args.organizationId);
-  const units = Math.max(plan.minUnits, Math.floor(args.units));
+  const units = Math.max(plan.minUnits, Math.floor(args.units) || 0);
   if (!plan.selfServe || units > SELF_SERVE_MAX_UNITS)
     throw new BillingError(`Fast pris gjelder 1–${SELF_SERVE_MAX_UNITS} enheter. Be om et tilbud, så får dere en pris tilpasset bedriften.`);
-  if (plan.maxUnits !== null && units > plan.maxUnits) throw new BillingError(`${plan.name} har plass til maks ${plan.maxUnits} enheter`);
+  if (current.offerId) throw new BillingError("Dere har avtalepris. Ta kontakt for å endre avtalen.", 409);
+  const interval: BillingInterval = "month";
 
-  // Gratisplanen trenger ikke Stripe.
-  if (plan.pricePerUnitMonthly === 0) {
-    if (current.stripeSubscriptionId && stripeConfig().enabled) {
-      await getStripe().subscriptions.update(current.stripeSubscriptionId, { cancel_at_period_end: true });
-      await store.saveSubscription({ ...current, cancelAtPeriodEnd: true });
-    } else {
-      await store.saveSubscription({ ...current, plan: "starter", status: "active", units, trialEndsAt: null, offerId: null, directBookingFeeBps: null });
-    }
-    return { url: `${appUrl()}/app/abonnement?endret=1` };
-  }
-
-  // Demomodus: ingen Stripe-nøkkel, aktiver direkte.
   if (!stripeConfig().enabled) {
-    const end = new Date();
-    if (args.interval === "year") end.setUTCFullYear(end.getUTCFullYear() + 1);
-    else end.setUTCMonth(end.getUTCMonth() + 1);
     await store.saveSubscription({
       ...current,
       plan: plan.id,
-      interval: args.interval,
+      interval,
       status: "active",
       units,
-      currentPeriodEnd: end.toISOString(),
+      currentPeriodEnd: periodFromNow(interval),
       cancelAtPeriodEnd: false,
       trialEndsAt: null,
       offerId: null,
@@ -89,17 +109,16 @@ export async function startSubscriptionCheckout(args: {
     return { url: `${appUrl()}/app/abonnement?demo=1` };
   }
 
-  // Har allerede et Stripe-abonnement: bytt plan direkte med proration.
+  // Har allerede et Stripe-abonnement: oppdater antall enheter direkte.
   if (current.stripeSubscriptionId) {
-    await changeSubscription(args.organizationId, plan.id, args.interval, units);
+    await changeSubscription(args.organizationId, plan.id, interval, units);
     return { url: `${appUrl()}/app/abonnement?endret=1` };
   }
 
-  const key = plan.lookupKeys[args.interval];
+  const key = plan.lookupKeys[interval];
   if (!key) throw new BillingError("Planen kan ikke kjøpes med dette intervallet");
-  const price = await priceForLookupKey(key);
+  const price = await priceForLookupKey(key, plan);
   const customer = await ensureCustomer(args.organizationId, args.email, args.orgName);
-  const neverPaid = current.plan === "trial" || current.plan === "starter";
   const taxRate = process.env.STRIPE_TAX_RATE_ID;
 
   const session = await getStripe().checkout.sessions.create({
@@ -108,16 +127,15 @@ export async function startSubscriptionCheckout(args: {
     locale: "nb",
     client_reference_id: args.organizationId,
     line_items: [{ price: price.id, quantity: units }],
-    allow_promotion_codes: true,
     billing_address_collection: "required",
     tax_id_collection: { enabled: true },
     customer_update: { name: "auto", address: "auto" },
     ...(process.env.STRIPE_AUTOMATIC_TAX === "on" ? { automatic_tax: { enabled: true } } : {}),
     subscription_data: {
       metadata: { organization_id: args.organizationId, plan: plan.id },
-      ...(neverPaid && current.trialEndsAt === null && TRIAL_DAYS > 0 ? { trial_period_days: TRIAL_DAYS } : {}),
       ...(taxRate && process.env.STRIPE_AUTOMATIC_TAX !== "on" ? { default_tax_rates: [taxRate] } : {}),
     },
+    metadata: { organization_id: args.organizationId, plan: plan.id },
     success_url: `${appUrl()}/app/abonnement?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${appUrl()}/app/abonnement?avbrutt=1`,
   });
@@ -133,7 +151,7 @@ export async function changeSubscription(organizationId: string, planId: PlanId,
   if (!current.stripeSubscriptionId) throw new BillingError("Ingen aktivt abonnement");
   const stripe = getStripe();
   const sub = await stripe.subscriptions.retrieve(current.stripeSubscriptionId);
-  const price = await priceForLookupKey(key);
+  const price = await priceForLookupKey(key, plan);
   const updated = await stripe.subscriptions.update(sub.id, {
     items: [{ id: sub.items.data[0].id, price: price.id, quantity: Math.max(plan.minUnits, units) }],
     proration_behavior: "create_prorations",
@@ -210,13 +228,45 @@ export async function syncSubscriptionFromStripe(sub: Stripe.Subscription): Prom
     directBookingFeeBps: ended ? null : (offer?.directBookingFeeBps ?? null),
     stripeCustomerId: customerId,
     stripeSubscriptionId: ended ? null : sub.id,
-    plan: ended ? "starter" : (match?.plan.id ?? metaPlan?.id ?? current.plan),
+    // Avsluttet: ingen plan ("trial" er databasens verdi for det). Ingenting låses, siden viser banner.
+    plan: ended ? "trial" : (match?.plan.id ?? metaPlan?.id ?? current.plan),
     interval: match?.interval ?? (item?.price?.recurring?.interval as "month" | "year" | undefined) ?? current.interval,
-    status: ended ? "active" : (sub.status as Subscription["status"]),
+    status: ended ? "canceled" : (sub.status as Subscription["status"]),
     // Ved fast tilbudspris er quantity 1; antall enheter står i tilbudet.
     units: offer ? offer.units : (item?.quantity ?? current.units),
     currentPeriodEnd: periodEnd(sub),
     cancelAtPeriodEnd: sub.cancel_at_period_end,
     trialEndsAt: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null,
   });
+}
+
+export type SubscriptionState = "none" | "active" | "past_due" | "ending" | "ended";
+
+/** Hva abonnementssiden skal si. Ingenting låses ut fra dette ennå. */
+export function subscriptionState(sub: Subscription): SubscriptionState {
+  if (sub.status === "past_due" || sub.status === "unpaid") return "past_due";
+  if (sub.status === "canceled" || sub.status === "incomplete_expired") return "ended";
+  if (sub.plan === "trial" || sub.status === "incomplete" || sub.status === "paused") return "none";
+  if (sub.cancelAtPeriodEnd) return "ending";
+  return "active";
+}
+
+/** Cron: holder antall enheter i Stripe likt antall aktive enheter i PMS-et (Start, per enhet). */
+export async function syncAllUnitCounts(): Promise<{ checked: number; updated: number }> {
+  const store = getPaymentStore();
+  let checked = 0;
+  let updated = 0;
+  for (const sub of await store.listStripeSubscriptions()) {
+    if (sub.plan !== "starter" || sub.offerId) continue;
+    const units = await store.countUnits(sub.organizationId);
+    if (units === null) continue;
+    checked++;
+    const billable = Math.max(1, units);
+    if (billable === sub.units) continue;
+    // Over grensen for fast pris: la antallet stå, Fjordly tar kontakt med tilbud på Proff.
+    if (billable > SELF_SERVE_MAX_UNITS) continue;
+    await syncUnitCount(sub.organizationId, billable);
+    updated++;
+  }
+  return { checked, updated };
 }

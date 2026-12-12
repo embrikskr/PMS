@@ -6,6 +6,7 @@ import { isAiConfigured } from "@/lib/ai/client";
 import { aiAdjustPrices } from "./ai";
 import { addDaysISO, toISO, type ISODate } from "./dates";
 import { occupancy, priceNights, type PricedNight } from "./engine";
+import { eventsFor, supabaseEventStore } from "./events";
 import { DEFAULT_SETTINGS, PricingSettingsInput, isSmallChange, parseRules, type PricingSettings } from "./settings";
 
 /** Supabase-klient uten tabelltyper: nye tabeller (pricing_settings m.fl.) er ikke i de genererte typene ennå. */
@@ -153,6 +154,32 @@ export async function runPricing(
     getPricingSettings(db, opts.orgId, opts.unitId),
   ]);
 
+  // Vertens egne arrangementer. Mangler tabellen (migrasjon ikke kjørt), prises det uten.
+  const hostEvents = await supabaseEventStore(db, opts.orgId)
+    .list()
+    .then((list) => eventsFor(list, ctx.property.id, today))
+    .catch(() => []);
+
+  // Bookingtakt fra egne bookinger: nye bookinger siste 30 dager mot de 30 før.
+  const nowMs = (opts.now ?? new Date()).getTime();
+  const paceRes = await db
+    .from("bookings")
+    .select("created_at")
+    .eq("organization_id", opts.orgId)
+    .eq("unit_id", opts.unitId)
+    .in("status", ACTIVE_BOOKING)
+    .gte("created_at", new Date(nowMs - 60 * 86_400_000).toISOString());
+  const bookingPace = paceRes.error
+    ? null
+    : (paceRes.data ?? []).reduce(
+        (acc, r) => {
+          if (new Date(r.created_at as string).getTime() >= nowMs - 30 * 86_400_000) acc.last30++;
+          else acc.previous30++;
+          return acc;
+        },
+        { last30: 0, previous30: 0 },
+      );
+
   const [cal, bookings] = await Promise.all([
     db
       .from("unit_calendar")
@@ -201,6 +228,7 @@ export async function runPricing(
     bookedNights: booked,
     closedNights: closed,
     defaultMinStay: ctx.ratePlan?.min_stay ?? ctx.property.min_nights,
+    events: hostEvents,
   });
 
   const occPct = Math.round(occupancy(booked, today, settings.rules.occupancy.windowDays) * 100);
@@ -224,6 +252,8 @@ export async function runPricing(
           occupancyPct: occPct,
           minPrice: settings.minPrice,
           maxPrice: settings.maxPrice,
+          bookingPace,
+          hostEvents,
         },
         {
           caller: opts.caller,

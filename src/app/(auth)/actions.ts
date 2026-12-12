@@ -5,10 +5,17 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, siteUrl } from "@/lib/supabase/env";
+import { googleLoginEnabled } from "@/components/auth/google";
 
 export type FormState = { error?: string; message?: string; fields?: Record<string, string> } | undefined;
 
 const NOT_CONFIGURED = "Innlogging er ikke satt opp ennå (mangler Supabase-nøkler i .env.local).";
+
+/** Gyldig invitasjonstoken (hex fra databasen), ellers tom streng. */
+function inviteToken(value: FormDataEntryValue | null) {
+  const v = typeof value === "string" ? value : "";
+  return /^[a-f0-9]{16,128}$/i.test(v) ? v : "";
+}
 
 /** Tillat kun interne stier som mål etter innlogging. */
 function safeNext(value: FormDataEntryValue | null, fallback = "/app") {
@@ -65,6 +72,8 @@ export async function signUp(_: FormState, formData: FormData): Promise<FormStat
   const password = String(formData.get("password") ?? "");
   const units = String(formData.get("units") ?? "");
   const fields = { full_name: fullName, company_name: company, email, units };
+  // Invitert til et team: ikke lag egen organisasjon. Databasen melder brukeren inn i teamet.
+  const invite = inviteToken(formData.get("invite"));
 
   if (!fullName || !email || !password) return { error: "Fyll inn navn, e-post og passord.", fields };
   if (password.length < 8) return { error: "Passordet må ha minst 8 tegn.", fields };
@@ -75,11 +84,11 @@ export async function signUp(_: FormState, formData: FormData): Promise<FormStat
     email,
     password,
     options: {
-      emailRedirectTo: `${siteUrl()}/auth/callback?neste=/app`,
+      emailRedirectTo: `${siteUrl()}/auth/callback?neste=${invite ? encodeURIComponent(`/invitasjon/${invite}`) : "/app"}`,
       data: {
         full_name: fullName,
         // Databasetriggeren lager organisasjonen og gjør brukeren til eier.
-        company_name: company || `${fullName.split(" ")[0]} sin utleie`,
+        company_name: invite ? null : company || `${fullName.split(" ")[0]} sin utleie`,
         units_estimate: units || null,
         // Valgt pakke fra prissiden (?pakke=start|proff), for oppfølging/betaling.
         requested_plan: String(formData.get("plan") ?? "") || null,
@@ -96,11 +105,12 @@ export async function signUp(_: FormState, formData: FormData): Promise<FormStat
     return { message: `Nesten ferdig! Vi har sendt en bekreftelseslenke til ${email}.` };
   }
   revalidatePath("/", "layout");
-  redirect("/app?velkommen=1");
+  // Invitert: triggeren har normalt meldt brukeren inn. Invitasjonssiden tar resten (annen e-post, utløpt).
+  redirect(invite ? `/invitasjon/${invite}` : "/app/eiendommer");
 }
 
 export async function signInWithGoogle(formData: FormData) {
-  if (!isSupabaseConfigured) redirect("/logg-inn?feil=ikke-konfigurert");
+  if (!isSupabaseConfigured || !googleLoginEnabled) redirect("/logg-inn?feil=ikke-konfigurert");
   const supabase = await createClient();
   const next = safeNext(formData.get("next"));
   const origin = (await headers()).get("origin") ?? siteUrl();
@@ -145,11 +155,13 @@ export async function createOrganization(_: FormState, formData: FormData): Prom
   if (error || !data) return { error: "Kunne ikke opprette organisasjonen. Prøv igjen.", fields: { company_name: name } };
   (await cookies()).set("fj_org", data.id, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
   revalidatePath("/", "layout");
-  redirect("/app?velkommen=1");
+  // Ny organisasjon er tom: start på eiendomssiden med «Kom i gang».
+  redirect("/app/eiendommer");
 }
 
 export async function acceptInvitation(formData: FormData) {
   const token = String(formData.get("token") ?? "");
+  if (!isSupabaseConfigured || !inviteToken(token)) redirect(`/invitasjon/${encodeURIComponent(token)}?feil=1`);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("accept_invitation", { invite_token: token });
   if (error || !data) redirect(`/invitasjon/${encodeURIComponent(token)}?feil=1`);

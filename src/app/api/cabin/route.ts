@@ -1,4 +1,4 @@
-import { requireOrganizationId } from "@/lib/payments/auth";
+import { requireOpsOrg } from "@/lib/ops/auth";
 import { body, handleOpsError, json } from "@/lib/ops/http";
 import { adjustWood, CabinError, cabinOverview, runCabinChecks, saveAddon, saveCabinSettings } from "@/lib/cabin/service";
 import { getCabinStore } from "@/lib/cabin/store";
@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 
 export async function GET() {
   try {
-    return json(await cabinOverview(await requireOrganizationId()));
+    return json(await cabinOverview((await requireOpsOrg()).orgId));
   } catch (err) {
     return handleOpsError(err);
   }
@@ -23,7 +23,7 @@ type Action =
 
 export async function POST(req: Request) {
   try {
-    const orgId = await requireOrganizationId();
+    const orgId = (await requireOpsOrg()).orgId;
     const a = await body<Action>(req);
     switch (a.action) {
       case "settings": {

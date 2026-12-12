@@ -4,13 +4,16 @@
  */
 import { randomUUID } from "node:crypto";
 import { addDays } from "date-fns";
+import { img } from "@/lib/app/data";
 import type { Task } from "@/lib/app/types";
 import * as source from "@/lib/ops/source";
 import { signLink, verifyLink } from "@/lib/ops/sign";
 import { isoDay, zonedTime } from "@/lib/ops/time";
-import { appUrl } from "@/lib/payments/config";
+import { appUrl, stripeConfig } from "@/lib/payments/config";
 import { createPaymentRequest, onPaymentChanged } from "@/lib/payments/service";
 import { getPaymentStore } from "@/lib/payments/store";
+import { getStaffStore } from "@/lib/staff/store";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { toMinor } from "@/lib/billing/money";
 import { addonLine, frostRisk, powerCost } from "./calc";
 import { getCabinStore } from "./store";
@@ -81,6 +84,14 @@ export async function saveAddon(orgId: string, input: Partial<Addon> & { name: s
 // Gjestens tilleggsbestilling (/tillegg/[token])
 // ---------------------------------------------------------------------------
 
+/**
+ * Kan gjester bestille og betale tillegg? Demo: ja (demobetaling). Ellers bare når kortbetaling
+ * (Stripe) er satt opp. Uten det skjules butikken for gjester og merkes «Kommer snart» i dashbordet.
+ */
+export function addonShopEnabled(): boolean {
+  return !isSupabaseConfigured || stripeConfig().enabled;
+}
+
 export function addonShopLink(orgId: string, bookingId: string, checkOut: Date) {
   const days = Math.max(1, Math.ceil((checkOut.getTime() - Date.now()) / 86400000) + 1);
   return `${appUrl()}/tillegg/${signLink("addons", `${orgId}:${bookingId}`, days)}`;
@@ -102,6 +113,7 @@ function arrival(booking: { checkIn: Date }, property: { checkInTime: string; ti
 }
 
 export async function addonShop(token: string, now = new Date()) {
+  if (!addonShopEnabled()) throw new CabinError("Tillegg kan ikke bestilles på nett ennå.", 404);
   const { orgId, booking, property } = await bookingFromToken(token);
   await reconcileOrders(orgId);
   const guest = await source.getGuest(orgId, booking.guestId);
@@ -112,7 +124,7 @@ export async function addonShop(token: string, now = new Date()) {
   const orders = await getCabinStore().listOrders(orgId, booking.id);
   return {
     booking: { code: booking.code, checkIn: booking.checkIn.toISOString(), checkOut: booking.checkOut.toISOString(), nights: booking.nights, guests: booking.adults + booking.children },
-    property: { name: property.name, image: property.images[0] ?? null, country: property.countryCode },
+    property: { name: property.name, image: img(property.images[0], 900) || null, country: property.countryCode },
     guestFirstName: guest?.name.split(" ")[0] ?? "",
     addons,
     orders: orders.filter((o) => o.status !== "kansellert").map((o) => ({ id: o.id, items: o.items, total: o.total, status: o.status, paymentId: o.paymentId })),
@@ -120,6 +132,7 @@ export async function addonShop(token: string, now = new Date()) {
 }
 
 export async function placeAddonOrder(token: string, choices: Record<string, number>, now = new Date()) {
+  if (!addonShopEnabled()) throw new CabinError("Tillegg kan ikke bestilles på nett ennå.", 404);
   const { orgId, booking, property } = await bookingFromToken(token);
   const store = getCabinStore();
   const stay = { nights: booking.nights, guests: booking.adults + booking.children };
@@ -148,7 +161,7 @@ export async function placeAddonOrder(token: string, choices: Record<string, num
     bookingId: null,
     propertyId: property.id,
     guest: { name: guest?.name ?? "Gjest", email: guest?.email, phone: guest?.phone },
-    stay: { propertyName: property.name, checkIn: isoDay(booking.checkIn), checkOut: isoDay(booking.checkOut), nights: booking.nights, guests: stay.guests, imageUrl: property.images[0] },
+    stay: { propertyName: property.name, checkIn: isoDay(booking.checkIn), checkOut: isoDay(booking.checkOut), nights: booking.nights, guests: stay.guests, imageUrl: img(property.images[0], 900) || undefined },
     lines: lines.map((l) => ({ kind: l.vatKind, description: l.quantity > 1 ? `${l.name} × ${l.quantity}` : l.name, amount: toMinor(l.total) })),
     description: `Tillegg til ${booking.code}`,
     expiresInHours: 48,
@@ -178,6 +191,11 @@ async function onOrderPaid(order: AddonOrder) {
   if (!booking || !property) return;
   const catalog = await store.listAddons(order.organizationId);
   const arrive = arrival(booking, property);
+  // Oppgaven går til eiendommens faste vasker (vaskerlisten), ellers står den som ikke tildelt.
+  const staff = getStaffStore();
+  const setup = (await staff.listPropertyCleaning(order.organizationId)).find((x) => x.propertyId === property.id);
+  const fixed = setup?.cleanerId ? await staff.getCleaner(order.organizationId, setup.cleanerId) : null;
+  const assignee = fixed?.active ? fixed.name : property.cleaner || "Ikke tildelt";
   const taskIds: string[] = [];
   for (const item of order.items) {
     const a = catalog.find((x) => x.id === item.addonId);
@@ -187,7 +205,7 @@ async function onOrderPaid(order: AddonOrder) {
       type: a.task.type,
       propertyId: property.id,
       bookingId: booking.id,
-      assignee: property.cleaner,
+      assignee,
       due: new Date(arrive.getTime() - a.task.hoursBeforeArrival * 3600e3),
       status: "todo",
       priority: "normal",
@@ -398,13 +416,13 @@ export async function cabinOverview(orgId: string) {
         }
       }
       return {
-        property: { id: p.id, name: p.nickname || p.name, type: p.type, city: p.city, image: p.images[0] ?? null, cleaner: p.cleaner },
+        property: { id: p.id, name: p.nickname || p.name, type: p.type, city: p.city, image: img(p.images[0], 400) || null, cleaner: p.cleaner },
         settings: s,
-        nextArrival: next ? { id: next.id, code: next.code, at: arrival(next, p).toISOString(), shopLink: addonShopLink(orgId, next.id, next.checkOut) } : null,
+        nextArrival: next ? { id: next.id, code: next.code, at: arrival(next, p).toISOString(), shopLink: addonShopEnabled() ? addonShopLink(orgId, next.id, next.checkOut) : null } : null,
         weather,
         lastReading: readings.find((r) => r.propertyId === p.id) ?? null,
       };
     }),
   );
-  return { cabins, addons, orders: orders.slice(0, 20) };
+  return { cabins, addons, orders: orders.slice(0, 20), shopEnabled: addonShopEnabled() };
 }

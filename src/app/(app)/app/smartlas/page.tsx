@@ -1,4 +1,8 @@
-import { requireOrganizationIdForPage } from "@/lib/payments/auth";
+import { KeyRound } from "lucide-react";
+import { Card, PageHeader } from "@/components/app/ui";
+import { requireOpsOrgForPage } from "@/lib/ops/auth";
+import { LOCK_PROVIDERS } from "@/lib/locks/providers";
+import { getLockStore } from "@/lib/locks/store";
 import { lockOverview } from "@/lib/locks/service";
 import { codeRuleText } from "@/lib/locks/service";
 import * as source from "@/lib/ops/source";
@@ -8,7 +12,10 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Smartlås" };
 
 export default async function SmartLocksPage() {
-  const orgId = await requireOrganizationIdForPage();
+  const { orgId, demo } = await requireOpsOrgForPage();
+  // Ekte organisasjoner uten låsleverandør: si det som det er, ingen demolåser eller oppdiktede koder.
+  const anyProvider = LOCK_PROVIDERS.seam.configured() || LOCK_PROVIDERS.nuki.configured();
+  if (!demo && !anyProvider && (await getLockStore().listLocks(orgId)).length === 0) return <NotSetUp />;
   const [o, properties, bookings] = await Promise.all([lockOverview(orgId), source.listProperties(orgId), source.listBookings(orgId)]);
   const guests = new Map<string, string>();
   await Promise.all(
@@ -53,7 +60,36 @@ export default async function SmartLocksPage() {
       codes={codes}
       settings={o.settings}
       providers={o.providers}
-      properties={properties.map((p) => ({ id: p.id, name: p.nickname || p.name, lockType: p.lockType }))}
+      properties={properties.map((p) => ({ id: p.id, name: p.nickname || p.name, lockType: demo ? p.lockType : "" }))}
     />
+  );
+}
+
+function NotSetUp() {
+  return (
+    <div>
+      <PageHeader title="Smartlås" />
+      <Card className="max-w-2xl p-6">
+        <div className="flex items-start gap-3">
+          <div className="rounded-xl bg-sand-100 p-2 text-fjord-600">
+            <KeyRound className="h-5 w-5" />
+          </div>
+          <div className="text-sm">
+            <p className="text-base font-semibold text-ink">Smartlås er ikke satt opp</p>
+            <p className="mt-1 text-muted">Ingen låsleverandør er koblet til, så det lages ingen dørkoder. Dette trengs:</p>
+            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted">
+              <li>
+                En konto hos Seam (Yale Doorman, igloohome, Nuki, August, Schlage, TTLock) med API-nøkkel i <code className="rounded bg-sand-100 px-1">SEAM_API_KEY</code>, eller
+              </li>
+              <li>
+                en Nuki Web-konto med API-token i <code className="rounded bg-sand-100 px-1">NUKI_API_TOKEN</code>.
+              </li>
+              <li>Nøkkelen legges inn på serveren. Etterpå henter du låsene her og kobler dem til eiendommene.</li>
+            </ul>
+            <p className="mt-3 text-muted">Når det er på plass får hver gjest sin egen kode som bare virker under oppholdet, og vaskeren en egen kode mellom utsjekk og neste innsjekk.</p>
+          </div>
+        </div>
+      </Card>
+    </div>
   );
 }

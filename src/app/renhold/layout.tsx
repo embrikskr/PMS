@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
-  title: "Fjordly Renhold",
+  title: "Renhold",
   robots: { index: false, follow: false },
   manifest: "/renhold/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Renhold", statusBarStyle: "default" },

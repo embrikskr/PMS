@@ -5,7 +5,6 @@ import { addDays } from "date-fns";
 import {
   ArrowLeft,
   CalendarDays,
-  Copy,
   CreditCard,
   KeyRound,
   Mail,
@@ -28,11 +27,18 @@ import { d, kr, statusTone } from "@/lib/app/format";
 import { useAi } from "@/lib/app/ai-client";
 import { channelName, img } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
-import { CHANNEL_EXTRANET, DIRECT_POLICY, cancellationRefund } from "@/lib/app/cancellation";
+import { CHANNEL_EXTRANET, cancellationRefund } from "@/lib/app/cancellation";
+import type { CancellationPolicy } from "@/lib/payments/policies";
+
+/** Svar fra /api/payments/cancellation: regelen for bookingen og hva serveren har regnet ut. */
+type CancelInfo = {
+  policy: CancellationPolicy & { lines: string[] };
+  payment: { id: string; currency: string; daysBefore: number; pct: number; policyAmount: number; nonRefundable: number; maxRefundable: number; more: number } | null;
+};
 import { cancelBookingAction, sendMessageAction, updateBookingAction } from "../../actions";
 
 export function BookingDetail({ id }: { id: string }) {
-  const { guestFor, conversations, getBooking, getProperty, tasks } = useData();
+  const { guestFor, conversations, getBooking, getProperty, tasks, mode } = useData();
   const b = getBooking(id)!;
   const p = getProperty(b.propertyId);
   const g = guestFor(b);
@@ -50,15 +56,16 @@ export function BookingDetail({ id }: { id: string }) {
   }, [id]);
 
   const payout = b.total - b.channelFee - b.taxes;
+  // Ekte data: bare steg vi faktisk vet noe om. Demo viser hele den automatiske reisen.
   const timeline = [
-    { label: "Booking mottatt", at: b.createdAt, done: true },
-    { label: "Bekreftelse sendt automatisk", at: b.createdAt, done: true },
-    { label: "Betaling mottatt", at: addDays(b.createdAt, 0), done: b.paid > 0 },
-    { label: "Dørkode generert og sendt", at: addDays(b.checkIn, -1), done: b.status === "innsjekket" || b.status === "fullført" },
-    { label: "Innsjekk", at: b.checkIn, done: b.status === "innsjekket" || b.status === "fullført" },
-    { label: "Utsjekk og vask", at: b.checkOut, done: b.status === "fullført" },
-    { label: "Be om anmeldelse", at: addDays(b.checkOut, 1), done: b.status === "fullført" },
-  ];
+    { label: "Booking mottatt", at: b.createdAt, done: true, demoOnly: false },
+    { label: "Bekreftelse sendt automatisk", at: b.createdAt, done: true, demoOnly: true },
+    { label: "Betaling mottatt", at: addDays(b.createdAt, 0), done: b.paid > 0, demoOnly: false },
+    { label: "Dørkode generert og sendt", at: addDays(b.checkIn, -1), done: b.status === "innsjekket" || b.status === "fullført", demoOnly: true },
+    { label: "Innsjekk", at: b.checkIn, done: b.status === "innsjekket" || b.status === "fullført", demoOnly: false },
+    { label: "Utsjekk", at: b.checkOut, done: b.status === "fullført", demoOnly: false },
+    { label: "Be om anmeldelse", at: addDays(b.checkOut, 1), done: b.status === "fullført", demoOnly: true },
+  ].filter((t) => mode === "demo" || !t.demoOnly);
 
   return (
     <div>
@@ -108,29 +115,29 @@ export function BookingDetail({ id }: { id: string }) {
                     </div>
                   ))}
                 </div>
-                <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-fjord-50 p-3 text-sm">
+                {mode === "demo" && <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-fjord-50 p-3 text-sm">
                   <KeyRound className="h-4 w-4 text-fjord-600" />
                   <span className="text-fjord-900">{p.lockType} · kode <b className="tabular-nums">{(4000 + Number(b.id.slice(1)) * 7).toString().slice(-4)}#</b></span>
                   <span className="text-xs text-fjord-700/80">Gyldig {d(b.checkIn)} kl {p.checkInTime} – {d(b.checkOut)} kl {p.checkOutTime}</span>
-                </div>
+                </div>}
               </div>
             </div>
           </Card>
 
-          <Card className="border-violet-200 bg-[linear-gradient(180deg,#f6f3ff,white)]">
-            <CardHeader title="AI-oppsummering" subtitle="Alt du trenger å vite om gjesten og oppholdet" icon={<Sparkles className="h-4 w-4 text-nordlys" />} />
+          <Card>
+            <CardHeader title="Oppsummering" icon={<Sparkles className="h-4 w-4 text-fjord-500" />} />
             <div className="px-5 pb-5 text-sm leading-relaxed text-ink/85">
               {summary.loading ? (
-                <div className="space-y-2"><div className="h-3 w-full animate-pulse rounded bg-violet-100" /><div className="h-3 w-4/5 animate-pulse rounded bg-violet-100" /></div>
+                <div className="space-y-2"><div className="h-3 w-full animate-pulse rounded bg-sand-200" /><div className="h-3 w-4/5 animate-pulse rounded bg-sand-200" /></div>
               ) : (
                 summary.result?.text
               )}
-              {b.notes && <p className="mt-3 rounded-xl bg-sol-50 p-3 text-sol-600">📝 Notat fra gjesten: {b.notes}</p>}
+              {b.notes && <p className="mt-3 rounded-xl bg-sol-50 p-3 text-sol-600">Notat fra gjesten: {b.notes}</p>}
             </div>
           </Card>
 
           <Card>
-            <CardHeader title="Gjestereisen" subtitle="Automatiske steg for denne bookingen" />
+            <CardHeader title="Gjestereisen" />
             <ol className="px-5 pb-5">
               {timeline.map((t, i) => (
                 <li key={i} className="flex gap-3 pb-4 last:pb-0">
@@ -149,7 +156,7 @@ export function BookingDetail({ id }: { id: string }) {
 
           {related.length > 0 && (
             <Card>
-              <CardHeader title="Oppgaver" subtitle="Opprettet automatisk fra bookingen" />
+              <CardHeader title="Oppgaver" />
               <ul className="px-5 pb-5 space-y-2">
                 {related.map((t) => (
                   <li key={t.id} className="flex items-center gap-3 rounded-xl bg-sand-50 p-3 text-sm">
@@ -180,16 +187,13 @@ export function BookingDetail({ id }: { id: string }) {
                 <span className="font-medium">{kr(b.paid)} av {kr(b.total)}</span>
               </div>
               <div className="mt-1.5 h-2 rounded-full bg-sand-200"><div className="h-2 rounded-full bg-emerald-500" style={{ width: `${(b.paid / b.total) * 100}%` }} /></div>
-              {b.paid < b.total && (
-                <Button className="mt-3 w-full" variant="secondary"><CreditCard className="h-4 w-4" /> Send betalingslenke</Button>
-              )}
             </div>
           </Card>
 
           <Card>
             <CardHeader title="Gjest" icon={<Users className="h-4 w-4 text-fjord-500" />} action={<Link href={`/app/gjester?g=${g.id}`} className="text-xs font-medium text-fjord-600 hover:underline">Profil</Link>} />
             <ul className="space-y-2.5 px-5 pb-5 text-sm">
-              <li className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted" />{g.email}<Copy className="ml-auto h-3.5 w-3.5 cursor-pointer text-muted" /></li>
+              <li className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted" />{g.email}</li>
               <li className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted" />{g.phone}</li>
               <li className="flex items-center gap-2"><span className="w-4 text-center">{g.flag}</span>{g.country} · snakker {g.language.toUpperCase()}</li>
               <li className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-muted" />{g.stays} opphold · {kr(g.totalSpent)} totalt</li>
@@ -201,7 +205,7 @@ export function BookingDetail({ id }: { id: string }) {
               <CardHeader title="Siste melding" icon={<MessageSquare className="h-4 w-4 text-fjord-500" />} />
               <div className="px-5 pb-5">
                 <p className="rounded-2xl rounded-bl-md bg-sand-50 p-3 text-sm ring-1 ring-sand-200">{convo.messages[convo.messages.length - 1].translated ?? convo.messages[convo.messages.length - 1].text}</p>
-                <Link href={`/app/innboks?c=${convo.id}`}><Button variant="ai" size="sm" className="mt-3"><Send className="h-3.5 w-3.5" />Svar med AI-utkast</Button></Link>
+                <Link href={`/app/innboks?c=${convo.id}`}><Button size="sm" className="mt-3"><Send className="h-3.5 w-3.5" />Svar i innboksen</Button></Link>
               </div>
             </Card>
           )}
@@ -275,8 +279,31 @@ function BookingActions({ id }: { id: string }) {
   const extranet = CHANNEL_EXTRANET[b.channel];
   const ch = channelName(b.channel);
 
-  // Direktebooking: vilkår, refusjon og beskjed til gjesten.
-  const refund = cancellationRefund({ paid: b.paid, checkIn: b.checkIn, today });
+  // Direktebooking: regelen som gjelder for bookingen hentes fra serveren. Er bookingen betalt med
+  // kort her, regner serveren ut refusjonen (i øre). Ellers vises regelen mot innbetalt beløp.
+  const [info, setInfo] = useState<CancelInfo | null>(null);
+  useEffect(() => {
+    if (open !== "avbestill") return;
+    let alive = true;
+    const q = new URLSearchParams({ bookingId: b.id, propertyId: b.propertyId });
+    fetch(`/api/payments/cancellation?${q}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: CancelInfo | null) => {
+        if (!alive || !data) return;
+        setInfo(data);
+        setRefundAmount(data.payment ? data.payment.policyAmount / 100 : cancellationRefund({ paid: b.paid, checkIn: b.checkIn, today, policy: data.policy }).amount);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, b.id]);
+  const local = cancellationRefund({ paid: b.paid, checkIn: b.checkIn, today, policy: info?.policy });
+  const refund = info?.payment
+    ? { daysBefore: info.payment.daysBefore, pct: info.payment.pct, amount: info.payment.policyAmount / 100 }
+    : local;
+  const maxRefund = info?.payment ? info.payment.maxRefundable / 100 : b.paid;
   const [refundAmount, setRefundAmount] = useState(refund.amount);
   const [notify, setNotify] = useState(true);
   const g = guestFor(b);
@@ -285,7 +312,7 @@ function BookingActions({ id }: { id: string }) {
   const perNight = b.nights ? b.accommodation / b.nights : 0;
   const newTotal = Math.round(perNight * newNights) + (b.cleaningFee ?? 0);
   const diff = newTotal - b.total;
-  const cancelText = `Hei ${first}! Bookingen din på ${p.name} (${d(b.checkIn, "d. MMM")}–${d(b.checkOut, "d. MMM")}) er avbestilt.${refundAmount > 0 ? ` Du får ${kr(refundAmount)} tilbake på kortet i løpet av 5–10 dager.` : ""}`;
+  const cancelText = `Hei ${first}! Bookingen din på ${p.name} (${d(b.checkIn, "d. MMM")}–${d(b.checkOut, "d. MMM")}) er avbestilt.${refundAmount > 0 && info?.payment ? ` Du får ${kr(refundAmount)} tilbake på kortet i løpet av 5–10 dager.` : ""}`;
   const changeText = `Hei ${first}! Oppholdet ditt på ${p.name} er flyttet til ${checkIn.split("-").reverse().slice(0, 2).join(".")}–${checkOut.split("-").reverse().slice(0, 2).join(".")}.${diff > 0 ? ` Ny pris er ${kr(newTotal)}, og du får en betalingslenke for mellomlegget på ${kr(diff)}.` : diff < 0 ? ` Ny pris er ${kr(newTotal)}, og vi refunderer ${kr(-diff)}.` : ""}`;
 
   async function notifyGuest(text: string) {
@@ -293,18 +320,30 @@ function BookingActions({ id }: { id: string }) {
     await sendMessageAction(convo.id, text);
   }
 
-  async function refundPayment(amount: number): Promise<string | null> {
-    if (amount <= 0) return null;
-    if (mode !== "live") return "Refusjon registrert (demodata, ingen penger flyttet).";
-    const list = await fetch("/api/payments").then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const pay = (list?.payments as { id: string; bookingId: string | null; capturedAmount: number; refundedAmount: number }[] | undefined)?.find(
-      (x) => x.bookingId === b.id && x.capturedAmount - x.refundedAmount > 0,
-    );
-    if (!pay) return "Fant ingen kortbetaling å refundere. Refunder manuelt under Betalinger.";
-    const res = await fetch(`/api/payments/${pay.id}/refund`, {
+  /** Avbestilling: serveren regner ut refusjonen etter regelen. Et annet beløp sendes eksplisitt. */
+  async function refundCancellation(): Promise<string | null> {
+    if (!info?.payment) return refundAmount > 0 ? "Bookingen er ikke betalt med kort her, så refusjonen må du gjøre selv." : null;
+    const changed = Math.round(refundAmount * 100) !== info.payment.policyAmount;
+    const res = await fetch("/api/payments/cancellation", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ amount: Math.min(Math.round(amount * 100), pay.capturedAmount - pay.refundedAmount), reason: "Avbestilling" }),
+      body: JSON.stringify({ bookingId: b.id, reason: reason || undefined, ...(changed ? { overrideAmount: Math.round(refundAmount * 100) } : {}) }),
+    }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as { refunded?: number; error?: string } | null;
+    if (!res?.ok) return data?.error ?? "Refusjonen feilet. Prøv igjen under Betalinger.";
+    return data?.refunded ? `${kr(data.refunded / 100)} er refundert til gjesten.` : null;
+  }
+
+  /** Datoendring med lavere pris: verten refunderer et eksplisitt beløp. */
+  async function refundDifference(amount: number): Promise<string | null> {
+    if (amount <= 0) return null;
+    const q = new URLSearchParams({ bookingId: b.id, propertyId: b.propertyId });
+    const found = (await fetch(`/api/payments/cancellation?${q}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)) as CancelInfo | null;
+    if (!found?.payment) return "Bookingen er ikke betalt med kort her, så refusjonen må du gjøre selv.";
+    const res = await fetch(`/api/payments/${found.payment.id}/refund`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ overrideAmount: Math.min(Math.round(amount * 100), found.payment.maxRefundable), reason: "Endrede datoer" }),
     }).catch(() => null);
     return res?.ok ? `${kr(amount)} er refundert til gjesten.` : "Refusjonen feilet. Prøv igjen under Betalinger.";
   }
@@ -318,7 +357,7 @@ function BookingActions({ id }: { id: string }) {
       setMsg({ tone: "err", text: r.error ?? "Noe gikk galt" });
       return;
     }
-    const refundNote = await refundPayment(refundAmount);
+    const refundNote = await refundCancellation();
     await notifyGuest(cancelText);
     setBusy(false);
     setOpen(null);
@@ -334,7 +373,7 @@ function BookingActions({ id }: { id: string }) {
       setMsg({ tone: "err", text: r.error ?? "Noe gikk galt" });
       return;
     }
-    const refundNote = diff < 0 ? await refundPayment(Math.min(-diff, b.paid)) : null;
+    const refundNote = diff < 0 ? await refundDifference(Math.min(-diff, b.paid)) : null;
     await notifyGuest(changeText);
     setBusy(false);
     setOpen(null);
@@ -361,7 +400,7 @@ function BookingActions({ id }: { id: string }) {
         <>
           <Button onClick={() => setOpen("datoer")}><CalendarDays className="h-4 w-4" />Endre datoer</Button>
           {due > 0 && <Button disabled={busy} onClick={() => run(() => updateBookingAction(b.id, { paid: b.total }), "Registrert som betalt.")}><Wallet className="h-4 w-4" />Marker betalt</Button>}
-          <Button onClick={() => { setRefundAmount(refund.amount); setOpen("avbestill"); }}><Ban className="h-4 w-4" />Avbestill</Button>
+          <Button onClick={() => { setInfo(null); setRefundAmount(local.amount); setOpen("avbestill"); }}><Ban className="h-4 w-4" />Avbestill</Button>
           {due > 0 && <Button variant="primary" disabled={busy} onClick={paymentLink}><CreditCard className="h-4 w-4" />Send betalingslenke</Button>}
         </>
       )}
@@ -397,17 +436,28 @@ function BookingActions({ id }: { id: string }) {
               ) : (
                 <>
                   <div className="rounded-2xl bg-sand-50 p-4 ring-1 ring-sand-200">
-                    <p className="font-medium">Avbestillingsvilkår: {DIRECT_POLICY.name}</p>
-                    <p className="mt-1 text-xs text-muted">{DIRECT_POLICY.text}</p>
-                    <p className="mt-3 text-xs">
-                      {refund.daysBefore > 0 ? `${refund.daysBefore} dager til innsjekk` : "Oppholdet har startet, og det"} gir <b>{refund.pct} % refusjon</b> av {kr(b.paid)} betalt.
-                    </p>
+                    {info ? (
+                      <>
+                        <p className="font-medium">Avbestillingsregel: {info.policy.name}</p>
+                        <ul className="mt-1 space-y-0.5 text-xs text-muted">
+                          {info.policy.lines.map((l) => <li key={l}>{l}</li>)}
+                        </ul>
+                        <p className="mt-3 text-xs">
+                          {refund.daysBefore > 0 ? `${refund.daysBefore} dager til innsjekk` : "Oppholdet har startet, og det"} gir <b>{refund.pct} % refusjon</b>: {kr(refund.amount)}.
+                          {info.payment && info.payment.nonRefundable > 0 && ` Skadegebyret på ${kr(info.payment.nonRefundable / 100)} refunderes ikke.`}
+                        </p>
+                        {!info.payment && b.paid > 0 && <p className="mt-2 text-xs text-sol-600">Bookingen er ikke betalt med kort her. Beløpet under er det regelen gir, men selve refusjonen må du gjøre selv.</p>}
+                        {info.payment && info.payment.more > 0 && <p className="mt-2 text-xs text-sol-600">Bookingen har flere betalinger. Regelen brukes på hver av dem; et eget beløp setter du under Betalinger.</p>}
+                      </>
+                    ) : (
+                      <p className="text-xs text-muted">Henter avbestillingsregelen …</p>
+                    )}
                   </div>
                   <label className="block">
                     <span className="text-xs font-medium text-muted">Refunder til gjesten</span>
                     <div className="mt-1 flex items-center gap-2">
-                      <input type="number" min={0} max={b.paid} value={refundAmount} onChange={(e) => setRefundAmount(Math.max(0, Math.min(b.paid, Number(e.target.value) || 0)))} className="h-10 w-40 rounded-xl bg-white px-3 ring-1 ring-sand-300" />
-                      <span className="text-xs text-muted">kr, tilbake til kortet</span>
+                      <input type="number" min={0} max={maxRefund} value={refundAmount} disabled={!!info?.payment && info.payment.more > 0} onChange={(e) => setRefundAmount(Math.max(0, Math.min(maxRefund, Number(e.target.value) || 0)))} className="h-10 w-40 rounded-xl bg-white px-3 ring-1 ring-sand-300" />
+                      <span className="text-xs text-muted">kr{info?.payment ? ", tilbake til kortet" : ""}. Regelen gir {kr(refund.amount)}; du kan velge et annet beløp.</span>
                     </div>
                   </label>
                   <label className="block"><span className="text-xs font-medium text-muted">Årsak (intern, valgfritt)</span><input value={reason} onChange={(e) => setReason(e.target.value)} className={input} /></label>
@@ -427,8 +477,8 @@ function BookingActions({ id }: { id: string }) {
                 {open === "datoer" ? (
                   <Button variant="primary" disabled={busy || checkOut <= checkIn} onClick={confirmChange}>{busy ? "Lagrer …" : "Bekreft endring"}</Button>
                 ) : (
-                  <Button variant="primary" className="bg-rose-600 hover:bg-rose-700" disabled={busy} onClick={confirmCancel}>
-                    {busy ? "Avbestiller …" : refundAmount > 0 ? `Avbestill og refunder ${kr(refundAmount)}` : "Avbestill uten refusjon"}
+                  <Button variant="primary" className="bg-rose-600 hover:bg-rose-700" disabled={busy || !info} onClick={confirmCancel}>
+                    {busy ? "Avbestiller …" : refundAmount > 0 && info?.payment ? `Avbestill og refunder ${kr(refundAmount)}` : info?.payment || b.paid === 0 ? "Avbestill uten refusjon" : "Avbestill"}
                   </Button>
                 )}
               </div>

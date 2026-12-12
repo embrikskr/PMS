@@ -1,10 +1,17 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getAiCaller } from "@/lib/ai/auth";
-import { AiNotConfiguredError, AiRefusalError, isAiConfigured } from "@/lib/ai/client";
+import { getAiCaller, usageOverview, type AiCaller } from "@/lib/ai/auth";
+import { briefDay, getOrCreateBrief, memoryBriefStore, SupabaseBriefStore } from "@/lib/ai/brief-cache";
+import { AiNotConfiguredError, AiQuotaError, AiRefusalError, isAiConfigured } from "@/lib/ai/client";
+import { buildHostContext } from "@/lib/ai/context";
+import { modelForTask } from "@/lib/ai/models";
+import { normalizePlan, PLAN_LABEL } from "@/lib/ai/quota";
 import { checkRateLimit } from "@/lib/ai/rate-limit";
 import { TASKS, isTaskName } from "@/lib/ai/tasks";
+import { getRepo } from "@/lib/data";
+import { reportError } from "@/lib/observability";
+import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,16 +23,58 @@ function error(status: number, message: string, code: string, extra?: Record<str
   return NextResponse.json({ error: message, code, ...extra }, { status });
 }
 
-/** GET /api/ai – status for dashboardet (er AI slått på, hvilke oppgaver finnes). */
-export async function GET() {
-  return NextResponse.json({ configured: isAiConfigured(), tasks: Object.keys(TASKS) });
+/**
+ * GET /api/ai – status for dashboardet: er AI satt opp, og hvor mye av
+ * månedens kvote er brukt. Krever innlogging (demo: demo-organisasjonen).
+ */
+export async function GET(req: Request) {
+  const caller = await getAiCaller(req);
+  if (!caller) return error(401, "Du må være innlogget.", "unauthorized");
+  const { usage, quota } = await usageOverview(caller);
+  return NextResponse.json(
+    {
+      configured: isAiConfigured(),
+      demo: Boolean(caller.demo),
+      plan: PLAN_LABEL[normalizePlan(caller.plan)],
+      usage,
+      quota,
+      tasks: Object.keys(TASKS),
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+/** Ekte tall fra datalaget som kontekst til «Spør Los». Klienten bestemmer ikke innholdet. */
+async function hostContext(): Promise<unknown> {
+  try {
+    const s = await (await getRepo()).snapshot();
+    return buildHostContext({
+      currency: s.org.currency,
+      properties: s.properties.map((p) => ({ id: p.id, name: p.name, city: p.city, baseRate: p.baseRate, minNights: p.minNights, status: p.status, channels: p.channels })),
+      bookings: s.bookings,
+      unreadConversations: s.conversations.filter((c) => c.unread).length,
+      openTasks: s.tasks.filter((t) => t.status !== "done").length,
+    });
+  } catch (err) {
+    void reportError(err, { area: "ai", step: "host_context" });
+    return { merknad: "Vertens tall kunne ikke hentes akkurat nå." };
+  }
+}
+
+async function briefStore(caller: AiCaller) {
+  if (!caller.orgId) return memoryBriefStore();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return new SupabaseBriefStore((await createClient()) as any);
 }
 
 /**
  * POST /api/ai  { task, input, stream? }
  *  → 200 { text, data? }   (eller text/plain-strøm for chat med stream:true)
- *  → 400 ugyldig forespørsel, 401 ikke innlogget, 429 for mange kall,
+ *  → 400 ugyldig forespørsel, 401 ikke innlogget, 429 for mange kall
+ *    (rate_limited) eller månedens kvote brukt (quota_exceeded),
  *    503 AI ikke satt opp, 422 AI avslo, 502 feil fra AI-leverandøren
+ * brief: lagres per organisasjon per dag; { refresh: true } lager en ny.
+ * chat: konteksten (vertens tall) bygges på serveren fra datalaget.
  */
 export async function POST(req: Request) {
   const caller = await getAiCaller(req);
@@ -41,7 +90,7 @@ export async function POST(req: Request) {
   const raw = await req.text();
   if (raw.length > MAX_BODY_BYTES) return error(413, "Forespørselen er for stor.", "too_large");
 
-  let body: { task?: unknown; input?: unknown; stream?: unknown };
+  let body: { task?: unknown; input?: unknown; stream?: unknown; refresh?: unknown };
   try {
     body = JSON.parse(raw);
   } catch {
@@ -52,7 +101,7 @@ export async function POST(req: Request) {
     return error(400, `Ukjent oppgave. Gyldige: ${Object.keys(TASKS).join(", ")}.`, "unknown_task");
   }
   if (!isAiConfigured()) {
-    return error(503, "AI er ikke satt opp på serveren.", "ai_not_configured");
+    return error(503, "AI er ikke satt opp ennå.", "ai_not_configured", { demo: Boolean(caller.demo) });
   }
 
   const task = TASKS[body.task];
@@ -62,11 +111,31 @@ export async function POST(req: Request) {
   }
 
   const ctx = { caller, signal: req.signal };
+  const taskName = body.task;
 
   try {
+    if (taskName === "brief") {
+      const brief = await getOrCreateBrief({
+        store: await briefStore(caller),
+        orgKey: caller.orgId ?? "demo",
+        day: briefDay(new Date(), caller.timezone ?? undefined),
+        refresh: body.refresh === true,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        generate: async () => (await TASKS.brief.run(parsed.data as any, ctx)).text,
+        onStoreError: (err) => void reportError(err, { area: "ai", step: "brief_store" }),
+      });
+      return NextResponse.json(
+        { text: brief.text, data: { generatedAt: brief.generatedAt, cached: brief.cached } },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
+    if (taskName === "chat") {
+      const page = (parsed.data as { context?: { page?: unknown } }).context?.page;
+      (parsed.data as { context?: unknown }).context = { side: typeof page === "string" ? page.slice(0, 200) : undefined, tall: await hostContext() };
+    }
     if (body.stream === true && "stream" in task && task.stream) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const stream = task.stream(parsed.data as any, ctx);
+      const stream = await task.stream(parsed.data as any, ctx);
       return new Response(stream, {
         headers: {
           "Content-Type": "text/plain; charset=utf-8",
@@ -82,6 +151,9 @@ export async function POST(req: Request) {
     if (err instanceof AiNotConfiguredError) {
       return error(503, err.message, "ai_not_configured");
     }
+    if (err instanceof AiQuotaError) {
+      return error(429, err.message, "quota_exceeded", { quota: err.quota, demo: err.demo });
+    }
     if (err instanceof AiRefusalError) {
       return error(422, err.message, "ai_refused", { category: err.category });
     }
@@ -92,10 +164,10 @@ export async function POST(req: Request) {
       return error(499, "Forespørselen ble avbrutt.", "aborted");
     }
     if (err instanceof Anthropic.APIError) {
-      console.error("[ai] upstream error", err.status, err.message);
+      void reportError(err, { area: "ai", task: taskName, status: err.status ?? null, model: modelForTask(taskName) });
       return error(502, "AI-tjenesten svarte med en feil.", "upstream_error");
     }
-    console.error("[ai] unexpected error", err);
+    void reportError(err, { area: "ai", task: taskName });
     return error(500, "Noe gikk galt med AI-forespørselen.", "internal_error");
   }
 }
