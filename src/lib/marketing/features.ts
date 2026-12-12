@@ -109,10 +109,11 @@ export const features: Feature[] = [
     name: "Dynamisk prising",
     tagline: "Riktig pris hver natt, uten regneark.",
     summary:
-      "Prisforslag basert på sesong, helger, lokale arrangementer og etterspørsel i området, med regler du selv styrer.",
+      "Hver dag leter AI og teamet vårt etter konserter, festivaler, idrettsarrangementer, konferanser og ferier i hele Norden. Prisforslagene oppdateres etter det som skjer, innenfor reglene du setter.",
     photo: "lofotenCabin",
     group: "okonomi",
     highlights: [
+      { title: "Arrangementer i hele Norden", text: "AI og teamet vårt går gjennom konserter, festivaler, kamper, messer og konferanser hver dag, så prisen går opp når byen fylles." },
       { title: "Nordiske sesonger", text: "Vinterferie, påske, fellesferie og jul vektes riktig for fjell, kyst og by." },
       { title: "Siste-liten og tidligbooking", text: "Senk prisen automatisk for ledige netter nær ankomst, eller belønn tidlige gjester." },
       { title: "Gulv og tak", text: "Sett minste- og høyestepris per enhet, så skjer det aldri noe du ikke vil." },
