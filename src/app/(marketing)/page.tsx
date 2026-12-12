@@ -17,30 +17,29 @@ export default function Home() {
     <>
       {/* HERO */}
       <section className="relative overflow-hidden">
-        <Container className="relative pt-14 text-center sm:pt-20">
-          <p className="text-sm font-medium text-fjord-600">Utleiesystem for hytter og leiligheter i Norden</p>
-          <h1 className="mx-auto mt-5 max-w-4xl font-display text-5xl leading-[1.02] font-semibold tracking-tight text-balance text-fjord-900 sm:text-7xl">
-            Hytta leies ut. Telefonen kan ligge.
-          </h1>
-          <p className="mx-auto mt-7 max-w-2xl text-lg leading-relaxed text-pretty text-muted sm:text-xl">
-            Fjordly samler bookingene fra Airbnb, Booking.com og Vrbo i én kalender, svarer gjestene for deg og tar betalt med Vipps.
-          </p>
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-            <Button href="/registrer" size="lg" arrow>
-              Prøv gratis i 30 dager
-            </Button>
-            <Button href="/demo" size="lg" variant="ghost">
-              eller book en demo
-            </Button>
+        <Container className="relative grid items-center gap-14 pt-12 pb-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16 lg:pt-16 lg:pb-12">
+          <div>
+            <p className="text-sm font-medium text-fjord-600">Utleiesystem for hytter og leiligheter i Norden</p>
+            <h1 className="mt-5 font-display text-5xl leading-[1.02] font-semibold tracking-tight text-balance text-fjord-900 sm:text-6xl">
+              Hytta leies ut. Telefonen kan ligge.
+            </h1>
+            <p className="mt-7 max-w-xl text-lg leading-relaxed text-pretty text-muted sm:text-xl">
+              Fjordly samler bookingene fra Airbnb, Booking.com og Vrbo i én kalender, svarer gjestene for deg og tar betalt med Vipps.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <Button href="/registrer" size="lg" arrow>
+                Prøv gratis i 30 dager
+              </Button>
+              <Button href="/demo" size="lg" variant="ghost">
+                eller book en demo
+              </Button>
+            </div>
+            <p className="mt-6 text-sm text-muted">Du trenger ikke betalingskort for å prøve.</p>
           </div>
-          <p className="mt-5 text-sm text-muted">Du trenger ikke betalingskort for å prøve.</p>
-        </Container>
-        <div className="relative mt-14 sm:mt-16">
-          <div className="absolute inset-x-0 top-1/3 bottom-0 bg-fjord-900" aria-hidden />
-          <Container className="relative pb-12 text-left sm:pb-32">
+          <div className="relative pb-16 sm:pb-24">
             <ProductMock />
-          </Container>
-        </div>
+          </div>
+        </Container>
       </section>
 
       {/* KANALER */}
