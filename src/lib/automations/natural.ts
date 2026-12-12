@@ -60,12 +60,20 @@ export function draftFromText(text: string): AutomationInput {
       priority: "normal",
     });
   } else {
-    const subject = text.replace(/^(send|lag)\s+(en\s+)?/i, "").replace(/\s*(til gjesten|til gjester)\s*/i, " ").trim();
+    const topic = text
+      .replace(/^(send|lag)\s+(en\s+)?/i, "")
+      .replace(/^(sms|e-post|epost|mail|melding|påminnelse)\s+(med|om)\s+/i, "")
+      .replace(/\s+(på|via|som)\s+(sms|e-post|epost|mail)\b/gi, "")
+      .replace(/\s*(til gjesten|til gjester)\b/gi, "")
+      .replace(/\s*((\d+|en|ett|én|to|tre|fire|fem|seks|sju|syv|åtte|ni|ti|fjorten)\s+(dag|dager|døgn|uke|uker)\s+(før|etter)|dagen (før|etter)|på)\s+(innsjekk|ankomst|utsjekk|avreise)(sdagen|sdag)?/gi, "")
+      .replace(/\s*kl(okka|\.)?\s*\d{1,2}([:.]\d{2})?/gi, "")
+      .replace(/[.!]+$/, "")
+      .trim();
     actions.push({
       type: "send_message",
       medium: /sms/.test(t) ? "sms" : /e-post|epost|mail/.test(t) ? "email" : "channel",
       aiPersonalize: true,
-      body: `Hei {{guest.first_name}}!\n\n${subject.charAt(0).toUpperCase()}${subject.slice(1)}.\n\nHilsen {{host.name}}`,
+      body: `Hei {{guest.first_name}}!\n\n[Skriv ${topic || "meldingen"} her]\n\nHilsen {{host.name}}`,
     });
   }
 

@@ -28,6 +28,9 @@ export async function saveAutomationAction(input: AutomationInput): Promise<Resu
   try {
     const parsed = AutomationInputSchema.safeParse(input);
     if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Ugyldig automasjon" };
+    if (parsed.data.enabled && parsed.data.actions.some((a) => a.type === "send_message" && /\[Skriv [^\]]*\]/.test(a.body))) {
+      return { ok: false, error: "Fyll inn meldingsteksten (erstatt «[Skriv … her]») før du slår på automatiseringen." };
+    }
     const svc = await svcOrThrow(true);
     const saved = await svc.store.saveAutomation(parsed.data as AutomationInput);
     revalidatePath("/app/automatisering");

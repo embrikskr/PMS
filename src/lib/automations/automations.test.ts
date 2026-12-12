@@ -242,3 +242,11 @@ describe("vanlige ord", async () => {
     expect(v.conditions).toEqual([{ field: "nights", op: "gte", value: 7 }]);
   });
 });
+
+describe("vanlige ord, tekst", async () => {
+  const { draftFromText } = await import("./natural");
+  it("lager en ren plassholder uten tidspunkt i teksten", () => {
+    const d = draftFromText("Send SMS med veibeskrivelse 2 dager før innsjekk kl 14");
+    expect(d.actions[0]).toMatchObject({ body: "Hei {{guest.first_name}}!\n\n[Skriv veibeskrivelse her]\n\nHilsen {{host.name}}" });
+  });
+});

@@ -13,6 +13,7 @@ import {
   Share2,
   Globe,
   Workflow,
+  BookOpen,
   Sparkles,
   Settings,
   CreditCard,
@@ -60,6 +61,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
       { href: "/app/kanaler", label: "Kanaler", icon: Share2 },
       { href: "/app/direktebooking", label: "Direktebooking", icon: Globe },
       { href: "/app/automatisering", label: "Automatisering", icon: Workflow },
+      { href: "/app/guidebok", label: "Gjesteguide", icon: BookOpen },
     ],
   },
 ];
