@@ -21,6 +21,7 @@ const typeTone: Record<Task["type"], "fjord" | "amber" | "blue" | "violet" | "ne
   Brøyting: "blue",
   Påfyll: "neutral",
   Innsjekk: "green",
+  Annet: "neutral",
 };
 
 export default function TasksPage() {
