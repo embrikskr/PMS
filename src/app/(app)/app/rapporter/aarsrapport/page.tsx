@@ -5,13 +5,19 @@ import { AnnualReportHelp, AnnualReportTables } from "@/components/accounting/An
 import { Button, Card, CardHeader, PageHeader } from "@/components/app/ui";
 import { computeAnnualReport } from "@/lib/accounting/annual";
 import { loadAccounting } from "@/lib/accounting/source";
+import { getLocale } from "@/i18n/server";
+import { reportsText } from "@/i18n/messages/app/reports";
 
-export const metadata: Metadata = { title: "Årsrapport" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: reportsText[await getLocale()].annual.meta };
+}
 
 /** Årsoppsummering per eiendom og eier, som underlag til skattemeldingen. */
 export default async function AnnualReportPage({ searchParams }: { searchParams: Promise<{ aar?: string; eier?: string }> }) {
   const sp = await searchParams;
   const data = await loadAccounting();
+  const locale = await getLocale();
+  const t = reportsText[locale].annual;
   const thisYear = Number(data.today.slice(0, 4));
   const firstYear = Math.min(thisYear - 1, ...data.bookings.map((b) => Number(b.checkIn.slice(0, 4))).filter((y) => y > 2000));
   const years = Array.from({ length: thisYear - Math.max(firstYear, thisYear - 6) + 1 }, (_, i) => thisYear - i);
@@ -27,19 +33,20 @@ export default async function AnnualReportPage({ searchParams }: { searchParams:
   return (
     <div>
       <PageHeader
-        title={`Årsrapport ${year}`}
+        title={t.title(year)}
+        translated
         actions={
           <>
             <a href={`/utskrift/aarsrapport/${year}${ownerId ? `?eier=${ownerId}` : ""}`} target="_blank" rel="noreferrer">
               <Button>
                 <Printer className="h-4 w-4" />
-                Skriv ut
+                {t.print}
               </Button>
             </a>
             <a href={`/api/okonomi/aarsrapport?${qs}`} download>
               <Button variant="primary">
                 <Download className="h-4 w-4" />
-                Last ned CSV
+                {t.download}
               </Button>
             </a>
           </>
@@ -47,14 +54,14 @@ export default async function AnnualReportPage({ searchParams }: { searchParams:
       />
       <Link href="/app/rapporter" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
         <ArrowLeft className="h-3.5 w-3.5" />
-        Alle rapporter
+        {t.allReports}
       </Link>
 
       <Card className="pb-4">
-        <CardHeader title="Underlag til skattemeldingen" subtitle="Leieinntekt, gebyrer, kostnader og utleiedøgn per eiendom" />
+        <CardHeader title={t.cardTitle} subtitle={t.cardSub} />
         <form method="get" className="flex flex-wrap items-end gap-3 px-5 pb-4">
           <label className="text-xs text-muted">
-            År
+            {t.year}
             <select name="aar" defaultValue={year} className={`mt-1 block ${selectClass}`}>
               {years.map((y) => (
                 <option key={y} value={y}>{y}</option>
@@ -63,25 +70,25 @@ export default async function AnnualReportPage({ searchParams }: { searchParams:
           </label>
           {data.owners.length > 0 && (
             <label className="text-xs text-muted">
-              Eier
+              {t.owner}
               <select name="eier" defaultValue={ownerId ?? ""} className={`mt-1 block ${selectClass}`}>
-                <option value="">Alle</option>
-                <option value="own">Egne eiendommer</option>
+                <option value="">{t.all}</option>
+                <option value="own">{t.own}</option>
                 {data.owners.map((o) => (
                   <option key={o.id} value={o.id}>{o.name}</option>
                 ))}
               </select>
             </label>
           )}
-          <Button type="submit">Vis</Button>
+          <Button type="submit">{t.show}</Button>
         </form>
         {empty ? (
-          <p className="px-5 py-8 text-sm text-muted">Ingen opphold eller kostnader er registrert for {year}.</p>
+          <p className="px-5 py-8 text-sm text-muted">{t.empty(year)}</p>
         ) : (
-          <AnnualReportTables report={report} currency={data.settings.currency} />
+          <AnnualReportTables report={report} currency={data.settings.currency} locale={locale} />
         )}
         <div className="mt-4 border-t border-sand-200 px-5 pt-4">
-          <AnnualReportHelp country={data.settings.country} />
+          <AnnualReportHelp country={data.settings.country} locale={locale} />
         </div>
       </Card>
     </div>

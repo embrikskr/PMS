@@ -12,6 +12,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Check, Loader2 } from "lucide-react";
 import { Button } from "./ui";
+import { useAppT } from "./AppI18n";
+import { shellText } from "@/i18n/messages/app/shell";
+
+const useFeedbackText = () => shellText[useAppT().locale].feedback;
 
 /** Svaret alle server actions i dashbordet gir. */
 export type ActionOutcome<T = unknown> = { ok: true; data: T } | { ok: false; error: string };
@@ -26,10 +30,9 @@ export interface SaveState {
   reset: () => void;
 }
 
-const NETWORK_ERROR = "Fikk ikke kontakt med serveren. Sjekk nettet og prøv igjen.";
-
 export function useSave(): SaveState {
   const router = useRouter();
+  const t = useFeedbackText();
   const [status, setStatus] = useState<SaveStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -44,11 +47,11 @@ export function useSave(): SaveState {
       try {
         r = await fn();
       } catch {
-        r = { ok: false, error: NETWORK_ERROR };
+        r = { ok: false, error: t.networkError };
       }
       if (!r.ok) {
         setStatus("error");
-        setError(r.error || "Noe gikk galt. Prøv igjen.");
+        setError(r.error || t.genericError);
         return null;
       }
       setStatus("saved");
@@ -56,7 +59,7 @@ export function useSave(): SaveState {
       if (opts?.refresh !== false) router.refresh();
       return (r.data ?? (true as unknown)) as never;
     },
-    [router],
+    [router, t],
   );
   const reset = useCallback(() => {
     setStatus("idle");
@@ -68,11 +71,12 @@ export function useSave(): SaveState {
 /** Lagreknapp: «Lagre» → «Lagrer …» → «Lagret» ut fra ekte svar. */
 export function SaveButton({
   state,
-  children = "Lagre",
+  children,
   disabled,
   dirty,
   ...rest
 }: Omit<React.ComponentProps<typeof Button>, "children"> & { state: Pick<SaveState, "status">; children?: React.ReactNode; dirty?: boolean }) {
+  const t = useFeedbackText();
   const saving = state.status === "saving";
   const saved = state.status === "saved" && !dirty;
   return (
@@ -80,15 +84,15 @@ export function SaveButton({
       {saving ? (
         <>
           <Loader2 className="h-4 w-4 animate-spin" />
-          Lagrer …
+          {t.saving}
         </>
       ) : saved ? (
         <>
           <Check className="h-4 w-4" />
-          Lagret
+          {t.saved}
         </>
       ) : (
-        children
+        (children ?? t.save)
       )}
     </Button>
   );
@@ -119,9 +123,10 @@ export function InlineNotice({ children, className }: { children: React.ReactNod
 
 /** Merkelapp for det som ikke er bygget ferdig. */
 export function ComingSoon({ className }: { className?: string }) {
+  const t = useFeedbackText();
   return (
     <span className={clsx("inline-flex items-center rounded-full bg-sand-100 px-2 py-0.5 text-[11px] font-medium text-muted ring-1 ring-inset ring-sand-200", className)}>
-      Kommer snart
+      {t.comingSoon}
     </span>
   );
 }
@@ -144,6 +149,7 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const t = useFeedbackText();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCancel();
     window.addEventListener("keydown", onKey);
@@ -157,10 +163,10 @@ export function ConfirmDialog({
         {error && <InlineError className="mt-3">{error}</InlineError>}
         <div className="mt-6 flex justify-end gap-2">
           <Button onClick={onCancel} disabled={busy}>
-            Avbryt
+            {t.cancel}
           </Button>
           <button type="button" onClick={onConfirm} disabled={busy} className="inline-flex h-9 cursor-pointer items-center justify-center rounded-xl bg-rose-600 px-3.5 text-sm font-medium text-white shadow-sm hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50">
-            {busy ? "Vent …" : confirmLabel}
+            {busy ? t.wait : confirmLabel}
           </button>
         </div>
       </div>

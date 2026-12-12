@@ -1,4 +1,6 @@
 /** Tidsberegning for automasjoner. Alle «lokale» tider er i eiendommens tidssone. */
+import type { Locale } from "@/i18n/config";
+import { automationsText } from "@/i18n/messages/app/automations";
 import type { AutoBooking, AutoProperty, Trigger } from "./types";
 
 const DEFAULT_TZ = "Europe/Oslo";
@@ -61,35 +63,20 @@ export function timeTriggerDueAt(trigger: Trigger, booking: AutoBooking, propert
   return zonedTime(addDaysIso(anchor, trigger.offsetDays ?? 0), time, tz);
 }
 
-/** Menneskelig beskrivelse av en trigger, f.eks. «3 dager før innsjekk kl. 12:00». */
-export function describeTrigger(t: Trigger): string {
-  switch (t.type) {
-    case "booking_created":
-      return withDelay("Ny booking", t.delayMinutes);
-    case "booking_cancelled":
-      return withDelay("Booking avbestilt", t.delayMinutes);
-    case "inquiry_received":
-      return withDelay("Ny forespørsel", t.delayMinutes);
-    case "message_received":
-      return withDelay("Gjest sender melding", t.delayMinutes);
-    case "task_completed":
-      return withDelay("Oppgave fullført", t.delayMinutes);
-    case "check_in":
-    case "check_out": {
-      const what = t.type === "check_in" ? "innsjekk" : "utsjekk";
-      const n = t.offsetDays ?? 0;
-      const day =
-        n === 0
-          ? `${what === "innsjekk" ? "Innsjekkdag" : "Utsjekkdag"}`
-          : `${Math.abs(n)} ${Math.abs(n) === 1 ? "dag" : "dager"} ${n < 0 ? "før" : "etter"} ${what}`;
-      return isValidTime(t.at) ? `${day} kl. ${t.at}` : `${day} (${what}stid)`;
-    }
+/** Menneskelig beskrivelse av en trigger, f.eks. «3 dager før innsjekk kl. 12:00», på dashbordets språk. */
+export function describeTrigger(t: Trigger, locale: Locale = "nb"): string {
+  const tx = automationsText[locale].trigger;
+  if (t.type === "check_in" || t.type === "check_out") {
+    const checkIn = t.type === "check_in";
+    const day = tx.day(t.offsetDays ?? 0, checkIn);
+    return isValidTime(t.at) ? tx.at(day, t.at) : tx.defaultTime(day, checkIn);
   }
+  return withDelay(tx.labels[t.type], t.delayMinutes, tx.delayUnits);
 }
 
-function withDelay(label: string, minutes?: number) {
+function withDelay(label: string, minutes: number | undefined, units: { d: string; h: string; min: string }) {
   if (!minutes) return label;
-  if (minutes % 1440 === 0) return `${label} + ${minutes / 1440} d`;
-  if (minutes % 60 === 0) return `${label} + ${minutes / 60} t`;
-  return `${label} + ${minutes} min`;
+  if (minutes % 1440 === 0) return `${label} + ${minutes / 1440} ${units.d}`;
+  if (minutes % 60 === 0) return `${label} + ${minutes / 60} ${units.h}`;
+  return `${label} + ${minutes} ${units.min}`;
 }

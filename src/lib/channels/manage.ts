@@ -4,6 +4,16 @@
  * Alt tar en kontekst (lager, provider, e-post) så det kan testes uten nett og database.
  */
 import { randomBytes } from "node:crypto";
+import { isLocale, type Locale } from "@/i18n/config";
+import {
+  channelErrorText,
+  channelName,
+  channelsText,
+  conflictAdvice,
+  conflictStayLabel,
+  type ConflictAdviceKey,
+  type ConflictOrigin,
+} from "@/i18n/messages/app/channels";
 import { todayISO } from "./dates";
 import { assertPublicUrl, ICalFetchError } from "./ical/fetch";
 import type { ChannelProvider } from "./provider";
@@ -268,8 +278,10 @@ export interface ConflictStay {
   checkOut: ISODate;
   /** true når oppholdet kommer fra en kanal, false når det er lagt inn hos oss. */
   imported: boolean;
-  /** Kort beskrivelse av hvor oppholdet kommer fra, f.eks. «Airbnb (kalender)» eller «Direktebooking FJ1234». */
+  /** Kort beskrivelse av hvor oppholdet kommer fra, f.eks. «Airbnb (kalender)» eller «Direktebooking FJ1234». På norsk: bruk `origin` for andre språk. */
   label: string;
+  /** Det samme som `label`, uten språk: UI og e-post lager teksten med conflictStayLabel(). */
+  origin: ConflictOrigin;
 }
 
 export interface ConflictView {
@@ -286,20 +298,19 @@ export interface ConflictView {
   b: ConflictStay;
   /** Hva verten bør gjøre, på norsk. */
   advice: string;
+  /** Det samme rådet uten språk: UI og e-post lager teksten med conflictAdvice(). */
+  adviceKeys: ConflictAdviceKey[];
 }
+
+const NB = channelsText.nb;
 
 function toConflictStay(s: StayRecord): ConflictStay {
   const imported = !!s.externalRef;
-  let label: string;
-  if (imported) {
-    label = `${channelLabel(s.channel)} (${s.source === "channex" ? "direkte kobling" : "kalender"})`;
-  } else if (s.kind === "block") {
-    label = "Sperring lagt inn hos deg";
-  } else if (s.kind === "owner_stay") {
-    label = "Eieropphold";
-  } else {
-    label = `${s.channel === "direct" ? "Direktebooking" : `${channelLabel(s.channel)}-booking`}${s.code ? ` ${s.code}` : ""}`;
-  }
+  let origin: ConflictOrigin;
+  if (imported) origin = { type: "imported", via: s.source === "channex" ? "direct" : "calendar" };
+  else if (s.kind === "block") origin = { type: "block" };
+  else if (s.kind === "owner_stay") origin = { type: "owner_stay" };
+  else origin = { type: "booking", direct: s.channel === "direct", code: s.code || null };
   return {
     bookingId: s.id,
     channel: s.channel,
@@ -308,30 +319,19 @@ function toConflictStay(s: StayRecord): ConflictStay {
     checkIn: s.checkIn,
     checkOut: s.checkOut,
     imported,
-    label,
+    label: conflictStayLabel(NB, { channel: s.channel, origin }),
+    origin,
   };
 }
 
-function adviceFor(severity: StoredConflict["severity"], a: ConflictStay, b: ConflictStay): string {
-  const parts: string[] = [];
+function adviceKeysFor(severity: StoredConflict["severity"], a: ConflictStay, b: ConflictStay): ConflictAdviceKey[] {
+  const keys: ConflictAdviceKey[] = [];
   const localBlock = [a, b].find((s) => !s.imported && s.kind !== "reservation");
-  if (localBlock) {
-    parts.push(
-      "Du har sperret disse nettene hos deg, men en kanal har likevel en booking. Avgjør om gjesten kan komme, og flytt eller avbestill hos kanalen hvis ikke.",
-    );
-  } else if (severity === "possible_echo") {
-    parts.push(
-      "Datoene er helt like i to kalendere. Det kan være samme opphold vist to ganger, eller to ulike gjester. Åpne begge kanalene og sjekk.",
-    );
-  } else {
-    parts.push(
-      "To gjester kan ha booket de samme nettene. Åpne begge bookingene, behold den som ble bestilt først, og kontakt kundeservice hos den andre kanalen for å flytte eller avbestille uten gebyr.",
-    );
-  }
-  if ([a, b].some((s) => s.imported && s.channel === "booking")) {
-    parts.push("Booking.com viser både bookinger og stengte datoer likt i kalenderen, så sjekk i Booking.com om dette er en ekte reservasjon.");
-  }
-  return parts.join(" ");
+  if (localBlock) keys.push("localBlock");
+  else if (severity === "possible_echo") keys.push("echo");
+  else keys.push("double");
+  if ([a, b].some((s) => s.imported && s.channel === "booking")) keys.push("bookingCom");
+  return keys;
 }
 
 async function conflictViews(store: ChannelStore, conflicts: StoredConflict[]): Promise<ConflictView[]> {
@@ -347,6 +347,7 @@ async function conflictViews(store: ChannelStore, conflicts: StoredConflict[]): 
     if (!names.has(c.unitId)) names.set(c.unitId, await store.getUnitName(c.unitId).catch(() => "Enhet"));
     const a = toConflictStay(sa);
     const b = toConflictStay(sb);
+    const adviceKeys = adviceKeysFor(c.severity, a, b);
     out.push({
       id: c.id,
       unitId: c.unitId,
@@ -358,7 +359,8 @@ async function conflictViews(store: ChannelStore, conflicts: StoredConflict[]): 
       detectedAt: c.detectedAt,
       a,
       b,
-      advice: adviceFor(c.severity, a, b),
+      advice: conflictAdvice(NB, adviceKeys),
+      adviceKeys,
     });
   }
   return out.sort((x, y) => x.overlapFrom.localeCompare(y.overlapFrom));
@@ -371,22 +373,37 @@ export async function openConflicts(store: ChannelStore, organizationId: string)
 
 const daysBetween = (a: ISODate, b: ISODate) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 
-/** 2027-01-05 → 5.1.2027 */
-export function formatDate(iso: ISODate): string {
+/** 2027-01-05 → 5.1.2027 (engelsk: 5 Jan 2027) */
+export function formatDate(iso: ISODate, locale: Locale = "nb"): string {
   const [y, m, d] = iso.split("-").map(Number);
+  if (locale === "en") {
+    return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(y, m - 1, d)));
+  }
   return `${d}.${m}.${y}`;
+}
+
+const DATE_LOCALE: Record<Locale, string> = { nb: "nb-NO", sv: "sv-SE", da: "da-DK", fi: "fi-FI", en: "en-GB" };
+
+/** Språket varsler til organisasjonen skrives på. Norsk når lageret ikke vet. */
+async function orgLocale(store: ChannelStore, organizationId: string): Promise<Locale> {
+  try {
+    const l = await store.getOrgLocale?.(organizationId);
+    return isLocale(l) ? l : "nb";
+  } catch {
+    return "nb";
+  }
 }
 
 // ---------- Varsler ----------
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-function htmlFromText(text: string, link: string): string {
+function htmlFromText(text: string, link: string, linkText: string): string {
   const body = text
     .split("\n\n")
     .map((p) => `<p style="margin:0 0 14px">${esc(p).replace(/\n/g, "<br>")}</p>`)
     .join("");
-  return `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1f2a2e;max-width:560px">${body}<p style="margin:0"><a href="${esc(link)}">Åpne kanalsiden</a></p></div>`;
+  return `<div style="font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1f2a2e;max-width:560px">${body}<p style="margin:0"><a href="${esc(link)}">${esc(linkText)}</a></p></div>`;
 }
 
 /**
@@ -412,25 +429,32 @@ export async function notifyOrganization(ctx: ManageCtx, organizationId: string)
     return { conflicts: 0, failures: 0 };
   }
 
+  // Varslene skrives på organisasjonens språk.
+  const locale = await orgLocale(ctx.store, organizationId);
+  const t = channelsText[locale];
+  const m = t.mail;
+  const date = (iso: ISODate) => formatDate(iso, locale);
+
   let conflicts = 0;
   const views = await conflictViews(ctx.store, pending);
   // Konflikter der et av oppholdene ikke lenger finnes kan ikke beskrives; ikke prøv igjen.
   const described = new Set(views.map((v) => v.id));
   await ctx.store.markConflictsNotified(pending.filter((c) => !described.has(c.id)).map((c) => c.id), now);
   for (const v of views) {
-    const title = v.severity === "double_booking" ? "Mulig dobbeltbooking" : "Samme datoer i to kalendere";
-    const text = [
-      `${title} på ${v.propertyName}.`,
-      `Overlapp: ${formatDate(v.overlapFrom)} til ${formatDate(v.overlapTo)} (${v.nights} ${v.nights === 1 ? "natt" : "netter"}).`,
-      [`1. ${v.a.label}: ${formatDate(v.a.checkIn)} til ${formatDate(v.a.checkOut)}`, `2. ${v.b.label}: ${formatDate(v.b.checkIn)} til ${formatDate(v.b.checkOut)}`].join("\n"),
-      v.advice,
-      `Se detaljer: ${link}`,
+    const title = v.severity === "double_booking" ? t.conflict.double : t.conflict.echo;
+    const from = date(v.overlapFrom);
+    const to = date(v.overlapTo);
+    const body = [
+      m.intro(title, v.propertyName),
+      m.overlap(from, to, v.nights),
+      [v.a, v.b].map((s, i) => m.stay(i + 1, conflictStayLabel(t, s), date(s.checkIn), date(s.checkOut))).join("\n"),
+      conflictAdvice(t, v.adviceKeys),
     ].join("\n\n");
     const res = await ctx.send({
       to: recipients,
-      subject: `${title}: ${v.propertyName}, ${formatDate(v.overlapFrom)} til ${formatDate(v.overlapTo)}`,
-      text,
-      html: htmlFromText(text.replace(`\n\nSe detaljer: ${link}`, ""), link),
+      subject: m.conflictSubject(title, v.propertyName, from, to),
+      text: `${body}\n\n${m.details(link)}`,
+      html: htmlFromText(body, link, m.open),
       tag: "double-booking",
     });
     // Feilet sendingen, prøver vi igjen ved neste synk.
@@ -441,19 +465,19 @@ export async function notifyOrganization(ctx: ManageCtx, organizationId: string)
   }
   let failures = 0;
   for (const c of failing) {
-    const name = await ctx.store.getUnitName(c.unitId).catch(() => "eiendommen");
-    const text = [
-      `Kalenderen fra ${channelLabel(c.channel)} for ${name} har ikke latt seg hente ${c.consecutiveFailures} ganger på rad.`,
-      `Feilen: ${c.lastError ?? "ukjent"}`,
-      `Så lenge dette varer ser vi ikke nye bookinger fra ${channelLabel(c.channel)}, og du kan få dobbeltbooking. Sjekk at adressen fortsatt er riktig hos kanalen, eller fjern kalenderen og lim inn en ny.`,
-      c.lastSyncedAt ? `Sist vellykket synk: ${new Date(c.lastSyncedAt).toLocaleString("nb-NO", { timeZone: "Europe/Oslo" })}.` : "Kalenderen har ikke vært synket ennå.",
-      `Se detaljer: ${link}`,
+    const name = await ctx.store.getUnitName(c.unitId).catch(() => m.theProperty);
+    const channel = channelName(t, c.channel);
+    const body = [
+      m.failIntro(channel, name, c.consecutiveFailures ?? 0),
+      m.failError(c.lastError ? channelErrorText(locale, c.lastError) : null),
+      m.failAdvice(channel),
+      c.lastSyncedAt ? m.lastOk(new Date(c.lastSyncedAt).toLocaleString(DATE_LOCALE[locale], { timeZone: "Europe/Oslo" })) : m.neverSynced,
     ].join("\n\n");
     const res = await ctx.send({
       to: recipients,
-      subject: `Kalenderen fra ${channelLabel(c.channel)} synkes ikke: ${name}`,
-      text,
-      html: htmlFromText(text.replace(`\n\nSe detaljer: ${link}`, ""), link),
+      subject: m.failSubject(channel, name),
+      text: `${body}\n\n${m.details(link)}`,
+      html: htmlFromText(body, link, m.open),
       tag: "calendar-sync-failed",
     });
     if (res.ok) {

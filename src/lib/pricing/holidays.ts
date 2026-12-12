@@ -1,19 +1,12 @@
 import { addDaysISO, easterSunday, inMonthDayRange, isoWeek, type ISODate } from "./dates";
 import type { HolidayKey } from "./settings";
+import type { Locale } from "@/i18n/config";
+import { pricingText } from "@/i18n/messages/app/pricing";
 
 export type PropertyProfile = "cabin" | "city";
 
-export const HOLIDAY_LABELS: Record<HolidayKey, string> = {
-  easter: "Påske",
-  winterBreak: "Vinterferie",
-  christmas: "Jul",
-  newYear: "Nyttår",
-  summerHoliday: "Fellesferie",
-  may17: "17. mai",
-  ascension: "Kristi himmelfart",
-  whitsun: "Pinse",
-  autumnBreak: "Høstferie",
-};
+/** Norske navn på høytidene. Andre språk: pricingText[locale].engine.holidays. */
+export const HOLIDAY_LABELS: Record<HolidayKey, string> = pricingText.nb.engine.holidays;
 
 /** Standard tillegg (prosent) per høytid. Hytter: vinter og påske; byleiligheter: sommer og 17. mai. */
 export const DEFAULT_HOLIDAY_PCT: Record<PropertyProfile, Record<HolidayKey, number>> = {
@@ -85,42 +78,47 @@ export const HOLIDAY_KIND: Record<HolidayKey, KnownDateKind> = {
   whitsun: "helligdag",
 };
 
-/** Norske offentlige fridager i et år (lov om helligdager og 1. og 17. mai), beregnet fra påskedag. */
-export function norwegianPublicHolidays(year: number): { date: ISODate; name: string }[] {
+/**
+ * Norske offentlige fridager i et år (lov om helligdager og 1. og 17. mai), beregnet fra påskedag.
+ * Navnene er norske som standard; `locale` gir dem på dashbordspråket.
+ */
+export function norwegianPublicHolidays(year: number, locale: Locale = "nb"): { date: ISODate; name: string }[] {
   const easter = easterSunday(year);
+  const t = pricingText[locale].engine.publicHolidays;
   return [
-    { date: `${year}-01-01`, name: "1. nyttårsdag" },
-    { date: addDaysISO(easter, -3), name: "Skjærtorsdag" },
-    { date: addDaysISO(easter, -2), name: "Langfredag" },
-    { date: easter, name: "1. påskedag" },
-    { date: addDaysISO(easter, 1), name: "2. påskedag" },
-    { date: `${year}-05-01`, name: "1. mai" },
-    { date: `${year}-05-17`, name: "17. mai" },
-    { date: addDaysISO(easter, 39), name: "Kristi himmelfartsdag" },
-    { date: addDaysISO(easter, 49), name: "1. pinsedag" },
-    { date: addDaysISO(easter, 50), name: "2. pinsedag" },
-    { date: `${year}-12-25`, name: "1. juledag" },
-    { date: `${year}-12-26`, name: "2. juledag" },
+    { date: `${year}-01-01`, name: t.newYearsDay },
+    { date: addDaysISO(easter, -3), name: t.maundyThursday },
+    { date: addDaysISO(easter, -2), name: t.goodFriday },
+    { date: easter, name: t.easterSunday },
+    { date: addDaysISO(easter, 1), name: t.easterMonday },
+    { date: `${year}-05-01`, name: t.may1 },
+    { date: `${year}-05-17`, name: t.may17 },
+    { date: addDaysISO(easter, 39), name: t.ascensionDay },
+    { date: addDaysISO(easter, 49), name: t.whitSunday },
+    { date: addDaysISO(easter, 50), name: t.whitMonday },
+    { date: `${year}-12-25`, name: t.christmasDay },
+    { date: `${year}-12-26`, name: t.boxingDay },
   ].sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /** Navnet på helligdagen, eller null. */
-export function publicHolidayOn(date: ISODate): string | null {
-  return norwegianPublicHolidays(Number(date.slice(0, 4))).find((h) => h.date === date)?.name ?? null;
+export function publicHolidayOn(date: ISODate, locale: Locale = "nb"): string | null {
+  return norwegianPublicHolidays(Number(date.slice(0, 4)), locale).find((h) => h.date === date)?.name ?? null;
 }
 
 /**
  * Norske skoleferier. Datoene varierer litt mellom fylker og kommuner, så dette er de
  * vanlige ukene: vinterferie uke 8–9, høstferie uke 40–41, juleferie, påskeferie og sommerferie.
  */
-export function schoolHolidayOn(date: ISODate): string | null {
+export function schoolHolidayOn(date: ISODate, locale: Locale = "nb"): string | null {
+  const t = pricingText[locale].engine.school;
   const easter = easterSunday(Number(date.slice(0, 4)));
-  if (date >= addDaysISO(easter, -8) && date <= addDaysISO(easter, 1)) return "Påskeferie";
+  if (date >= addDaysISO(easter, -8) && date <= addDaysISO(easter, 1)) return t.easter;
   const week = isoWeek(date);
-  if (week === 8 || week === 9) return "Vinterferie";
-  if (week === 40 || week === 41) return "Høstferie";
-  if (inMonthDayRange(date, "06-21", "08-17")) return "Sommerferie";
-  if (inMonthDayRange(date, "12-21", "01-02")) return "Juleferie";
+  if (week === 8 || week === 9) return t.winter;
+  if (week === 40 || week === 41) return t.autumn;
+  if (inMonthDayRange(date, "06-21", "08-17")) return t.summer;
+  if (inMonthDayRange(date, "12-21", "01-02")) return t.christmas;
   return null;
 }
 
@@ -133,14 +131,14 @@ export interface KnownPeriod {
 }
 
 /** Helligdager og skoleferier i perioden, sammenslått til perioder og sortert på startdato. */
-export function knownPeriods(from: ISODate, days: number): KnownPeriod[] {
+export function knownPeriods(from: ISODate, days: number, locale: Locale = "nb"): KnownPeriod[] {
   const out: KnownPeriod[] = [];
   const open = new Map<string, KnownPeriod>();
   for (let i = 0; i < days; i++) {
     const date = addDaysISO(from, i);
     const today: [KnownDateKind, string | null][] = [
-      ["helligdag", publicHolidayOn(date)],
-      ["skoleferie", schoolHolidayOn(date)],
+      ["helligdag", publicHolidayOn(date, locale)],
+      ["skoleferie", schoolHolidayOn(date, locale)],
     ];
     const seen = new Set<string>();
     for (const [kind, name] of today) {

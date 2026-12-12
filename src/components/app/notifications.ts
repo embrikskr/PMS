@@ -4,6 +4,7 @@
  */
 import { differenceInCalendarDays } from "date-fns";
 import type { Booking, Conversation, Task } from "@/lib/app/types";
+import { shellText, type ShellText } from "@/i18n/messages/app/shell";
 
 export type NotificationKind = "booking" | "request" | "message" | "task" | "sync";
 
@@ -31,13 +32,14 @@ export interface NotificationInput {
    * (layouten henter dem). Legges øverst.
    */
   extra?: NotificationItem[];
+  /** Tekstene på valgt språk (shellText[locale].notifications). Norsk når den mangler. */
+  text?: ShellText["notifications"];
 }
 
 const NEW_BOOKING_HOURS = 48;
 export const MAX_NOTIFICATIONS = 12;
 
 const isStay = (b: Booking) => (b.kind ?? "reservation") === "reservation" && b.status !== "avbestilt";
-const nights = (n: number) => `${n} ${n === 1 ? "natt" : "netter"}`;
 
 /** Uleste samtaler: tallet på innboksen. */
 export function unreadCount(conversations: Conversation[]): number {
@@ -65,17 +67,18 @@ export function navBadges(input: Pick<NotificationInput, "bookings" | "conversat
 
 export function buildNotifications(input: NotificationInput): NotificationItem[] {
   const now = input.now ?? new Date();
+  const t = input.text ?? shellText.nb.notifications;
   const out: NotificationItem[] = [];
 
   for (const b of input.bookings) {
     if (!isStay(b)) continue;
     if (b.status === "forespørsel") {
-      out.push({ id: `request:${b.id}`, kind: "request", text: `Forespørsel fra ${input.guestName(b)}: ${input.propertyName(b.propertyId)}, ${nights(b.nights)}`, at: b.createdAt, href: `/app/bookinger/${b.id}` });
+      out.push({ id: `request:${b.id}`, kind: "request", text: t.request(input.guestName(b), input.propertyName(b.propertyId), b.nights), at: b.createdAt, href: `/app/bookinger/${b.id}` });
       continue;
     }
     const ageHours = (now.getTime() - b.createdAt.getTime()) / 3_600_000;
     if (ageHours >= 0 && ageHours <= NEW_BOOKING_HOURS) {
-      out.push({ id: `booking:${b.id}`, kind: "booking", text: `Ny booking: ${input.guestName(b)}, ${input.propertyName(b.propertyId)}, ${nights(b.nights)}`, at: b.createdAt, href: `/app/bookinger/${b.id}` });
+      out.push({ id: `booking:${b.id}`, kind: "booking", text: t.booking(input.guestName(b), input.propertyName(b.propertyId), b.nights), at: b.createdAt, href: `/app/bookinger/${b.id}` });
     }
   }
 
@@ -86,15 +89,15 @@ export function buildNotifications(input: NotificationInput): NotificationItem[]
       // Ny melding i samme samtale gir nytt varsel.
       id: `message:${c.id}:${last?.id ?? ""}`,
       kind: "message",
-      text: `Ulest melding fra ${input.guestNameById(c.guestId)}${c.topic ? `: ${c.topic}` : ""}`,
+      text: t.unread(input.guestNameById(c.guestId), c.topic ?? ""),
       at: last?.at ?? now,
       href: `/app/innboks?c=${c.id}`,
     });
   }
 
-  for (const t of input.tasks) {
-    if (t.status === "done" || differenceInCalendarDays(t.due, input.today) >= 0) continue;
-    out.push({ id: `task:${t.id}`, kind: "task", text: `Forfalt oppgave: ${t.title} (${input.propertyName(t.propertyId)})`, at: t.due, href: "/app/oppgaver" });
+  for (const task of input.tasks) {
+    if (task.status === "done" || differenceInCalendarDays(task.due, input.today) >= 0) continue;
+    out.push({ id: `task:${task.id}`, kind: "task", text: t.lateTask(task.title, input.propertyName(task.propertyId)), at: task.due, href: "/app/oppgaver" });
   }
 
   out.sort((a, b) => b.at.getTime() - a.at.getTime());

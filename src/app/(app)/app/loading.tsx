@@ -1,9 +1,14 @@
+"use client";
+import { useAppT } from "@/components/app/AppI18n";
+import { shellText } from "@/i18n/messages/app/shell";
+
 /** Rolig skjelett mens en dashbordside laster. */
 export default function Loading() {
+  const t = shellText[useAppT().locale];
   const bar = "animate-pulse rounded-lg bg-sand-200/70";
   return (
     <div role="status" aria-live="polite" aria-busy="true">
-      <span className="sr-only">Laster …</span>
+      <span className="sr-only">{t.loading}</span>
       <div className={`${bar} mb-6 h-8 w-56`} />
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (

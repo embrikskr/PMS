@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AppShell } from "@/components/app/AppShell";
 import { allNav } from "@/components/app/nav";
 import type { NotificationItem } from "@/components/app/notifications";
@@ -6,6 +7,10 @@ import { DataProvider } from "@/lib/app/store";
 import { getRepo } from "@/lib/data";
 import type { Snapshot } from "@/lib/data";
 import { getLocale } from "@/i18n/server";
+import type { Locale } from "@/i18n/config";
+import { shellText } from "@/i18n/messages/app/shell";
+import { getCurrentOrg } from "@/lib/auth";
+import { planIsMissing } from "@/lib/billing/plans";
 import { AppI18n } from "@/components/app/AppI18n";
 import { company } from "@/lib/company";
 import { reportError } from "@/lib/observability";
@@ -32,7 +37,7 @@ async function loadSnapshot(): Promise<Snapshot | null> {
 }
 
 /** Åpne dobbeltbookinger som varsler i bjella. Kaster aldri. */
-async function conflictNotifications(orgId: string): Promise<NotificationItem[]> {
+async function conflictNotifications(orgId: string, locale: Locale): Promise<NotificationItem[]> {
   try {
     const conflicts = await listOpenConflicts(orgId);
     return conflicts
@@ -41,7 +46,7 @@ async function conflictNotifications(orgId: string): Promise<NotificationItem[]>
       .map((c) => ({
         id: `conflict:${c.id}`,
         kind: "sync" as const,
-        text: `Dobbeltbooking: ${c.propertyName}, ${c.nights} ${c.nights === 1 ? "natt" : "netter"} overlapper`,
+        text: shellText[locale].notifications.doubleBooking(c.propertyName, c.nights),
         at: new Date(c.detectedAt),
         href: "/app/kanaler",
       }));
@@ -50,18 +55,29 @@ async function conflictNotifications(orgId: string): Promise<NotificationItem[]>
   }
 }
 
+/** Mangler organisasjonen abonnement? Bare i ekte modus. Kaster aldri: ved tvil vises ikke banneret. */
+async function subscriptionMissing(): Promise<boolean> {
+  try {
+    const current = await getCurrentOrg();
+    return current ? planIsMissing(current.organization.plan) : false;
+  } catch {
+    return false;
+  }
+}
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const [snapshot, locale] = await Promise.all([loadSnapshot(), getLocale()]);
+  const t = shellText[locale];
   if (!snapshot) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-sand-50 p-6">
         <div className="max-w-md rounded-2xl border border-sand-200 bg-white p-8 text-center">
-          <p className="font-display text-xl font-semibold">Vi fikk ikke hentet dataene dine</p>
-          <p className="mt-2 text-sm text-muted">Det er en feil hos oss eller i forbindelsen. Ingenting er mistet. Prøv igjen om litt.</p>
+          <p className="font-display text-xl font-semibold">{t.loadError.title}</p>
+          <p className="mt-2 text-sm text-muted">{t.loadError.text}</p>
           {/* Vanlig lenke: laster siden helt på nytt. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/app" className="mt-6 inline-flex h-9 items-center rounded-xl bg-fjord-800 px-3.5 text-sm font-medium text-white shadow-sm hover:bg-fjord-700">
-            Prøv igjen
+            {t.loadError.retry}
           </a>
         </div>
       </main>
@@ -76,12 +92,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Kanallaget: reservesynk i bakgrunnen (venter ikke, kaster aldri) og åpne konflikter som varsler.
   const channelOrgId = demo ? CHANNEL_DEMO_ORG_ID : snapshot.org.id;
   syncIfStale(channelOrgId);
-  const extraNotifications = can(role, "channels.manage") ? await conflictNotifications(channelOrgId) : [];
+  const extraNotifications = can(role, "channels.manage") ? await conflictNotifications(channelOrgId, locale) : [];
+  // Uten abonnement: rolig påminnelse til eier/admin. Ingenting låses.
+  const noPlan = !demo && (role === "owner" || role === "admin") && (await subscriptionMissing());
 
   return (
     <AppI18n locale={locale} currency={snapshot.org.currency} country={snapshot.org.country}>
       <DataProvider snapshot={snapshot}>
         <AppShell allowedHrefs={allowedHrefs} extraNotifications={extraNotifications} homeHref={homePath(role)}>
+          {noPlan && (
+            <p role="status" className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-sand-100 px-4 py-2.5 text-sm text-ink ring-1 ring-sand-200">
+              <span>{t.noPlan.text}</span>
+              <Link href="/app/abonnement" className="font-medium text-fjord-700 underline underline-offset-2 hover:text-fjord-900">
+                {t.noPlan.cta}
+              </Link>
+            </p>
+          )}
           {children}
         </AppShell>
       </DataProvider>

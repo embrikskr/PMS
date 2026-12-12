@@ -45,3 +45,24 @@ describe("checkoutOptions uten mobilbetaling", () => {
     expect(checkoutOptions(acc, "NOK", false).map((o) => o.choice)).toEqual(["stripe"]);
   });
 });
+
+describe("checkoutOptions uten Stripe i ekte drift", () => {
+  it("gir ingen simulert betaling når demo ikke er lov", async () => {
+    const { vi } = await import("vitest");
+    vi.resetModules();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
+    vi.stubEnv("STRIPE_SECRET_KEY", "");
+    vi.stubEnv("FJORDLY_ALLOW_DEMO_AUTH", "");
+    try {
+      const providers = await import("../providers");
+      const config = await import("../config");
+      expect(config.simulatedPaymentsAllowed()).toBe(false);
+      expect(providers.checkoutOptions({ organizationId: "o" } as never, "NOK", false)).toEqual([]);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+});

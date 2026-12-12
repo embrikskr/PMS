@@ -248,7 +248,6 @@ export const appFi: AppMessages = {
       bookings: "varausta",
     },
     occupancy: {
-      legend: "Vihreä = varattu · Keltainen = tekoälyllä on hintaehdotus välille",
       gap: "Vapaa väli – katso hintaehdotus",
       free: "Vapaa",
     },

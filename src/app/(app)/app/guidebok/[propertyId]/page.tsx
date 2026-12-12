@@ -2,9 +2,13 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { defaultGuidebook } from "@/lib/guidebook/defaults";
 import { getGuidebookService } from "@/lib/guidebook/service";
+import { getLocale } from "@/i18n/server";
+import { guidebookText } from "@/i18n/messages/app/guidebook";
 import { GuideEditor } from "./GuideEditor";
 
-export const metadata: Metadata = { title: "Rediger gjesteguide" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: guidebookText[await getLocale()].titleEdit };
+}
 
 export default async function GuideEditPage({ params }: { params: Promise<{ propertyId: string }> }) {
   const { propertyId } = await params;
@@ -13,7 +17,8 @@ export default async function GuideEditPage({ params }: { params: Promise<{ prop
   const property = (await svc.properties()).find((p) => p.id === propertyId);
   if (!property) notFound();
   const existing = await svc.store.getByProperty(propertyId);
-  const initial = existing ?? { ...defaultGuidebook(property, svc.host), id: undefined };
+  // Forslaget til ny guide skrives på språket verten bruker i dashbordet.
+  const initial = existing ?? { ...defaultGuidebook(property, svc.host, await getLocale()), id: undefined };
   const base = svc.shareUrl("").replace(/\/$/, "");
   return (
     <GuideEditor

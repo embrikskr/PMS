@@ -3,7 +3,9 @@ import { useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 import clsx from "clsx";
 import { Btn, Panel, Pill } from "@/components/payments/ui";
-import { formatMoney } from "@/lib/billing/money";
+import { useAppT } from "@/components/app/AppI18n";
+import { nokPrice } from "@/components/payments/format";
+import { billingText } from "@/i18n/messages/app/billing";
 import { SELF_SERVE_MAX_UNITS, planIsMissing, planPrice, type Plan } from "@/lib/billing/plans";
 import type { Subscription } from "@/lib/payments/types";
 import { QuoteForm } from "./QuoteForm";
@@ -27,6 +29,9 @@ export function PlanPicker({
   pendingRequest: boolean;
   hasAgreement: boolean;
 }) {
+  const { locale } = useAppT();
+  const all = billingText[locale];
+  const t = all.picker;
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [requested, setRequested] = useState(pendingRequest);
   const billable = Math.max(1, units);
@@ -40,7 +45,7 @@ export function PlanPicker({
     const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).catch(() => null);
     const data = await res?.json().catch(() => null);
     if (!res?.ok || !data?.url) {
-      setError(data?.error ?? "Noe gikk galt. Prøv igjen.");
+      setError((locale === "nb" && data?.error) || t.error);
       setBusy(null);
       return;
     }
@@ -63,11 +68,11 @@ export function PlanPicker({
     <div>
       <div className="mb-6 flex flex-wrap items-center gap-4 text-sm">
         <span>
-          Enheter hos dere: <b className="tabular-nums">{units}</b>
+          {t.unitsHere} <b className="tabular-nums">{units}</b>
         </span>
         {(subscription.stripeCustomerId || demo) && (
           <Btn onClick={portal} disabled={busy !== null} className="ml-auto">
-            Kort, kvitteringer og oppsigelse
+            {t.portal}
           </Btn>
         )}
       </div>
@@ -80,26 +85,26 @@ export function PlanPicker({
             <Panel key={plan.id} className={clsx("flex flex-col p-6", current && "ring-2 ring-fjord-500")}>
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-xl font-semibold text-fjord-900">{plan.name}</h3>
-                {current ? <Pill tone="green">Din plan</Pill> : null}
+                {current ? <Pill tone="green">{t.yourPlan}</Pill> : null}
               </div>
-              <p className="mt-1 text-sm text-muted">{plan.tagline}</p>
+              <p className="mt-1 text-sm text-muted">{all.plans[plan.id].tagline}</p>
               <div className="mt-4 min-h-[72px]">
                 {!plan.selfServe ? (
-                  <span className="text-2xl font-semibold">Pris etter avtale</span>
+                  <span className="text-2xl font-semibold">{t.priceOnRequest}</span>
                 ) : (
                   <>
-                    <span className="text-3xl font-semibold tabular-nums">{formatMoney(plan.pricePerUnitMonthly, "NOK")}</span>
-                    <span className="text-sm text-muted"> per enhet per måned</span>
+                    <span className="text-3xl font-semibold tabular-nums">{nokPrice(plan.pricePerUnitMonthly, locale)}</span>
+                    <span className="text-sm text-muted"> {t.perUnitMonth}</span>
                     {!big && (
                       <p className="mt-1 text-xs text-muted">
-                        {formatMoney(total, "NOK")} per måned for {billable} {billable === 1 ? "enhet" : "enheter"}, ekskl. mva
+                        {t.totalLine(nokPrice(total, locale), billable)}
                       </p>
                     )}
                   </>
                 )}
               </div>
               <ul className="mt-5 flex-1 space-y-2 text-sm">
-                {plan.features.map((f) => (
+                {all.plans[plan.id].features.map((f) => (
                   <li key={f} className="flex gap-2">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-fjord-500" /> {f}
                   </li>
@@ -115,16 +120,16 @@ export function PlanPicker({
                   {busy === plan.id ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : big ? (
-                    `Gjelder 1–${SELF_SERVE_MAX_UNITS} enheter`
+                    t.appliesTo(SELF_SERVE_MAX_UNITS)
                   ) : current ? (
-                    subscription.units === billable ? "Aktiv" : `Oppdater til ${billable} enheter`
+                    subscription.units === billable ? t.active : t.updateTo(billable)
                   ) : (
-                    `Velg ${plan.name}`
+                    t.choose(plan.name)
                   )}
                 </Btn>
               ) : (
                 <Btn variant={big && !current ? "primary" : "secondary"} className="mt-6 w-full" disabled={requested || hasOffer || hasAgreement} onClick={() => setQuoteOpen(true)}>
-                  {hasOffer ? "Se tilbudet over" : hasAgreement ? "Dere har avtale" : requested ? "Forespørsel sendt" : "Be om tilbud"}
+                  {hasOffer ? t.seeOffer : hasAgreement ? t.haveAgreement : requested ? t.requestSent : t.requestQuote}
                 </Btn>
               )}
             </Panel>
@@ -133,7 +138,7 @@ export function PlanPicker({
       </div>
       {error && <p className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       {requested && !hasOffer && !hasAgreement && (
-        <p className="mt-4 rounded-xl bg-fjord-50 p-3 text-sm text-fjord-800">Vi har fått forespørselen. Tilbudet dukker opp her når det er klart.</p>
+        <p className="mt-4 rounded-xl bg-fjord-50 p-3 text-sm text-fjord-800">{t.requestReceived}</p>
       )}
       {quoteOpen && (
         <QuoteForm

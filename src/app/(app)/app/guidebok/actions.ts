@@ -4,12 +4,14 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getGuidebookService } from "@/lib/guidebook/service";
 import type { GuidebookInput } from "@/lib/guidebook/types";
+import { getLocale } from "@/i18n/server";
+import { guidebookText } from "@/i18n/messages/app/guidebook";
 
 const Item = z.object({ name: z.string().max(120), description: z.string().max(1000).optional(), url: z.string().max(500).optional(), category: z.string().max(40).optional() });
 const Section = z.object({
   id: z.string().max(40),
   kind: z.enum(["welcome", "arrival", "wifi", "rules", "parking", "checkout", "tips", "emergency", "custom"]),
-  title: z.string().trim().min(1, "Alle seksjoner trenger en tittel").max(120),
+  title: z.string().trim().min(1).max(120),
   body: z.string().max(10_000),
   items: z.array(Item).max(50).optional(),
   hidden: z.boolean().optional(),
@@ -17,7 +19,7 @@ const Section = z.object({
 const Schema = z.object({
   id: z.string().optional(),
   propertyId: z.string().min(1),
-  title: z.string().trim().min(1, "Guiden trenger en tittel").max(160),
+  title: z.string().trim().min(1).max(160),
   intro: z.string().max(2000),
   coverImageUrl: z.string().url().or(z.literal("")).nullable().optional(),
   language: z.string().min(2).max(5),
@@ -37,17 +39,29 @@ const Schema = z.object({
 
 type Result<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
+/** Feilmeldinger på dashbordets språk (informasjonskapselen følger med server actions). */
+async function errorText() {
+  return guidebookText[await getLocale()].errors;
+}
+
 async function svc() {
   const s = await getGuidebookService();
-  if (!s) throw new Error("Du må være logget inn.");
-  if (!s.canEdit) throw new Error("Bare eier, admin og leder kan endre gjesteguiden.");
+  const t = await errorText();
+  if (!s) throw new Error(t.login);
+  if (!s.canEdit) throw new Error(t.noEdit);
   return s;
 }
 
 export async function saveGuidebookAction(input: GuidebookInput): Promise<Result<{ shareToken: string; updatedAt: string }>> {
   try {
     const parsed = Schema.safeParse(input);
-    if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Ugyldig guide" };
+    if (!parsed.success) {
+      const t = await errorText();
+      const path = parsed.error.issues[0]?.path ?? [];
+      // Tom tittel på guiden eller en seksjon har egne meldinger. Resten er «ugyldig».
+      const error = path[0] === "title" ? t.guideTitle : path[0] === "sections" && path[2] === "title" ? t.sectionTitle : t.invalid;
+      return { ok: false, error };
+    }
     const s = await svc();
     const g = await s.store.save({ ...parsed.data, coverImageUrl: parsed.data.coverImageUrl || null } as GuidebookInput);
     revalidatePath("/app/guidebok");

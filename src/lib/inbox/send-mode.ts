@@ -34,7 +34,8 @@ export function isOtaChannel(channel: string | null | undefined): boolean {
 export type SendMode =
   | { mode: "channel"; channel: string; label: string }
   | { mode: "email"; to: string; replyTo: string | null; note: string }
-  | { mode: "none"; reason: string; externalUrl?: string; externalLabel?: string };
+  // code + label lar dashbordet vise forklaringen på vertens språk (reason er norsk reserve).
+  | { mode: "none"; code: "ical" | "no_email"; label?: string; reason: string; externalUrl?: string; externalLabel?: string };
 
 export function describeSend(opts: {
   channel: string;
@@ -51,13 +52,15 @@ export function describeSend(opts: {
     if (opts.hasChannelThread && opts.channelSendingAvailable) return { mode: "channel", channel: opts.channel, label };
     return {
       mode: "none",
+      code: "ical",
+      label,
       reason: `Meldinger til ${label}-gjester kan ikke sendes herfra ennå, fordi kalenderen er koblet til med iCal. Svar gjesten i ${label}.`,
       externalUrl: CHANNEL_HOST_URL[opts.channel],
       externalLabel: `Svar i ${label}`,
     };
   }
   const email = opts.guestEmail?.trim();
-  if (!email) return { mode: "none", reason: "Gjesten har ingen e-postadresse, så meldingen kan ikke sendes herfra." };
+  if (!email) return { mode: "none", code: "no_email", reason: "Gjesten har ingen e-postadresse, så meldingen kan ikke sendes herfra." };
   const replyTo = opts.hostEmail?.trim() || null;
   return {
     mode: "email",

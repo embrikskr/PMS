@@ -12,18 +12,27 @@ import { reportError } from "@/lib/observability";
 import { PricingEventInput, memoryEventStore, supabaseEventStore, type PricingEvent, type PricingEventStore } from "@/lib/pricing/events";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
+import { getLocale } from "@/i18n/server";
+import { pricingText } from "@/i18n/messages/app/pricing";
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
 const isRedirect = (err: unknown) => !!err && typeof err === "object" && "digest" in err && String((err as { digest: unknown }).digest).startsWith("NEXT_");
+
+/** Feilmeldingene vises på prissiden: bruk dashbordspråket. */
+const errorText = async () => pricingText[await getLocale()].errors;
+
+/** Feil med en melding som er laget for brukeren (allerede på riktig språk). */
+class UserError extends Error {}
 
 async function run<T>(what: string, fn: () => Promise<T>): Promise<Result<T>> {
   try {
     return { ok: true, data: await fn() };
   } catch (err) {
     if (isRedirect(err)) throw err;
+    if (err instanceof UserError) return { ok: false, error: err.message };
     void reportError(err, { area: "other", action: what });
-    return { ok: false, error: err instanceof Error ? err.message : "Noe gikk galt" };
+    return { ok: false, error: err instanceof Error ? err.message : (await errorText()).generic };
   }
 }
 
@@ -31,8 +40,8 @@ async function run<T>(what: string, fn: () => Promise<T>): Promise<Result<T>> {
 async function eventStore(write: boolean): Promise<PricingEventStore> {
   if (!isSupabaseConfigured) return memoryEventStore("demo");
   const org = await getCurrentOrg();
-  if (!org) throw new Error("Du må være innlogget.");
-  if (write && !canManage(org.role)) throw new Error("Du har ikke tilgang til å endre dette.");
+  if (!org) throw new UserError((await errorText()).signedOut);
+  if (write && !canManage(org.role)) throw new UserError((await errorText()).noAccess);
   // Tabellen er ikke i de genererte typene ennå.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return supabaseEventStore((await createClient()) as any, org.organization.id, org.user.id);
@@ -44,12 +53,18 @@ export async function listPricingEventsAction(): Promise<Result<PricingEvent[]>>
 
 export async function addPricingEventAction(input: unknown): Promise<Result<PricingEvent>> {
   const parsed = PricingEventInput.safeParse(input);
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Ugyldig arrangement." };
+  if (!parsed.success) {
+    // Skjemaet (src/lib/pricing/events.ts) har norske meldinger: finn riktig tekst ut fra feltet som feilet.
+    const t = await errorText();
+    const field = parsed.error.issues[0]?.path[0];
+    const refine = parsed.error.issues[0]?.code === "custom";
+    return { ok: false, error: field === "name" ? t.nameRequired : field === "adjustPct" ? t.adjustRange : refine ? t.endAfterStart : t.invalidEvent };
+  }
   return run("addPricingEvent", async () => (await eventStore(true)).add(parsed.data));
 }
 
 export async function removePricingEventAction(id: string): Promise<Result<undefined>> {
-  if (typeof id !== "string" || !id || id.length > 100) return { ok: false, error: "Ugyldig arrangement." };
+  if (typeof id !== "string" || !id || id.length > 100) return { ok: false, error: (await errorText()).invalidEvent };
   return run("removePricingEvent", async () => {
     await (await eventStore(true)).remove(id);
     return undefined;
@@ -71,7 +86,7 @@ const PriceItems = z
 /** «Bruk forslag»: skriver prisene til kalenderen i ett kall. Kalenderen og bookingsiden leser samme felt. */
 export async function applyPricesAction(items: unknown): Promise<Result<{ nights: number }>> {
   const parsed = PriceItems.safeParse(items);
-  if (!parsed.success) return { ok: false, error: "Ugyldige priser." };
+  if (!parsed.success) return { ok: false, error: (await errorText()).invalidPrices };
   return run("applyPrices", async () => {
     const groups = new Map<string, CalendarBulkChange>();
     for (const it of parsed.data) {

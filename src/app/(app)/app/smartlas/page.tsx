@@ -4,12 +4,16 @@ import { requireOpsOrgForPage } from "@/lib/ops/auth";
 import { LOCK_PROVIDERS } from "@/lib/locks/providers";
 import { getLockStore } from "@/lib/locks/store";
 import { lockOverview } from "@/lib/locks/service";
-import { codeRuleText } from "@/lib/locks/service";
+import { getLocale } from "@/i18n/server";
+import { locksText } from "@/i18n/messages/app/locks";
 import * as source from "@/lib/ops/source";
 import { LocksView, type CodeRow, type LockRow } from "./LocksView";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Smartlås" };
+
+export async function generateMetadata() {
+  return { title: locksText[await getLocale()].title };
+}
 
 export default async function SmartLocksPage() {
   const { orgId, demo } = await requireOpsOrgForPage();
@@ -33,7 +37,7 @@ export default async function SmartLocksPage() {
     online: l.online,
     battery: l.battery,
     offlineCodes: l.offlineCodes,
-    rule: codeRuleText(l),
+    rules: { length: l.rules.length, allowZero: l.rules.allowZero, forbiddenPrefixes: l.rules.forbiddenPrefixes },
   }));
   const now = Date.now();
   const codes: CodeRow[] = o.codes
@@ -65,28 +69,31 @@ export default async function SmartLocksPage() {
   );
 }
 
-function NotSetUp() {
+async function NotSetUp() {
+  const t = locksText[await getLocale()];
+  const s = t.setup;
   return (
     <div>
-      <PageHeader title="Smartlås" />
+      <PageHeader title={t.title} translated />
       <Card className="max-w-2xl p-6">
         <div className="flex items-start gap-3">
           <div className="rounded-xl bg-sand-100 p-2 text-fjord-600">
             <KeyRound className="h-5 w-5" />
           </div>
           <div className="text-sm">
-            <p className="text-base font-semibold text-ink">Smartlås er ikke satt opp</p>
-            <p className="mt-1 text-muted">Ingen låsleverandør er koblet til, så det lages ingen dørkoder. Dette trengs:</p>
+            <p className="text-base font-semibold text-ink">{s.title}</p>
+            <p className="mt-1 text-muted">{s.intro}</p>
             <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted">
               <li>
-                En konto hos Seam (Yale Doorman, igloohome, Nuki, August, Schlage, TTLock) med API-nøkkel i <code className="rounded bg-sand-100 px-1">SEAM_API_KEY</code>, eller
+                {s.seamBefore} <code className="rounded bg-sand-100 px-1">SEAM_API_KEY</code>
+                {s.seamAfter}
               </li>
               <li>
-                en Nuki Web-konto med API-token i <code className="rounded bg-sand-100 px-1">NUKI_API_TOKEN</code>.
+                {s.nukiBefore} <code className="rounded bg-sand-100 px-1">NUKI_API_TOKEN</code>.
               </li>
-              <li>Nøkkelen legges inn på serveren. Etterpå henter du låsene her og kobler dem til eiendommene.</li>
+              <li>{s.server}</li>
             </ul>
-            <p className="mt-3 text-muted">Når det er på plass får hver gjest sin egen kode som bare virker under oppholdet, og vaskeren en egen kode mellom utsjekk og neste innsjekk.</p>
+            <p className="mt-3 text-muted">{s.outro}</p>
           </div>
         </div>
       </Card>

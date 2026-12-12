@@ -6,10 +6,13 @@ import { addDays, differenceInCalendarDays, format } from "date-fns";
 import { Download, Plus, Search, X, CreditCard } from "lucide-react";
 import { Badge, Button, Card, PageHeader, Photo, Tabs, Avatar } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
-import { kr, range } from "@/lib/app/format";
+import { kr } from "@/lib/app/format";
+import { useAppT } from "@/components/app/AppI18n";
+import { bookingsText, channelLabel, quoteReasonText } from "@/i18n/messages/app/bookings";
+import { rangeOf } from "../kalender/fmt";
 import type { ChannelId } from "@/lib/app/types";
 import { statusTone } from "@/lib/app/format";
-import { channelName, img } from "@/lib/app/data";
+import { img } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
 import type { Quote } from "@/lib/data/types";
 import { NOT_AVAILABLE } from "@/lib/data/pricing";
@@ -21,6 +24,8 @@ type View = "kommende" | "inne" | "tidligere" | "alle";
 
 function BookingsInner() {
   const { guestFor, bookings, getProperty, properties, today } = useData();
+  const { locale } = useAppT();
+  const t = bookingsText[locale];
   const params = useSearchParams();
   const router = useRouter();
   const [view, setView] = useState<View>("kommende");
@@ -60,14 +65,14 @@ function BookingsInner() {
       return `"${safe.replace(/"/g, '""')}"`;
     };
     const rows = [
-      ["Kode", "Gjest", "Eiendom", "Innsjekk", "Utsjekk", "Netter", "Gjester", "Kanal", "Status", "Totalt", "Betalt"],
-      ...list.map((b) => [b.code, guestFor(b).name, getProperty(b.propertyId).name, format(b.checkIn, "yyyy-MM-dd"), format(b.checkOut, "yyyy-MM-dd"), b.nights, b.adults + b.children, channelName(b.channel), b.status, b.total, b.paid]),
+      t.csvHead,
+      ...list.map((b) => [b.code, guestFor(b).name, getProperty(b.propertyId).name, format(b.checkIn, "yyyy-MM-dd"), format(b.checkOut, "yyyy-MM-dd"), b.nights, b.adults + b.children, channelLabel(b.channel, locale), t.status[b.status], b.total, b.paid]),
     ];
     const csv = "\uFEFF" + rows.map((r) => r.map(cell).join(";")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `bookinger-${format(today, "yyyy-MM-dd")}.csv`;
+    a.download = `${t.csvFile}-${format(today, "yyyy-MM-dd")}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -75,12 +80,13 @@ function BookingsInner() {
   return (
     <div>
       <PageHeader
-        title="Bookinger"
-        subtitle={`${list.length} bookinger · ${kr(total)} i verdi`}
+        title={t.title}
+        subtitle={t.summary(list.length, kr(total))}
+        translated
         actions={
           <>
-            <Button onClick={exportCsv} disabled={list.length === 0}><Download className="h-4 w-4" />Eksporter CSV</Button>
-            <Button variant="primary" onClick={() => router.push("/app/bookinger?ny=1")}><Plus className="h-4 w-4" />Ny booking</Button>
+            <Button onClick={exportCsv} disabled={list.length === 0}><Download className="h-4 w-4" />{t.exportCsv}</Button>
+            <Button variant="primary" onClick={() => router.push("/app/bookinger?ny=1")}><Plus className="h-4 w-4" />{t.newBooking}</Button>
           </>
         }
       />
@@ -91,22 +97,22 @@ function BookingsInner() {
             value={view}
             onChange={setView}
             tabs={[
-              { id: "kommende", label: "Kommende" },
-              { id: "inne", label: "Inne nå" },
-              { id: "tidligere", label: "Tidligere" },
-              { id: "alle", label: "Alle" },
+              { id: "kommende", label: t.tabUpcoming },
+              { id: "inne", label: t.tabInHouse },
+              { id: "tidligere", label: t.tabPast },
+              { id: "alle", label: t.tabAll },
             ]}
           />
           <div className="flex h-9 flex-1 items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-sand-300 sm:max-w-xs">
             <Search className="h-4 w-4 text-muted" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Gjest, kode eller eiendom" className="w-full bg-transparent text-sm outline-none" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.searchPh} className="w-full bg-transparent text-sm outline-none" />
           </div>
           <select value={channel} onChange={(e) => setChannel(e.target.value as ChannelId | "alle")} className="h-9 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300">
-            <option value="alle">Alle kanaler</option>
-            {(["airbnb", "booking", "vrbo", "expedia", "google", "direct"] as ChannelId[]).map((c) => <option key={c} value={c}>{channelName(c)}</option>)}
+            <option value="alle">{t.allChannels}</option>
+            {(["airbnb", "booking", "vrbo", "expedia", "google", "direct"] as ChannelId[]).map((c) => <option key={c} value={c}>{channelLabel(c, locale)}</option>)}
           </select>
           <select value={prop} onChange={(e) => setProp(e.target.value)} className="h-9 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300">
-            <option value="alle">Alle eiendommer</option>
+            <option value="alle">{t.allProperties}</option>
             {properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </div>
@@ -114,13 +120,13 @@ function BookingsInner() {
           <table className="w-full min-w-[900px] text-sm">
             <thead>
               <tr className="border-b border-sand-200 text-left text-xs text-muted">
-                <th className="px-4 py-2.5 font-medium">Gjest</th>
-                <th className="px-4 py-2.5 font-medium">Eiendom</th>
-                <th className="px-4 py-2.5 font-medium">Datoer</th>
-                <th className="px-4 py-2.5 font-medium">Kanal</th>
-                <th className="px-4 py-2.5 font-medium">Status</th>
-                <th className="px-4 py-2.5 font-medium">Betaling</th>
-                <th className="px-4 py-2.5 text-right font-medium">Totalt</th>
+                <th className="px-4 py-2.5 font-medium">{t.thGuest}</th>
+                <th className="px-4 py-2.5 font-medium">{t.thProperty}</th>
+                <th className="px-4 py-2.5 font-medium">{t.thDates}</th>
+                <th className="px-4 py-2.5 font-medium">{t.thChannel}</th>
+                <th className="px-4 py-2.5 font-medium">{t.thStatus}</th>
+                <th className="px-4 py-2.5 font-medium">{t.thPayment}</th>
+                <th className="px-4 py-2.5 text-right font-medium">{t.thTotal}</th>
               </tr>
             </thead>
             <tbody>
@@ -135,7 +141,7 @@ function BookingsInner() {
                         <Avatar name={g.name} color={g.avatar} size={32} />
                         <div>
                           <p className="font-medium">{g.flag} {g.name}</p>
-                          <p className="text-xs text-muted">{b.code} · {b.adults + b.children} gjester</p>
+                          <p className="text-xs text-muted">{b.code} · {t.guestsCount(b.adults + b.children)}</p>
                         </div>
                       </div>
                     </td>
@@ -146,13 +152,13 @@ function BookingsInner() {
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <p>{range(b.checkIn, b.checkOut)}</p>
-                      <p className="text-xs text-muted">{b.nights} netter{inDays > 0 && inDays < 15 ? ` · om ${inDays} d` : ""}</p>
+                      <p>{rangeOf(b.checkIn, b.checkOut, locale)}</p>
+                      <p className="text-xs text-muted">{t.nights(b.nights)}{inDays > 0 && inDays < 15 ? ` · ${t.inDays(inDays)}` : ""}</p>
                     </td>
-                    <td className="px-4 py-3"><span className="flex items-center gap-2"><ChannelIcon channel={b.channel} size={22} />{channelName(b.channel)}</span></td>
-                    <td className="px-4 py-3"><Badge tone={statusTone[b.status]}>{b.status}</Badge></td>
+                    <td className="px-4 py-3"><span className="flex items-center gap-2"><ChannelIcon channel={b.channel} size={22} />{channelLabel(b.channel, locale)}</span></td>
+                    <td className="px-4 py-3"><Badge tone={statusTone[b.status]}>{t.status[b.status]}</Badge></td>
                     <td className="px-4 py-3">
-                      {b.paid >= b.total ? <Badge tone="green">Betalt</Badge> : b.paid > 0 ? <Badge tone="amber">Depositum</Badge> : <Badge tone="red">Ubetalt</Badge>}
+                      {b.paid >= b.total ? <Badge tone="green">{t.paid}</Badge> : b.paid > 0 ? <Badge tone="amber">{t.deposit}</Badge> : <Badge tone="red">{t.unpaid}</Badge>}
                     </td>
                     <td className="px-4 py-3 text-right font-medium tabular-nums">{kr(b.total)}</td>
                   </tr>
@@ -160,11 +166,11 @@ function BookingsInner() {
               })}
             </tbody>
           </table>
-          {list.length === 0 && <p className="p-10 text-center text-sm text-muted">Ingen bookinger matcher filteret.</p>}
+          {list.length === 0 && <p className="p-10 text-center text-sm text-muted">{t.empty}</p>}
           {abandonedCount > 0 && view === "alle" && (
             <p className="border-t border-sand-100 px-4 py-3 text-xs text-muted">
-              {showAbandoned ? "Viser også" : "Skjuler"} {abandonedCount} betalingsforsøk som ikke ble fullført.{" "}
-              <button type="button" onClick={() => setShowAbandoned((v) => !v)} className="cursor-pointer font-medium text-fjord-700 hover:underline">{showAbandoned ? "Skjul dem" : "Vis dem"}</button>
+              {t.abandoned(showAbandoned, abandonedCount)}{" "}
+              <button type="button" onClick={() => setShowAbandoned((v) => !v)} className="cursor-pointer font-medium text-fjord-700 hover:underline">{showAbandoned ? t.hideThem : t.showThem}</button>
             </p>
           )}
         </div>
@@ -177,6 +183,8 @@ function BookingsInner() {
 
 function NewBooking({ initialProperty, initialFrom, onClose }: { initialProperty: string; initialFrom?: string | null; onClose: () => void }) {
   const { getProperty, properties, today } = useData();
+  const { locale } = useAppT();
+  const t = bookingsText[locale];
   const router = useRouter();
   const [pid, setPid] = useState(initialProperty);
   const [from, setFrom] = useState(initialFrom ?? format(addDays(today, 7), "yyyy-MM-dd"));
@@ -235,20 +243,20 @@ function NewBooking({ initialProperty, initialFrom, onClose }: { initialProperty
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-fjord-950/40 p-4 backdrop-blur-sm" onClick={onClose}>
       <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-sand-200 px-6 py-4">
-          <h2 className="font-display text-xl font-semibold">Ny booking</h2>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-sand-100" aria-label="Lukk"><X className="h-4 w-4" /></button>
+          <h2 className="font-display text-xl font-semibold">{t.newBooking}</h2>
+          <button onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-sand-100" aria-label={t.close}><X className="h-4 w-4" /></button>
         </div>
         {done ? (
           <div className="p-10 text-center">
             <p className="text-4xl">✅</p>
-            <p className="mt-3 font-display text-xl font-semibold">{reservation ? "Booking opprettet" : "Datoene er blokkert"}</p>
+            <p className="mt-3 font-display text-xl font-semibold">{reservation ? t.created : t.blockedDone}</p>
             <p className="mt-1 text-sm text-muted">
-              {reservation ? <>Bekreftelse <span className="font-mono font-medium text-ink">{done.code}</span>. </> : null}
-              Datoene er stengt på alle tilkoblede kanaler{reservation ? ", og vask er lagt inn på utsjekkdagen." : "."}
+              {reservation ? <>{t.confirmation} <span className="font-mono font-medium text-ink">{done.code}</span>. </> : null}
+              {t.closedOnChannels(reservation)}
             </p>
             <div className="mt-6 flex justify-center gap-2">
-              <Button onClick={onClose}>Ferdig</Button>
-              {reservation && <Button variant="primary" onClick={() => router.push(`/app/bookinger/${done.id}`)}>Åpne booking</Button>}
+              <Button onClick={onClose}>{t.done}</Button>
+              {reservation && <Button variant="primary" onClick={() => router.push(`/app/bookinger/${done.id}`)}>{t.openBooking}</Button>}
             </div>
           </div>
         ) : (
@@ -258,35 +266,35 @@ function NewBooking({ initialProperty, initialFrom, onClose }: { initialProperty
                 value={kind}
                 onChange={setKind}
                 tabs={[
-                  { id: "reservation", label: "Gjest" },
-                  { id: "owner_stay", label: "Eier bruker" },
-                  { id: "block", label: "Blokker" },
+                  { id: "reservation", label: t.kindGuest },
+                  { id: "owner_stay", label: t.kindOwner },
+                  { id: "block", label: t.kindBlock },
                 ]}
               />
               <label className="block text-sm">
-                <span className="text-xs font-medium text-muted">Eiendom</span>
+                <span className="text-xs font-medium text-muted">{t.property}</span>
                 <select value={pid} onChange={(e) => setPid(e.target.value)} className={input}>
                   {properties.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                 </select>
               </label>
               <div className="grid grid-cols-2 gap-3">
-                <label className="block text-sm"><span className="text-xs font-medium text-muted">Innsjekk</span><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={input} /></label>
-                <label className="block text-sm"><span className="text-xs font-medium text-muted">Utsjekk</span><input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className={input} /></label>
+                <label className="block text-sm"><span className="text-xs font-medium text-muted">{t.checkIn}</span><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={input} /></label>
+                <label className="block text-sm"><span className="text-xs font-medium text-muted">{t.checkOut}</span><input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className={input} /></label>
               </div>
               {reservation && (
                 <>
                   <div className="grid grid-cols-2 gap-3">
-                    <label className="block text-sm"><span className="text-xs font-medium text-muted">Gjestens navn</span><input value={guest.name} onChange={(e) => setGuest({ ...guest, name: e.target.value })} placeholder="Ola Nordmann" className={input} /></label>
-                    <label className="block text-sm"><span className="text-xs font-medium text-muted">Antall gjester</span><input type="number" value={guests} onChange={(e) => setGuests(Math.max(1, Number(e.target.value) || 1))} min={1} max={p.maxGuests} className={input} /></label>
+                    <label className="block text-sm"><span className="text-xs font-medium text-muted">{t.guestName}</span><input value={guest.name} onChange={(e) => setGuest({ ...guest, name: e.target.value })} placeholder={t.guestNamePh} className={input} /></label>
+                    <label className="block text-sm"><span className="text-xs font-medium text-muted">{t.guestCount}</span><input type="number" value={guests} onChange={(e) => setGuests(Math.max(1, Number(e.target.value) || 1))} min={1} max={p.maxGuests} className={input} /></label>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    <label className="block text-sm"><span className="text-xs font-medium text-muted">E-post</span><input type="email" value={guest.email} onChange={(e) => setGuest({ ...guest, email: e.target.value })} placeholder="ola@eksempel.no" className={input} /></label>
-                    <label className="block text-sm"><span className="text-xs font-medium text-muted">Telefon</span><input value={guest.phone} onChange={(e) => setGuest({ ...guest, phone: e.target.value })} placeholder="+47" className={input} /></label>
+                    <label className="block text-sm"><span className="text-xs font-medium text-muted">{t.email}</span><input type="email" value={guest.email} onChange={(e) => setGuest({ ...guest, email: e.target.value })} placeholder={t.emailPh} className={input} /></label>
+                    <label className="block text-sm"><span className="text-xs font-medium text-muted">{t.phone}</span><input value={guest.phone} onChange={(e) => setGuest({ ...guest, phone: e.target.value })} placeholder={t.phonePh} className={input} /></label>
                   </div>
                   <label className="block text-sm">
-                    <span className="text-xs font-medium text-muted">Kilde</span>
+                    <span className="text-xs font-medium text-muted">{t.source}</span>
                     <select value={channel} onChange={(e) => setChannel(e.target.value as ChannelId)} className={input}>
-                      <option value="direct">Direkte (telefon / e-post)</option>
+                      <option value="direct">{t.sourceDirect}</option>
                       <option value="airbnb">Airbnb</option>
                       <option value="booking">Booking.com</option>
                       <option value="vrbo">Vrbo</option>
@@ -297,8 +305,8 @@ function NewBooking({ initialProperty, initialFrom, onClose }: { initialProperty
                 </>
               )}
               <label className="block text-sm">
-                <span className="text-xs font-medium text-muted">Internt notat</span>
-                <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={reservation ? "F.eks. sen ankomst, hund" : "F.eks. maling av terrasse"} className={input} />
+                <span className="text-xs font-medium text-muted">{t.note}</span>
+                <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={reservation ? t.notePhGuest : t.notePhBlock} className={input} />
               </label>
             </div>
             <div className="rounded-2xl bg-sand-50 p-4 ring-1 ring-sand-200">
@@ -307,25 +315,25 @@ function NewBooking({ initialProperty, initialFrom, onClose }: { initialProperty
               {quote ? (
                 reservation ? (
                   <dl className="mt-3 space-y-1.5 text-sm">
-                    <div className="flex justify-between"><dt className="text-muted">{quote.nights} netter</dt><dd>{kr(quote.accommodation)}</dd></div>
-                    <div className="flex justify-between"><dt className="text-muted">Rengjøring</dt><dd>{kr(quote.cleaningFee)}</dd></div>
-                    {quote.extraGuestFee > 0 && <div className="flex justify-between"><dt className="text-muted">Ekstra gjester</dt><dd>{kr(quote.extraGuestFee)}</dd></div>}
-                    {quote.taxes > 0 && <div className="flex justify-between"><dt className="text-muted">Avgifter</dt><dd>{kr(quote.taxes)}</dd></div>}
-                    <div className="flex justify-between border-t border-sand-200 pt-1.5 font-semibold"><dt>Totalt</dt><dd>{kr(quote.total)}</dd></div>
+                    <div className="flex justify-between"><dt className="text-muted">{t.nights(quote.nights)}</dt><dd>{kr(quote.accommodation)}</dd></div>
+                    <div className="flex justify-between"><dt className="text-muted">{t.cleaning}</dt><dd>{kr(quote.cleaningFee)}</dd></div>
+                    {quote.extraGuestFee > 0 && <div className="flex justify-between"><dt className="text-muted">{t.extraGuests}</dt><dd>{kr(quote.extraGuestFee)}</dd></div>}
+                    {quote.taxes > 0 && <div className="flex justify-between"><dt className="text-muted">{t.fees}</dt><dd>{kr(quote.taxes)}</dd></div>}
+                    <div className="flex justify-between border-t border-sand-200 pt-1.5 font-semibold"><dt>{t.total}</dt><dd>{kr(quote.total)}</dd></div>
                   </dl>
                 ) : (
-                  <p className="mt-3 text-sm text-muted">{quote.nights} netter blokkeres.</p>
+                  <p className="mt-3 text-sm text-muted">{t.nightsBlocked(quote.nights)}</p>
                 )
               ) : (
                 <div className="mt-3 space-y-2"><div className="h-3 animate-pulse rounded bg-sand-200" /><div className="h-3 w-2/3 animate-pulse rounded bg-sand-200" /></div>
               )}
-              {quote && !quote.available && quote.reason && <p className={clsx("mt-3 rounded-lg px-2.5 py-2 text-xs", blocked ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800")}>{quote.reason}</p>}
+              {quote && !quote.available && quote.reason && <p className={clsx("mt-3 rounded-lg px-2.5 py-2 text-xs", blocked ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800")}>{quoteReasonText(quote.reason, locale)}</p>}
               {error && <p className="mt-3 rounded-lg bg-rose-50 px-2.5 py-2 text-xs text-rose-700">{error}</p>}
               <Button variant="primary" className="mt-4 w-full" disabled={!canSave} onClick={save}>
                 <CreditCard className="h-4 w-4" />
-                {saving ? "Lagrer …" : reservation ? "Opprett booking" : "Blokker datoer"}
+                {saving ? t.saving : reservation ? t.create : t.blockDates}
               </Button>
-              <p className="mt-2 text-center text-[11px] text-muted">Kalenderen oppdateres på alle kanaler med en gang.</p>
+              <p className="mt-2 text-center text-[11px] text-muted">{t.calendarNote}</p>
             </div>
           </div>
         )}

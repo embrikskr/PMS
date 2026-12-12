@@ -8,6 +8,9 @@ import clsx from "clsx";
 import { AlertTriangle, Camera, Check, CheckCircle2, ClipboardCheck, Clock, Copy, Download, Link2, Mail, Pencil, Plus, Trash2, Wrench, X } from "lucide-react";
 import { Badge, Button, Card, CardHeader, Empty, Toggle } from "@/components/app/ui";
 import { kr } from "@/lib/app/format";
+import { currencySymbol, monthLabel, numLabel, stampLabel } from "@/lib/accounting/format";
+import { useAppT } from "@/components/app/AppI18n";
+import { taskError, tasksText } from "@/i18n/messages/app/tasks";
 import { useData } from "@/lib/app/store";
 import { STAFF_LANG_LABEL, STAFF_LANGS, formatMinutes, type StaffLang } from "@/lib/staff/i18n";
 import type { HostCleaner, HostIssue, HostPropertySetup, TaskProof } from "@/lib/staff/host";
@@ -54,10 +57,13 @@ export function useCleaningData() {
 }
 
 const input = "h-9 w-full rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300";
-const dato = (iso: string | null, withTime = false) =>
-  iso ? new Intl.DateTimeFormat("nb-NO", { day: "numeric", month: "short", ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}) }).format(new Date(iso.length === 10 ? `${iso}T12:00:00` : iso)) : "";
+/** Kort dato på dashbordspråket (satt av AppI18n). */
+const dato = (iso: string | null, withTime = false) => stampLabel(iso, withTime);
 
-function ErrorLine({ text }: { text: string | null }) {
+const useT = () => tasksText[useAppT().locale];
+
+function ErrorLine({ text: raw }: { text: string | null }) {
+  const text = taskError(useT(), raw);
   return text ? <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">{text}</p> : null;
 }
 
@@ -74,6 +80,9 @@ export function CleanersPanel({ data, reload }: { data: CleaningData; reload: ()
   const [notice, setNotice] = useState<string | null>(null);
   const [link, setLink] = useState<{ cleanerId: string; url: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const all = useT();
+  const t = all.cleaners;
+  const cur = currencySymbol();
 
   async function act<T>(key: string, fn: () => Promise<{ ok: true; data: T } | { ok: false; error: string }>, done?: (d: T) => void) {
     setBusy(key);
@@ -92,16 +101,16 @@ export function CleanersPanel({ data, reload }: { data: CleaningData; reload: ()
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError("Kunne ikke kopiere. Marker lenken og kopier den selv.");
+      setError(t.copyFailed);
     }
   };
 
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader title="Vaskere" action={<Button size="sm" variant="primary" onClick={() => setForm({ ...EMPTY_FORM })}><Plus className="h-4 w-4" />Ny vasker</Button>} />
+        <CardHeader title={t.title} action={<Button size="sm" variant="primary" onClick={() => setForm({ ...EMPTY_FORM })}><Plus className="h-4 w-4" />{t.add}</Button>} />
         <div className="space-y-3 px-5 pb-5">
-          <p className="text-sm text-muted">Hver vasker får sin egen hemmelige lenke til vaskeappen. Vaskeren ser bare egne oppgaver, og aldri gjestens navn, kontaktinfo eller beløp. Lenken kan trekkes tilbake når som helst.</p>
+          <p className="text-sm text-muted">{t.intro}</p>
           <ErrorLine text={error} />
           {notice && <p className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>}
           {form && (
@@ -112,69 +121,69 @@ export function CleanersPanel({ data, reload }: { data: CleaningData; reload: ()
                 void act("save", () => saveCleanerAction({ id: form.id || undefined, name: form.name, email: form.email, phone: form.phone, language: form.language, hourlyRate: form.hourlyRate === "" ? null : Number(form.hourlyRate.replace(",", ".")) }), () => setForm(null));
               }}
             >
-              <label className="text-xs font-medium text-muted">Navn<input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={clsx(input, "mt-1")} /></label>
-              <label className="text-xs font-medium text-muted">E-post<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={clsx(input, "mt-1")} /></label>
-              <label className="text-xs font-medium text-muted">Telefon<input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={clsx(input, "mt-1")} /></label>
-              <label className="text-xs font-medium text-muted">Språk i appen og e-post
+              <label className="text-xs font-medium text-muted">{t.name}<input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={clsx(input, "mt-1")} /></label>
+              <label className="text-xs font-medium text-muted">{t.email}<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={clsx(input, "mt-1")} /></label>
+              <label className="text-xs font-medium text-muted">{t.phone}<input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} className={clsx(input, "mt-1")} /></label>
+              <label className="text-xs font-medium text-muted">{t.language}
                 <select value={form.language} onChange={(e) => setForm({ ...form, language: e.target.value as StaffLang })} className={clsx(input, "mt-1")}>
                   {STAFF_LANGS.map((l) => <option key={l} value={l}>{STAFF_LANG_LABEL[l]}</option>)}
                 </select>
               </label>
-              <label className="text-xs font-medium text-muted">Timesats (kr, valgfritt)<input inputMode="decimal" value={form.hourlyRate} onChange={(e) => setForm({ ...form, hourlyRate: e.target.value })} placeholder="Tom = betales per vask" className={clsx(input, "mt-1")} /></label>
+              <label className="text-xs font-medium text-muted">{t.hourly(cur)}<input inputMode="decimal" value={form.hourlyRate} onChange={(e) => setForm({ ...form, hourlyRate: e.target.value })} placeholder={t.hourlyPh} className={clsx(input, "mt-1")} /></label>
               <div className="flex gap-2 sm:col-span-2 lg:col-span-5">
-                <Button type="submit" variant="primary" size="sm" disabled={busy !== null}>{form.id ? "Lagre" : "Legg til"}</Button>
-                <Button type="button" size="sm" onClick={() => setForm(null)}>Avbryt</Button>
+                <Button type="submit" variant="primary" size="sm" disabled={busy !== null}>{form.id ? t.save : t.addBtn}</Button>
+                <Button type="button" size="sm" onClick={() => setForm(null)}>{all.cancel}</Button>
               </div>
             </form>
           )}
-          {data.cleaners.length === 0 && !form && <Empty icon={<ClipboardCheck className="h-6 w-6" />} title="Ingen vaskere ennå" text="Legg til vaskerne dine, så kan de få oppgaver, varsler og sin egen lenke til vaskeappen." />}
+          {data.cleaners.length === 0 && !form && <Empty icon={<ClipboardCheck className="h-6 w-6" />} title={t.emptyTitle} text={t.emptyText} />}
           <ul className="divide-y divide-sand-100">
             {data.cleaners.map((c) => (
               <li key={c.id} className="py-3">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <div className="min-w-[12rem] flex-1">
-                    <p className="flex items-center gap-2 text-sm font-medium">{c.name}{!c.active && <Badge>Ikke aktiv</Badge>}</p>
-                    <p className="text-xs text-muted">{[c.email || "Ingen e-post", c.phone, STAFF_LANG_LABEL[c.language], c.hourlyRate !== null ? `${kr(c.hourlyRate)}/t` : "Per vask"].filter(Boolean).join(" · ")}</p>
+                    <p className="flex items-center gap-2 text-sm font-medium">{c.name}{!c.active && <Badge>{t.inactive}</Badge>}</p>
+                    <p className="text-xs text-muted">{[c.email || t.noEmail, c.phone, STAFF_LANG_LABEL[c.language], c.hourlyRate !== null ? t.perHour(kr(c.hourlyRate)) : t.perClean].filter(Boolean).join(" · ")}</p>
                     <p className="text-xs text-muted">
-                      {c.hasLink ? `Lenke laget ${dato(c.linkCreatedAt)}${c.linkLastUsedAt ? `, sist brukt ${dato(c.linkLastUsedAt, true)}` : ", ikke åpnet ennå"}` : "Ingen gyldig lenke"}
+                      {c.hasLink ? t.linkInfo(dato(c.linkCreatedAt), c.linkLastUsedAt ? dato(c.linkLastUsedAt, true) : null) : t.noLink}
                     </p>
                   </div>
-                  <label className="flex items-center gap-2 text-xs text-muted"><Toggle on={c.active} onChange={(v) => void act(`a${c.id}`, () => saveCleanerAction({ ...c, active: v }))} />Aktiv</label>
-                  <label className="flex items-center gap-2 text-xs text-muted" title={c.email ? "" : "Krever e-postadresse"}><Toggle on={c.notify && Boolean(c.email)} onChange={(v) => void act(`n${c.id}`, () => saveCleanerAction({ ...c, notify: v }))} />E-postvarsler</label>
+                  <label className="flex items-center gap-2 text-xs text-muted"><Toggle on={c.active} onChange={(v) => void act(`a${c.id}`, () => saveCleanerAction({ ...c, active: v }))} />{t.active}</label>
+                  <label className="flex items-center gap-2 text-xs text-muted" title={c.email ? "" : t.needsEmail}><Toggle on={c.notify && Boolean(c.email)} onChange={(v) => void act(`n${c.id}`, () => saveCleanerAction({ ...c, notify: v }))} />{t.emailAlerts}</label>
                   <div className="flex flex-wrap gap-1.5">
-                    <Button size="sm" disabled={busy !== null} onClick={() => void act(`l${c.id}`, () => newCleanerLinkAction(c.id), (d) => { setLink({ cleanerId: c.id, url: d.link }); void copy(d.link); })}><Link2 className="h-3.5 w-3.5" />{c.hasLink ? "Ny lenke" : "Lag lenke"}</Button>
-                    <Button size="sm" disabled={busy !== null || !c.email} title={c.email ? "Lager ny lenke og sender den" : "Legg inn e-post først"} onClick={() => void act(`e${c.id}`, () => emailCleanerLinkAction(c.id), (d) => { setLink(null); setNotice(d.demo ? `Demo: e-posten til ${c.name} ligger i demo-utboksen (ingen e-posttjeneste er satt opp).` : `Ny lenke er sendt til ${c.email}.`); })}><Mail className="h-3.5 w-3.5" />Send lenke på e-post</Button>
-                    {c.hasLink && <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => { if (confirm(`Trekke tilbake lenken til ${c.name}? Vaskeren mister tilgangen med en gang.`)) void act(`r${c.id}`, () => revokeCleanerLinkAction(c.id), () => { setLink(null); setNotice(`Lenken til ${c.name} er trukket tilbake.`); }); }}>Trekk tilbake</Button>}
-                    <Button size="sm" variant="ghost" aria-label="Rediger" onClick={() => setForm({ id: c.id, name: c.name, email: c.email, phone: c.phone, language: c.language, hourlyRate: c.hourlyRate === null ? "" : String(c.hourlyRate) })}><Pencil className="h-3.5 w-3.5" /></Button>
-                    <Button size="sm" variant="ghost" aria-label="Slett" disabled={busy !== null} onClick={() => { if (confirm(`Slette ${c.name}? Lenken slutter å virke. Oppgaver som er tildelt beholder navnet.`)) void act(`d${c.id}`, () => removeCleanerAction(c.id)); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                    <Button size="sm" disabled={busy !== null} onClick={() => void act(`l${c.id}`, () => newCleanerLinkAction(c.id), (d) => { setLink({ cleanerId: c.id, url: d.link }); void copy(d.link); })}><Link2 className="h-3.5 w-3.5" />{c.hasLink ? t.newLink : t.makeLink}</Button>
+                    <Button size="sm" disabled={busy !== null || !c.email} title={c.email ? t.sendLinkTitle : t.sendLinkNoEmail} onClick={() => void act(`e${c.id}`, () => emailCleanerLinkAction(c.id), (d) => { setLink(null); setNotice(d.demo ? t.demoSent(c.name) : t.sent(c.email)); })}><Mail className="h-3.5 w-3.5" />{t.sendLink}</Button>
+                    {c.hasLink && <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => { if (confirm(t.revokeConfirm(c.name))) void act(`r${c.id}`, () => revokeCleanerLinkAction(c.id), () => { setLink(null); setNotice(t.revoked(c.name)); }); }}>{t.revoke}</Button>}
+                    <Button size="sm" variant="ghost" aria-label={t.edit} onClick={() => setForm({ id: c.id, name: c.name, email: c.email, phone: c.phone, language: c.language, hourlyRate: c.hourlyRate === null ? "" : String(c.hourlyRate) })}><Pencil className="h-3.5 w-3.5" /></Button>
+                    <Button size="sm" variant="ghost" aria-label={t.remove} disabled={busy !== null} onClick={() => { if (confirm(t.removeConfirm(c.name))) void act(`d${c.id}`, () => removeCleanerAction(c.id)); }}><Trash2 className="h-3.5 w-3.5" /></Button>
                   </div>
                 </div>
                 {link?.cleanerId === c.id && (
                   <div className="mt-2 rounded-xl bg-fjord-50 p-3 ring-1 ring-fjord-100">
-                    <p className="text-xs text-fjord-900">Ny lenke til {c.name}. Den vises bare nå, og den forrige lenken virker ikke lenger. Send den til vaskeren.</p>
+                    <p className="text-xs text-fjord-900">{t.newLinkInfo(c.name)}</p>
                     <div className="mt-2 flex gap-2">
                       <input readOnly value={link.url} onFocus={(e) => e.target.select()} className={clsx(input, "font-mono text-xs")} />
-                      <Button size="sm" onClick={() => void copy(link.url)}>{copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}{copied ? "Kopiert" : "Kopier lenke"}</Button>
+                      <Button size="sm" onClick={() => void copy(link.url)}>{copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}{copied ? t.copied : t.copyLink}</Button>
                     </div>
                   </div>
                 )}
               </li>
             ))}
           </ul>
-          <p className="text-xs text-muted">Varsler: e-post straks når en oppgave de neste 48 timene blir tildelt, flyttet eller avlyst, og en oppsummering kvelden før med morgendagens oppgaver. Push-varsler finnes ikke ennå.</p>
+          <p className="text-xs text-muted">{t.notifyInfo}</p>
         </div>
       </Card>
 
       <Card>
-        <CardHeader title="Fast vasker og sats per eiendom" />
+        <CardHeader title={all.setup.title} />
         <div className="px-5 pb-5">
-          <p className="mb-3 text-sm text-muted">Nye vaskeoppgaver etter utsjekk går automatisk til eiendommens faste vasker. Dørkode og notat vises bare for vaskeren som har oppgaven.</p>
+          <p className="mb-3 text-sm text-muted">{all.setup.intro}</p>
           {data.properties.length === 0 ? (
-            <p className="text-sm text-muted">Ingen eiendommer ennå.</p>
+            <p className="text-sm text-muted">{all.setup.noProperties}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-sm">
-                <thead><tr className="text-left text-xs text-muted"><th className="pb-2 pr-3 font-medium">Eiendom</th><th className="pb-2 pr-3 font-medium">Fast vasker</th><th className="pb-2 pr-3 font-medium">Sats per vask (kr)</th><th className="pb-2 pr-3 font-medium">Dørkode til vasker</th><th className="pb-2 font-medium">Notat til vasker</th></tr></thead>
+                <thead><tr className="text-left text-xs text-muted"><th className="pb-2 pr-3 font-medium">{all.setup.property}</th><th className="pb-2 pr-3 font-medium">{all.setup.cleaner}</th><th className="pb-2 pr-3 font-medium">{all.setup.rate(cur)}</th><th className="pb-2 pr-3 font-medium">{all.setup.doorCode}</th><th className="pb-2 font-medium">{all.setup.note}</th></tr></thead>
                 <tbody className="divide-y divide-sand-100">
                   {data.properties.map((p) => (
                     <PropertyRow key={p.propertyId} p={p} cleaners={data.cleaners} onError={setError} reload={reload} />
@@ -193,6 +202,7 @@ function PropertyRow({ p, cleaners, onError, reload }: { p: HostPropertySetup; c
   const [rate, setRate] = useState(p.ratePerClean === null ? "" : String(p.ratePerClean));
   const [code, setCode] = useState(p.doorCode);
   const [note, setNote] = useState(p.cleanerNote);
+  const t = useT().setup;
   const save = async (patch: Parameters<typeof savePropertyCleaningAction>[1]) => {
     const r = await savePropertyCleaningAction(p.propertyId, patch);
     onError(r.ok ? null : r.error);
@@ -203,13 +213,13 @@ function PropertyRow({ p, cleaners, onError, reload }: { p: HostPropertySetup; c
       <td className="py-2 pr-3 font-medium">{p.name}</td>
       <td className="py-2 pr-3">
         <select value={p.cleanerId ?? ""} onChange={(e) => void save({ cleanerId: e.target.value || null })} className={input}>
-          <option value="">Ingen</option>
+          <option value="">{t.none}</option>
           {cleaners.filter((c) => c.active || c.id === p.cleanerId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </td>
       <td className="py-2 pr-3"><input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} onBlur={() => (rate === (p.ratePerClean === null ? "" : String(p.ratePerClean)) ? undefined : void save({ ratePerClean: rate === "" ? null : Number(rate.replace(",", ".")) }))} className={clsx(input, "w-28")} /></td>
       <td className="py-2 pr-3"><input value={code} maxLength={20} onChange={(e) => setCode(e.target.value)} onBlur={() => (code === p.doorCode ? undefined : void save({ doorCode: code }))} className={clsx(input, "w-32 font-mono")} /></td>
-      <td className="py-2"><input value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} onBlur={() => (note === p.cleanerNote ? undefined : void save({ cleanerNote: note }))} placeholder="F.eks. søppel hentes torsdag" className={input} /></td>
+      <td className="py-2"><input value={note} maxLength={2000} onChange={(e) => setNote(e.target.value)} onBlur={() => (note === p.cleanerNote ? undefined : void save({ cleanerNote: note }))} placeholder={t.notePh} className={input} /></td>
     </tr>
   );
 }
@@ -219,7 +229,6 @@ function PropertyRow({ p, cleaners, onError, reload }: { p: HostPropertySetup; c
 // ---------------------------------------------------------------------------
 
 const sevTone = { høy: "red", normal: "amber", lav: "neutral" } as const;
-const sevLabel = { høy: "Haster", normal: "Bør fikses", lav: "Lite" } as const;
 
 export function IssuesPanel({ data, reload, onOpenProof }: { data: CleaningData; reload: () => Promise<void>; onOpenProof: (taskId: string) => void }) {
   const { team } = useData();
@@ -231,71 +240,73 @@ export function IssuesPanel({ data, reload, onOpenProof }: { data: CleaningData;
   const people = useMemo(() => [...new Set([...team.map((m) => m.name), ...data.cleaners.filter((c) => c.active).map((c) => c.name)])], [team, data.cleaners]);
   const list = data.issues.filter((i) => i.status === show);
   const openCount = data.issues.filter((i) => i.status === "open").length;
+  const all = useT();
+  const t = all.issues;
 
   async function act(key: string, fn: () => Promise<{ ok: boolean; error?: string }>) {
     setBusy(key);
     setError(null);
     const r = await fn();
     setBusy(null);
-    if (!r.ok) return setError(r.error ?? "Noe gikk galt");
+    if (!r.ok) return setError(r.error ?? all.generic);
     await reload();
   }
 
   return (
     <Card>
       <CardHeader
-        title="Avvik og skademeldinger"
+        title={t.title}
         action={
           <div className="flex gap-1.5">
-            <Button size="sm" variant={show === "open" ? "primary" : "secondary"} onClick={() => setShow("open")}>Åpne ({openCount})</Button>
-            <Button size="sm" variant={show === "resolved" ? "primary" : "secondary"} onClick={() => setShow("resolved")}>Løste</Button>
+            <Button size="sm" variant={show === "open" ? "primary" : "secondary"} onClick={() => setShow("open")}>{t.open(openCount)}</Button>
+            <Button size="sm" variant={show === "resolved" ? "primary" : "secondary"} onClick={() => setShow("resolved")}>{t.resolved}</Button>
           </div>
         }
       />
       <div className="space-y-3 px-5 pb-5">
         <ErrorLine text={error} />
-        {list.length === 0 && <Empty icon={<CheckCircle2 className="h-6 w-6" />} title={show === "open" ? "Ingen åpne avvik" : "Ingen løste avvik ennå"} text={show === "open" ? "Avvik vaskerne melder i vaskeappen dukker opp her, med bilder." : undefined} />}
+        {list.length === 0 && <Empty icon={<CheckCircle2 className="h-6 w-6" />} title={show === "open" ? t.emptyOpen : t.emptyResolved} text={show === "open" ? t.emptyText : undefined} />}
         <ul className="divide-y divide-sand-100">
           {list.map((i) => (
             <li key={i.id} className="py-3">
               <div className="flex flex-wrap items-start gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge tone={sevTone[i.severity]}>{i.severity === "høy" && <AlertTriangle className="h-3 w-3" />}{sevLabel[i.severity]}</Badge>
+                    <Badge tone={sevTone[i.severity]}>{i.severity === "høy" && <AlertTriangle className="h-3 w-3" />}{t.severity[i.severity]}</Badge>
                     <span className="text-sm font-medium">{i.propertyName}</span>
-                    {i.followupTaskId && <Badge tone="blue"><Wrench className="h-3 w-3" />Oppgave laget</Badge>}
+                    {i.followupTaskId && <Badge tone="blue"><Wrench className="h-3 w-3" />{t.taskCreated}</Badge>}
                   </div>
                   <p className="mt-1 whitespace-pre-wrap text-sm">{i.text}</p>
-                  <p className="mt-0.5 text-xs text-muted">Meldt av {i.reportedBy || "vasker"} {dato(i.createdAt, true)}{i.resolvedAt ? ` · løst ${dato(i.resolvedAt, true)}` : ""}</p>
+                  <p className="mt-0.5 text-xs text-muted">{t.reportedBy(i.reportedBy || null, dato(i.createdAt, true), i.resolvedAt ? dato(i.resolvedAt, true) : null)}</p>
                   {i.photos.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-2">
                       {i.photos.map((ph) => (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <button key={ph.id} onClick={() => setZoom(ph.url)} aria-label="Vis bilde"><img src={ph.url} alt="" className="h-16 w-16 rounded-lg object-cover ring-1 ring-sand-200" /></button>
+                        <button key={ph.id} onClick={() => setZoom(ph.url)} aria-label={t.showPhoto}><img src={ph.url} alt="" className="h-16 w-16 rounded-lg object-cover ring-1 ring-sand-200" /></button>
                       ))}
                     </div>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {i.taskId && <Button size="sm" variant="ghost" onClick={() => onOpenProof(i.taskId!)}>Se vaskerapport</Button>}
-                  {i.status === "open" && !i.followupTaskId && i.propertyId && <Button size="sm" disabled={busy !== null} onClick={() => setFollowup({ id: i.id, assignee: "" })}><Wrench className="h-3.5 w-3.5" />Lag oppfølgingsoppgave</Button>}
+                  {i.taskId && <Button size="sm" variant="ghost" onClick={() => onOpenProof(i.taskId!)}>{t.seeReport}</Button>}
+                  {i.status === "open" && !i.followupTaskId && i.propertyId && <Button size="sm" disabled={busy !== null} onClick={() => setFollowup({ id: i.id, assignee: "" })}><Wrench className="h-3.5 w-3.5" />{t.makeFollowup}</Button>}
                   {i.status === "open" ? (
-                    <Button size="sm" variant="primary" disabled={busy !== null} onClick={() => void act(`r${i.id}`, () => setIssueResolvedAction(i.id, true))}><Check className="h-3.5 w-3.5" />Marker som løst</Button>
+                    <Button size="sm" variant="primary" disabled={busy !== null} onClick={() => void act(`r${i.id}`, () => setIssueResolvedAction(i.id, true))}><Check className="h-3.5 w-3.5" />{t.markResolved}</Button>
                   ) : (
-                    <Button size="sm" disabled={busy !== null} onClick={() => void act(`o${i.id}`, () => setIssueResolvedAction(i.id, false))}>Åpne igjen</Button>
+                    <Button size="sm" disabled={busy !== null} onClick={() => void act(`o${i.id}`, () => setIssueResolvedAction(i.id, false))}>{t.reopen}</Button>
                   )}
                 </div>
               </div>
               {followup?.id === i.id && (
                 <div className="mt-2 flex flex-wrap items-end gap-2 rounded-xl bg-sand-50 p-3 ring-1 ring-sand-200">
-                  <label className="text-xs font-medium text-muted">Hvem skal fikse det?
+                  <label className="text-xs font-medium text-muted">{t.who}
                     <select value={followup.assignee} onChange={(e) => setFollowup({ ...followup, assignee: e.target.value })} className={clsx(input, "mt-1 w-56")}>
-                      <option value="">Ikke tildelt</option>
+                      <option value="">{t.unassigned}</option>
                       {people.map((n) => <option key={n} value={n}>{n}</option>)}
                     </select>
                   </label>
-                  <Button size="sm" variant="primary" disabled={busy !== null} onClick={() => void act(`f${i.id}`, () => createFollowupTaskAction(i.id, { assignee: followup.assignee })).then(() => setFollowup(null))}>Lag vedlikeholdsoppgave</Button>
-                  <Button size="sm" onClick={() => setFollowup(null)}>Avbryt</Button>
+                  <Button size="sm" variant="primary" disabled={busy !== null} onClick={() => void act(`f${i.id}`, () => createFollowupTaskAction(i.id, { assignee: followup.assignee })).then(() => setFollowup(null))}>{t.makeMaintenance}</Button>
+                  <Button size="sm" onClick={() => setFollowup(null)}>{all.cancel}</Button>
                 </div>
               )}
             </li>
@@ -308,11 +319,12 @@ export function IssuesPanel({ data, reload, onOpenProof }: { data: CleaningData;
 }
 
 function Lightbox({ url, onClose }: { url: string; onClose: () => void }) {
+  const t = useT();
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4" onClick={onClose} role="dialog" aria-label="Bilde">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/80 p-4" onClick={onClose} role="dialog" aria-label={t.issues.photo}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={url} alt="" className="max-h-full max-w-full rounded-xl" />
-      <button onClick={onClose} className="absolute right-4 top-4 rounded-full bg-white/90 p-2" aria-label="Lukk"><X className="h-4 w-4" /></button>
+      <button onClick={onClose} className="absolute right-4 top-4 rounded-full bg-white/90 p-2" aria-label={t.close}><X className="h-4 w-4" /></button>
     </div>
   );
 }
@@ -322,25 +334,26 @@ function Lightbox({ url, onClose }: { url: string; onClose: () => void }) {
 // ---------------------------------------------------------------------------
 
 export function ReportsPanel({ data, onOpenProof, onOpenBooking }: { data: CleaningData; onOpenProof: (taskId: string) => void; onOpenBooking: (bookingId: string) => void }) {
+  const t = useT().reports;
   return (
     <Card>
-      <CardHeader title="Vaskerapporter" />
+      <CardHeader title={t.title} />
       <div className="px-5 pb-5">
-        <p className="mb-3 text-sm text-muted">Bilder, sjekkliste, tidsbruk og avvik fra vaskeappen. Åpne en rapport for å se bevis på utført vask for oppholdet.</p>
+        <p className="mb-3 text-sm text-muted">{t.intro}</p>
         {data.proofs.length === 0 ? (
-          <Empty icon={<Camera className="h-6 w-6" />} title="Ingen vaskerapporter ennå" text="Når en vasker starter en oppgave i vaskeappen, kommer rapporten hit." />
+          <Empty icon={<Camera className="h-6 w-6" />} title={t.emptyTitle} text={t.emptyText} />
         ) : (
           <ul className="divide-y divide-sand-100">
             {data.proofs.map((r) => (
               <li key={r.taskId} className="flex flex-wrap items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{r.propertyName} · {r.title}</p>
-                  <p className="text-xs text-muted">{dato(r.day)} · {r.cleanerName}{r.finishedAt ? ` · ferdig ${dato(r.finishedAt, true)}` : " · pågår"}</p>
+                  <p className="text-xs text-muted">{dato(r.day)} · {r.cleanerName}{" · "}{r.finishedAt ? t.finished(dato(r.finishedAt, true)) : t.inProgress}</p>
                 </div>
                 <span className="flex items-center gap-1 text-xs text-muted"><Camera className="h-3.5 w-3.5" />{r.photos}</span>
                 <span className="flex items-center gap-1 text-xs text-muted"><Clock className="h-3.5 w-3.5" />{r.minutes === null ? "–" : formatMinutes(r.minutes)}</span>
-                {r.openIssues > 0 && <Badge tone="amber">{r.openIssues} åpne avvik</Badge>}
-                <Button size="sm" onClick={() => (r.bookingId ? onOpenBooking(r.bookingId) : onOpenProof(r.taskId))}>{r.bookingId ? "Bevis på vask" : "Åpne rapport"}</Button>
+                {r.openIssues > 0 && <Badge tone="amber">{t.openIssues(r.openIssues)}</Badge>}
+                <Button size="sm" onClick={() => (r.bookingId ? onOpenBooking(r.bookingId) : onOpenProof(r.taskId))}>{r.bookingId ? t.proof : t.open}</Button>
               </li>
             ))}
           </ul>
@@ -355,22 +368,24 @@ export function ProofView({ proof }: { proof: TaskProof }) {
   const [zoom, setZoom] = useState<string | null>(null);
   const done = proof.checklist.filter((c) => c.done).length;
   const photos = proof.photos.filter((p) => !p.issueId);
+  const all = useT();
+  const t = all.proof;
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-        <div><p className="text-xs text-muted">Vasker</p><p className="font-medium">{proof.cleanerName || "Ikke tildelt"}</p></div>
-        <div><p className="text-xs text-muted">Startet</p><p className="font-medium">{proof.startedAt ? dato(proof.startedAt, true) : "Ikke startet"}</p></div>
-        <div><p className="text-xs text-muted">Ferdig</p><p className="font-medium">{proof.finishedAt ? dato(proof.finishedAt, true) : "Ikke ferdig"}</p></div>
-        <div><p className="text-xs text-muted">Tidsbruk</p><p className="font-medium">{proof.minutes === null ? "–" : formatMinutes(proof.minutes)}</p></div>
+        <div><p className="text-xs text-muted">{t.cleaner}</p><p className="font-medium">{proof.cleanerName || t.notAssigned}</p></div>
+        <div><p className="text-xs text-muted">{t.started}</p><p className="font-medium">{proof.startedAt ? dato(proof.startedAt, true) : t.notStarted}</p></div>
+        <div><p className="text-xs text-muted">{t.finished}</p><p className="font-medium">{proof.finishedAt ? dato(proof.finishedAt, true) : t.notFinished}</p></div>
+        <div><p className="text-xs text-muted">{t.time}</p><p className="font-medium">{proof.minutes === null ? "–" : formatMinutes(proof.minutes)}</p></div>
       </div>
       <div>
-        <p className="text-xs font-medium text-muted">Bilder ({photos.length})</p>
+        <p className="text-xs font-medium text-muted">{t.photos(photos.length)}</p>
         {photos.length === 0 ? (
-          <p className="mt-1 text-sm text-muted">Ingen bilder er lastet opp.</p>
+          <p className="mt-1 text-sm text-muted">{t.noPhotos}</p>
         ) : (
           <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
             {photos.map((ph) => (
-              <button key={ph.id} onClick={() => setZoom(ph.url)} className="group relative" aria-label="Vis bilde">
+              <button key={ph.id} onClick={() => setZoom(ph.url)} className="group relative" aria-label={all.issues.showPhoto}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={ph.url} alt="" className="aspect-square w-full rounded-lg object-cover ring-1 ring-sand-200" />
                 <span className="absolute inset-x-0 bottom-0 rounded-b-lg bg-black/50 px-1.5 py-0.5 text-left text-[10px] text-white">{dato(ph.at, true)}</span>
@@ -380,8 +395,8 @@ export function ProofView({ proof }: { proof: TaskProof }) {
         )}
       </div>
       <div>
-        <p className="text-xs font-medium text-muted">Sjekkliste ({done}/{proof.checklist.length})</p>
-        {proof.checklist.length === 0 && <p className="mt-1 text-sm text-muted">Oppgaven har ingen sjekkliste.</p>}
+        <p className="text-xs font-medium text-muted">{t.checklist(done, proof.checklist.length)}</p>
+        {proof.checklist.length === 0 && <p className="mt-1 text-sm text-muted">{t.noChecklist}</p>}
         <ul className="mt-1 space-y-1">
           {proof.checklist.map((c, i) => (
             <li key={i} className="flex items-center gap-2 text-sm">
@@ -392,19 +407,19 @@ export function ProofView({ proof }: { proof: TaskProof }) {
         </ul>
       </div>
       <div>
-        <p className="text-xs font-medium text-muted">Avvik ({proof.issues.length})</p>
+        <p className="text-xs font-medium text-muted">{t.issues(proof.issues.length)}</p>
         {proof.issues.length === 0 ? (
-          <p className="mt-1 text-sm text-muted">Ingen avvik meldt.</p>
+          <p className="mt-1 text-sm text-muted">{t.noIssues}</p>
         ) : (
           <ul className="mt-1 space-y-2">
             {proof.issues.map((i) => (
               <li key={i.id} className="rounded-xl bg-sand-50 p-3 text-sm ring-1 ring-sand-200">
-                <div className="flex flex-wrap items-center gap-1.5"><Badge tone={sevTone[i.severity]}>{sevLabel[i.severity]}</Badge><Badge tone={i.status === "open" ? "amber" : "green"}>{i.status === "open" ? "Åpen" : "Løst"}</Badge></div>
+                <div className="flex flex-wrap items-center gap-1.5"><Badge tone={sevTone[i.severity]}>{all.issues.severity[i.severity]}</Badge><Badge tone={i.status === "open" ? "amber" : "green"}>{i.status === "open" ? t.statusOpen : t.statusResolved}</Badge></div>
                 <p className="mt-1 whitespace-pre-wrap">{i.text}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {proof.photos.filter((ph) => ph.issueId === i.id).map((ph) => (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <button key={ph.id} onClick={() => setZoom(ph.url)} aria-label="Vis bilde"><img src={ph.url} alt="" className="h-16 w-16 rounded-lg object-cover ring-1 ring-sand-200" /></button>
+                    <button key={ph.id} onClick={() => setZoom(ph.url)} aria-label={all.issues.showPhoto}><img src={ph.url} alt="" className="h-16 w-16 rounded-lg object-cover ring-1 ring-sand-200" /></button>
                   ))}
                 </div>
               </li>
@@ -441,20 +456,22 @@ export function ProofDialog({ target, onClose }: { target: { taskId: string } | 
   const first = proofs?.[0];
   const stay = bookingId ?? first?.bookingId ?? null;
   const booking = stay ? getBooking(stay) : null;
+  const all = useT();
+  const t = all.proof;
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-fjord-950/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Vaskerapport">
+      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={all.cleaningReport}>
         <div className="flex items-start justify-between gap-3 border-b border-sand-200 px-6 py-4">
           <div>
-            <h2 className="font-display text-lg font-semibold">{bookingId ? "Bevis på vask" : "Vaskerapport"}</h2>
-            <p className="text-xs text-muted">{[first?.propertyName, booking?.code ? `booking ${booking.code}` : null, first ? dato(first.day) : null].filter(Boolean).join(" · ")}</p>
+            <h2 className="font-display text-lg font-semibold">{bookingId ? all.reports.proof : all.cleaningReport}</h2>
+            <p className="text-xs text-muted">{[first?.propertyName, booking?.code ? t.booking(booking.code) : null, first ? dato(first.day) : null].filter(Boolean).join(" · ")}</p>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-sand-100" aria-label="Lukk"><X className="h-4 w-4" /></button>
+          <button onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-sand-100" aria-label={all.close}><X className="h-4 w-4" /></button>
         </div>
         <div className="space-y-6 p-6">
           <ErrorLine text={error} />
-          {!proofs && !error && <p className="text-sm text-muted">Henter rapport …</p>}
-          {proofs?.length === 0 && <p className="text-sm text-muted">{bookingId ? "Det finnes ingen vaskeoppgave for dette oppholdet." : "Fant ikke oppgaven."}</p>}
+          {!proofs && !error && <p className="text-sm text-muted">{t.loading}</p>}
+          {proofs?.length === 0 && <p className="text-sm text-muted">{bookingId ? t.noTaskForStay : t.notFound}</p>}
           {proofs?.map((p) => (
             <div key={p.taskId}>
               {proofs.length > 1 && <p className="mb-2 text-sm font-semibold">{p.title}</p>}
@@ -474,7 +491,8 @@ export function ProofDialog({ target, onClose }: { target: { taskId: string } | 
 function monthOptions(today: Date) {
   return [0, 1, 2].map((back) => {
     const d = new Date(today.getFullYear(), today.getMonth() - back, 1);
-    return { id: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, label: new Intl.DateTimeFormat("nb-NO", { month: "long", year: "numeric" }).format(d) };
+    const id = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    return { id, label: monthLabel(id).toLowerCase() };
   });
 }
 
@@ -485,10 +503,12 @@ export function PayoutsPanel() {
   const [rows, setRows] = useState<PayoutRow[] | null>(null);
   const [csv, setCsv] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const { locale } = useAppT();
+  const t = tasksText[locale].payouts;
   useEffect(() => {
     let live = true;
     setRows(null);
-    void payoutsAction(month).then((r) => {
+    void payoutsAction(month, locale, currencySymbol()).then((r) => {
       if (!live) return;
       if (r.ok) {
         setRows(r.data.rows);
@@ -499,23 +519,24 @@ export function PayoutsPanel() {
     return () => {
       live = false;
     };
-  }, [month]);
+  }, [month, locale]);
   const download = () => {
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `utbetaling-vaskere-${month}.csv`;
+    a.download = `${t.fileName}-${month}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
   const total = (rows ?? []).reduce((s, r) => s + r.amount, 0);
+  const cleaners = tasksText[locale].cleaners;
   return (
     <Card>
       <CardHeader
-        title="Utbetaling til vaskere"
+        title={t.title}
         action={
           <div className="flex items-center gap-2">
-            <select value={month} onChange={(e) => setMonth(e.target.value)} className={clsx(input, "w-44 capitalize")} aria-label="Måned">
+            <select value={month} onChange={(e) => setMonth(e.target.value)} className={clsx(input, "w-44 capitalize")} aria-label={t.month}>
               {months.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
             </select>
             <Button size="sm" onClick={download} disabled={!rows || rows.length === 0}><Download className="h-3.5 w-3.5" />CSV</Button>
@@ -523,26 +544,26 @@ export function PayoutsPanel() {
         }
       />
       <div className="px-5 pb-5">
-        <p className="mb-3 text-sm text-muted">Ferdige oppgaver i måneden. Vaskere med timesats får registrert tid i vaskeappen ganger timesats. Andre får eiendommens sats per vask. Satsene legger du inn under Vaskere.</p>
+        <p className="mb-3 text-sm text-muted">{t.intro}</p>
         <ErrorLine text={error} />
-        {!rows && !error && <p className="text-sm text-muted">Regner ut …</p>}
-        {rows && rows.length === 0 && <Empty icon={<ClipboardCheck className="h-6 w-6" />} title="Ingen ferdige oppgaver denne måneden" />}
+        {!rows && !error && <p className="text-sm text-muted">{t.calculating}</p>}
+        {rows && rows.length === 0 && <Empty icon={<ClipboardCheck className="h-6 w-6" />} title={t.empty} />}
         {rows && rows.length > 0 && (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-sm">
-              <thead><tr className="text-left text-xs text-muted"><th className="pb-2 font-medium">Vasker</th><th className="pb-2 text-right font-medium">Oppgaver</th><th className="pb-2 text-right font-medium">Timer</th><th className="pb-2 text-right font-medium">Beløp</th><th className="pb-2 pl-4 font-medium">Merknad</th></tr></thead>
+              <thead><tr className="text-left text-xs text-muted"><th className="pb-2 font-medium">{t.cleaner}</th><th className="pb-2 text-right font-medium">{t.tasks}</th><th className="pb-2 text-right font-medium">{t.hours}</th><th className="pb-2 text-right font-medium">{t.amount}</th><th className="pb-2 pl-4 font-medium">{t.note}</th></tr></thead>
               <tbody className="divide-y divide-sand-100">
                 {rows.map((r) => (
                   <tr key={r.cleanerId ?? r.name}>
-                    <td className="py-2 font-medium">{r.name}{r.cleanerId === null && <span className="ml-2 text-xs font-normal text-muted">(ikke i vaskerlisten)</span>}</td>
+                    <td className="py-2 font-medium">{r.name}{r.cleanerId === null && <span className="ml-2 text-xs font-normal text-muted">{t.notInList}</span>}</td>
                     <td className="py-2 text-right tabular-nums">{r.tasks}</td>
-                    <td className="py-2 text-right tabular-nums">{r.minutes ? (r.minutes / 60).toLocaleString("nb-NO", { maximumFractionDigits: 1 }) : "–"}</td>
+                    <td className="py-2 text-right tabular-nums">{r.minutes ? numLabel(r.minutes / 60, 1) : "–"}</td>
                     <td className="py-2 text-right font-medium tabular-nums">{kr(r.amount)}</td>
-                    <td className="py-2 pl-4 text-xs text-muted">{r.unpriced > 0 ? `${r.unpriced} oppgaver mangler sats eller registrert tid` : r.hourlyRate !== null ? `${kr(r.hourlyRate)}/t` : "Per vask"}</td>
+                    <td className="py-2 pl-4 text-xs text-muted">{r.unpriced > 0 ? t.unpriced(r.unpriced) : r.hourlyRate !== null ? cleaners.perHour(kr(r.hourlyRate)) : cleaners.perClean}</td>
                   </tr>
                 ))}
               </tbody>
-              <tfoot><tr className="border-t border-sand-200"><td className="pt-2 font-semibold">Sum</td><td /><td /><td className="pt-2 text-right font-semibold tabular-nums">{kr(total)}</td><td /></tr></tfoot>
+              <tfoot><tr className="border-t border-sand-200"><td className="pt-2 font-semibold">{t.sum}</td><td /><td /><td className="pt-2 text-right font-semibold tabular-nums">{kr(total)}</td><td /></tr></tfoot>
             </table>
           </div>
         )}

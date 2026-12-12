@@ -27,18 +27,18 @@ export function demoSiteUrl() {
   return (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
 }
 
-export function demoContext(guides: Guidebook[], data?: AppData): AutomationContext {
+export function demoContext(guides: Guidebook[], data?: AppData, org?: { timezone?: string | null; currency?: string | null }): AutomationContext {
   const urls = Object.fromEntries(guides.filter((x) => x.published).map((x) => [x.propertyId, `${demoSiteUrl()}/guide/${x.shareToken}`]));
   return contextFromApp(
     data ?? { properties: demo.properties, guests: demo.guests, bookings: demo.bookings, conversations: demo.conversations, tasks: demo.tasks },
-    { orgId: DEMO_ORG.id, orgName: DEMO_ORG.name, hostName: DEMO_ORG.host, guidebookUrls: urls, extra: EXTRA },
+    { orgId: DEMO_ORG.id, orgName: DEMO_ORG.name, hostName: DEMO_ORG.host, timezone: org?.timezone, currency: org?.currency, guidebookUrls: urls, extra: EXTRA },
   );
 }
 
 /** Demo-kontekst fra det felles datalaget (src/lib/data), så nye bookinger/meldinger i demoen fanges opp. */
 export async function demoRepoContext(guides: Guidebook[]): Promise<AutomationContext> {
   const snap = await new DemoRepo().snapshot();
-  return demoContext(guides, snap);
+  return demoContext(guides, snap, snap.org);
 }
 
 const PRIORITY = { low: "lav", normal: "normal", high: "høy", urgent: "høy" } as const;

@@ -9,7 +9,10 @@ import { AiLevel } from "@/components/app/AiLevel";
 import { knownPeriods } from "@/lib/pricing/holidays";
 import { SEMI_AUTO_MAX_CHANGE_PCT } from "@/lib/pricing/settings";
 import type { PricingEvent } from "@/lib/pricing/events";
-import { d, kr } from "@/lib/app/format";
+import { d, kr, num, pct as pctFmt } from "@/lib/app/format";
+import { useAppT } from "@/components/app/AppI18n";
+import { pricingText } from "@/i18n/messages/app/pricing";
+import { dateFmt } from "../kalender/fmt";
 import { img } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
 import { savePricingMode } from "@/lib/app/pricing-client";
@@ -21,10 +24,13 @@ type Rec = { current: number; rec: number; minStay?: number; booked: boolean; re
 
 const iso = (day: Date) => format(day, "yyyy-MM-dd");
 const noon = (date: string) => new Date(`${date}T12:00:00`);
-const span = (from: string, to: string) => (from === to ? d(noon(from), "d. MMM") : `${d(noon(from), "d. MMM")} – ${d(noon(to), "d. MMM")}`);
+const span = (from: string, to: string, dm: string) => (from === to ? d(noon(from), dm) : `${d(noon(from), dm)} – ${d(noon(to), dm)}`);
 
 export function PricingView({ initialEvents, eventsError }: { initialEvents: PricingEvent[]; eventsError: string | null }) {
   const data = useData();
+  const { locale } = useAppT();
+  const t = pricingText[locale];
+  const df = dateFmt[locale];
   const { nightlyRate, properties, today, occupancy, org, gaps, staysOn, bookings } = data;
   const savedAuto = (org.settings.pricing_autopilot ?? {}) as Record<string, boolean>;
   const [auto, setAutoState] = useState<Record<string, boolean>>(Object.fromEntries(properties.map((p) => [p.id, !!savedAuto[p.id]])));
@@ -35,7 +41,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
   const [events, setEvents] = useState<PricingEvent[]>(initialEvents);
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(today, i)), [today]);
   const isBooked = (pid: string, day: Date) => staysOn(day).some((b) => b.propertyId === pid);
-  const engine = usePricingSuggestions({ properties, today, days: 60, nightlyRate, isBooked, events, bookings });
+  const engine = usePricingSuggestions({ properties, today, days: 60, nightlyRate, isBooked, events, bookings, locale });
   const server = engine.data;
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNote, setAiNote] = useState<string | null>(null);
@@ -53,8 +59,8 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
   if (!properties.length) {
     return (
       <div>
-        <PageHeader title="Smart prising" />
-        <Card className="p-8 text-center text-sm text-muted">Legg til en eiendom med grunnpris for å få prisforslag.</Card>
+        <PageHeader title={t.title} translated />
+        <Card className="p-8 text-center text-sm text-muted">{t.empty}</Card>
       </div>
     );
   }
@@ -65,12 +71,12 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
     setAiBusy(true);
     setAiNote(null);
     try {
-      const res = await fetchPreview({ property: p, today, days: 60, nightlyRate, isBooked, events, bookings, useAi: true });
+      const res = await fetchPreview({ property: p, today, days: 60, nightlyRate, isBooked, events, bookings, useAi: true, locale });
       engine.setProperty(p.id, res);
-      if (!res.aiUsed) setAiNote("AI er ikke satt opp her. Forslagene følger prisreglene.");
-      else if (!Object.values(res.byDate).some((n) => n.reasons.some((r) => r.startsWith("AI:")))) setAiNote("AI så over prisene og hadde ingen endringer.");
+      if (!res.aiUsed) setAiNote(t.aiNotSetUp);
+      else if (!Object.values(res.byDate).some((n) => n.reasons.some((r) => r.startsWith("AI:")))) setAiNote(t.aiNoChanges);
     } catch {
-      setAiNote("AI er ikke tilgjengelig akkurat nå. Forslagene følger prisreglene.");
+      setAiNote(t.aiUnavailable);
     } finally {
       setAiBusy(false);
     }
@@ -84,7 +90,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
         if (!r.ok) {
           // Ikke lagret (f.eks. uten rettigheter): vis det, og sett bryteren tilbake.
           setAutoState((cur) => ({ ...cur, [id]: !on }));
-          setNotice({ text: `${r.error} Valget ble ikke lagret.`, error: true });
+          setNotice({ text: t.notSaved(r.error), error: true });
           return;
         }
         // Halvautomatisk kjøres av den daglige prisjobben på serveren. Finnes ikke i demomodus.
@@ -92,7 +98,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
       })
       .catch(() => {
         setAutoState((cur) => ({ ...cur, [id]: !on }));
-        setNotice({ text: "Fikk ikke kontakt med serveren. Valget ble ikke lagret.", error: true });
+        setNotice({ text: t.noServer, error: true });
       });
   }
 
@@ -110,54 +116,55 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
     }
     if (!items.length) {
       setBusy(null);
-      setNotice({ text: engine.loading ? "Forslagene lastes fortsatt." : "Ingen forslag å bruke. Prisene følger allerede anbefalingen." });
+      setNotice({ text: engine.loading ? t.stillLoading : t.nothingToApply });
       return;
     }
     const res = await applyPricesAction(items);
     setBusy(null);
-    if (!res.ok) return setNotice({ text: `${res.error} Ingen priser ble endret.`, error: true });
+    if (!res.ok) return setNotice({ text: t.noPricesChanged(res.error), error: true });
     setApplied((s) => ({ ...s, ...Object.fromEntries(ids.map((id) => [id, true])) }));
-    setNotice({ text: `${res.data.nights} ${res.data.nights === 1 ? "natt" : "netter"} oppdatert i kalenderen.` });
+    setNotice({ text: t.nightsUpdated(res.data.nights) });
   }
 
   const chart = Array.from({ length: 60 }, (_, i) => {
     const day = addDays(today, i);
     const r = recommend(p.id, day);
-    return { name: d(day, "d. MMM"), Nåpris: r.current, Anbefalt: r.booked ? null : r.rec };
+    return { name: d(day, df.dm), current: r.current, rec: r.booked ? null : r.rec };
   });
   const freeNights30 = properties.reduce((sum, x) => sum + Array.from({ length: 30 }, (_, i) => addDays(today, i)).filter((day) => !isBooked(x.id, day)).length, 0);
   const pace = bookingPace(bookings, p.id, today);
   const why = Object.values(server[p.id]?.byDate ?? {})
     .filter((n) => n.changed)
     .slice(0, 8);
-  const periods = knownPeriods(iso(today), 180);
+  const periods = knownPeriods(iso(today), 180, locale);
   const sel = server[p.id];
 
   return (
     <div>
       <PageHeader
-        title="Smart prising"
-        actions={<Button variant="primary" disabled={!!busy || engine.loading} onClick={() => apply(properties.map((x) => x.id))}>{busy === "all" ? "Lagrer …" : "Bruk alle forslag"}</Button>}
+        title={t.title}
+        translated
+        actions={<Button variant="primary" disabled={!!busy || engine.loading} onClick={() => apply(properties.map((x) => x.id))}>{busy === "all" ? t.saving : t.applyAll}</Button>}
       />
 
       {notice && <div role="status" className={clsx("mb-4 rounded-xl px-4 py-3 text-sm ring-1", notice.error ? "bg-rose-50 text-rose-700 ring-rose-100" : "bg-fjord-50 text-fjord-900 ring-fjord-100")}>{notice.text}</div>}
-      {engine.error && <div className="mb-4 rounded-xl bg-sol-50 px-4 py-3 text-sm text-sol-600 ring-1 ring-sol-200">Prismotoren svarte ikke for alle eiendommer ({engine.error}). Der vises bare dagens pris.</div>}
+      {engine.error && <div className="mb-4 rounded-xl bg-sol-50 px-4 py-3 text-sm text-sol-600 ring-1 ring-sol-200">{t.engineError(engine.error)}</div>}
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Card className="p-4"><p className="text-xs text-muted">Belegg neste 30 dager</p><p className="mt-1 text-2xl font-semibold tabular-nums">{Math.round(occupancy(today, 30))} %</p></Card>
-        <Card className="p-4"><p className="text-xs text-muted">Ledige netter neste 30 dager</p><p className="mt-1 text-2xl font-semibold tabular-nums">{freeNights30}</p></Card>
-        <Card className="p-4"><p className="text-xs text-muted">Korte hull neste 30 dager</p><p className="mt-1 text-2xl font-semibold tabular-nums">{gaps(30).length}</p></Card>
-        <Card className="p-4"><p className="text-xs text-muted">Eiendommer på halvautomatisk</p><p className="mt-1 text-2xl font-semibold tabular-nums">{Object.values(auto).filter(Boolean).length}/{properties.length}</p></Card>
+        <Card className="p-4"><p className="text-xs text-muted">{t.kpiOccupancy}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{pctFmt(occupancy(today, 30))}</p></Card>
+        <Card className="p-4"><p className="text-xs text-muted">{t.kpiFree}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{freeNights30}</p></Card>
+        <Card className="p-4"><p className="text-xs text-muted">{t.kpiGaps}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{gaps(30).length}</p></Card>
+        <Card className="p-4"><p className="text-xs text-muted">{t.kpiSemi}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{Object.values(auto).filter(Boolean).length}/{properties.length}</p></Card>
       </div>
 
       <Card className="mb-6 overflow-hidden">
-        <CardHeader title="Anbefalte priser neste 14 dager" subtitle="Tallet er dagens pris. Pilen viser forslaget. Hold over en natt for begrunnelsen." />
+        <CardHeader title={t.tableTitle} subtitle={t.tableSub} />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1100px] text-xs">
             <thead>
               <tr className="border-y border-sand-200 bg-sand-50 text-muted">
-                <th className="px-4 py-2 text-left font-medium">Eiendom</th>
-                <th className="px-2 py-2 font-medium" title={`Forslag: du godkjenner alle priser. Halvautomatisk: endringer på inntil ${SEMI_AUTO_MAX_CHANGE_PCT} % brukes av den daglige prisjobben, større venter på deg.`}>AI-nivå</th>
+                <th className="px-4 py-2 text-left font-medium">{t.thProperty}</th>
+                <th className="px-2 py-2 font-medium" title={t.aiLevelTitle(SEMI_AUTO_MAX_CHANGE_PCT)}>{t.aiLevel}</th>
                 {days.map((day) => <th key={+day} className="px-1 py-2 font-medium"><div className="capitalize">{d(day, "EEE")}</div><div>{day.getDate()}</div></th>)}
                 <th className="px-3 py-2" />
               </tr>
@@ -176,10 +183,10 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
                       size="sm"
                       semi={!!auto[x.id]}
                       onChange={(v) => setAuto(x.id, v)}
-                      label={`AI-nivå for ${x.nickname}`}
+                      label={t.aiLevelFor(x.nickname)}
                       hints={{
-                        draft: "Du godkjenner alle prisendringer selv.",
-                        semi: `Endringer på inntil ${SEMI_AUTO_MAX_CHANGE_PCT} % brukes av den daglige prisjobben. Større endringer venter på deg.`,
+                        draft: t.hintDraft,
+                        semi: t.hintSemi(SEMI_AUTO_MAX_CHANGE_PCT),
                       }}
                     />
                   </td>
@@ -193,9 +200,9 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
                             "rounded-lg px-1 py-1.5 text-center tabular-nums",
                             r.booked ? "bg-sand-100 text-muted line-through decoration-sand-300" : diff > 0.03 ? "bg-emerald-50 text-emerald-800" : diff < -0.03 ? "bg-rose-50 text-rose-700" : "bg-white ring-1 ring-sand-200",
                           )}
-                          title={r.booked ? "Booket" : [`Nå ${kr(r.current)}`, r.rec !== r.current ? `Forslag ${kr(r.rec)}` : "", ...r.reasons].filter(Boolean).join("\n")}
+                          title={r.booked ? t.booked : [t.now(kr(r.current)), r.rec !== r.current ? t.suggestion(kr(r.rec)) : "", ...r.reasons].filter(Boolean).join("\n")}
                         >
-                          <div className="font-semibold">{Math.round(r.current).toLocaleString("nb-NO")}</div>
+                          <div className="font-semibold">{num(Math.round(r.current))}</div>
                           {!r.booked && Math.abs(diff) > 0.03 && (
                             <div className="text-[9px]">{diff > 0 ? "▲" : "▼"} {Math.round(Math.abs(diff) * 100)} %</div>
                           )}
@@ -204,7 +211,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
                     );
                   })}
                   <td className="px-3">
-                    {applied[x.id] ? <Badge tone="green"><Check className="h-3 w-3" />Lagret</Badge> : <Button size="sm" disabled={!!busy || engine.loading} onClick={() => apply([x.id])}>{busy === x.id ? "…" : "Bruk"}</Button>}
+                    {applied[x.id] ? <Badge tone="green"><Check className="h-3 w-3" />{t.saved}</Badge> : <Button size="sm" disabled={!!busy || engine.loading} onClick={() => apply([x.id])}>{busy === x.id ? "…" : t.apply}</Button>}
                   </td>
                 </tr>
               ))}
@@ -216,7 +223,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
           <Card>
-            <CardHeader title={`${p.name}: neste 60 dager`} subtitle="Dagens pris og anbefalt pris for ledige netter" />
+            <CardHeader title={t.chartTitle(p.name)} subtitle={t.chartSub} />
             <div className="h-72 px-2 pb-4">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chart} margin={{ left: 8, right: 16 }}>
@@ -224,8 +231,8 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
                   <XAxis dataKey="name" tickLine={false} axisLine={false} interval={6} tick={{ fontSize: 11, fill: "#5b6b69" }} />
                   <YAxis tickLine={false} axisLine={false} width={50} tick={{ fontSize: 11, fill: "#5b6b69" }} />
                   <Tooltip formatter={(v) => kr(Number(v))} contentStyle={{ borderRadius: 12, border: "1px solid #ede7db", fontSize: 12 }} />
-                  <Line type="stepAfter" dataKey="Nåpris" stroke="#ddd3c1" strokeWidth={2} dot={false} />
-                  <Line type="stepAfter" dataKey="Anbefalt" stroke="#255fac" strokeWidth={2.5} dot={false} connectNulls={false} />
+                  <Line type="stepAfter" dataKey="current" name={t.current} stroke="#ddd3c1" strokeWidth={2} dot={false} />
+                  <Line type="stepAfter" dataKey="rec" name={t.recommended} stroke="#255fac" strokeWidth={2.5} dot={false} connectNulls={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -243,25 +250,25 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
 
         <div className="space-y-6">
           <Card className="p-5">
-            <p className="text-sm font-semibold text-ink">Hvorfor denne prisen?</p>
+            <p className="text-sm font-semibold text-ink">{t.whyTitle}</p>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Forslagene bygger på eget belegg, hull mellom bookinger, ukedag, helligdager og skoleferier, tid til ankomst og arrangementer du legger inn selv. Vi bruker ikke markedsdata eller konkurrentpriser.
+              {t.whyText}
             </p>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded-xl bg-sand-50 p-3"><dt className="text-muted">Belegg neste 30 dager</dt><dd className="mt-0.5 text-sm font-semibold tabular-nums">{sel ? `${sel.occupancyPct} %` : `${Math.round(occupancy(today, 30, p.id))} %`}</dd></div>
-              <div className="rounded-xl bg-sand-50 p-3"><dt className="text-muted">Nye bookinger siste 30 dager</dt><dd className="mt-0.5 text-sm font-semibold tabular-nums">{pace.last30} <span className="font-normal text-muted">({pace.previous30} de 30 før)</span></dd></div>
+              <div className="rounded-xl bg-sand-50 p-3"><dt className="text-muted">{t.kpiOccupancy}</dt><dd className="mt-0.5 text-sm font-semibold tabular-nums">{pctFmt(sel ? sel.occupancyPct : occupancy(today, 30, p.id))}</dd></div>
+              <div className="rounded-xl bg-sand-50 p-3"><dt className="text-muted">{t.newBookings30}</dt><dd className="mt-0.5 text-sm font-semibold tabular-nums">{pace.last30} <span className="font-normal text-muted">{t.previous30(pace.previous30)}</span></dd></div>
             </dl>
             {sel?.aiUsed && sel.summary && <p className="mt-3 rounded-xl bg-fjord-50 p-3 text-sm text-fjord-900">{sel.summary}</p>}
             {engine.loading && !sel ? (
-              <p className="mt-3 text-xs text-muted">Regner ut forslag …</p>
+              <p className="mt-3 text-xs text-muted">{t.computing}</p>
             ) : why.length === 0 ? (
-              <p className="mt-3 text-xs text-muted">Ingen forslag til endring for {p.nickname} akkurat nå.</p>
+              <p className="mt-3 text-xs text-muted">{t.noChangesFor(p.nickname)}</p>
             ) : (
               <ul className="mt-3 space-y-2 text-xs">
                 {why.map((n) => (
                   <li key={n.date} className="flex justify-between gap-3">
                     <span className="min-w-0">
-                      <span className="font-medium capitalize text-ink">{d(noon(n.date), "EEE d. MMM")}</span>
+                      <span className="font-medium capitalize text-ink">{d(noon(n.date), df.wdm)}</span>
                       <span className="block text-muted">{n.reasons.join(" · ")}</span>
                     </span>
                     <span className="shrink-0 text-right tabular-nums">
@@ -274,17 +281,17 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
             )}
             {aiNote && <p className="mt-3 text-xs text-muted">{aiNote}</p>}
             <Button size="sm" className="mt-4" disabled={aiBusy || engine.loading} onClick={reviewWithAi}>
-              {aiBusy ? "Ser over …" : "La AI se over prisene"}
+              {aiBusy ? t.reviewing : t.reviewWithAi}
             </Button>
           </Card>
 
           <Card>
-            <CardHeader title="Helligdager og skoleferier" subtitle="Faste datoer det neste halvåret. Skoleferier varierer litt mellom fylker." icon={<CalendarDays className="h-4 w-4 text-fjord-500" />} />
+            <CardHeader title={t.periodsTitle} subtitle={t.periodsSub} icon={<CalendarDays className="h-4 w-4 text-fjord-500" />} />
             <ul className="space-y-2 px-5 pb-5">
               {periods.map((e) => (
                 <li key={`${e.kind}-${e.name}-${e.from}`} className="flex items-center gap-3 rounded-xl bg-sand-50 p-3 text-sm">
-                  <div className="min-w-0 flex-1"><p className="font-medium">{e.name}</p><p className="text-xs text-muted">{span(e.from, e.to)}</p></div>
-                  <Badge tone={e.kind === "helligdag" ? "fjord" : "neutral"}>{e.kind === "helligdag" ? "Helligdag" : "Skoleferie"}</Badge>
+                  <div className="min-w-0 flex-1"><p className="font-medium">{e.name}</p><p className="text-xs text-muted">{span(e.from, e.to, df.dm)}</p></div>
+                  <Badge tone={e.kind === "helligdag" ? "fjord" : "neutral"}>{e.kind === "helligdag" ? t.holiday : t.schoolHoliday}</Badge>
                 </li>
               ))}
             </ul>
@@ -310,6 +317,9 @@ function EventsCard({
   onAdd: (e: PricingEvent) => void;
   onRemove: (id: string) => void;
 }) {
+  const { locale } = useAppT();
+  const t = pricingText[locale].events;
+  const df = dateFmt[locale];
   const [name, setName] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -323,7 +333,7 @@ function EventsCard({
     e.preventDefault();
     setError(null);
     const adjustPct = Number(pct.replace(",", "."));
-    if (!name.trim() || !from || !Number.isFinite(adjustPct)) return setError("Fyll inn navn, dato og justering.");
+    if (!name.trim() || !from || !Number.isFinite(adjustPct)) return setError(t.fillIn);
     setBusy(true);
     const res = await addPricingEventAction({ name, from, to: to || from, adjustPct, propertyId: propertyId || null });
     setBusy(false);
@@ -339,47 +349,47 @@ function EventsCard({
     if (!res.ok) return setError(res.error);
     onRemove(id);
   }
-  const propName = (id: string | null) => (id ? (properties.find((p) => p.id === id)?.name ?? "Én eiendom") : "Alle eiendommer");
+  const propName = (id: string | null) => (id ? (properties.find((p) => p.id === id)?.name ?? t.oneProperty) : t.allProperties);
 
   return (
     <Card>
-      <CardHeader title="Egne arrangementer" subtitle="Konserter, messer, festivaler og andre datoer du vet gir mer eller mindre etterspørsel. Prisforslagene tar hensyn til dem." />
+      <CardHeader title={t.title} subtitle={t.sub} />
       <div className="px-5 pb-5">
         {events.length === 0 ? (
-          <p className="rounded-xl bg-sand-50 p-3 text-sm text-muted">Du har ikke lagt inn noen arrangementer.</p>
+          <p className="rounded-xl bg-sand-50 p-3 text-sm text-muted">{t.none}</p>
         ) : (
           <ul className="space-y-2">
             {events.map((e) => (
               <li key={e.id} className="flex items-center gap-3 rounded-xl bg-sand-50 p-3 text-sm">
-                <div className="min-w-0 flex-1"><p className="truncate font-medium">{e.name}</p><p className="text-xs text-muted">{span(e.from, e.to)} · {propName(e.propertyId)}</p></div>
+                <div className="min-w-0 flex-1"><p className="truncate font-medium">{e.name}</p><p className="text-xs text-muted">{span(e.from, e.to, df.dm)} · {propName(e.propertyId)}</p></div>
                 <Badge tone={e.adjustPct >= 0 ? "green" : "amber"}>{e.adjustPct > 0 ? "+" : ""}{e.adjustPct} %</Badge>
-                <button onClick={() => remove(e.id)} className="rounded-lg p-1.5 text-muted hover:bg-sand-100 hover:text-rose-700 cursor-pointer" aria-label={`Slett ${e.name}`}><Trash2 className="h-4 w-4" /></button>
+                <button onClick={() => remove(e.id)} className="rounded-lg p-1.5 text-muted hover:bg-sand-100 hover:text-rose-700 cursor-pointer" aria-label={t.remove(e.name)}><Trash2 className="h-4 w-4" /></button>
               </li>
             ))}
           </ul>
         )}
 
         <form onSubmit={add} className="mt-4 grid gap-3 sm:grid-cols-6">
-          <label className="block text-xs font-medium text-muted sm:col-span-3">Navn
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="F.eks. Bergenfest" className={field} />
+          <label className="block text-xs font-medium text-muted sm:col-span-3">{t.name}
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder={t.namePh} className={field} />
           </label>
-          <label className="block text-xs font-medium text-muted sm:col-span-3">Gjelder
+          <label className="block text-xs font-medium text-muted sm:col-span-3">{t.applies}
             <select value={propertyId} onChange={(e) => setPropertyId(e.target.value)} className={field}>
-              <option value="">Alle eiendommer</option>
+              <option value="">{t.allProperties}</option>
               {properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
-          <label className="block text-xs font-medium text-muted sm:col-span-2">Fra og med
+          <label className="block text-xs font-medium text-muted sm:col-span-2">{t.from}
             <input type="date" value={from} min={minDate} onChange={(e) => setFrom(e.target.value)} className={field} />
           </label>
-          <label className="block text-xs font-medium text-muted sm:col-span-2">Til og med
+          <label className="block text-xs font-medium text-muted sm:col-span-2">{t.to}
             <input type="date" value={to} min={from || minDate} onChange={(e) => setTo(e.target.value)} className={field} />
           </label>
-          <label className="block text-xs font-medium text-muted sm:col-span-2">Prisjustering i prosent
+          <label className="block text-xs font-medium text-muted sm:col-span-2">{t.adjustPct}
             <input inputMode="decimal" value={pct} onChange={(e) => setPct(e.target.value.replace(/[^\d.,+-]/g, ""))} className={field} />
           </label>
           {error && <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:col-span-6">{error}</p>}
-          <div className="sm:col-span-6"><Button type="submit" disabled={busy}><Plus className="h-4 w-4" />{busy ? "Lagrer …" : "Legg til arrangement"}</Button></div>
+          <div className="sm:col-span-6"><Button type="submit" disabled={busy}><Plus className="h-4 w-4" />{busy ? pricingText[locale].saving : t.add}</Button></div>
         </form>
       </div>
     </Card>

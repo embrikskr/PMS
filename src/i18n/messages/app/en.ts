@@ -249,7 +249,6 @@ export const appEn: AppMessages = {
       bookings: "bookings",
     },
     occupancy: {
-      legend: "Green = booked · Yellow = AI has a price suggestion for the gap",
       gap: "Empty gap – see price suggestion",
       free: "Available",
     },

@@ -7,6 +7,8 @@ import { eachNight, iso, toDay } from "@/lib/data/dates";
 import { priceFor } from "@/lib/data/pricing";
 import type { CalendarBulkChange, CalendarDay, CalendarMap } from "@/lib/data/types";
 import type { Booking, Property } from "@/lib/app/types";
+import type { Locale } from "@/i18n/config";
+import { calendarText } from "@/i18n/messages/app/calendar";
 
 export type BulkAction =
   | { type: "block" }
@@ -58,17 +60,18 @@ export function bookedNights(bookings: Booking[], from: Date, toExclusive: Date)
   return out;
 }
 
-/** Gir feilmelding på norsk hvis handlingen eller utvalget er ugyldig. */
-export function validateBulk(selection: BulkSelection, action: BulkAction): string | null {
-  if (!selection.propertyIds.length) return "Velg minst én eiendom.";
-  if (selection.propertyIds.length > BULK_MAX_PROPERTIES) return `Maks ${BULK_MAX_PROPERTIES} eiendommer om gangen.`;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(selection.from) || !/^\d{4}-\d{2}-\d{2}$/.test(selection.to)) return "Ugyldig dato.";
+/** Gir feilmelding på valgt språk (norsk som standard) hvis handlingen eller utvalget er ugyldig. */
+export function validateBulk(selection: BulkSelection, action: BulkAction, locale: Locale = "nb"): string | null {
+  const t = calendarText[locale].bulk;
+  if (!selection.propertyIds.length) return t.pickProperty;
+  if (selection.propertyIds.length > BULK_MAX_PROPERTIES) return t.maxProperties(BULK_MAX_PROPERTIES);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(selection.from) || !/^\d{4}-\d{2}-\d{2}$/.test(selection.to)) return t.badDate;
   const nights = differenceInCalendarDays(toDay(selection.to), toDay(selection.from)) + 1;
-  if (!Number.isFinite(nights) || nights < 1) return "Sluttdato må være etter startdato.";
-  if (nights > BULK_MAX_NIGHTS) return `Maks ${BULK_MAX_NIGHTS} netter om gangen.`;
-  if (action.type === "price" && !(Number.isFinite(action.price) && action.price > 0 && action.price <= BULK_MAX_PRICE)) return "Skriv inn en pris over 0.";
-  if (action.type === "adjust" && !(Number.isFinite(action.percent) && action.percent !== 0 && action.percent >= -90 && action.percent <= 500)) return "Justeringen må være mellom −90 % og +500 %.";
-  if (action.type === "minStay" && !(Number.isInteger(action.nights) && action.nights >= 1 && action.nights <= 60)) return "Minimum netter må være mellom 1 og 60.";
+  if (!Number.isFinite(nights) || nights < 1) return t.endAfterStart;
+  if (nights > BULK_MAX_NIGHTS) return t.maxNights(BULK_MAX_NIGHTS);
+  if (action.type === "price" && !(Number.isFinite(action.price) && action.price > 0 && action.price <= BULK_MAX_PRICE)) return t.priceAboveZero;
+  if (action.type === "adjust" && !(Number.isFinite(action.percent) && action.percent !== 0 && action.percent >= -90 && action.percent <= 500)) return t.adjustRange;
+  if (action.type === "minStay" && !(Number.isInteger(action.nights) && action.nights >= 1 && action.nights <= 60)) return t.minStayRange;
   return null;
 }
 
@@ -134,9 +137,9 @@ export function planBulk(opts: {
 }
 
 /** «12 netter oppdatert. 3 bookede netter ble hoppet over.» */
-export function bulkResultText(applied: number, skippedBooked: number): string {
-  const n = (x: number, one: string, many: string) => `${x} ${x === 1 ? one : many}`;
-  const parts = [applied ? `${n(applied, "natt", "netter")} oppdatert.` : "Ingen netter ble endret."];
-  if (skippedBooked) parts.push(`${n(skippedBooked, "booket natt", "bookede netter")} ble hoppet over.`);
+export function bulkResultText(applied: number, skippedBooked: number, locale: Locale = "nb"): string {
+  const t = calendarText[locale].bulk;
+  const parts = [applied ? t.updated(applied) : t.noneChanged];
+  if (skippedBooked) parts.push(t.skippedDone(skippedBooked));
   return parts.join(" ");
 }

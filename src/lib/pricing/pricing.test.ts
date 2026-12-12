@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDaysISO, easterSunday, isoWeek } from "./dates";
-import { findGaps, priceNights } from "./engine";
+import { findGaps, localizeReasons, priceNights } from "./engine";
 import { AI_PRICING_TASK, nightTable, type AiPricingContext } from "./ai-context";
 import { holidaysOn, knownPeriods, norwegianPublicHolidays, publicHolidayOn, schoolHolidayOn } from "./holidays";
 import { PricingRules, isSmallChange } from "./settings";
@@ -216,5 +216,53 @@ describe("det som sendes til AI-en", () => {
 
     const ctx: AiPricingContext = { propertyName: "Hytta", currency: "NOK", occupancyPct: 40, bookingPace: { last30: 2, previous30: 1 }, hostEvents: [] };
     expect(Object.keys(ctx).some((k) => /comp|market|competitor|event(?!s)/i.test(k) && k !== "hostEvents")).toBe(false);
+  });
+});
+
+describe("begrunnelser på dashbordspråket", () => {
+  const input = {
+    today: "2027-05-14",
+    days: 4,
+    basePrice: 1000,
+    propertyType: "apartment",
+    currentPrices: {},
+    bookedNights: new Set<string>(),
+    events: [{ name: "Konsert", from: "2027-05-15", to: "2027-05-15", adjustPct: 20 }],
+    rules: rules({ lastMinute: { days: 0, discountPct: 0 }, occupancy: { targetPct: 50, maxAdjustPct: 0, windowDays: 30 }, maxChangePct: 100 }),
+  };
+
+  it("gir samme priser og like mange begrunnelser på alle språk", () => {
+    const nb = priceNights(input);
+    expect(priceNights(input, "nb")).toEqual(nb);
+    for (const l of ["sv", "da", "fi", "en"] as const) {
+      const out = priceNights(input, l);
+      expect(out.map((n) => [n.date, n.price, n.minStay, n.reasons.length])).toEqual(nb.map((n) => [n.date, n.price, n.minStay, n.reasons.length]));
+    }
+    const en = priceNights(input, "en").find((n) => n.date === "2027-05-16")!;
+    expect(en.reasons.join()).toContain("(public holiday)");
+    expect(priceNights(input, "sv").find((n) => n.date === "2027-05-15")!.reasons.join()).toContain("Konsert (eget evenemang)");
+  });
+
+  it("oversetter regelbegrunnelsene i etterkant og beholder det AI har lagt til", () => {
+    const nb = priceNights(input).map((n) => ({ ...n, reasons: [...n.reasons, "AI: lav bookingtakt"] }));
+    const en = localizeReasons(nb, input, "en");
+    expect(en.map((n) => n.price)).toEqual(nb.map((n) => n.price));
+    for (const n of en) expect(n.reasons.at(-1)).toBe("AI: lav bookingtakt");
+    expect(en.find((n) => n.date === "2027-05-16")!.reasons[0]).toMatch(/^Weekend|17 May/);
+    expect(localizeReasons(nb, input, "nb")).toBe(nb);
+  });
+
+  it("det AI-en får er norsk uansett dashbordspråk", () => {
+    expect(nightTable(priceNights(input))).toContain("17. mai");
+    expect(publicHolidayOn("2027-05-17")).toBe("17. mai");
+  });
+
+  it("helligdager og skoleferier får navn på valgt språk, med samme datoer", () => {
+    const nb = knownPeriods("2026-12-12", 40);
+    const fi = knownPeriods("2026-12-12", 40, "fi");
+    expect(fi.map((p) => [p.kind, p.from, p.to])).toEqual(nb.map((p) => [p.kind, p.from, p.to]));
+    expect(fi.find((p) => p.kind === "skoleferie")!.name).toBe("Joululoma");
+    expect(schoolHolidayOn("2027-02-23", "sv")).toBe("Sportlov");
+    expect(publicHolidayOn("2026-12-26", "en")).toBe("Boxing Day");
   });
 });

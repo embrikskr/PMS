@@ -94,6 +94,13 @@ describe("årsoppsummering", () => {
     expect(csv).toContain("Egen;Egen hytte;Airbnb;1;4;8000,00;1000,00;1200,00;;");
     expect(csv).toContain("Totalt;;;3;8;17000,00;");
   });
+
+  it("skriver kolonnetitler på valgt språk, med samme tall", () => {
+    const fi = annualReportCsv(report, "NOK", "fi");
+    expect(fi).toContain("Omistaja;Kohde;Kanava;Majoitukset;Vuokratut yöt;Vuokratulo;");
+    expect(fi).toContain("Oma;Egen hytte;Airbnb;1;4;8000,00;1000,00;1200,00;;");
+    expect(fi).toContain("Yhteensä;;;3;8;17000,00;");
+  });
 });
 
 describe("csv", () => {

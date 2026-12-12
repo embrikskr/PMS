@@ -9,6 +9,7 @@ import { useData } from "@/lib/app/store";
 import { useAppT } from "./AppI18n";
 import { buildNotifications, type NotificationItem, type NotificationKind } from "./notifications";
 import { ago } from "@/lib/app/format";
+import { shellText } from "@/i18n/messages/app/shell";
 import { LanguageSwitcher } from "@/components/marketing/LanguageSwitcher";
 
 const ICONS: Record<NotificationKind, React.ReactNode> = {
@@ -53,7 +54,8 @@ export function Topbar({
   const [bell, setBell] = useState(false);
   const ai = useAiDrawer();
   const { user, bookings, conversations, tasks, today, guestFor, getGuest, getProperty } = useData();
-  const { a } = useAppT();
+  const { a, locale } = useAppT();
+  const t = shellText[locale];
   const [seen, markSeen] = useSeen();
   // Begrensede roller (vasker) ser ikke Los eller innstillinger.
   const allowed = (href: string) => !allowedHrefs || allowedHrefs.includes(href);
@@ -74,8 +76,9 @@ export function Topbar({
           return p.nickname || p.name;
         },
         extra: extraNotifications,
+        text: t.notifications,
       }),
-    [bookings, conversations, tasks, today, guestFor, getGuest, getProperty, extraNotifications],
+    [bookings, conversations, tasks, today, guestFor, getGuest, getProperty, extraNotifications, t],
   );
   const unseen = notifications.filter((n) => !seen.includes(n.id)).length;
   const toggleBell = () => {
@@ -135,7 +138,7 @@ export function Topbar({
               <div className="fixed inset-0 z-10" onClick={() => setBell(false)} />
               <div className="absolute right-0 top-11 z-20 max-h-[70vh] w-80 overflow-y-auto rounded-2xl bg-white p-2 shadow-xl ring-1 ring-black/5">
                 <p className="px-2 py-1.5 text-xs font-semibold text-muted">{a.shell.notifications}</p>
-                {notifications.length === 0 && <p className="px-2 py-6 text-center text-sm text-muted">Ingen varsler akkurat nå.</p>}
+                {notifications.length === 0 && <p className="px-2 py-6 text-center text-sm text-muted">{t.topbar.noNotifications}</p>}
                 {notifications.map((n) => (
                   <Link key={n.id} href={n.href} onClick={() => setBell(false)} className="flex gap-3 rounded-xl px-2 py-2 hover:bg-sand-50">
                     <span className="mt-0.5 shrink-0">{ICONS[n.kind]}</span>
@@ -150,12 +153,12 @@ export function Topbar({
           )}
         </div>
         {allowed("/app/innstillinger") ? (
-          <Link href="/app/innstillinger" className="hidden sm:block" aria-label={a.nav["/app/innstillinger"] ?? "Innstillinger"}>
-            <Avatar name={user.name || "Deg"} color="#255fac" size={32} />
+          <Link href="/app/innstillinger" className="hidden sm:block" aria-label={a.nav["/app/innstillinger"] ?? t.topbar.settings}>
+            <Avatar name={user.name || t.topbar.you} color="#255fac" size={32} />
           </Link>
         ) : (
           <span className="hidden sm:block">
-            <Avatar name={user.name || "Deg"} color="#255fac" size={32} />
+            <Avatar name={user.name || t.topbar.you} color="#255fac" size={32} />
           </span>
         )}
       </div>

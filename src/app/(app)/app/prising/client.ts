@@ -6,6 +6,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { addDays, format } from "date-fns";
 import type { Booking, Property } from "@/lib/app/types";
+import type { Locale } from "@/i18n/config";
+import { pricingText } from "@/i18n/messages/app/pricing";
 
 export type NightSuggestion = {
   date: string;
@@ -52,10 +54,12 @@ export type PreviewInput = {
   bookings: Booking[];
   useAi?: boolean;
   signal?: AbortSignal;
+  /** Dashbordspråket: begrunnelsene i svaret kommer på dette språket. Sendes i adressen, ikke i dataene. */
+  locale?: Locale;
 };
 
 /** Forespørselen til prismotoren. Egen funksjon så innholdet kan testes. */
-export function buildPreviewBody({ property: p, today, days, nightlyRate, isBooked, events, bookings, useAi }: Omit<PreviewInput, "signal">) {
+export function buildPreviewBody({ property: p, today, days, nightlyRate, isBooked, events, bookings, useAi }: Omit<PreviewInput, "signal" | "locale">) {
   const currentPrices: Record<string, number> = {};
   const bookedNights: string[] = [];
   for (let i = 0; i < days; i++) {
@@ -83,8 +87,9 @@ export function buildPreviewBody({ property: p, today, days, nightlyRate, isBook
 }
 
 export async function fetchPreview(input: PreviewInput): Promise<PropertySuggestions> {
-  if (!(input.property.baseRate > 0)) throw new Error("Sett en grunnpris for eiendommen først.");
-  const res = await fetch("/api/pricing/preview", {
+  const locale = input.locale ?? "nb";
+  if (!(input.property.baseRate > 0)) throw new Error(pricingText[locale].errors.baseRateFirst);
+  const res = await fetch(`/api/pricing/preview?lang=${locale}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     signal: input.signal,
@@ -108,9 +113,9 @@ export function usePricingSuggestions(input: Omit<PreviewInput, "property" | "si
   const key = useMemo(
     () =>
       input.properties.map((p) => `${p.id}:${p.baseRate}:${p.minRate}:${p.weekendRate ?? ""}`).join("|") +
-      `@${+input.today}:${input.days}#` +
+      `@${+input.today}:${input.days}:${input.locale ?? "nb"}#` +
       input.events.map((e) => `${e.name}:${e.from}:${e.to}:${e.adjustPct}:${e.propertyId ?? ""}`).join("|"),
-    [input.properties, input.today, input.days, input.events],
+    [input.properties, input.today, input.days, input.events, input.locale],
   );
 
   useEffect(() => {
@@ -126,7 +131,7 @@ export function usePricingSuggestions(input: Omit<PreviewInput, "property" | "si
       const ok = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
       const failed = results.find((r) => r.status === "rejected") as PromiseRejectedResult | undefined;
       setData(Object.fromEntries(ok));
-      if (failed) setError((failed.reason as Error)?.message ?? "Prismotoren svarte ikke.");
+      if (failed) setError((failed.reason as Error)?.message ?? pricingText[input.locale ?? "nb"].errors.engineDown);
       setLoading(false);
     });
     return () => ctrl.abort();

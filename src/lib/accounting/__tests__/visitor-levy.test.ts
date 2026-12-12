@@ -277,6 +277,14 @@ describe("månedsrapport per kommune", () => {
     expect(csv).toContain(";Kanalen er ansvarlig");
     expect(csv).toContain("5530;Senja;Søkt, ikke trådt i kraft;1;3");
   });
+
+  it("skriver kolonnetitler og merkelapper på valgt språk, med samme tall", () => {
+    const en = levyReportCsv(report, "NOK", "en");
+    expect(en).toContain("Municipality no.;Municipality;Rule;Rate;Channel;Stays;Nights;Base excl. VAT;Levy;Channel responsible;You pay in");
+    expect(en).toContain("5501;Tromsø;Besøksbidrag Tromsø;3%;Airbnb;2;6;");
+    expect(en).not.toContain("Kanalen er ansvarlig");
+    expect(levyReportCsv(report, "NOK", "sv")).toContain("Kommunnr;Kommun;Regel;Sats;Kanal;Vistelser;Nätter;");
+  });
 });
 
 describe("frister", () => {

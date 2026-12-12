@@ -42,6 +42,23 @@ export function isoDay(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
+const COUNTRY_TIMEZONE: Record<string, string> = {
+  Sverige: "Europe/Stockholm",
+  SE: "Europe/Stockholm",
+  Danmark: "Europe/Copenhagen",
+  DK: "Europe/Copenhagen",
+  Finland: "Europe/Helsinki",
+  FI: "Europe/Helsinki",
+};
+
+/**
+ * Tidssonen en eiendom følger. Står eiendommen i Sverige, Danmark eller Finland, brukes landets
+ * tidssone. Ellers organisasjonens tidssone (norske eiendommer og ukjent land), og til slutt Oslo.
+ */
+export function propertyTimezone(country: string | null | undefined, orgTimezone?: string | null): string {
+  return COUNTRY_TIMEZONE[(country ?? "").trim()] ?? (orgTimezone?.trim() || "Europe/Oslo");
+}
+
 export interface AppData {
   properties: Property[];
   guests: Guest[];
@@ -52,14 +69,23 @@ export interface AppData {
 
 export function contextFromApp(
   data: AppData,
-  opts: { orgId: string; orgName: string; hostName: string; guidebookUrls?: Record<string, string>; extra?: Partial<Record<string, Partial<AutoProperty>>> },
+  opts: {
+    orgId: string;
+    orgName: string;
+    hostName: string;
+    /** Organisasjonens tidssone og valuta (OrgInfo). Uten dem: Oslo og NOK. */
+    timezone?: string | null;
+    currency?: string | null;
+    guidebookUrls?: Record<string, string>;
+    extra?: Partial<Record<string, Partial<AutoProperty>>>;
+  },
 ): AutomationContext {
   const properties: AutoProperty[] = data.properties.map((p) => ({
     id: p.id,
     name: p.name,
     city: p.city,
     address: p.city ? `${p.city}, ${p.region}` : null,
-    timezone: p.country === "Sverige" ? "Europe/Stockholm" : p.country === "Danmark" ? "Europe/Copenhagen" : "Europe/Oslo",
+    timezone: propertyTimezone(p.country, opts.timezone),
     checkInTime: p.checkInTime || "15:00",
     checkOutTime: p.checkOutTime || "11:00",
     wifiName: p.wifiName ?? p.nickname ?? p.name,
@@ -102,7 +128,7 @@ export function contextFromApp(
     children: b.children,
     total: b.total,
     paid: b.paid,
-    currency: "NOK",
+    currency: opts.currency || "NOK",
     bookedAt: b.createdAt.toISOString(),
     cancelledAt: b.status === "avbestilt" ? b.createdAt.toISOString() : null,
   }));

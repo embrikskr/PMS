@@ -1,18 +1,25 @@
-import { nok2 } from "@/lib/accounting/format";
-import { CHANNEL_LABEL } from "@/lib/accounting/labels";
-import { LEVY_STATUS_LABEL } from "@/lib/accounting/levy-registry";
-import { formatIsoDate, shortDate } from "@/lib/accounting/period";
-import { COLLECTOR_LABEL, type LevyMonthReport } from "@/lib/accounting/visitor-levy";
+import type { Locale } from "@/i18n/config";
+import { channelLabel, financeText, type FinanceText } from "@/i18n/messages/app/finance";
+import { currentLocale, dateLabel, nok2, numLabel, shortDateLabel } from "@/lib/accounting/format";
+import type { LevyKind, LevyMonthReport } from "@/lib/accounting/visitor-levy";
 import type { Currency } from "@/lib/billing/money";
+
+/** Satsen på leserens språk. Eldre rader uten tall faller tilbake til den norske teksten. */
+function rateText(t: FinanceText, locale: Locale, row: { rateLabel: string; rate?: { kind: LevyKind; value: number } }): string {
+  if (!row.rate) return row.rateLabel;
+  return t.report.rate(row.rate.kind, numLabel(row.rate.kind === "percent" ? row.rate.value * 100 : row.rate.value / 100, 2, locale));
+}
 
 /**
  * Månedsrapport for besøksbidrag og lokale overnattingsavgifter: per kommune, fordelt på kanal,
  * med detaljlinje per opphold. Ren visning uten tilstand, så den brukes både i dashboardet og
  * på utskriftssiden.
  */
-export function LevyReportTables({ report, currency, details = "collapsed" }: { report: LevyMonthReport; currency: Currency; details?: "collapsed" | "expanded" | false }) {
-  const m2 = (n: number) => nok2(n, currency);
+export function LevyReportTables({ report, currency, details = "collapsed", locale = currentLocale() }: { report: LevyMonthReport; currency: Currency; details?: "collapsed" | "expanded" | false; locale?: Locale }) {
+  const m2 = (n: number) => nok2(n, currency, locale);
   const t = report.totals;
+  const tx = financeText[locale];
+  const r = tx.report;
   return (
     <div className="space-y-6">
       {report.rows.map((m) => (
@@ -20,31 +27,31 @@ export function LevyReportTables({ report, currency, details = "collapsed" }: { 
           <div className="flex flex-wrap items-baseline justify-between gap-2 px-5 pt-4">
             <h3 className="font-semibold">
               {m.municipality}
-              {m.municipalityCode && <span className="ml-1.5 text-xs font-normal text-muted">kommunenr. {m.municipalityCode}</span>}
+              {m.municipalityCode && <span className="ml-1.5 text-xs font-normal text-muted">{r.munNo(m.municipalityCode)}</span>}
             </h3>
             <p className="text-xs text-muted">
-              {m.ruleName} · {m.rateLabel}
-              {m.source === "custom" ? " · egen regel" : m.status ? ` · ${LEVY_STATUS_LABEL[m.status].toLowerCase()}` : ""}
-              {!m.startConfirmed && " · startdato ubekreftet"}
+              {m.ruleName} · {rateText(tx, locale, m)}
+              {m.source === "custom" ? ` · ${r.customRule}` : m.status ? ` · ${tx.labels.levyStatus[m.status].toLowerCase()}` : ""}
+              {!m.startConfirmed && ` · ${r.startUnconfirmed}`}
             </p>
           </div>
           <div className="overflow-x-auto">
             <table className="mt-2 w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="border-y border-sand-200 text-left text-xs text-muted">
-                  <th className="px-5 py-2 font-medium">Kanal</th>
-                  <th className="px-3 py-2 text-right font-medium">Opphold</th>
-                  <th className="px-3 py-2 text-right font-medium">Netter</th>
-                  <th className="px-3 py-2 text-right font-medium">Grunnlag ekskl. mva</th>
-                  <th className="px-3 py-2 text-right font-medium">Beregnet avgift</th>
-                  <th className="px-3 py-2 text-right font-medium">Kanalen ansvarlig</th>
-                  <th className="px-5 py-2 text-right font-medium">Du betaler inn</th>
+                  <th className="px-5 py-2 font-medium">{r.channel}</th>
+                  <th className="px-3 py-2 text-right font-medium">{r.stays}</th>
+                  <th className="px-3 py-2 text-right font-medium">{r.nights}</th>
+                  <th className="px-3 py-2 text-right font-medium">{r.baseExVat}</th>
+                  <th className="px-3 py-2 text-right font-medium">{r.calculated}</th>
+                  <th className="px-3 py-2 text-right font-medium">{r.channelResponsible}</th>
+                  <th className="px-5 py-2 text-right font-medium">{r.youPay}</th>
                 </tr>
               </thead>
               <tbody>
                 {m.channels.map((c) => (
                   <tr key={c.channel} className="border-b border-sand-100">
-                    <td className="px-5 py-2.5">{CHANNEL_LABEL[c.channel] ?? c.channel}</td>
+                    <td className="px-5 py-2.5">{channelLabel(tx, c.channel)}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{c.stays}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{c.nights}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{m2(c.base)}</td>
@@ -54,7 +61,7 @@ export function LevyReportTables({ report, currency, details = "collapsed" }: { 
                   </tr>
                 ))}
                 <tr className="font-semibold">
-                  <td className="px-5 py-2.5">Sum {m.municipality}</td>
+                  <td className="px-5 py-2.5">{r.sumFor(m.municipality)}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums">{m.stays}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums">{m.nights}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums">{m2(m.base)}</td>
@@ -65,48 +72,50 @@ export function LevyReportTables({ report, currency, details = "collapsed" }: { 
               </tbody>
             </table>
           </div>
-          {m.hostVat > 0 && <p className="px-5 pt-1 text-xs text-muted">Mva på delen du betaler inn: {m2(m.hostVat)} (rapporteres i mva-meldingen).</p>}
+          {m.hostVat > 0 && <p className="px-5 pt-1 text-xs text-muted">{r.hostVat(m2(m.hostVat))}</p>}
           {details === "collapsed" && (
             <details className="px-5 pt-2 text-xs">
-              <summary className="cursor-pointer text-fjord-600">Vis {m.lines.length} opphold</summary>
-              <LevyLines report={report} rowKey={m.key} currency={currency} />
+              <summary className="cursor-pointer text-fjord-600">{r.showStays(m.lines.length)}</summary>
+              <LevyLines report={report} rowKey={m.key} currency={currency} locale={locale} />
             </details>
           )}
           {details === "expanded" && (
             <div className="px-5 pt-2">
-              <LevyLines report={report} rowKey={m.key} currency={currency} />
+              <LevyLines report={report} rowKey={m.key} currency={currency} locale={locale} />
             </div>
           )}
         </section>
       ))}
       {report.rows.length > 1 && (
         <div className="flex flex-wrap justify-end gap-x-8 gap-y-1 border-t border-sand-200 px-5 py-3 text-sm">
-          <span>Beregnet totalt: <b className="tabular-nums">{m2(t.amount)}</b></span>
-          <span>Kanalene ansvarlige: <b className="tabular-nums">{m2(t.channelResponsible)}</b></span>
-          <span>Du betaler inn: <b className="tabular-nums">{m2(t.hostPays)}</b></span>
+          <span>{r.totalCalculated} <b className="tabular-nums">{m2(t.amount)}</b></span>
+          <span>{r.channelsResponsible} <b className="tabular-nums">{m2(t.channelResponsible)}</b></span>
+          <span>{r.youPayColon} <b className="tabular-nums">{m2(t.hostPays)}</b></span>
         </div>
       )}
     </div>
   );
 }
 
-export function LevyLines({ report, rowKey, currency }: { report: LevyMonthReport; rowKey: string; currency: Currency }) {
+export function LevyLines({ report, rowKey, currency, locale = currentLocale() }: { report: LevyMonthReport; rowKey: string; currency: Currency; locale?: Locale }) {
   const m = report.rows.find((x) => x.key === rowKey);
   if (!m) return null;
-  const m2 = (n: number) => nok2(n, currency);
+  const m2 = (n: number) => nok2(n, currency, locale);
+  const tx = financeText[locale];
+  const r = tx.report;
   return (
     <div className="overflow-x-auto">
       <table className="mt-2 w-full min-w-[640px] text-xs">
         <thead>
           <tr className="border-b border-sand-200 text-left text-muted">
-            <th className="py-1.5 pr-3 font-medium">Booking</th>
-            <th className="py-1.5 pr-3 font-medium">Eiendom</th>
-            <th className="py-1.5 pr-3 font-medium">Kanal</th>
-            <th className="py-1.5 pr-3 font-medium">Opphold</th>
-            <th className="py-1.5 pr-3 text-right font-medium">Netter</th>
-            <th className="py-1.5 pr-3 text-right font-medium">Grunnlag</th>
-            <th className="py-1.5 pr-3 text-right font-medium">Avgift</th>
-            <th className="py-1.5 font-medium">Ansvarlig</th>
+            <th className="py-1.5 pr-3 font-medium">{r.booking}</th>
+            <th className="py-1.5 pr-3 font-medium">{r.property}</th>
+            <th className="py-1.5 pr-3 font-medium">{r.channel}</th>
+            <th className="py-1.5 pr-3 font-medium">{r.stay}</th>
+            <th className="py-1.5 pr-3 text-right font-medium">{r.nights}</th>
+            <th className="py-1.5 pr-3 text-right font-medium">{r.base}</th>
+            <th className="py-1.5 pr-3 text-right font-medium">{r.levy}</th>
+            <th className="py-1.5 font-medium">{r.responsible}</th>
           </tr>
         </thead>
         <tbody>
@@ -115,14 +124,14 @@ export function LevyLines({ report, rowKey, currency }: { report: LevyMonthRepor
               <td className="py-1.5 pr-3">{l.code}</td>
               <td className="py-1.5 pr-3">
                 {l.propertyName}
-                {l.ownerName && <span className="text-muted"> · eier {l.ownerName}</span>}
+                {l.ownerName && <span className="text-muted"> · {r.ownerSuffix(l.ownerName)}</span>}
               </td>
-              <td className="py-1.5 pr-3">{CHANNEL_LABEL[l.channel] ?? l.channel}</td>
-              <td className="py-1.5 pr-3">{shortDate(l.checkIn)} – {shortDate(l.checkOut)}</td>
+              <td className="py-1.5 pr-3">{channelLabel(tx, l.channel)}</td>
+              <td className="py-1.5 pr-3">{shortDateLabel(l.checkIn, locale)} – {shortDateLabel(l.checkOut, locale)}</td>
               <td className="py-1.5 pr-3 text-right tabular-nums">{l.nights}</td>
               <td className="py-1.5 pr-3 text-right tabular-nums">{m2(l.base)}</td>
               <td className="py-1.5 pr-3 text-right tabular-nums">{m2(l.amount)}</td>
-              <td className="py-1.5">{COLLECTOR_LABEL[l.collector]}</td>
+              <td className="py-1.5">{tx.labels.collector[l.collector]}</td>
             </tr>
           ))}
         </tbody>
@@ -132,18 +141,17 @@ export function LevyLines({ report, rowKey, currency }: { report: LevyMonthRepor
 }
 
 /** Det som ikke er beregnet, og hvorfor. */
-export function LevyNotes({ report }: { report: LevyMonthReport }) {
+export function LevyNotes({ report, locale = currentLocale() }: { report: LevyMonthReport; locale?: Locale }) {
   if (!report.notInForce.length && !report.longStays && !report.missingMunicipality.length) return null;
+  const tx = financeText[locale];
+  const r = tx.report;
   return (
     <ul className="space-y-1 text-xs text-muted">
       {report.notInForce.map((n) => (
-        <li key={n.municipalityCode}>
-          {n.municipality}: {n.stays} opphold ({n.nights} netter) er ikke beregnet. {LEVY_STATUS_LABEL[n.status]}
-          {n.validFrom ? `, gjelder fra ${formatIsoDate(n.validFrom)}` : n.status === "approved" ? ", startdato ikke kunngjort" : ""}.
-        </li>
+        <li key={n.municipalityCode}>{r.notInForce(n.municipality, n.stays, n.nights, tx.labels.levyStatus[n.status], n.validFrom ? dateLabel(n.validFrom, locale) : null, n.status === "approved")}</li>
       ))}
-      {report.longStays > 0 && <li>{report.longStays} opphold på 30 netter eller mer er unntatt.</li>}
-      {report.missingMunicipality.length > 0 && <li>Mangler kommune: {report.missingMunicipality.map((p) => p.name).join(", ")}. Legg inn kommunenummer under Regler.</li>}
+      {report.longStays > 0 && <li>{r.longStays(report.longStays)}</li>}
+      {report.missingMunicipality.length > 0 && <li>{r.missingMunicipality(report.missingMunicipality.map((p) => p.name).join(", "))}</li>}
     </ul>
   );
 }

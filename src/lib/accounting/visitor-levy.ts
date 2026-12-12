@@ -16,9 +16,10 @@
  * Ren logikk uten I/O. Beløp i øre, datoer som ISO-dager.
  */
 import { vatRate, type Country, type LodgingTaxRule } from "../billing/tax";
-import { CHANNEL_LABEL } from "./labels";
+import { channelLabel, financeText } from "@/i18n/messages/app/finance";
+import { monthLabel, numLabel, type UiLocale } from "./format";
 import { csvAmount, toCsv, type CsvCell } from "./csv";
-import { findMunicipality, isCalculated, LEVY_STATUS_LABEL, MUNICIPALITY_LEVIES, NO_LEVY_MAX_NIGHTS, type LevyStatus, type MunicipalityLevy } from "./levy-registry";
+import { findMunicipality, isCalculated, MUNICIPALITY_LEVIES, NO_LEVY_MAX_NIGHTS, type LevyStatus, type MunicipalityLevy } from "./levy-registry";
 import { addDays, termOf, vatDueDate } from "./period";
 import { isRevenueBooking } from "./statement";
 import type { AcctBooking, AcctProperty, ChannelId, Owner, Period } from "./types";
@@ -270,6 +271,8 @@ export interface LevyStayLine {
   nights: number;
   ruleName: string;
   rateLabel: string;
+  /** Satsen som tall, så visningen kan skrive den på leserens språk. */
+  rate?: { kind: LevyKind; value: number };
   base: number;
   amount: number;
   vat: number;
@@ -282,6 +285,8 @@ export interface LevyMunicipalityRow {
   municipality: string;
   ruleName: string;
   rateLabel: string;
+  /** Satsen som tall, så visningen kan skrive den på leserens språk. */
+  rate?: { kind: LevyKind; value: number };
   source: "registry" | "custom";
   status: LevyStatus | null;
   startConfirmed: boolean;
@@ -381,6 +386,7 @@ export function computeLevyMonthReport(input: LevyReportInput, period: Period, c
           municipality: rule.municipality,
           ruleName: rule.name,
           rateLabel: rateLabel(rule),
+          rate: { kind: rule.kind, value: rule.value },
           source: rule.source,
           status: m?.status ?? null,
           startConfirmed: rule.source === "custom" ? true : Boolean(m?.startConfirmed),
@@ -429,6 +435,7 @@ export function computeLevyMonthReport(input: LevyReportInput, period: Period, c
         nights: seg.nights,
         ruleName: rule.name,
         rateLabel: rateLabel(rule),
+        rate: { kind: rule.kind, value: rule.value },
         base: seg.base,
         amount: seg.amount,
         vat: seg.vat,
@@ -468,28 +475,33 @@ export const COLLECTOR_LABEL: Record<LevyCollector, string> = {
   host: "Du betaler inn",
 };
 
-/** CSV med én linje per opphold og sum per kommune og kanal. */
-export function levyReportCsv(report: LevyMonthReport, currency: string): string {
+/** CSV med én linje per opphold og sum per kommune og kanal, på leserens språk. Tallformatet er det samme på alle språk. */
+export function levyReportCsv(report: LevyMonthReport, currency: string, locale: UiLocale = "nb"): string {
+  const tx = financeText[locale];
+  const c = tx.csv;
+  // Satsen skrives på språket når vi har den som tall, ellers som den norske merkelappen.
+  const rate = (r: { rate?: { kind: LevyKind; value: number }; rateLabel: string }) =>
+    r.rate && locale !== "nb" ? tx.report.rate(r.rate.kind, numLabel(r.rate.kind === "percent" ? r.rate.value * 100 : r.rate.value / 100, 2, locale)) : r.rateLabel;
   const rows: CsvCell[][] = [
-    [`Besøksbidrag og lokale overnattingsavgifter, ${report.period.label}`],
-    [`Valuta: ${currency}. Netter som faller i måneden. Grunnlag er ekskl. mva.`],
+    [c.levyTitle(locale === "nb" ? report.period.label : monthLabel(report.period.from, locale))],
+    [c.levyNote(currency)],
     [],
-    ["Kommunenr", "Kommune", "Regel", "Sats", "Kanal", "Opphold", "Netter", "Grunnlag ekskl. mva", "Avgift", "Kanalen ansvarlig", "Du betaler inn"],
+    [c.munNo, c.municipality, c.rule, c.rate, c.channel, c.stays, c.nights, c.baseExVat, c.levy, c.channelResponsible, c.youPay],
   ];
   for (const m of report.rows) {
-    for (const c of m.channels) {
-      rows.push([m.municipalityCode ?? "", m.municipality, m.ruleName, m.rateLabel, CHANNEL_LABEL[c.channel] ?? c.channel, c.stays, c.nights, csvAmount(c.base), csvAmount(c.amount), csvAmount(c.channelResponsible), csvAmount(c.hostPays)]);
+    for (const ch of m.channels) {
+      rows.push([m.municipalityCode ?? "", m.municipality, m.ruleName, rate(m), channelLabel(tx, ch.channel), ch.stays, ch.nights, csvAmount(ch.base), csvAmount(ch.amount), csvAmount(ch.channelResponsible), csvAmount(ch.hostPays)]);
     }
-    rows.push([m.municipalityCode ?? "", m.municipality, m.ruleName, m.rateLabel, "Sum", m.stays, m.nights, csvAmount(m.base), csvAmount(m.amount), csvAmount(m.channelResponsible), csvAmount(m.hostPays)]);
+    rows.push([m.municipalityCode ?? "", m.municipality, m.ruleName, rate(m), c.sum, m.stays, m.nights, csvAmount(m.base), csvAmount(m.amount), csvAmount(m.channelResponsible), csvAmount(m.hostPays)]);
   }
-  rows.push(["", "Totalt", "", "", "", report.totals.stays, report.totals.nights, csvAmount(report.totals.base), csvAmount(report.totals.amount), csvAmount(report.totals.channelResponsible), csvAmount(report.totals.hostPays)]);
-  rows.push([], ["Detaljer per opphold"], ["Kommunenr", "Kommune", "Booking", "Eiendom", "Eier (selger)", "Kanal", "Innsjekk", "Utsjekk", "Netter i måneden", "Sats", "Grunnlag ekskl. mva", "Avgift", "Mva på avgiften", "Ansvarlig"]);
+  rows.push(["", c.total, "", "", "", report.totals.stays, report.totals.nights, csvAmount(report.totals.base), csvAmount(report.totals.amount), csvAmount(report.totals.channelResponsible), csvAmount(report.totals.hostPays)]);
+  rows.push([], [c.details], [c.munNo, c.municipality, c.booking, c.property, c.ownerSeller, c.channel, c.checkIn, c.checkOut, c.nightsInMonth, c.rate, c.baseExVat, c.levy, c.levyVat, c.responsible]);
   for (const m of report.rows)
     for (const l of m.lines)
-      rows.push([m.municipalityCode ?? "", m.municipality, l.code, l.propertyName, l.ownerName ?? "", CHANNEL_LABEL[l.channel] ?? l.channel, l.checkIn, l.checkOut, l.nights, l.rateLabel, csvAmount(l.base), csvAmount(l.amount), csvAmount(l.vat), COLLECTOR_LABEL[l.collector]]);
+      rows.push([m.municipalityCode ?? "", m.municipality, l.code, l.propertyName, l.ownerName ?? "", channelLabel(tx, l.channel), l.checkIn, l.checkOut, l.nights, rate(l), csvAmount(l.base), csvAmount(l.amount), csvAmount(l.vat), tx.labels.collector[l.collector]]);
   if (report.notInForce.length) {
-    rows.push([], ["Ikke trådt i kraft (ikke beregnet)"], ["Kommunenr", "Kommune", "Status", "Opphold", "Netter"]);
-    for (const n of report.notInForce) rows.push([n.municipalityCode, n.municipality, LEVY_STATUS_LABEL[n.status], n.stays, n.nights]);
+    rows.push([], [c.notInForce], [c.munNo, c.municipality, c.status, c.stays, c.nights]);
+    for (const n of report.notInForce) rows.push([n.municipalityCode, n.municipality, tx.labels.levyStatus[n.status], n.stays, n.nights]);
   }
   return toCsv(rows);
 }

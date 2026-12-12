@@ -3,18 +3,13 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { Sparkles, X, ArrowUp, Loader2 } from "lucide-react";
 import { askAi } from "@/lib/app/ai-client";
+import { useAppT } from "./AppI18n";
+import { shellText } from "@/i18n/messages/app/shell";
 
 type Msg = { role: "user" | "ai"; text: string; note?: "example" | "error" };
 const Ctx = createContext<{ open: (q?: string) => void }>({ open: () => {} });
 export const useAiDrawer = () => useContext(Ctx);
 
-// Spørsmål Los kan svare på ut fra vertens egne tall (belegg og inntekt per måned og eiendom).
-const suggestions = [
-  "Hvordan gikk forrige måned sammenlignet med måneden før?",
-  "Hvilke måneder er tommest fremover?",
-  "Hvilken eiendom har lavest belegg de neste tre månedene?",
-  "Hvilken kanal gir flest netter?",
-];
 
 export function AiThread({ initial, compact = false }: { initial?: string; compact?: boolean }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -22,6 +17,8 @@ export function AiThread({ initial, compact = false }: { initial?: string; compa
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const sentInitial = useRef(false);
+  // Forslagene er spørsmål Los kan svare på ut fra vertens egne tall (belegg og inntekt per måned og eiendom).
+  const t = shellText[useAppT().locale].ai;
 
   async function send(text: string) {
     if (!text.trim() || busy) return;
@@ -31,7 +28,7 @@ export function AiThread({ initial, compact = false }: { initial?: string; compa
     // Bare ekte svar tas med som historikk. Tallene (konteksten) hentes på serveren fra datalaget.
     const history = msgs.filter((m) => !m.note).map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.text }));
     const r = await askAi("chat", { question: text, history, context: { page: typeof window !== "undefined" ? window.location.pathname : "" } });
-    setMsgs((m) => [...m, { role: "ai", text: r.text || r.error || "Fikk ikke svar.", note: r.source === "ai" ? undefined : r.source === "demo" ? "example" : "error" }]);
+    setMsgs((m) => [...m, { role: "ai", text: r.text || r.error || t.noAnswer, note: r.source === "ai" ? undefined : r.source === "demo" ? "example" : "error" }]);
     setBusy(false);
   }
 
@@ -56,10 +53,10 @@ export function AiThread({ initial, compact = false }: { initial?: string; compa
             <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-fjord-800 text-white">
               <Sparkles className="h-5 w-5" />
             </div>
-            <p className="font-display text-lg font-semibold text-fjord-900">Spør om dine egne tall</p>
-            <p className="mx-auto mt-1 max-w-xs text-sm text-muted">Los svarer ut fra belegg og inntekter i bookingene dine. Los kan ikke endre noe for deg.</p>
+            <p className="font-display text-lg font-semibold text-fjord-900">{t.emptyTitle}</p>
+            <p className="mx-auto mt-1 max-w-xs text-sm text-muted">{t.emptyText}</p>
             <div className="mt-5 grid gap-2">
-              {suggestions.map((s) => (
+              {t.suggestions.map((s) => (
                 <button key={s} onClick={() => send(s)} className="rounded-xl bg-sand-50 px-3 py-2 text-left text-sm text-ink ring-1 ring-sand-200 hover:bg-white hover:ring-fjord-300 cursor-pointer">
                   {s}
                 </button>
@@ -76,14 +73,14 @@ export function AiThread({ initial, compact = false }: { initial?: string; compa
                 m.note === "error" && "text-muted",
               )}
             >
-              {m.note === "example" && <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">Eksempel</span>}
+              {m.note === "example" && <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-muted">{t.example}</span>}
               {m.text}
             </div>
           </div>
         ))}
         {busy && (
           <div className="flex items-center gap-2 text-xs text-muted">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-fjord-500" /> Los ser på tallene …
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-fjord-500" /> {t.thinking}
           </div>
         )}
         <div ref={end} />
@@ -106,10 +103,10 @@ export function AiThread({ initial, compact = false }: { initial?: string; compa
               }
             }}
             rows={1}
-            placeholder="Spør Los …"
+            placeholder={t.placeholder}
             className="max-h-32 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm outline-none placeholder:text-muted/70"
           />
-          <button type="submit" disabled={!q.trim() || busy} aria-label="Send" className="flex h-8 w-8 items-center justify-center rounded-xl bg-fjord-800 text-white disabled:opacity-40 cursor-pointer">
+          <button type="submit" disabled={!q.trim() || busy} aria-label={t.send} className="flex h-8 w-8 items-center justify-center rounded-xl bg-fjord-800 text-white disabled:opacity-40 cursor-pointer">
             <ArrowUp className="h-4 w-4" />
           </button>
         </div>
@@ -122,6 +119,7 @@ export function AiDrawerProvider({ children }: { children: React.ReactNode }) {
   const [isOpen, setOpen] = useState(false);
   const [initial, setInitial] = useState<string | undefined>();
   const [key, setKey] = useState(0);
+  const t = shellText[useAppT().locale].ai;
   return (
     <Ctx.Provider
       value={{
@@ -148,10 +146,10 @@ export function AiDrawerProvider({ children }: { children: React.ReactNode }) {
             </span>
             <div>
               <p className="text-sm font-semibold">Los</p>
-              <p className="text-[11px] text-muted">Svarer ut fra tallene dine</p>
+              <p className="text-[11px] text-muted">{t.subtitle}</p>
             </div>
           </div>
-          <button onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-muted hover:bg-sand-100" aria-label="Lukk">
+          <button onClick={() => setOpen(false)} className="rounded-lg p-1.5 text-muted hover:bg-sand-100" aria-label={t.close}>
             <X className="h-4 w-4" />
           </button>
         </div>

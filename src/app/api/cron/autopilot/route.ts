@@ -2,7 +2,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { isAiConfigured } from "@/lib/ai/client";
 import { isCronAuthorized } from "@/lib/server/cron";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { deliverDueReplies, runAutopilotSweep, type Db } from "@/lib/autopilot/service";
+import { deliverDueReplies, purgeOldBriefs, runAutopilotSweep, type Db } from "@/lib/autopilot/service";
 import { sendMessage } from "@/lib/inbox/server";
 import { reportError } from "@/lib/observability";
 
@@ -18,6 +18,7 @@ export const maxDuration = 300;
 async function handle(req: Request) {
   if (!isCronAuthorized(req)) return Response.json({ error: "Ikke autorisert" }, { status: 401 });
   if (!isSupabaseConfigured) return Response.json({ skipped: "Databasen er ikke satt opp" });
+  await purgeOldBriefs(createAdminClient() as unknown as Db); // morgenbriefer eldre enn 14 dager (uavhengig av om AI er satt opp)
   if (!isAiConfigured()) return Response.json({ skipped: "AI er ikke satt opp" });
   const admin = createAdminClient() as unknown as Db;
   let delivered = { sent: 0, heldBack: 0, failed: 0 };

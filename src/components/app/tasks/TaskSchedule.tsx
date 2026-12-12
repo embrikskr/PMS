@@ -12,6 +12,8 @@ import { AlarmClock, Check, ChevronLeft, ChevronRight, Clock, Wand2, X } from "l
 import { Avatar, Badge, Button, Card, Photo, Tabs } from "@/components/app/ui";
 import { useAppT } from "@/components/app/AppI18n";
 import { d } from "@/lib/app/format";
+import { numLabel } from "@/lib/accounting/format";
+import { tasksText } from "@/i18n/messages/app/tasks";
 import { img } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
 import type { Booking, Property, Task, TaskStatus, TaskType } from "@/lib/app/types";
@@ -34,7 +36,8 @@ const typeColor: Record<TaskType, string> = {
 const roleFor = (type: TaskType) =>
   type === "Vask" || type === "Påfyll" ? /renhold|vask/i : type === "Innsjekk" ? /gjest|vert/i : type === "Inspeksjon" ? /eier|vaktmester/i : /vaktmester|drift/i;
 
-const fmtH = (h: number) => (Math.round(h * 10) / 10).toString().replace(".", ",");
+/** Timer med én desimal og språkets desimaltegn. */
+const fmtH = (h: number) => numLabel(Math.round(h * 10) / 10, 1);
 
 /** Anslått tid i timer. Vask: 1,5 t + 0,5 t per soverom. */
 export function estimateHours(t: Task, p: Property) {
@@ -299,7 +302,7 @@ function TaskDetail({
   onUpdate: (id: string, patch: Patch) => void;
   window: { from: string; to: string | null } | null;
 }) {
-  const { a } = useAppT();
+  const { a, locale } = useAppT();
   const tx = a.tasks;
   const { getProperty, getBooking } = useData();
   const p = getProperty(t.propertyId);
@@ -360,7 +363,7 @@ function TaskDetail({
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            {onShowReport && t.status !== "todo" && <Button onClick={() => { onClose(); onShowReport(t.id); }}>Vaskerapport</Button>}
+            {onShowReport && t.status !== "todo" && <Button onClick={() => { onClose(); onShowReport(t.id); }}>{tasksText[locale].cleaningReport}</Button>}
             <Button onClick={onClose}>{tx.detail.close}</Button>
           </div>
         </div>

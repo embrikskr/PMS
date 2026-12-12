@@ -1,4 +1,6 @@
 import clsx from "clsx";
+import type { Locale } from "@/i18n/config";
+import { paymentsText } from "@/i18n/messages/app/payments";
 import type { PaymentStatus } from "@/lib/payments/types";
 
 export function Panel({ className, children }: { className?: string; children: React.ReactNode }) {
@@ -27,25 +29,24 @@ export function Pill({ tone = "neutral", children, className }: { tone?: Tone; c
   );
 }
 
-const STATUS: Record<PaymentStatus, { label: string; tone: Tone }> = {
-  requires_payment: { label: "Venter på gjest", tone: "amber" },
-  pending: { label: "Under behandling", tone: "blue" },
-  authorized: { label: "Reservert", tone: "blue" },
-  paid: { label: "Betalt", tone: "green" },
-  partially_refunded: { label: "Delvis refundert", tone: "fjord" },
-  refunded: { label: "Refundert", tone: "neutral" },
-  cancelled: { label: "Avbrutt", tone: "neutral" },
-  failed: { label: "Feilet", tone: "red" },
-  expired: { label: "Utløpt", tone: "neutral" },
+const STATUS_TONE: Record<PaymentStatus, Tone> = {
+  requires_payment: "amber",
+  pending: "blue",
+  authorized: "blue",
+  paid: "green",
+  partially_refunded: "fjord",
+  refunded: "neutral",
+  cancelled: "neutral",
+  failed: "red",
+  expired: "neutral",
 };
 
-export function statusLabel(s: PaymentStatus) {
-  return STATUS[s].label;
+export function statusLabel(s: PaymentStatus, locale: Locale = "nb") {
+  return paymentsText[locale].status[s];
 }
 
-export function StatusPill({ status }: { status: PaymentStatus }) {
-  const s = STATUS[status];
-  return <Pill tone={s.tone}>{s.label}</Pill>;
+export function StatusPill({ status, locale = "nb" }: { status: PaymentStatus; locale?: Locale }) {
+  return <Pill tone={STATUS_TONE[status]}>{statusLabel(status, locale)}</Pill>;
 }
 
 export function Btn({
@@ -84,7 +85,11 @@ export function Field({ label, hint, children }: { label: string; hint?: React.R
 export const inputClass =
   "w-full rounded-xl border border-sand-300 bg-white px-3 py-2 text-sm text-ink outline-none transition focus:border-fjord-400 focus:ring-2 focus:ring-fjord-100";
 
-export function PageTitle({ title, subtitle, actions }: { title: string; subtitle?: React.ReactNode; actions?: React.ReactNode }) {
+/**
+ * Sidetittel for betalingssidene. Viser ikke «delvis oversatt»-merket selv; `translated` finnes
+ * for å ha samme grensesnitt som PageHeader (sidene sender ferdig oversatt tittel).
+ */
+export function PageTitle({ title, subtitle, actions }: { title: string; subtitle?: React.ReactNode; actions?: React.ReactNode; translated?: boolean }) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>

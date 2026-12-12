@@ -3,7 +3,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CheckCircle2, CreditCard, Landmark, Receipt } from "lucide-react";
 import { Btn, Field, Panel, Pill, inputClass } from "@/components/payments/ui";
+import { useAppT } from "@/components/app/AppI18n";
+import { isoDate, minorMoney } from "@/components/payments/format";
 import { VippsMark } from "@/components/payments/marks";
+import { paymentsText } from "@/i18n/messages/app/payments";
+import { useData } from "@/lib/app/store";
+import { NO_VAT_REGISTRATION_THRESHOLD_MINOR } from "@/lib/billing/tax";
 import { MOBILE_PAYMENTS_ENABLED } from "@/lib/payments/flags";
 import type { PaymentAccount, TaxSettings } from "@/lib/payments/types";
 
@@ -21,6 +26,11 @@ export function PaymentSettingsForm({
   env: Env;
 }) {
   const router = useRouter();
+  const { locale } = useAppT();
+  const t = paymentsText[locale].settings;
+  // PUT /api/billing/settings og Stripe-tilkoblingen er bare for eier og admin: andre ser skjemaet skrivebeskyttet.
+  const { user } = useData();
+  const canEdit = user.role === "owner" || user.role === "admin";
   const [form, setForm] = useState({
     legalName: account.legalName,
     orgNumber: account.orgNumber ?? "",
@@ -42,15 +52,16 @@ export function PaymentSettingsForm({
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (!canEdit) return;
     setSaving(true);
     const res = await fetch("/api/billing/settings", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(form),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
     setSaving(false);
-    setMsg(res.ok ? { ok: true, text: "Lagret" } : { ok: false, text: data.error ?? "Kunne ikke lagre" });
+    setMsg(res.ok ? { ok: true, text: t.saved } : { ok: false, text: (locale === "nb" && data?.error) || t.errSave });
     if (res.ok) router.refresh();
   }
 
@@ -61,10 +72,10 @@ export function PaymentSettingsForm({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action }),
     });
-    const data = await res.json();
-    if (res.ok) window.location.href = data.url;
+    const data = await res.json().catch(() => null);
+    if (res.ok && data?.url) window.location.href = data.url;
     else {
-      setMsg({ ok: false, text: data.error ?? "Feil" });
+      setMsg({ ok: false, text: (locale === "nb" && data?.error) || t.errConnect });
       setConnecting(false);
     }
   }
@@ -73,10 +84,18 @@ export function PaymentSettingsForm({
     <form onSubmit={save} className="space-y-6">
       {env.demo && (
         <div className="rounded-2xl border border-sol-200 bg-sol-50 p-4 text-sm text-sol-600">
-          Demomodus: betalinger simuleres, og Stripe-tilkoblingen er ikke ekte.
+          {t.demoBanner}
         </div>
       )}
+      {!canEdit && (
+        <div className="rounded-2xl border border-sand-200 bg-sand-50 p-4 text-sm text-ink" role="status">
+          {t.readOnly}
+        </div>
+      )}
+      {/* fieldset disabled gjør alle felt og knapper skrivebeskyttet for roller som ikke kan lagre. */}
+      <fieldset disabled={!canEdit} className="m-0 min-w-0 space-y-6 border-0 p-0">
 
+      {/* Skjult til mobilbetaling tilbys (flags.ts): teksten oversettes når den slås på. */}
       {MOBILE_PAYMENTS_ENABLED && (
       <Panel className="p-6">
         <div className="flex items-center justify-between">
@@ -99,46 +118,46 @@ export function PaymentSettingsForm({
 
       <Panel className="p-6">
         <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 font-semibold"><CreditCard className="h-5 w-5 text-fjord-500" /> Kort, Apple Pay og Google Pay (Stripe)</h2>
+          <h2 className="flex items-center gap-2 font-semibold"><CreditCard className="h-5 w-5 text-fjord-500" /> {t.cardTitle}</h2>
           {account.stripeChargesEnabled ? (
-            <Pill tone="green"><CheckCircle2 className="h-3 w-3" /> Aktiv</Pill>
+            <Pill tone="green"><CheckCircle2 className="h-3 w-3" /> {t.active}</Pill>
           ) : account.stripeAccountId ? (
-            <Pill tone="amber">Venter på Stripe</Pill>
+            <Pill tone="amber">{t.waitingStripe}</Pill>
           ) : (
-            <Pill>Ikke koblet til</Pill>
+            <Pill>{t.notConnected}</Pill>
           )}
         </div>
         <p className="mt-2 text-sm text-muted">
-          Pengene utbetales direkte til din bankkonto fra Stripe. Oppsettet tar et par minutter, og Stripe ber om ID og kontonummer.
-          {env.stripeTest && " Testmodus er på."}
+          {t.cardText}
+          {env.stripeTest && t.testMode}
         </p>
         <div className="mt-4 flex gap-2">
           <Btn type="button" variant={account.stripeChargesEnabled ? "secondary" : "primary"} disabled={connecting} onClick={() => connectStripe("onboard")}>
-            {account.stripeAccountId ? (account.stripeChargesEnabled ? "Oppdater opplysninger" : "Fortsett oppsett") : "Koble til Stripe"}
+            {account.stripeAccountId ? (account.stripeChargesEnabled ? t.updateDetails : t.continueSetup) : t.connect}
           </Btn>
           {account.stripeChargesEnabled && (
-            <Btn type="button" disabled={connecting} onClick={() => connectStripe("dashboard")}>Utbetalinger</Btn>
+            <Btn type="button" disabled={connecting} onClick={() => connectStripe("dashboard")}>{t.payouts}</Btn>
           )}
         </div>
       </Panel>
 
       <Panel className="p-6">
-        <h2 className="flex items-center gap-2 font-semibold"><Receipt className="h-5 w-5 text-fjord-500" /> Mva og besøksbidrag</h2>
+        <h2 className="flex items-center gap-2 font-semibold"><Receipt className="h-5 w-5 text-fjord-500" /> {t.taxTitle}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label="Land">
+          <Field label={t.country}>
             <select className={inputClass} value={form.country} onChange={set("country")}>
-              <option value="NO">Norge (MVA 12 % på overnatting)</option>
-              <option value="SE">Sverige (moms 12 %)</option>
-              <option value="DK">Danmark (moms 25 %)</option>
-              <option value="FI">Finland (ALV 13,5 %)</option>
+              <option value="NO">{t.countries.NO}</option>
+              <option value="SE">{t.countries.SE}</option>
+              <option value="DK">{t.countries.DK}</option>
+              <option value="FI">{t.countries.FI}</option>
             </select>
           </Field>
-          <Field label="Kommune med besøksbidrag" hint="3 % av overnattingsprisen ekskl. mva, for opphold under 30 netter.">
+          <Field label={t.municipality} hint={t.municipalityHint}>
             <select className={inputClass} value={form.municipalityCode} onChange={set("municipalityCode")} disabled={form.country !== "NO"}>
-              <option value="">Ingen</option>
+              <option value="">{t.none}</option>
               {municipalities.map((m) => (
                 <option key={m.code} value={m.code}>
-                  {m.name} (fra {new Date(m.from).toLocaleDateString("nb-NO")})
+                  {t.municipalityFrom(m.name, isoDate(m.from, locale, {}))}
                 </option>
               ))}
             </select>
@@ -146,35 +165,36 @@ export function PaymentSettingsForm({
           <label className="flex items-start gap-3 text-sm sm:col-span-2">
             <input type="checkbox" checked={form.vatRegistered} onChange={set("vatRegistered")} className="mt-1 h-4 w-4 accent-fjord-600" />
             <span>
-              <span className="font-medium">Registrert i Merverdiavgiftsregisteret</span>
-              <span className="block text-muted">Påkrevd når omsetningen passerer 50 000 kr på 12 måneder. Da legges det mva på overnatting, rengjøring og besøksbidrag.</span>
+              <span className="font-medium">{t.vatRegistered}</span>
+              <span className="block text-muted">{t.vatRegisteredHint(minorMoney(NO_VAT_REGISTRATION_THRESHOLD_MINOR, "NOK", locale))}</span>
             </span>
           </label>
           <label className="flex items-start gap-3 text-sm sm:col-span-2">
             <input type="checkbox" checked={form.pricesIncludeVat} onChange={set("pricesIncludeVat")} className="mt-1 h-4 w-4 accent-fjord-600" />
             <span>
-              <span className="font-medium">Prisene mine er inkludert mva</span>
-              <span className="block text-muted">Vanlig for priser til privatpersoner. Besøksbidraget kommer alltid i tillegg.</span>
+              <span className="font-medium">{t.pricesIncludeVat}</span>
+              <span className="block text-muted">{t.pricesIncludeVatHint}</span>
             </span>
           </label>
         </div>
       </Panel>
 
       <Panel className="p-6">
-        <h2 className="flex items-center gap-2 font-semibold"><Landmark className="h-5 w-5 text-fjord-500" /> Fakturaopplysninger</h2>
+        <h2 className="flex items-center gap-2 font-semibold"><Landmark className="h-5 w-5 text-fjord-500" /> {t.invoiceTitle}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label="Navn på faktura"><input className={inputClass} value={form.legalName} onChange={set("legalName")} /></Field>
-          <Field label="Org.nr."><input className={inputClass} value={form.orgNumber} onChange={set("orgNumber")} placeholder="123 456 789" /></Field>
-          <Field label="Adresse"><input className={inputClass} value={form.address} onChange={set("address")} /></Field>
-          <Field label="E-post"><input type="email" className={inputClass} value={form.email} onChange={set("email")} /></Field>
-          <Field label="Kontonummer" hint="Vises på fakturaer som betales til konto."><input className={inputClass} value={form.bankAccount} onChange={set("bankAccount")} /></Field>
+          <Field label={t.legalName}><input className={inputClass} value={form.legalName} onChange={set("legalName")} /></Field>
+          <Field label={t.orgNumber}><input className={inputClass} value={form.orgNumber} onChange={set("orgNumber")} placeholder="123 456 789" /></Field>
+          <Field label={t.address}><input className={inputClass} value={form.address} onChange={set("address")} /></Field>
+          <Field label={t.email}><input type="email" className={inputClass} value={form.email} onChange={set("email")} /></Field>
+          <Field label={t.bankAccount} hint={t.bankAccountHint}><input className={inputClass} value={form.bankAccount} onChange={set("bankAccount")} /></Field>
         </div>
       </Panel>
 
       <div className="flex items-center justify-end gap-3">
         {msg && <span className={msg.ok ? "text-sm text-emerald-700" : "text-sm text-rose-700"}>{msg.text}</span>}
-        <Btn type="submit" variant="primary" disabled={saving}>{saving ? "Lagrer…" : "Lagre"}</Btn>
+        <Btn type="submit" variant="primary" disabled={saving}>{saving ? t.saving : t.save}</Btn>
       </div>
+      </fieldset>
     </form>
   );
 }

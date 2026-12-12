@@ -8,7 +8,7 @@ type Choice = "vipps" | "stripe" | "swish";
 export function PayButtons({
   paymentId,
   options,
-  labels = { card: "Betal med kort", notSetUp: "Utleier har ikke satt opp betaling ennå.", error: "Noe gikk galt" },
+  labels = { card: "Betal med kort", notSetUp: "Verten har ikke satt opp kortbetaling ennå. Kontakt verten.", error: "Noe gikk galt" },
 }: {
   paymentId: string;
   options: Choice[];

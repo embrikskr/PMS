@@ -3,23 +3,20 @@
  * Ren logikk uten server-avhengigheter.
  */
 import type { Invitation, OrgRoleId, TeamMember } from "@/lib/app/types";
+import { settingsText } from "@/i18n/messages/app/settings";
 
-export const ROLE_LABEL: Record<OrgRoleId, string> = {
-  owner: "Eier",
-  admin: "Administrator",
-  manager: "Driftsleder",
-  staff: "Medarbeider",
-  cleaner: "Vasker",
-};
+/**
+ * Rollenavn på norsk (e-post, lagrede navn, serverkode). I dashbordet: roleLabels(locale).
+ * Tekstene står i src/i18n/messages/app/settings.ts.
+ */
+export const ROLE_LABEL: Record<OrgRoleId, string> = settingsText.nb.roleLabel;
 
 /** Én linje om hva hver rolle ser. Hold den i takt med src/lib/permissions.ts (testet i team.test.ts). */
-export const ROLE_TEXT: Record<OrgRoleId, string> = {
-  owner: "Full tilgang, også innstillinger, team og abonnement. Bare en eier kan gi eller ta bort eierrollen.",
-  admin: "Full tilgang, også innstillinger, team og abonnement. Kan ikke endre hvem som er eier.",
-  manager: "Kan endre eiendommer, priser, kanaler og automatisering, og ser betalinger og økonomi. Ikke innstillinger, team eller abonnement.",
-  staff: "Jobber med kalender, bookinger, gjester, innboks og oppgaver. Ser ikke betalinger, økonomi eller priser, og kan ikke endre eiendommer.",
-  cleaner: "Ser bare oppgavene sine og kan oppdatere status og sjekkliste. Ingen tilgang til bookinger, gjester eller økonomi.",
-};
+export const ROLE_TEXT: Record<OrgRoleId, string> = settingsText.nb.roleText;
+
+/** Rollenavn og rolleforklaring på valgt språk (ukjent språk gir norsk). */
+export const roleLabels = (locale: string): Record<OrgRoleId, string> => (settingsText[locale as keyof typeof settingsText] ?? settingsText.nb).roleLabel;
+export const roleTexts = (locale: string): Record<OrgRoleId, string> => (settingsText[locale as keyof typeof settingsText] ?? settingsText.nb).roleText;
 
 export const ROLE_ORDER: OrgRoleId[] = ["owner", "admin", "manager", "staff", "cleaner"];
 

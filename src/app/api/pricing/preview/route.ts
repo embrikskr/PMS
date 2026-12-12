@@ -6,7 +6,8 @@ import { checkRateLimit } from "@/lib/ai/rate-limit";
 import { jsonError } from "@/lib/server/org-route";
 import { aiAdjustPrices } from "@/lib/pricing/ai";
 import { toISO } from "@/lib/pricing/dates";
-import { occupancy, priceNights } from "@/lib/pricing/engine";
+import { isLocale } from "@/i18n/config";
+import { localizeReasons, occupancy, priceNights } from "@/lib/pricing/engine";
 import { pricingErrorResponse } from "@/lib/pricing/http";
 import { PricingRules } from "@/lib/pricing/settings";
 
@@ -57,6 +58,9 @@ export async function POST(req: Request) {
   const input = parsed.data;
   const today = toISO(new Date());
   const booked = new Set(input.bookedNights);
+  // Dashbordspråket (?lang=sv). Regelmotoren og AI-en får norske begrunnelser som før; bare svaret oversettes.
+  const lang = new URL(req.url).searchParams.get("lang");
+  const locale = isLocale(lang) ? lang : "nb";
 
   try {
     let nights = priceNights({ ...input, today, bookedNights: booked });
@@ -90,7 +94,7 @@ export async function POST(req: Request) {
       occupancyPct: occPct,
       summary,
       aiUsed,
-      suggestions: nights.map((n) => ({ ...n, changed: n.price !== n.currentPrice || n.minStay != null })),
+      suggestions: localizeReasons(nights, { ...input, today, bookedNights: booked }, locale).map((n) => ({ ...n, changed: n.price !== n.currentPrice || n.minStay != null })),
     });
   } catch (err) {
     return pricingErrorResponse(err);

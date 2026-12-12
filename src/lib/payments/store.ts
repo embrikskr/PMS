@@ -355,10 +355,10 @@ function daysFromNow(d: number): string {
 function seed(store: MemoryStore) {
   store.accounts.set(DEMO_ORG_ID, {
     organizationId: DEMO_ORG_ID,
-    legalName: "Nordlys Utleie AS",
+    legalName: "Nordic Hosts AS",
     orgNumber: "923 456 789",
     address: "Storgata 12, 9008 Tromsø",
-    email: "post@nordlysutleie.no",
+    email: "post@nordichosts.no",
     stripeAccountId: null,
     stripeChargesEnabled: false,
     vippsMsn: null,
@@ -374,7 +374,7 @@ function seed(store: MemoryStore) {
     pricesIncludeVat: true,
     municipalityCode: "5501",
   });
-  store.accounts.get(DEMO_ORG_ID)!.displayName = "Nordlys Utleie";
+  store.accounts.get(DEMO_ORG_ID)!.displayName = "Nordic Hosts";
   // Demo: to depositum så /app/avtaler viser flyten (planlagt og reservert).
   const holdBase = {
     organizationId: DEMO_ORG_ID,

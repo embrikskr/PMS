@@ -154,6 +154,8 @@ export interface AccountingSettings {
   country: Country;
   /** Organisasjonens valuta (NOK, SEK, DKK, EUR). */
   currency: Currency;
+  /** Organisasjonens språk (nb, sv, da, fi, en), når det er satt. Brukes der leseren ikke har valgt språk selv. */
+  locale?: string | null;
   /** Er organisasjonen (forvalter/utleier) mva-registrert? */
   vatRegistered: boolean;
   /** Er priser til gjest inkl. mva? */

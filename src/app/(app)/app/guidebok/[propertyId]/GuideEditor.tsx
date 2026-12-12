@@ -3,7 +3,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Check, Copy, Eye, EyeOff, Loader2, Plus, RefreshCw, Smartphone, Trash2, X } from "lucide-react";
+import { useAppT } from "@/components/app/AppI18n";
 import { Badge, Button, Card, CardHeader } from "@/components/app/ui";
+import { guidebookText } from "@/i18n/messages/app/guidebook";
 import { GuideView } from "@/components/guide/GuideView";
 import { sectionId } from "@/lib/guidebook/defaults";
 import { SECTION_META, type GuideItem, type GuidebookInput, type GuideSection, type SectionKind } from "@/lib/guidebook/types";
@@ -32,6 +34,8 @@ export function GuideEditor(props: {
   const [pending, start] = useTransition();
   const [mobilePreview, setMobilePreview] = useState(false);
   const ro = props.readOnly;
+  const { locale } = useAppT();
+  const t = guidebookText[locale];
 
   const set = (patch: Partial<GuidebookInput>) => {
     setG((x) => ({ ...x, ...patch }));
@@ -57,7 +61,7 @@ export function GuideEditor(props: {
       if (publish !== undefined) setG(body);
       setToken(r.data.shareToken);
       setDirty(false);
-      setSaved("Lagret");
+      setSaved(t.saved);
       router.refresh();
     });
 
@@ -86,15 +90,15 @@ export function GuideEditor(props: {
     <div className="pb-24">
       <Link href="/app/guidebok" className="mb-3 inline-flex items-center gap-1 text-xs text-muted hover:text-ink">
         <ArrowLeft className="h-3.5 w-3.5" />
-        Gjesteguide
+        {t.title}
       </Link>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-fjord-900 sm:text-[28px]">{props.propertyName}</h1>
           <p className="mt-1 flex items-center gap-2 text-sm text-muted">
-            {g.published ? <Badge tone="green">Publisert</Badge> : <Badge tone="amber">Ikke publisert</Badge>}
-            {props.viewCount > 0 && <span>{props.viewCount} visninger</span>}
-            {props.isNew && !token && <span>Forslag fylt ut fra eiendommen. Se over og lagre.</span>}
+            {g.published ? <Badge tone="green">{t.published}</Badge> : <Badge tone="amber">{t.notPublished}</Badge>}
+            {props.viewCount > 0 && <span>{t.views(props.viewCount)}</span>}
+            {props.isNew && !token && <span>{t.suggested}</span>}
           </p>
         </div>
         {!ro && (
@@ -107,14 +111,14 @@ export function GuideEditor(props: {
             )}
             <Button className="xl:hidden" onClick={() => setMobilePreview(true)}>
               <Smartphone className="h-4 w-4" />
-              Forhåndsvis
+              {t.preview}
             </Button>
             <Button onClick={() => save()} disabled={pending || !dirty}>
               {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-              Lagre
+              {t.save}
             </Button>
             <Button variant="primary" onClick={() => save(!g.published)} disabled={pending}>
-              {g.published ? "Avpubliser" : "Lagre og publiser"}
+              {g.published ? t.unpublish : t.saveAndPublish}
             </Button>
           </div>
         )}
@@ -127,9 +131,9 @@ export function GuideEditor(props: {
           {url && (
             <Card className="flex flex-wrap items-center gap-3 p-4">
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-muted">Lenke til gjestene</p>
+                <p className="text-xs font-medium text-muted">{t.linkLabel}</p>
                 <p className="truncate font-mono text-sm">{fullUrl}</p>
-                {!g.published && <p className="text-[11px] text-sol-600">Lenken virker først når guiden er publisert.</p>}
+                {!g.published && <p className="text-[11px] text-sol-600">{t.linkInactive}</p>}
               </div>
               <Button
                 size="sm"
@@ -140,13 +144,13 @@ export function GuideEditor(props: {
                 }}
               >
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                {copied ? "Kopiert" : "Kopier"}
+                {copied ? t.copied : t.copy}
               </Button>
               {g.published && (
                 <a href={url} target="_blank" rel="noreferrer">
                   <Button size="sm">
                     <Eye className="h-3.5 w-3.5" />
-                    Åpne
+                    {t.open}
                   </Button>
                 </a>
               )}
@@ -154,10 +158,10 @@ export function GuideEditor(props: {
                 <Button
                   size="sm"
                   variant="ghost"
-                  title="Lag ny lenke. Den gamle slutter å virke."
+                  title={t.newLinkTitle}
                   onClick={() =>
                     start(async () => {
-                      if (!window.confirm("Lage ny lenke? Gamle lenker som er sendt til gjester slutter å virke.")) return;
+                      if (!window.confirm(t.confirmNewLink)) return;
                       const r = await regenerateLinkAction(g.id!);
                       if (r.ok) setToken(r.data.shareToken);
                       else setError(r.error);
@@ -165,41 +169,41 @@ export function GuideEditor(props: {
                   }
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
-                  Ny lenke
+                  {t.newLink}
                 </Button>
               )}
             </Card>
           )}
 
           <Card>
-            <CardHeader title="Forside" />
+            <CardHeader title={t.cover} />
             <div className="grid gap-3 px-5 pb-5 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <span className={label}>Tittel</span>
+                <span className={label}>{t.guideTitle}</span>
                 <input className={input} value={g.title} disabled={ro} onChange={(e) => set({ title: e.target.value })} />
               </div>
               <div className="sm:col-span-2">
-                <span className={label}>Ingress</span>
+                <span className={label}>{t.intro}</span>
                 <textarea rows={2} className="w-full rounded-lg bg-white p-2.5 text-sm ring-1 ring-sand-300" value={g.intro} disabled={ro} onChange={(e) => set({ intro: e.target.value })} />
               </div>
               <div className="sm:col-span-2">
-                <span className={label}>Forsidebilde (URL)</span>
+                <span className={label}>{t.coverImage}</span>
                 <input className={input} value={g.coverImageUrl ?? ""} disabled={ro} placeholder="https://…" onChange={(e) => set({ coverImageUrl: e.target.value })} />
               </div>
             </div>
           </Card>
 
           <Card>
-            <CardHeader title="Fakta øverst i guiden" subtitle="Det gjestene trenger oftest, ett trykk unna" />
+            <CardHeader title={t.factsTitle} subtitle={t.factsSubtitle} />
             <div className="grid gap-3 px-5 pb-5 sm:grid-cols-2">
-              <Field l="Adresse" v={g.facts.address} on={(v) => setFacts({ address: v })} ro={ro} wide />
-              <Field l="Wi-Fi-navn" v={g.facts.wifiName} on={(v) => setFacts({ wifiName: v })} ro={ro} />
-              <Field l="Wi-Fi-passord" v={g.facts.wifiPassword} on={(v) => setFacts({ wifiPassword: v })} ro={ro} />
-              <Field l="Innsjekk fra" v={g.facts.checkInTime} on={(v) => setFacts({ checkInTime: v })} ro={ro} />
-              <Field l="Utsjekk innen" v={g.facts.checkOutTime} on={(v) => setFacts({ checkOutTime: v })} ro={ro} />
-              <Field l="Vertens navn" v={g.facts.hostName} on={(v) => setFacts({ hostName: v })} ro={ro} />
-              <Field l="Vertens telefon" v={g.facts.hostPhone} on={(v) => setFacts({ hostPhone: v })} ro={ro} />
-              <Field l="Kartlenke (valgfri)" v={g.facts.mapUrl} on={(v) => setFacts({ mapUrl: v })} ro={ro} wide />
+              <Field l={t.facts.address} v={g.facts.address} on={(v) => setFacts({ address: v })} ro={ro} wide />
+              <Field l={t.facts.wifiName} v={g.facts.wifiName} on={(v) => setFacts({ wifiName: v })} ro={ro} />
+              <Field l={t.facts.wifiPassword} v={g.facts.wifiPassword} on={(v) => setFacts({ wifiPassword: v })} ro={ro} />
+              <Field l={t.facts.checkInTime} v={g.facts.checkInTime} on={(v) => setFacts({ checkInTime: v })} ro={ro} />
+              <Field l={t.facts.checkOutTime} v={g.facts.checkOutTime} on={(v) => setFacts({ checkOutTime: v })} ro={ro} />
+              <Field l={t.facts.hostName} v={g.facts.hostName} on={(v) => setFacts({ hostName: v })} ro={ro} />
+              <Field l={t.facts.hostPhone} v={g.facts.hostPhone} on={(v) => setFacts({ hostPhone: v })} ro={ro} />
+              <Field l={t.facts.mapUrl} v={g.facts.mapUrl} on={(v) => setFacts({ mapUrl: v })} ro={ro} wide />
             </div>
           </Card>
 
@@ -212,9 +216,9 @@ export function GuideEditor(props: {
               {(Object.keys(SECTION_META) as SectionKind[])
                 .filter((k) => k === "custom" || !g.sections.some((s) => s.kind === k))
                 .map((k) => (
-                  <Button key={k} size="sm" onClick={() => set({ sections: [...g.sections, { id: sectionId(), kind: k, title: SECTION_META[k].label, body: "", items: k === "tips" ? [] : undefined }] })}>
+                  <Button key={k} size="sm" onClick={() => set({ sections: [...g.sections, { id: sectionId(), kind: k, title: t.sections[k], body: "", items: k === "tips" ? [] : undefined }] })}>
                     <Plus className="h-3.5 w-3.5" />
-                    {SECTION_META[k].label}
+                    {t.sections[k]}
                   </Button>
                 ))}
             </div>
@@ -223,7 +227,7 @@ export function GuideEditor(props: {
 
         <div className="hidden xl:block">
           <div className="sticky top-20">
-            <p className="mb-2 text-xs font-medium text-muted">Slik ser gjesten den</p>
+            <p className="mb-2 text-xs font-medium text-muted">{t.asGuest}</p>
             <div className="h-[760px] overflow-y-auto rounded-[2rem] border-[10px] border-fjord-950 bg-sand-50 shadow-xl">{preview}</div>
           </div>
         </div>
@@ -231,7 +235,7 @@ export function GuideEditor(props: {
 
       {mobilePreview && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-sand-50 xl:hidden">
-          <button onClick={() => setMobilePreview(false)} className="fixed right-4 top-4 z-10 cursor-pointer rounded-full bg-white p-2 shadow ring-1 ring-sand-200" aria-label="Lukk forhåndsvisning">
+          <button onClick={() => setMobilePreview(false)} className="fixed right-4 top-4 z-10 cursor-pointer rounded-full bg-white p-2 shadow ring-1 ring-sand-200" aria-label={t.closePreview}>
             <X className="h-5 w-5" />
           </button>
           {preview}
@@ -251,24 +255,26 @@ function Field({ l, v, on, ro, wide }: { l: string; v?: string; on: (v: string) 
 }
 
 function SectionEditor({ s, ro, first, last, onChange, onMove }: { s: GuideSection; ro: boolean; first: boolean; last: boolean; onChange: (s: GuideSection | null) => void; onMove: (d: -1 | 1) => void }) {
+  const { locale } = useAppT();
+  const t = guidebookText[locale];
   const setItem = (i: number, it: GuideItem | null) => onChange({ ...s, items: it ? (s.items ?? []).map((x, j) => (j === i ? it : x)) : (s.items ?? []).filter((_, j) => j !== i) });
   return (
     <Card className={s.hidden ? "opacity-60" : ""}>
       <div className="flex items-center gap-2 border-b border-sand-100 px-5 py-2.5">
-        <Badge tone="fjord">{SECTION_META[s.kind].label}</Badge>
-        {s.hidden && <Badge>Skjult</Badge>}
+        <Badge tone="fjord">{t.sections[s.kind]}</Badge>
+        {s.hidden && <Badge>{t.hidden}</Badge>}
         {!ro && (
           <div className="ml-auto flex items-center gap-0.5 text-muted">
-            <IconBtn label="Flytt opp" disabled={first} onClick={() => onMove(-1)}>
+            <IconBtn label={t.moveUp} disabled={first} onClick={() => onMove(-1)}>
               <ArrowUp className="h-3.5 w-3.5" />
             </IconBtn>
-            <IconBtn label="Flytt ned" disabled={last} onClick={() => onMove(1)}>
+            <IconBtn label={t.moveDown} disabled={last} onClick={() => onMove(1)}>
               <ArrowDown className="h-3.5 w-3.5" />
             </IconBtn>
-            <IconBtn label={s.hidden ? "Vis" : "Skjul"} onClick={() => onChange({ ...s, hidden: !s.hidden })}>
+            <IconBtn label={s.hidden ? t.show : t.hide} onClick={() => onChange({ ...s, hidden: !s.hidden })}>
               {s.hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
             </IconBtn>
-            <IconBtn label="Slett seksjon" onClick={() => onChange(null)} danger>
+            <IconBtn label={t.deleteSection} onClick={() => onChange(null)} danger>
               <Trash2 className="h-3.5 w-3.5" />
             </IconBtn>
           </div>
@@ -279,24 +285,24 @@ function SectionEditor({ s, ro, first, last, onChange, onMove }: { s: GuideSecti
         <textarea rows={Math.min(10, Math.max(3, s.body.split("\n").length + 1))} className="w-full rounded-lg bg-white p-3 text-sm leading-relaxed ring-1 ring-sand-300" value={s.body} disabled={ro} onChange={(e) => onChange({ ...s, body: e.target.value })} />
         {(s.kind === "tips" || (s.items && s.items.length > 0)) && (
           <div className="space-y-2">
-            <p className="text-xs font-medium text-muted">Steder</p>
+            <p className="text-xs font-medium text-muted">{t.places}</p>
             {(s.items ?? []).map((it, i) => (
               <div key={i} className="grid gap-2 rounded-xl bg-sand-50 p-3 ring-1 ring-sand-200 sm:grid-cols-[1fr_140px_auto]">
-                <input className={input} placeholder="Navn" value={it.name} disabled={ro} onChange={(e) => setItem(i, { ...it, name: e.target.value })} />
-                <input className={input} placeholder="Kategori" value={it.category ?? ""} disabled={ro} onChange={(e) => setItem(i, { ...it, category: e.target.value })} />
+                <input className={input} placeholder={t.placeName} value={it.name} disabled={ro} onChange={(e) => setItem(i, { ...it, name: e.target.value })} />
+                <input className={input} placeholder={t.placeCategory} value={it.category ?? ""} disabled={ro} onChange={(e) => setItem(i, { ...it, category: e.target.value })} />
                 {!ro && (
-                  <IconBtn label="Fjern sted" onClick={() => setItem(i, null)} danger>
+                  <IconBtn label={t.removePlace} onClick={() => setItem(i, null)} danger>
                     <X className="h-4 w-4" />
                   </IconBtn>
                 )}
-                <input className={`${input} sm:col-span-2`} placeholder="Beskrivelse" value={it.description ?? ""} disabled={ro} onChange={(e) => setItem(i, { ...it, description: e.target.value })} />
-                <input className={`${input} sm:col-span-2`} placeholder="Lenke (valgfri, ellers Google Maps)" value={it.url ?? ""} disabled={ro} onChange={(e) => setItem(i, { ...it, url: e.target.value })} />
+                <input className={`${input} sm:col-span-2`} placeholder={t.placeDescription} value={it.description ?? ""} disabled={ro} onChange={(e) => setItem(i, { ...it, description: e.target.value })} />
+                <input className={`${input} sm:col-span-2`} placeholder={t.placeLink} value={it.url ?? ""} disabled={ro} onChange={(e) => setItem(i, { ...it, url: e.target.value })} />
               </div>
             ))}
             {!ro && (
               <Button size="sm" variant="ghost" onClick={() => onChange({ ...s, items: [...(s.items ?? []), { name: "", category: "" }] })}>
                 <Plus className="h-3.5 w-3.5" />
-                Legg til sted
+                {t.addPlace}
               </Button>
             )}
           </div>

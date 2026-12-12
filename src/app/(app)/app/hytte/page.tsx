@@ -1,10 +1,15 @@
 import { cabinOverview } from "@/lib/cabin/service";
 import { requireOpsOrgForPage } from "@/lib/ops/auth";
 import * as source from "@/lib/ops/source";
+import { getLocale } from "@/i18n/server";
+import { cabinText } from "@/i18n/messages/app/cabin";
 import { CabinView } from "./CabinView";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Hyttedrift" };
+
+export async function generateMetadata() {
+  return { title: cabinText[await getLocale()].title };
+}
 
 export default async function CabinPage() {
   const { orgId } = await requireOpsOrgForPage();

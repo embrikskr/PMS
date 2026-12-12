@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
+import { getLocale } from "@/i18n/server";
+import { pricingText } from "@/i18n/messages/app/pricing";
 import { listPricingEventsAction } from "./actions";
 import { PricingView } from "./PricingView";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Smart prising" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: pricingText[await getLocale()].title };
+}
 
 export default async function PricingPage() {
   // Vertens egne arrangementer. Feiler lesingen (f.eks. migrasjon ikke kjørt), vises siden uten.

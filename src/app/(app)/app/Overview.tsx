@@ -32,14 +32,15 @@ import {
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import clsx from "clsx";
 import { Badge, Button, Card, CardHeader, Photo, Stat, Avatar, Tabs } from "@/components/app/ui";
-import { ChannelIcon } from "@/components/app/ChannelIcon";
-import { ago, d, kr } from "@/lib/app/format";
+import { ChannelIcon, useChannelName } from "@/components/app/ChannelIcon";
+import { ago, d, getNumberLocale, kr, pct } from "@/lib/app/format";
 import { useAi } from "@/lib/app/ai-client";
 import { useAiDrawer } from "@/components/app/AiDrawer";
-import { channelColor, channelName, img } from "@/lib/app/data";
+import { channelColor, img } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
 import { NewPropertyModal } from "@/components/app/NewPropertyModal";
 import { useAppT } from "@/components/app/AppI18n";
+import { shellText } from "@/i18n/messages/app/shell";
 
 type O = ReturnType<typeof useAppT>["a"]["overview"];
 import type { Booking } from "@/lib/app/types";
@@ -68,15 +69,8 @@ function useStored<T>(key: string, initial: T) {
   return [value, set] as const;
 }
 
-const SECTIONS = {
-  ops: "Dagens drift",
-  kpis: "Nøkkeltall",
-  work: "Innboks og oppgaver",
-  opportunities: "Muligheter",
-  revenue: "Inntekter og kanaler",
-  occupancy: "Belegg neste 14 dager",
-  reviews: "Siste anmeldelser",
-} as const;
+/** Seksjonene på oversikten. Navnene står i tekstfilene (overview.sections). */
+const SECTIONS = { ops: true, kpis: true, work: true, opportunities: true, revenue: true, occupancy: true, reviews: true } as const;
 type SectionId = keyof typeof SECTIONS;
 const DEFAULT_LAYOUT: { order: SectionId[]; hidden: SectionId[] } = {
   order: ["ops", "kpis", "work", "opportunities", "revenue", "occupancy", "reviews"],
@@ -96,17 +90,10 @@ export interface ExtraAttention {
   cta: string;
 }
 
-/** Tekster som mangler i de felles tekstfilene. Bare det vi faktisk vet: ingen anslag i kroner eller prosent. */
-const EXTRA = {
-  nb: { facts: "Dagens tall", updated: "Sist oppdatert", gaps: (list: string) => `${list}.`, direct: "Bookinger på din egen bookingside går utenom kanalenes provisjon.", reviews: (avg: string, n: number) => `Snitt ${avg} · ${n} ${n === 1 ? "anmeldelse" : "anmeldelser"}`, noRevenue: "Ingen inntekter å vise ennå. Grafen fylles når bookingene kommer inn.", noBookings: "Ingen bookinger i perioden.", occupancyLegend: "Farge = booket (kanal) · Gult = kort hull mellom bookinger" },
-  sv: { facts: "Dagens siffror", updated: "Senast uppdaterad", gaps: (list: string) => `${list}.`, direct: "Bokningar på din egen bokningssida går utanför kanalernas provision.", reviews: (avg: string, n: number) => `Snitt ${avg} · ${n} ${n === 1 ? "omdöme" : "omdömen"}`, noRevenue: "Inga intäkter att visa ännu. Grafen fylls när bokningarna kommer in.", noBookings: "Inga bokningar under perioden.", occupancyLegend: "Färg = bokat (kanal) · Gult = kort lucka mellan bokningar" },
-  da: { facts: "Dagens tal", updated: "Sidst opdateret", gaps: (list: string) => `${list}.`, direct: "Bookinger på din egen bookingside går uden om kanalernes provision.", reviews: (avg: string, n: number) => `Snit ${avg} · ${n} ${n === 1 ? "anmeldelse" : "anmeldelser"}`, noRevenue: "Ingen indtægter at vise endnu. Grafen fyldes, når bookingerne kommer ind.", noBookings: "Ingen bookinger i perioden.", occupancyLegend: "Farve = booket (kanal) · Gult = kort hul mellem bookinger" },
-  fi: { facts: "Päivän luvut", updated: "Päivitetty viimeksi", gaps: (list: string) => `${list}.`, direct: "Oman varaussivun varauksista ei mene kanavien provisiota.", reviews: (avg: string, n: number) => `Keskiarvo ${avg} · ${n} ${n === 1 ? "arvostelu" : "arvostelua"}`, noRevenue: "Ei vielä tuloja näytettäväksi. Kaavio täyttyy, kun varauksia tulee.", noBookings: "Ei varauksia jaksolla.", occupancyLegend: "Väri = varattu (kanava) · Keltainen = lyhyt aukko varausten välissä" },
-  en: { facts: "Today's numbers", updated: "Last updated", gaps: (list: string) => `${list}.`, direct: "Bookings on your own booking site avoid channel commission.", reviews: (avg: string, n: number) => `Average ${avg} · ${n} ${n === 1 ? "review" : "reviews"}`, noRevenue: "No revenue to show yet. The chart fills in as bookings arrive.", noBookings: "No bookings in the period.", occupancyLegend: "Colour = booked (channel) · Yellow = short gap between bookings" },
-} as const;
+/** Tekstene som ikke ligger i de delte filene (shellText.overview). Bare det vi faktisk vet: ingen anslag i kroner eller prosent. */
 function useExtra() {
   const { locale } = useAppT();
-  return EXTRA[locale as keyof typeof EXTRA] ?? EXTRA.nb;
+  return shellText[locale].overview;
 }
 
 /**
@@ -345,13 +332,12 @@ function Hero({ onCustomize }: { onCustomize: () => void }) {
 
   // Uten AI-svar (ingen nøkkel, feil eller demomodus) vises en ren oppsummering av dagens tall,
   // ikke en ferdigskrevet eksempeltekst.
-  const pl = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   const facts = [
-    `I dag: ${pl(input.arrivals, "innsjekk", "innsjekker")} og ${pl(input.departures, "utsjekk", "utsjekker")}.`,
-    input.unread ? `${pl(input.unread, "ulest melding", "uleste meldinger")}.` : "Ingen uleste meldinger.",
-    input.tasks ? `${pl(input.tasks, "oppgave", "oppgaver")} i dag.` : "",
-    `Belegg neste 30 dager: ${input.occupancy} %.`,
-    input.gaps ? `${pl(input.gaps, "kort hull", "korte hull")} mellom bookinger de neste tre ukene.` : "",
+    x.factsToday(input.arrivals, input.departures),
+    x.factsUnread(input.unread),
+    input.tasks ? x.factsTasks(input.tasks) : "",
+    x.factsOccupancy(input.occupancy),
+    input.gaps ? x.factsGaps(input.gaps) : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -600,7 +586,7 @@ function Kpis() {
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {/* Endring mot i fjor vises bare når vi har fjorårets tall. */}
       <Stat label={o.kpis.revenue} value={kr(k.revenue)} delta={k.revenueDelta ?? undefined} hint={k.revenueDelta === null ? undefined : o.kpis.vsLastYear} icon={<Wallet className="h-4 w-4" />} />
-      <Stat label={o.kpis.occupancy} value={`${Math.round(k.occ30)} %`} icon={<Percent className="h-4 w-4" />} />
+      <Stat label={o.kpis.occupancy} value={pct(k.occ30)} icon={<Percent className="h-4 w-4" />} />
       <Stat label={o.kpis.adr} value={kr(k.adr)} icon={<TrendingUp className="h-4 w-4" />} />
       <Stat label={o.kpis.revpar} value={kr(k.revpar)} hint={o.kpis.upcoming(k.upcoming)} icon={<CalendarCheck className="h-4 w-4" />} />
     </div>
@@ -610,7 +596,8 @@ function Kpis() {
 /* ---------- Innboks og oppgaver ---------- */
 
 function Work() {
-  const o = useAppT().a.overview;
+  const { overview: o, tasks: taskText } = useAppT().a;
+  const types = taskText.types;
   const { conversations, getGuest, tasks, today, getProperty, activeBookings, guestFor } = useData();
   const unread = conversations.filter((c) => c.unread);
   const requests = activeBookings.filter((b) => b.status === "forespørsel");
@@ -676,7 +663,7 @@ function Work() {
                     {getProperty(t.propertyId).nickname} · {t.assignee}
                   </p>
                 </div>
-                {late ? <Badge tone="amber">{o.work.late}</Badge> : <Badge tone={t.status === "doing" ? "fjord" : "neutral"}>{t.status === "doing" ? o.work.doing : t.type}</Badge>}
+                {late ? <Badge tone="amber">{o.work.late}</Badge> : <Badge tone={t.status === "doing" ? "fjord" : "neutral"}>{t.status === "doing" ? o.work.doing : (types[t.type] ?? t.type)}</Badge>}
               </li>
             );
           })}
@@ -786,6 +773,7 @@ function Revenue() {
   const o = useAppT().a.overview;
   const x = useExtra();
   const { monthlyRevenue, channelMix } = useData();
+  const channelName = useChannelName();
   const chart = monthlyRevenue.map((m) => ({ name: d(m.month, "MMM"), revenue: m.revenue, lastYear: m.lastYear }));
   const mix = channelMix();
   const hasRevenue = chart.some((m) => m.revenue > 0 || m.lastYear > 0);
@@ -872,6 +860,7 @@ function Occupancy() {
   const o = useAppT().a.overview;
   const x = useExtra();
   const { properties, today, staysOn, gaps, guestFor, occupancy } = useData();
+  const channelName = useChannelName();
   const holes = gaps(21);
   return (
         <Card>
@@ -936,7 +925,7 @@ function Reviews() {
       <Card>
         <CardHeader
           title={o.sections.reviews}
-          subtitle={x.reviews(avg.toLocaleString("nb-NO", { minimumFractionDigits: 1, maximumFractionDigits: 1 }), reviews.length)}
+          subtitle={x.reviews(avg.toLocaleString(getNumberLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }), reviews.length)}
           action={<Link href="/app/anmeldelser" className="flex items-center text-xs font-medium text-fjord-600 hover:underline">{o.reviews.all} <ChevronRight className="h-3 w-3" /></Link>}
         />
         <div className="grid gap-3 px-5 pb-5 md:grid-cols-3">

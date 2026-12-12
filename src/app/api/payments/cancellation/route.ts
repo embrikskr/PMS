@@ -1,4 +1,5 @@
 import { requireOrgContext, requireOrganizationId } from "@/lib/payments/auth";
+import { isGuestLang } from "@/lib/guest-lang";
 import { handleError, json, readJson } from "@/lib/payments/http";
 import { describePolicy } from "@/lib/payments/policies";
 import { getCancellationPolicy } from "@/lib/payments/policy-store";
@@ -14,7 +15,9 @@ async function paymentsFor(org: string, bookingId: string) {
  * Avbestillingsdialogen i bookingdetaljen: regelen som gjelder for bookingen (lagret på betalingen
  * ved kjøp, ellers gjeldende regel for eiendommen) og hva den gir i refusjon i dag.
  * `payment` er null når bookingen ikke er betalt gjennom systemet, og for roller uten innsyn i
- * betalinger (personale ser regelen, ikke beløpene).
+ * betalinger (personale ser regelen, ikke beløpene). `canRefund` sier om innlogget bruker selv kan
+ * refundere (samme krav som POST), så dialogen kan skille «ikke betalt med kort» fra «mangler tilgang».
+ * `?lang=` er dashbordets språk for regellinjene (nb når gjestetekstene ikke finnes på språket).
  */
 export async function GET(req: Request) {
   try {
@@ -23,13 +26,16 @@ export async function GET(req: Request) {
     const q = new URL(req.url).searchParams;
     const bookingId = q.get("bookingId");
     const propertyId = q.get("propertyId");
+    const lang = q.get("lang");
+    const canRefund = await requireOrgContext({ write: true, permission: "payments.manage" }).then(() => true, () => false);
     const current = await getCancellationPolicy(org, propertyId);
     const payments = bookingId && ctx.canManage ? await paymentsFor(org, bookingId) : [];
     const p = payments[0] ?? null;
     const policy = p ? policyForPayment(p, current) : current;
     const preview = p ? await previewPolicyRefund(p) : null;
     return json({
-      policy: { id: policy.id, name: policy.name, tiers: policy.tiers, lines: describePolicy(policy, "nb") },
+      policy: { id: policy.id, name: policy.name, tiers: policy.tiers, lines: describePolicy(policy, isGuestLang(lang) ? lang : "nb") },
+      canRefund,
       payment: p && preview
         ? {
             id: p.id,

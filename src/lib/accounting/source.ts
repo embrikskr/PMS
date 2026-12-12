@@ -261,6 +261,7 @@ async function loadLive(): Promise<LoadedAccounting> {
       orgNumber: o.org_number,
       country,
       currency: currencyFor(o.currency, country) as Currency,
+      locale: (o as { locale?: string | null }).locale ?? null,
       vatRegistered: o.vat_registered,
       pricesIncludeVat: (payAcc.data as Row | null)?.prices_include_vat !== false,
       accounts: { ...DEFAULT_ACCOUNTS, ...(((settings.data as Row | null)?.accounts as object) ?? {}) },
@@ -333,7 +334,7 @@ export async function loadAccounting(): Promise<LoadedAccounting> {
     statementStatus: { ...s.statementStatus },
     compliance,
     lodgingTaxRules: lodgingTaxRules({ customRules: compliance.customRules }),
-    settings: { ...s.settings, orgName: snapshot?.org.name ?? s.settings.orgName, country, currency },
+    settings: { ...s.settings, orgName: snapshot?.org.name ?? s.settings.orgName, country, currency, locale: snapshot?.org.locale ?? null },
     owners: s.owners.map((o) => ({ ...o, agreement: { ...o.agreement } })),
     properties: props.map((p) => fromAppProperty(p, s.propertyOwner, true)),
     bookings: bookings.map((b) => fromAppBooking(b, (id) => guestNames.get(id))),
@@ -566,6 +567,8 @@ export interface PortalData {
   /** Forvalterens valuta og land (for beløp og mva på honorar). */
   currency: Currency;
   country: Country;
+  /** Organisasjonens språk når det er kjent (ellers brukes landets språk). */
+  locale: string | null;
   today: string;
 }
 
@@ -591,6 +594,7 @@ export async function loadPortalData(owner: Owner): Promise<PortalData> {
       orgNumber: data.settings.orgNumber,
       currency: data.settings.currency,
       country: data.settings.country,
+      locale: data.settings.locale ?? null,
       today: data.today,
     };
   }
@@ -641,6 +645,7 @@ export async function loadPortalData(owner: Owner): Promise<PortalData> {
     orgNumber: ((org as Row | null)?.org_number as string) ?? null,
     currency: currencyFor((org as Row | null)?.currency as string | null, orgCountry) as Currency,
     country: orgCountry,
+    locale: ((org as Row | null)?.locale as string | undefined) ?? null,
     today: isoDay(new Date()),
   };
 }

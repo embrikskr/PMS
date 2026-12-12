@@ -53,12 +53,15 @@ const CHANNEL_NAMES: Record<string, string> = {
   other: "annen kanal",
 };
 
+const CURRENCY_SYMBOL: Record<string, string> = { NOK: "kr", SEK: "kr", DKK: "kr.", EUR: "€" };
+
 export function formatMoney(n: number, currency = "NOK") {
   const v = new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 0 }).format(Math.round(n));
-  return currency === "NOK" ? `${v} kr` : `${v} ${currency}`;
+  // Gjestene ser symbolet slik det skrives i landet (kr, kr., €), ikke valutakoden.
+  return `${v} ${CURRENCY_SYMBOL[currency.toUpperCase()] ?? currency}`;
 }
 
-const LOCALES: Record<string, string> = { nb: "nb-NO", no: "nb-NO", nn: "nn-NO", sv: "sv-SE", da: "da-DK", en: "en-GB", de: "de-DE", fr: "fr-FR", nl: "nl-NL" };
+const LOCALES: Record<string, string> = { nb: "nb-NO", no: "nb-NO", nn: "nn-NO", sv: "sv-SE", da: "da-DK", fi: "fi-FI", en: "en-GB", de: "de-DE", fr: "fr-FR", nl: "nl-NL" };
 
 export function formatDay(isoDate: string, lang = "nb") {
   const [y, m, d] = isoDate.split("-").map(Number);

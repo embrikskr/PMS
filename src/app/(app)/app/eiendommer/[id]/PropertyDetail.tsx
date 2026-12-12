@@ -10,16 +10,18 @@ import { addDays } from "date-fns";
 import { ArrowDown, ArrowLeft, ArrowUp, Bath, BedDouble, BookOpen, ImagePlus, MapPin, Plus, Star, Trash2, Upload, Users, X } from "lucide-react";
 import { Badge, Button, Card, CardHeader, Photo, Tabs } from "@/components/app/ui";
 import { ActionError, ConfirmDialog, InlineError, InlineNotice, SaveButton, useSave } from "@/components/app/ActionFeedback";
-import { ChannelIcon } from "@/components/app/ChannelIcon";
-import { kr, range } from "@/lib/app/format";
+import { ChannelIcon, useChannelName } from "@/components/app/ChannelIcon";
+import { useAppT } from "@/components/app/AppI18n";
+import { propertiesText } from "@/i18n/messages/app/properties";
+import { getCurrency, getNumberLocale, kr, pct, range } from "@/lib/app/format";
 import { useAi } from "@/lib/app/ai-client";
 import type { Property, PropertyType } from "@/lib/app/types";
 import type { PropertyInput } from "@/lib/data/types";
-import { channelName, img } from "@/lib/app/data";
+import { img } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
 import { canEditProperties, canManageTeam } from "@/lib/data/team";
 import { isImageRef, MAX_IMAGES } from "@/lib/data/validate";
-import { LODGING_TAX_RULES } from "@/lib/billing/tax";
+import { defaultLodgingTaxRules } from "@/lib/billing/tax";
 import { createClient } from "@/lib/supabase/client";
 import { archivePropertyAction, updatePropertyAction } from "../../actions";
 
@@ -27,9 +29,10 @@ type Tab = "oversikt" | "detaljer" | "priser" | "bilder" | "kanaler";
 
 const TYPES: PropertyType[] = ["Hytte", "Leilighet", "Hus", "Rorbu", "Lodge"];
 const COUNTRIES: Property["country"][] = ["Norge", "Sverige", "Danmark", "Finland"];
-const STATUS_LABEL: Record<Property["status"], string> = { aktiv: "Aktiv", pause: "Pauset", utkast: "Utkast" };
 const STATUS_TONE: Record<Property["status"], "green" | "amber" | "neutral"> = { aktiv: "green", pause: "amber", utkast: "neutral" };
-const AMENITY_SUGGESTIONS = ["Wifi", "Parkering", "Kjøkken", "Oppvaskmaskin", "Vaskemaskin", "Peis", "Badstue", "Badestamp", "Elbillader", "Sengetøy inkludert", "Barneseng", "Kjæledyr tillatt"];
+
+/** Tekstene for eiendomssiden på valgt språk. */
+const useT = () => propertiesText[useAppT().locale];
 
 const field = "mt-1 h-10 w-full rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300 outline-none focus:ring-fjord-400 disabled:bg-sand-50 disabled:text-muted";
 const area = "mt-1 w-full rounded-xl bg-white p-3 text-sm ring-1 ring-sand-300 outline-none focus:ring-fjord-400 disabled:bg-sand-50 disabled:text-muted";
@@ -47,6 +50,7 @@ function Label({ text, hint, children, className }: { text: string; hint?: strin
 export function PropertyDetail({ id }: { id: string }) {
   const { guestFor, activeBookings, getProperty, reviews, today, occupancy, revenueBetween, user } = useData();
   const p = getProperty(id);
+  const t = useT();
   const [tab, setTab] = useState<Tab>("oversikt");
   const canEdit = canEditProperties(user.role);
   const upcoming = activeBookings.filter((b) => b.propertyId === p.id && b.checkOut > today).slice(0, 5);
@@ -56,7 +60,7 @@ export function PropertyDetail({ id }: { id: string }) {
 
   return (
     <div>
-      <Link href="/app/eiendommer" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" />Eiendommer</Link>
+      <Link href="/app/eiendommer" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" />{t.detail.back}</Link>
 
       {photos.length > 0 ? (
         <div className={`grid h-[300px] gap-2 overflow-hidden rounded-3xl ${photos.length === 1 ? "grid-cols-1" : "grid-cols-1 md:grid-cols-3"}`}>
@@ -70,7 +74,7 @@ export function PropertyDetail({ id }: { id: string }) {
       ) : (
         <button type="button" onClick={() => setTab("bilder")} className="flex h-40 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-sand-300 text-sm text-muted hover:border-fjord-300 hover:text-fjord-700">
           <ImagePlus className="h-6 w-6" />
-          Ingen bilder ennå. Legg til bilder.
+          {t.detail.noPhotos}
         </button>
       )}
 
@@ -78,46 +82,46 @@ export function PropertyDetail({ id }: { id: string }) {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-3xl font-semibold text-fjord-900">{p.name}</h1>
-            <Badge tone={STATUS_TONE[p.status]}>{STATUS_LABEL[p.status]}</Badge>
+            <Badge tone={STATUS_TONE[p.status]}>{t.status[p.status]}</Badge>
           </div>
           <p className="mt-1 flex flex-wrap items-center gap-3 text-sm text-muted">
             {(p.city || p.region) && <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{[p.city, p.region].filter(Boolean).join(", ")}</span>}
             {p.reviewCount > 0 && <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-sol-400 text-sol-400" />{p.rating.toFixed(2)} ({p.reviewCount})</span>}
-            <span className="flex items-center gap-1"><BedDouble className="h-3.5 w-3.5" />{p.bedrooms} soverom · {p.beds} senger</span>
-            <span className="flex items-center gap-1"><Bath className="h-3.5 w-3.5" />{p.bathrooms} bad</span>
-            <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{p.maxGuests} gjester</span>
+            <span className="flex items-center gap-1"><BedDouble className="h-3.5 w-3.5" />{t.detail.bedsLine(p.bedrooms, p.beds)}</span>
+            <span className="flex items-center gap-1"><Bath className="h-3.5 w-3.5" />{t.detail.baths(p.bathrooms)}</span>
+            <span className="flex items-center gap-1"><Users className="h-3.5 w-3.5" />{t.detail.guests(p.maxGuests)}</span>
           </p>
         </div>
         <Tabs
           value={tab}
           onChange={setTab}
           tabs={[
-            { id: "oversikt", label: "Oversikt" },
-            { id: "detaljer", label: "Detaljer" },
-            { id: "priser", label: "Priser og regler" },
-            { id: "bilder", label: "Bilder", count: p.images.length },
-            { id: "kanaler", label: "Kanaler" },
+            { id: "oversikt", label: t.detail.tabs.oversikt },
+            { id: "detaljer", label: t.detail.tabs.detaljer },
+            { id: "priser", label: t.detail.tabs.priser },
+            { id: "bilder", label: t.detail.tabs.bilder, count: p.images.length },
+            { id: "kanaler", label: t.detail.tabs.kanaler },
           ]}
         />
       </div>
 
-      {!canEdit && <InlineNotice className="mb-4">Du kan se eiendommen, men bare eier, administrator og driftsleder kan endre den.</InlineNotice>}
+      {!canEdit && <InlineNotice className="mb-4">{t.detail.readOnly}</InlineNotice>}
 
       {tab === "oversikt" && (
         <div className="grid gap-6 xl:grid-cols-3">
           <div className="space-y-6 xl:col-span-2">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               {[
-                { l: "Belegg 30 d", v: `${Math.round(occ)} %` },
-                { l: "Inntekt 30 d", v: kr(revenueBetween(today, addDays(today, 30), p.id)) },
-                { l: "Grunnpris", v: kr(p.baseRate) },
-                { l: "Rengjøring", v: kr(p.cleaningFee) },
+                { l: t.detail.statOccupancy, v: pct(occ) },
+                { l: t.detail.statRevenue, v: kr(revenueBetween(today, addDays(today, 30), p.id)) },
+                { l: t.detail.statBaseRate, v: kr(p.baseRate) },
+                { l: t.detail.statCleaning, v: kr(p.cleaningFee) },
               ].map((x) => (
                 <Card key={x.l} className="p-4"><p className="text-xs text-muted">{x.l}</p><p className="mt-1 text-xl font-semibold tabular-nums">{x.v}</p></Card>
               ))}
             </div>
             <Card>
-              <CardHeader title="Kommende opphold" action={<Link href="/app/kalender" className="text-xs font-medium text-fjord-600 hover:underline">Kalender</Link>} />
+              <CardHeader title={t.detail.upcoming} action={<Link href="/app/kalender" className="text-xs font-medium text-fjord-600 hover:underline">{t.detail.calendar}</Link>} />
               <ul className="px-3 pb-3">
                 {upcoming.map((b) => {
                   const g = guestFor(b);
@@ -132,39 +136,39 @@ export function PropertyDetail({ id }: { id: string }) {
                     </li>
                   );
                 })}
-                {upcoming.length === 0 && <li className="px-2 pb-2 text-sm text-muted">Ingen kommende opphold.</li>}
+                {upcoming.length === 0 && <li className="px-2 pb-2 text-sm text-muted">{t.detail.noUpcoming}</li>}
               </ul>
             </Card>
             <Card>
-              <CardHeader title="Fasiliteter" action={canEdit ? <button onClick={() => setTab("detaljer")} className="cursor-pointer text-xs font-medium text-fjord-600 hover:underline">Endre</button> : undefined} />
+              <CardHeader title={t.detail.amenities} action={canEdit ? <button onClick={() => setTab("detaljer")} className="cursor-pointer text-xs font-medium text-fjord-600 hover:underline">{t.detail.edit}</button> : undefined} />
               <div className="flex flex-wrap gap-2 px-5 pb-5">
                 {p.amenities.map((a) => <span key={a} className="rounded-full bg-sand-50 px-3 py-1 text-sm ring-1 ring-sand-200">{a}</span>)}
-                {p.amenities.length === 0 && <p className="text-sm text-muted">Ingen fasiliteter lagt inn.</p>}
+                {p.amenities.length === 0 && <p className="text-sm text-muted">{t.detail.noAmenities}</p>}
               </div>
             </Card>
           </div>
           <div className="space-y-6">
             <StatusCard p={p} canEdit={canEdit} canArchive={canManageTeam(user.role)} />
             <Card>
-              <CardHeader title="Opphold" />
+              <CardHeader title={t.detail.stay} />
               <dl className="space-y-3 px-5 pb-5 text-sm">
-                <div className="flex justify-between"><dt className="text-muted">Inn / ut</dt><dd>{p.checkInTime} / {p.checkOutTime}</dd></div>
-                <div className="flex justify-between"><dt className="text-muted">Minimum netter</dt><dd>{p.minNights ?? 1}</dd></div>
-                {p.owner && <div className="flex justify-between"><dt className="text-muted">Eier</dt><dd>{p.owner}</dd></div>}
-                {p.cleaner && <div className="flex justify-between"><dt className="text-muted">Renhold</dt><dd>{p.cleaner}</dd></div>}
-                {p.wifiName && <div className="flex justify-between"><dt className="text-muted">Wifi</dt><dd>{p.wifiName}</dd></div>}
+                <div className="flex justify-between"><dt className="text-muted">{t.detail.inOut}</dt><dd>{p.checkInTime} / {p.checkOutTime}</dd></div>
+                <div className="flex justify-between"><dt className="text-muted">{t.detail.minNights}</dt><dd>{p.minNights ?? 1}</dd></div>
+                {p.owner && <div className="flex justify-between"><dt className="text-muted">{t.detail.owner}</dt><dd>{p.owner}</dd></div>}
+                {p.cleaner && <div className="flex justify-between"><dt className="text-muted">{t.detail.cleaner}</dt><dd>{p.cleaner}</dd></div>}
+                {p.wifiName && <div className="flex justify-between"><dt className="text-muted">{t.detail.wifi}</dt><dd>{p.wifiName}</dd></div>}
               </dl>
               <div className="border-t border-sand-200 px-5 py-3">
-                <Link href={`/app/guidebok/${p.id}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-fjord-600 hover:underline"><BookOpen className="h-4 w-4" />Gjesteguide</Link>
+                <Link href={`/app/guidebok/${p.id}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-fjord-600 hover:underline"><BookOpen className="h-4 w-4" />{t.detail.guide}</Link>
               </div>
             </Card>
             <Card>
-              <CardHeader title="Siste anmeldelser" />
+              <CardHeader title={t.detail.latestReviews} />
               <ul className="space-y-3 px-5 pb-5">
                 {propReviews.slice(0, 2).map((r) => (
                   <li key={r.id} className="text-sm"><p className="text-sol-500">{"★".repeat(Math.round(r.rating))}</p><p className="text-ink/80">{r.text}</p></li>
                 ))}
-                {propReviews.length === 0 && <p className="text-sm text-muted">Ingen anmeldelser ennå.</p>}
+                {propReviews.length === 0 && <p className="text-sm text-muted">{t.detail.noReviews}</p>}
               </ul>
             </Card>
           </div>
@@ -183,12 +187,13 @@ export function PropertyDetail({ id }: { id: string }) {
 
 function StatusCard({ p, canEdit, canArchive }: { p: Property; canEdit: boolean; canArchive: boolean }) {
   const router = useRouter();
+  const t = useT().statusCard;
   const save = useSave();
   const archive = useSave();
   const [confirm, setConfirm] = useState(false);
   return (
     <Card>
-      <CardHeader title="Status" />
+      <CardHeader title={t.title} />
       <div className="space-y-3 px-5 pb-5 text-sm">
         <div className="flex gap-1.5">
           {(["aktiv", "pause"] as const).map((s) => (
@@ -199,30 +204,30 @@ function StatusCard({ p, canEdit, canArchive }: { p: Property; canEdit: boolean;
               onClick={() => save.run(() => updatePropertyAction(p.id, { status: s }))}
               className={`h-9 flex-1 cursor-pointer rounded-xl text-sm font-medium ring-1 disabled:cursor-default ${p.status === s ? "bg-fjord-800 text-white ring-fjord-800" : "bg-white text-ink ring-sand-300 hover:bg-sand-100 disabled:opacity-50"}`}
             >
-              {s === "aktiv" ? "Aktiv" : "Pause"}
+              {s === "aktiv" ? t.active : t.pause}
             </button>
           ))}
         </div>
         <p className="text-xs text-muted">
           {p.status === "aktiv"
-            ? "Eiendommen kan bookes på bookingsiden din."
+            ? t.textActive
             : p.status === "pause"
-              ? "Eiendommen er skjult på bookingsiden din. Bookinger du allerede har, ligger som før."
-              : "Utkast: eiendommen vises ikke på bookingsiden før du setter den til aktiv."}
-          {save.status === "saving" && " Lagrer …"}
+              ? t.textPaused
+              : t.textDraft}
+          {save.status === "saving" && t.saving}
         </p>
         <ActionError state={save} />
         {canArchive && (
           <button type="button" onClick={() => { archive.reset(); setConfirm(true); }} className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-rose-700 hover:underline">
-            <Trash2 className="h-3.5 w-3.5" />Arkiver eiendommen
+            <Trash2 className="h-3.5 w-3.5" />{t.archive}
           </button>
         )}
       </div>
       {confirm && (
         <ConfirmDialog
-          title={`Arkivere ${p.name}?`}
-          text="Eiendommen forsvinner fra dashbordet og bookingsiden. Tidligere bookinger og regnskap beholdes. Har den kommende opphold, må de flyttes eller avbestilles først."
-          confirmLabel="Arkiver"
+          title={t.archiveTitle(p.name)}
+          text={t.archiveText}
+          confirmLabel={t.archiveConfirm}
           busy={archive.status === "saving"}
           error={archive.error}
           onCancel={() => setConfirm(false)}
@@ -272,6 +277,9 @@ function DetailsForm({ p, canEdit }: { p: Property; canEdit: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [p.id],
   );
+  const { locale } = useAppT();
+  const pt = propertiesText[locale];
+  const t = pt.form;
   const [f, setF] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const [amenity, setAmenity] = useState("");
@@ -281,7 +289,13 @@ function DetailsForm({ p, canEdit }: { p: Property; canEdit: boolean }) {
   const dirty = JSON.stringify(f) !== JSON.stringify(saved);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const txt = (k: keyof typeof f) => ({ value: f[k] as string, disabled: !canEdit, onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => set(k, e.target.value as never) });
-  const taxRule = LODGING_TAX_RULES.find((r) => r.municipalityCode === f.municipalityCode.trim());
+  // Kommuneregisteret (alle kommuner med vedtatt besøksbidrag), ikke den gamle faste listen.
+  const taxRules = useMemo(() => defaultLodgingTaxRules(), []);
+  const taxRule = taxRules.find((r) => r.municipalityCode === f.municipalityCode.trim());
+  const taxFrom = (iso: string) => {
+    const [y, m, dd] = iso.split("-").map(Number);
+    return y && m && dd ? new Date(y, m - 1, dd).toLocaleDateString(getNumberLocale(), { day: "2-digit", month: "2-digit", year: "numeric" }) : iso;
+  };
 
   function addAmenity(v: string) {
     const a = v.trim();
@@ -293,8 +307,8 @@ function DetailsForm({ p, canEdit }: { p: Property; canEdit: boolean }) {
     e.preventDefault();
     setLocalError(null);
     const n = (v: string) => Number(v.replace(",", "."));
-    if (f.name.trim().length < 2) return setLocalError("Gi eiendommen et navn.");
-    if ([f.maxGuests, f.bedrooms, f.beds, f.bathrooms].some((v) => v.trim() === "" || Number.isNaN(n(v)))) return setLocalError("Fyll inn gjester, soverom, senger og bad med tall.");
+    if (f.name.trim().length < 2) return setLocalError(t.errName);
+    if ([f.maxGuests, f.bedrooms, f.beds, f.bathrooms].some((v) => v.trim() === "" || Number.isNaN(n(v)))) return setLocalError(t.errNumbers);
     const patch: Partial<PropertyInput> = {
       ...f,
       maxGuests: n(f.maxGuests),
@@ -310,33 +324,33 @@ function DetailsForm({ p, canEdit }: { p: Property; canEdit: boolean }) {
     <form onSubmit={submit} className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader title="Navn og beskrivelse" />
+          <CardHeader title={t.cardName} />
           <div className="space-y-4 px-5 pb-5">
-            <Label text="Navn som gjestene ser"><input {...txt("name")} maxLength={120} className={field} /></Label>
+            <Label text={t.name}><input {...txt("name")} maxLength={120} className={field} /></Label>
             <div className="grid grid-cols-2 gap-4">
-              <Label text="Kortnavn (internt)"><input {...txt("nickname")} maxLength={60} className={field} /></Label>
-              <Label text="Type">
-                <select {...txt("type")} className={field}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select>
+              <Label text={t.nickname}><input {...txt("nickname")} maxLength={60} className={field} /></Label>
+              <Label text={t.type}>
+                <select {...txt("type")} className={field}>{TYPES.map((x) => <option key={x} value={x}>{pt.types[x]}</option>)}</select>
               </Label>
             </div>
-            <Label text="Beskrivelse"><textarea {...txt("description")} rows={7} maxLength={6000} className={area} /></Label>
+            <Label text={t.description}><textarea {...txt("description")} rows={7} maxLength={6000} className={area} /></Label>
             {canEdit && (
               <div>
-                <Button type="button" size="sm" disabled={ai.loading} onClick={() => ai.run({ property: { ...p, name: f.name, description: f.description, amenities: f.amenities }, language: "nb", tone: "varm", channel: "direct" })}>
-                  {ai.loading ? "Skriver …" : "Foreslå tekst"}
+                <Button type="button" size="sm" disabled={ai.loading} onClick={() => ai.run({ property: { ...p, name: f.name, description: f.description, amenities: f.amenities }, language: locale, tone: "varm", channel: "direct" })}>
+                  {ai.loading ? t.suggesting : t.suggest}
                 </Button>
                 {ai.result?.source === "unavailable" && (
-                  <p className="mt-2 text-sm text-rose-700" role="alert">{ai.result.error ?? "Fikk ikke laget et forslag. Prøv igjen."}</p>
+                  <p className="mt-2 text-sm text-rose-700" role="alert">{ai.result.error ?? t.suggestFailed}</p>
                 )}
                 {ai.result && ai.result.source !== "unavailable" && (
                   <div className="mt-3 rounded-2xl bg-sand-50 p-4 ring-1 ring-sand-200">
-                    <p className="text-xs font-medium text-muted">{ai.result.source === "ai" ? "Forslag fra Los" : "Eksempel (AI er ikke koblet til)"}</p>
+                    <p className="text-xs font-medium text-muted">{ai.result.source === "ai" ? t.fromLos : t.example}</p>
                     <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{ai.result.text}</p>
                     <div className="mt-3 flex gap-2">
-                      <Button type="button" size="sm" variant="primary" onClick={() => { set("description", ai.result!.text); ai.setResult(null); }}>Bruk teksten</Button>
-                      <Button type="button" size="sm" onClick={() => ai.setResult(null)}>Forkast</Button>
+                      <Button type="button" size="sm" variant="primary" onClick={() => { set("description", ai.result!.text); ai.setResult(null); }}>{t.useText}</Button>
+                      <Button type="button" size="sm" onClick={() => ai.setResult(null)}>{t.discard}</Button>
                     </div>
-                    <p className="mt-2 text-xs text-muted">Teksten lagres først når du trykker Lagre.</p>
+                    <p className="mt-2 text-xs text-muted">{t.savedOnSave}</p>
                   </div>
                 )}
               </div>
@@ -345,53 +359,53 @@ function DetailsForm({ p, canEdit }: { p: Property; canEdit: boolean }) {
         </Card>
 
         <Card>
-          <CardHeader title="Adresse og registrering" />
+          <CardHeader title={t.cardAddress} />
           <div className="grid grid-cols-2 gap-4 px-5 pb-5">
-            <Label text="Gateadresse" className="col-span-2"><input {...txt("address")} maxLength={160} autoComplete="off" className={field} /></Label>
-            <Label text="Postnummer"><input {...txt("postalCode")} maxLength={12} className={field} /></Label>
-            <Label text="Sted"><input {...txt("city")} maxLength={80} className={field} /></Label>
-            <Label text="Region / fylke"><input {...txt("region")} maxLength={80} className={field} /></Label>
-            <Label text="Land">
-              <select {...txt("country")} className={field}>{COUNTRIES.map((c) => <option key={c}>{c}</option>)}</select>
+            <Label text={t.street} className="col-span-2"><input {...txt("address")} maxLength={160} autoComplete="off" className={field} /></Label>
+            <Label text={t.postalCode}><input {...txt("postalCode")} maxLength={12} className={field} /></Label>
+            <Label text={t.city}><input {...txt("city")} maxLength={80} className={field} /></Label>
+            <Label text={t.region}><input {...txt("region")} maxLength={80} className={field} /></Label>
+            <Label text={t.country}>
+              <select {...txt("country")} className={field}>{COUNTRIES.map((c) => <option key={c} value={c}>{pt.countries[c]}</option>)}</select>
             </Label>
-            <Label text="Kommune"><input {...txt("municipality")} maxLength={80} className={field} /></Label>
-            <Label text="Kommunenummer" hint={taxRule ? `${taxRule.municipality} har besøksbidrag (${Math.round(taxRule.rate * 100)} %) fra ${taxRule.effectiveFrom.split("-").reverse().join(".")}.` : "Fire siffer. Brukes til å regne ut besøksbidrag der kommunen har det."}>
-              <input {...txt("municipalityCode")} inputMode="numeric" maxLength={4} placeholder="f.eks. 5501" className={field} />
+            <Label text={t.municipality}><input {...txt("municipality")} maxLength={80} className={field} /></Label>
+            <Label text={t.municipalityCode} hint={taxRule ? t.taxHint(taxRule.municipality, Math.round(taxRule.rate * 100), taxFrom(taxRule.effectiveFrom)) : t.municipalityCodeHint}>
+              <input {...txt("municipalityCode")} inputMode="numeric" maxLength={4} placeholder={t.municipalityCodePh} className={field} />
             </Label>
-            <Label text="Registreringsnummer for utleie" hint="Fyll inn hvis kommunen eller landet krever registrering av korttidsutleie." className="col-span-2">
+            <Label text={t.registration} hint={t.registrationHint} className="col-span-2">
               <input {...txt("registrationNumber")} maxLength={60} className={field} />
             </Label>
           </div>
         </Card>
 
         <Card>
-          <CardHeader title="Kapasitet og fasiliteter" />
+          <CardHeader title={t.cardCapacity} />
           <div className="space-y-4 px-5 pb-5">
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <Label text="Maks gjester"><input {...txt("maxGuests")} inputMode="numeric" className={field} /></Label>
-              <Label text="Soverom"><input {...txt("bedrooms")} inputMode="numeric" className={field} /></Label>
-              <Label text="Senger"><input {...txt("beds")} inputMode="numeric" className={field} /></Label>
-              <Label text="Bad"><input {...txt("bathrooms")} inputMode="decimal" className={field} /></Label>
+              <Label text={t.maxGuests}><input {...txt("maxGuests")} inputMode="numeric" className={field} /></Label>
+              <Label text={t.bedrooms}><input {...txt("bedrooms")} inputMode="numeric" className={field} /></Label>
+              <Label text={t.beds}><input {...txt("beds")} inputMode="numeric" className={field} /></Label>
+              <Label text={t.bathrooms}><input {...txt("bathrooms")} inputMode="decimal" className={field} /></Label>
             </div>
             <div>
-              <span className="text-xs font-medium text-muted">Fasiliteter</span>
+              <span className="text-xs font-medium text-muted">{t.amenities}</span>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {f.amenities.map((a) => (
                   <span key={a} className="inline-flex items-center gap-1 rounded-full bg-sand-50 py-1 pl-3 pr-1.5 text-sm ring-1 ring-sand-200">
                     {a}
-                    {canEdit && <button type="button" onClick={() => set("amenities", f.amenities.filter((x) => x !== a))} className="cursor-pointer rounded-full p-0.5 text-muted hover:bg-sand-200 hover:text-ink" aria-label={`Fjern ${a}`}><X className="h-3 w-3" /></button>}
+                    {canEdit && <button type="button" onClick={() => set("amenities", f.amenities.filter((x) => x !== a))} className="cursor-pointer rounded-full p-0.5 text-muted hover:bg-sand-200 hover:text-ink" aria-label={t.removeAmenity(a)}><X className="h-3 w-3" /></button>}
                   </span>
                 ))}
-                {f.amenities.length === 0 && <span className="text-sm text-muted">Ingen lagt inn.</span>}
+                {f.amenities.length === 0 && <span className="text-sm text-muted">{t.noneAdded}</span>}
               </div>
               {canEdit && (
                 <>
                   <div className="mt-2 flex gap-2">
-                    <input value={amenity} onChange={(e) => setAmenity(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addAmenity(amenity); } }} maxLength={60} placeholder="Legg til fasilitet" className="h-9 flex-1 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300 outline-none focus:ring-fjord-400" />
-                    <Button type="button" onClick={() => addAmenity(amenity)} disabled={!amenity.trim()}><Plus className="h-4 w-4" />Legg til</Button>
+                    <input value={amenity} onChange={(e) => setAmenity(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addAmenity(amenity); } }} maxLength={60} placeholder={t.amenityPh} className="h-9 flex-1 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300 outline-none focus:ring-fjord-400" />
+                    <Button type="button" onClick={() => addAmenity(amenity)} disabled={!amenity.trim()}><Plus className="h-4 w-4" />{t.addShort}</Button>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    {AMENITY_SUGGESTIONS.filter((s) => !f.amenities.some((x) => x.toLowerCase() === s.toLowerCase())).map((s) => (
+                    {t.amenitySuggestions.filter((s) => !f.amenities.some((x) => x.toLowerCase() === s.toLowerCase())).map((s) => (
                       <button type="button" key={s} onClick={() => addAmenity(s)} className="cursor-pointer rounded-full px-2.5 py-0.5 text-xs text-muted ring-1 ring-sand-200 hover:bg-sand-100 hover:text-ink">+ {s}</button>
                     ))}
                   </div>
@@ -402,14 +416,14 @@ function DetailsForm({ p, canEdit }: { p: Property; canEdit: boolean }) {
         </Card>
 
         <Card>
-          <CardHeader title="Innsjekk og praktisk" />
+          <CardHeader title={t.cardPractical} />
           <div className="grid grid-cols-2 gap-4 px-5 pb-5">
-            <Label text="Innsjekk fra"><input type="time" {...txt("checkInTime")} className={field} /></Label>
-            <Label text="Utsjekk innen"><input type="time" {...txt("checkOutTime")} className={field} /></Label>
-            <Label text="Husregler" className="col-span-2"><textarea {...txt("houseRules")} rows={4} maxLength={4000} className={area} /></Label>
-            <Label text="Wifi-navn"><input {...txt("wifiName")} maxLength={80} autoComplete="off" className={field} /></Label>
-            <Label text="Wifi-passord"><input {...txt("wifiPassword")} maxLength={80} autoComplete="off" className={field} /></Label>
-            <Label text="Adkomst og nøkkel" hint="Vises bare til gjester med bekreftet booking." className="col-span-2"><textarea {...txt("accessInstructions")} rows={3} maxLength={2000} className={area} /></Label>
+            <Label text={t.checkInFrom}><input type="time" {...txt("checkInTime")} className={field} /></Label>
+            <Label text={t.checkOutBy}><input type="time" {...txt("checkOutTime")} className={field} /></Label>
+            <Label text={t.houseRules} className="col-span-2"><textarea {...txt("houseRules")} rows={4} maxLength={4000} className={area} /></Label>
+            <Label text={t.wifiName}><input {...txt("wifiName")} maxLength={80} autoComplete="off" className={field} /></Label>
+            <Label text={t.wifiPassword}><input {...txt("wifiPassword")} maxLength={80} autoComplete="off" className={field} /></Label>
+            <Label text={t.access} hint={t.accessHint} className="col-span-2"><textarea {...txt("accessInstructions")} rows={3} maxLength={2000} className={area} /></Label>
           </div>
         </Card>
       </div>
@@ -418,8 +432,8 @@ function DetailsForm({ p, canEdit }: { p: Property; canEdit: boolean }) {
         <div className="sticky bottom-4 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-sand-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
           {localError && <InlineError className="mr-auto">{localError}</InlineError>}
           <ActionError state={save} className="mr-auto" />
-          {dirty && save.status !== "saving" && <span className="text-xs text-muted">Du har endringer som ikke er lagret.</span>}
-          {dirty && <Button type="button" onClick={() => { setF(saved); setLocalError(null); save.reset(); }}>Angre</Button>}
+          {dirty && save.status !== "saving" && <span className="text-xs text-muted">{t.unsaved}</span>}
+          {dirty && <Button type="button" onClick={() => { setF(saved); setLocalError(null); save.reset(); }}>{t.undo}</Button>}
           <SaveButton type="submit" state={save} dirty={dirty} disabled={!dirty} />
         </div>
       )}
@@ -437,17 +451,18 @@ function PricingForm({ p, canEdit }: { p: Property; canEdit: boolean }) {
   const save = useSave();
   const dirty = JSON.stringify(f) !== JSON.stringify(saved);
   const inp = (k: keyof typeof f) => ({ value: f[k], disabled: !canEdit, inputMode: "numeric" as const, onChange: (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value }), className: field });
-  const currency = p.currency ?? "NOK";
+  const currency = p.currency ?? getCurrency();
+  const t = useT().pricing;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setLocalError(null);
     const n = (v: string) => Number(v.replace(/\s/g, "").replace(",", "."));
     const base = n(f.baseRate);
-    if (!Number.isFinite(base) || base <= 0) return setLocalError("Sett en grunnpris per natt.");
+    if (!Number.isFinite(base) || base <= 0) return setLocalError(t.errBase);
     const weekend = f.weekendRate.trim() === "" ? null : n(f.weekendRate);
     const nums = [n(f.cleaningFee || "0"), n(f.extraGuestFee || "0"), n(f.minNights), ...(weekend === null ? [] : [weekend])];
-    if (nums.some((x) => !Number.isFinite(x) || x < 0)) return setLocalError("Bruk bare tall, 0 eller høyere.");
+    if (nums.some((x) => !Number.isFinite(x) || x < 0)) return setLocalError(t.errNumbers);
     const patch = { baseRate: base, weekendRate: weekend, cleaningFee: nums[0], extraGuestFee: nums[1], minNights: nums[2] } as Partial<PropertyInput>;
     const snapshot = f;
     if (await save.run(() => updatePropertyAction(p.id, patch))) setSaved(snapshot);
@@ -456,13 +471,13 @@ function PricingForm({ p, canEdit }: { p: Property; canEdit: boolean }) {
   return (
     <form onSubmit={submit} className="grid gap-6 lg:grid-cols-2">
       <Card>
-        <CardHeader title="Grunnpriser" />
+        <CardHeader title={t.card} />
         <div className="grid grid-cols-2 gap-4 px-5 pb-5">
-          <Label text={`Grunnpris per natt (${currency})`}><input {...inp("baseRate")} /></Label>
-          <Label text={`Helgepris fredag og lørdag (${currency})`} hint="La stå tom for samme pris hele uka."><input {...inp("weekendRate")} /></Label>
-          <Label text={`Rengjøringsgebyr (${currency})`}><input {...inp("cleaningFee")} /></Label>
-          <Label text={`Tillegg per ekstra gjest per natt (${currency})`}><input {...inp("extraGuestFee")} /></Label>
-          <Label text="Minimum netter"><input {...inp("minNights")} /></Label>
+          <Label text={t.baseRate(currency)}><input {...inp("baseRate")} /></Label>
+          <Label text={t.weekendRate(currency)} hint={t.weekendHint}><input {...inp("weekendRate")} /></Label>
+          <Label text={t.cleaningFee(currency)}><input {...inp("cleaningFee")} /></Label>
+          <Label text={t.extraGuest(currency)}><input {...inp("extraGuestFee")} /></Label>
+          <Label text={t.minNights}><input {...inp("minNights")} /></Label>
         </div>
         {canEdit && (
           <div className="flex flex-wrap items-center justify-end gap-3 border-t border-sand-200 px-5 py-3">
@@ -473,19 +488,19 @@ function PricingForm({ p, canEdit }: { p: Property; canEdit: boolean }) {
         )}
       </Card>
       <Card>
-        <CardHeader title="Flere prisvalg" />
+        <CardHeader title={t.more} />
         <ul className="space-y-3 px-5 pb-5 text-sm">
           <li>
-            <Link href="/app/kalender" className="font-medium text-fjord-600 hover:underline">Kalender</Link>
-            <p className="text-muted">Pris, minimum netter og stengte dager for enkeltdatoer.</p>
+            <Link href="/app/kalender" className="font-medium text-fjord-600 hover:underline">{t.calendar}</Link>
+            <p className="text-muted">{t.calendarText}</p>
           </li>
           <li>
-            <Link href="/app/prising" className="font-medium text-fjord-600 hover:underline">Prising</Link>
-            <p className="text-muted">Prisforslag og minstepris.</p>
+            <Link href="/app/prising" className="font-medium text-fjord-600 hover:underline">{t.pricing}</Link>
+            <p className="text-muted">{t.pricingText}</p>
           </li>
           <li>
-            <Link href="/app/regler" className="font-medium text-fjord-600 hover:underline">Regler</Link>
-            <p className="text-muted">Registrering, dagsgrenser og besøksbidrag.</p>
+            <Link href="/app/regler" className="font-medium text-fjord-600 hover:underline">{t.rules}</Link>
+            <p className="text-muted">{t.rulesText}</p>
           </li>
         </ul>
       </Card>
@@ -497,6 +512,7 @@ function PricingForm({ p, canEdit }: { p: Property; canEdit: boolean }) {
 
 function ImagesTab({ p, canEdit }: { p: Property; canEdit: boolean }) {
   const { mode, org } = useData();
+  const t = useT().images;
   const [images, setImages] = useState(p.images);
   const [url, setUrl] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
@@ -523,9 +539,9 @@ function ImagesTab({ p, canEdit }: { p: Property; canEdit: boolean }) {
 
   function addUrl() {
     const v = url.trim();
-    if (!isImageRef(v) || !v.startsWith("https://")) return setLocalError("Lim inn en bildeadresse som starter med https://");
-    if (images.includes(v)) return setLocalError("Dette bildet ligger allerede i listen.");
-    if (images.length >= MAX_IMAGES) return setLocalError(`Maks ${MAX_IMAGES} bilder per eiendom.`);
+    if (!isImageRef(v) || !v.startsWith("https://")) return setLocalError(t.errUrl);
+    if (images.includes(v)) return setLocalError(t.errDuplicate);
+    if (images.length >= MAX_IMAGES) return setLocalError(t.errMax(MAX_IMAGES));
     setUrl("");
     void commit([...images, v]);
   }
@@ -538,17 +554,17 @@ function ImagesTab({ p, canEdit }: { p: Property; canEdit: boolean }) {
       const supabase = createClient();
       const added: string[] = [];
       for (const file of [...files].slice(0, MAX_IMAGES - images.length)) {
-        if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type)) throw new Error("Bare JPG, PNG, WebP og AVIF kan lastes opp.");
-        if (file.size > 10 * 1024 * 1024) throw new Error("Bildet er for stort. Maks 10 MB per bilde.");
+        if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type)) throw new Error(t.errType);
+        if (file.size > 10 * 1024 * 1024) throw new Error(t.errSize);
         const ext = file.type.split("/")[1].replace("jpeg", "jpg");
         const path = `${org.id}/${p.id}/${crypto.randomUUID()}.${ext}`;
         const { error } = await supabase.storage.from("property-photos").upload(path, file, { contentType: file.type, cacheControl: "31536000" });
-        if (error) throw new Error("Opplastingen feilet. Prøv igjen, eller lim inn en bildeadresse.");
+        if (error) throw new Error(t.errUpload);
         added.push(supabase.storage.from("property-photos").getPublicUrl(path).data.publicUrl);
       }
       if (added.length) await commit([...images, ...added]);
     } catch (err) {
-      setLocalError(err instanceof Error ? err.message : "Opplastingen feilet.");
+      setLocalError(err instanceof Error ? err.message : t.errUploadShort);
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -557,24 +573,24 @@ function ImagesTab({ p, canEdit }: { p: Property; canEdit: boolean }) {
 
   return (
     <Card>
-      <CardHeader title="Bilder" subtitle={images.length ? "Første bilde er forsidebildet." : undefined} action={<span className="text-xs text-muted">{save.status === "saving" ? "Lagrer …" : save.status === "saved" ? "Lagret" : ""}</span>} />
+      <CardHeader title={t.title} subtitle={images.length ? t.coverHint : undefined} action={<span className="text-xs text-muted">{save.status === "saving" ? t.saving : save.status === "saved" ? t.saved : ""}</span>} />
       <div className="space-y-4 px-5 pb-5">
         {localError && <InlineError>{localError}</InlineError>}
         <ActionError state={save} />
-        {images.length === 0 && <p className="text-sm text-muted">Ingen bilder ennå. Eiendommer med gode bilder får flere bookinger.</p>}
+        {images.length === 0 && <p className="text-sm text-muted">{t.empty}</p>}
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {images.map((x, i) => (
             <li key={x} className="overflow-hidden rounded-2xl ring-1 ring-sand-200">
               <div className="relative">
-                <Photo src={img(x, 600)} alt={`Bilde ${i + 1}`} className="h-40 w-full" />
-                {i === 0 && <Badge className="absolute left-2 top-2 bg-white/90 text-ink ring-0">Forsidebilde</Badge>}
+                <Photo src={img(x, 600)} alt={t.alt(i + 1)} className="h-40 w-full" />
+                {i === 0 && <Badge className="absolute left-2 top-2 bg-white/90 text-ink ring-0">{t.cover}</Badge>}
               </div>
               {canEdit && (
                 <div className="flex items-center gap-1 p-2">
-                  <button type="button" disabled={busy || i === 0} onClick={() => move(i, -1)} className="cursor-pointer rounded-lg p-1.5 text-muted hover:bg-sand-100 hover:text-ink disabled:opacity-30" aria-label="Flytt fram"><ArrowUp className="h-4 w-4" /></button>
-                  <button type="button" disabled={busy || i === images.length - 1} onClick={() => move(i, 1)} className="cursor-pointer rounded-lg p-1.5 text-muted hover:bg-sand-100 hover:text-ink disabled:opacity-30" aria-label="Flytt bak"><ArrowDown className="h-4 w-4" /></button>
-                  {i > 0 && <button type="button" disabled={busy} onClick={() => commit([x, ...images.filter((y) => y !== x)])} className="cursor-pointer rounded-lg px-2 py-1 text-xs text-muted hover:bg-sand-100 hover:text-ink disabled:opacity-30">Bruk som forside</button>}
-                  <button type="button" disabled={busy} onClick={() => setConfirm(x)} className="ml-auto cursor-pointer rounded-lg p-1.5 text-muted hover:bg-rose-50 hover:text-rose-700 disabled:opacity-30" aria-label="Slett bilde"><Trash2 className="h-4 w-4" /></button>
+                  <button type="button" disabled={busy || i === 0} onClick={() => move(i, -1)} className="cursor-pointer rounded-lg p-1.5 text-muted hover:bg-sand-100 hover:text-ink disabled:opacity-30" aria-label={t.moveForward}><ArrowUp className="h-4 w-4" /></button>
+                  <button type="button" disabled={busy || i === images.length - 1} onClick={() => move(i, 1)} className="cursor-pointer rounded-lg p-1.5 text-muted hover:bg-sand-100 hover:text-ink disabled:opacity-30" aria-label={t.moveBack}><ArrowDown className="h-4 w-4" /></button>
+                  {i > 0 && <button type="button" disabled={busy} onClick={() => commit([x, ...images.filter((y) => y !== x)])} className="cursor-pointer rounded-lg px-2 py-1 text-xs text-muted hover:bg-sand-100 hover:text-ink disabled:opacity-30">{t.useAsCover}</button>}
+                  <button type="button" disabled={busy} onClick={() => setConfirm(x)} className="ml-auto cursor-pointer rounded-lg p-1.5 text-muted hover:bg-rose-50 hover:text-rose-700 disabled:opacity-30" aria-label={t.remove}><Trash2 className="h-4 w-4" /></button>
                 </div>
               )}
             </li>
@@ -584,18 +600,18 @@ function ImagesTab({ p, canEdit }: { p: Property; canEdit: boolean }) {
         {canEdit && (
           <div className="grid gap-4 border-t border-sand-200 pt-4 md:grid-cols-2">
             <div>
-              <p className="text-xs font-medium text-muted">Last opp fra maskinen</p>
+              <p className="text-xs font-medium text-muted">{t.uploadLabel}</p>
               <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden onChange={(e) => upload(e.target.files)} />
               <Button type="button" className="mt-1" disabled={busy || mode === "demo" || images.length >= MAX_IMAGES} onClick={() => fileRef.current?.click()}>
-                <Upload className="h-4 w-4" />{uploading ? "Laster opp …" : "Velg bilder"}
+                <Upload className="h-4 w-4" />{uploading ? t.uploading : t.choose}
               </Button>
-              <p className="mt-1 text-xs text-muted">{mode === "demo" ? "Opplasting er ikke tilgjengelig i demo. Lim inn en bildeadresse i stedet." : "JPG, PNG eller WebP. Maks 10 MB per bilde."}</p>
+              <p className="mt-1 text-xs text-muted">{mode === "demo" ? t.demoHint : t.formatHint}</p>
             </div>
             <div>
-              <p className="text-xs font-medium text-muted">Eller lim inn bildeadresse</p>
+              <p className="text-xs font-medium text-muted">{t.pasteLabel}</p>
               <div className="mt-1 flex gap-2">
                 <input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addUrl(); } }} placeholder="https://…" className="h-9 flex-1 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300 outline-none focus:ring-fjord-400" />
-                <Button type="button" disabled={busy || !url.trim()} onClick={addUrl}><Plus className="h-4 w-4" />Legg til</Button>
+                <Button type="button" disabled={busy || !url.trim()} onClick={addUrl}><Plus className="h-4 w-4" />{t.addShort}</Button>
               </div>
             </div>
           </div>
@@ -603,9 +619,9 @@ function ImagesTab({ p, canEdit }: { p: Property; canEdit: boolean }) {
       </div>
       {confirm && (
         <ConfirmDialog
-          title="Slette bildet?"
-          text="Bildet fjernes fra eiendommen og bookingsiden."
-          confirmLabel="Slett"
+          title={t.confirmTitle}
+          text={t.confirmText}
+          confirmLabel={t.confirmCta}
           onCancel={() => setConfirm(null)}
           onConfirm={() => {
             const x = confirm;
@@ -622,15 +638,17 @@ function ImagesTab({ p, canEdit }: { p: Property; canEdit: boolean }) {
 
 function ChannelsTab({ p }: { p: Property }) {
   const external = p.channels.filter((c) => c !== "direct");
+  const t = useT().channels;
+  const channelName = useChannelName();
   return (
     <Card>
-      <CardHeader title="Kanaler" action={<Link href="/app/kanaler"><Button size="sm">Åpne kanaler</Button></Link>} />
+      <CardHeader title={t.title} action={<Link href="/app/kanaler"><Button size="sm">{t.open}</Button></Link>} />
       <ul className="divide-y divide-sand-100 px-5 pb-3">
         <li className="flex items-center gap-4 py-4">
           <ChannelIcon channel="direct" size={36} />
           <div className="min-w-0 flex-1">
             <p className="font-medium">{channelName("direct")}</p>
-            <p className="text-xs text-muted">{p.status === "aktiv" ? "Kan bookes på bookingsiden din." : "Skjult på bookingsiden til eiendommen er aktiv."}</p>
+            <p className="text-xs text-muted">{p.status === "aktiv" ? t.directActive : t.directHidden}</p>
           </div>
         </li>
         {external.map((c) => (
@@ -638,12 +656,12 @@ function ChannelsTab({ p }: { p: Property }) {
             <ChannelIcon channel={c} size={36} />
             <div className="min-w-0 flex-1">
               <p className="font-medium">{channelName(c)}</p>
-              <p className="text-xs text-muted">Koblet til</p>
+              <p className="text-xs text-muted">{t.connected}</p>
             </div>
           </li>
         ))}
       </ul>
-      {external.length === 0 && <p className="px-5 pb-5 text-sm text-muted">Ingen bookingkanaler er koblet til denne eiendommen. Koble til kalenderen fra Airbnb eller Booking.com under Kanaler.</p>}
+      {external.length === 0 && <p className="px-5 pb-5 text-sm text-muted">{t.none}</p>}
     </Card>
   );
 }

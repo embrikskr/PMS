@@ -55,3 +55,20 @@ export async function orgName(orgId: string): Promise<string> {
   const { data } = await createAdminClient().from("organizations").select("name").eq("id", orgId).maybeSingle();
   return data?.name ?? "";
 }
+
+/**
+ * Organisasjonens språk (nb, sv, da, fi, en) til e-post til lederne. Uten eget valg: landets språk.
+ * Demo og feil: norsk.
+ */
+export async function orgLocale(orgId: string): Promise<"nb" | "sv" | "da" | "fi" | "en"> {
+  if (!isSupabaseConfigured) return "nb";
+  try {
+    const { createAdminClient } = await import("@/lib/supabase/server");
+    const { data } = await createAdminClient().from("organizations").select("*").eq("id", orgId).maybeSingle();
+    const row = (data ?? {}) as { locale?: string | null; country?: string | null };
+    if (row.locale === "nb" || row.locale === "sv" || row.locale === "da" || row.locale === "fi" || row.locale === "en") return row.locale;
+    return ({ NO: "nb", SE: "sv", DK: "da", FI: "fi" } as const)[String(row.country ?? "").toUpperCase() as "NO" | "SE" | "DK" | "FI"] ?? "nb";
+  } catch {
+    return "nb";
+  }
+}

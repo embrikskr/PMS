@@ -8,10 +8,18 @@ import { dnsRecordsFor, type DnsRecord, type DnsVerdict } from "@/lib/site/domai
 import { claimDomain, getDomainStore, verifyDomain, type ClaimError, type DomainClaim } from "@/lib/site/domain-store";
 import { checkDomainDns, registerDomainWithHost, unregisterDomainWithHost } from "@/lib/site/domains";
 
-type Result<T> = { ok: true; data: T } | { ok: false; error: string };
+import type { SiteBuilderText } from "@/i18n/messages/app/site";
+
+/** Feilkode som nettsidebyggeren oversetter med siteErrorText() (nøklene i siteBuilderText.errors). */
+type ErrorCode = keyof SiteBuilderText["errors"];
+type Result<T> = { ok: true; data: T } | { ok: false; error: ErrorCode };
 
 /** Feil som trygt kan vises til brukeren. */
-class UserError extends Error {}
+class UserError extends Error {
+  constructor(readonly code: ErrorCode) {
+    super(code);
+  }
+}
 
 async function current() {
   const repo = await getRepo();
@@ -21,12 +29,12 @@ async function current() {
 }
 
 /** Publisering og domene er forbeholdt eier og administrator. I demomodus er du eier. */
-async function requireAdmin(message = "Bare eier eller administrator kan publisere nettsiden og endre domene.") {
+async function requireAdmin(code: ErrorCode = "no_access_publish") {
   if (!isSupabaseConfigured) return;
   const { getCurrentOrg } = await import("@/lib/auth");
   const me = await getCurrentOrg();
-  if (!me) throw new UserError("Du er ikke logget inn.");
-  if (me.role !== "owner" && me.role !== "admin") throw new UserError(message);
+  if (!me) throw new UserError("not_signed_in");
+  if (me.role !== "owner" && me.role !== "admin") throw new UserError(code);
 }
 
 async function guard<T>(fn: () => Promise<T>): Promise<Result<T>> {
@@ -34,9 +42,9 @@ async function guard<T>(fn: () => Promise<T>): Promise<Result<T>> {
     return { ok: true, data: await fn() };
   } catch (err) {
     if (err && typeof err === "object" && "digest" in err && String((err as { digest: unknown }).digest).startsWith("NEXT_")) throw err;
-    if (err instanceof UserError) return { ok: false, error: err.message };
+    if (err instanceof UserError) return { ok: false, error: err.code };
     await reportError(err, { area: "site" });
-    return { ok: false, error: "Noe gikk galt. Prøv igjen." };
+    return { ok: false, error: "generic" };
   }
 }
 
@@ -44,7 +52,7 @@ async function guard<T>(fn: () => Promise<T>): Promise<Result<T>> {
 export async function saveSiteDraft(input: SiteConfig): Promise<Result<WebsiteSettings>> {
   return guard(async () => {
     // Utkastet lagres på organisasjonen, som bare eier og administrator kan endre (samme som publisering).
-    await requireAdmin("Bare eier eller administrator kan endre nettsiden.");
+    await requireAdmin("no_access_edit");
     const { repo, ws } = await current();
     const next: WebsiteSettings = { ...ws, draft: normalizeSiteConfig(input, ws.draft) };
     await repo.updateOrgSettings({ website: next });
@@ -93,10 +101,10 @@ export interface DomainState {
   routingEnabled: boolean;
 }
 
-const CLAIM_ERRORS: Record<ClaimError, string> = {
-  invalid: "Dette ser ikke ut som et gyldig domene. Skriv f.eks. book.dittnavn.no.",
-  reserved: "Dette domenet kan ikke brukes. Bruk et domene du selv eier.",
-  taken: "Domenet er allerede koblet til en annen konto. Eier du domenet, kan du ta kontakt med oss.",
+const CLAIM_ERRORS: Record<ClaimError, ErrorCode> = {
+  invalid: "domain_invalid",
+  reserved: "domain_reserved",
+  taken: "domain_taken",
 };
 
 function toState(claim: DomainClaim, verdict?: DnsVerdict): DomainState {
@@ -147,7 +155,7 @@ export async function checkSiteDomain(): Promise<Result<DomainState>> {
     // Demomodus har ikke noe ekte domene å slå opp: sjekken simuleres og merkes tydelig i UI.
     const check = isDemoMode ? async (): Promise<DnsVerdict> => ({ tokenFound: true, pointing: "ok", found: [] }) : checkDomainDns;
     const r = await verifyDomain(store, org.id, check);
-    if (!r.ok) throw new UserError(r.error === "taken" ? CLAIM_ERRORS.taken : "Legg inn et domene først.");
+    if (!r.ok) throw new UserError(r.error === "taken" ? CLAIM_ERRORS.taken : "domain_missing");
     if (r.claim.status === "verified" && (r.newlyVerified || r.verdict.pointing !== "ok")) {
       const hosted = await registerDomainWithHost(r.claim.domain);
       if (hosted === "failed") await reportError(new Error("Kunne ikke legge domenet til hos Vercel"), { area: "site" });

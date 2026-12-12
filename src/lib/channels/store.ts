@@ -131,6 +131,8 @@ export interface ChannelStore {
 
   /** E-postadressene til organisasjonens eiere (for varsler). */
   listOwnerEmails(organizationId: string): Promise<string[]>;
+  /** Organisasjonens språk (nb, sv, da, fi, en) for varsler. Valgfri: uten den sendes varsler på norsk. */
+  getOrgLocale?(organizationId: string): Promise<string | null>;
   /** Navn til visning i varsler. */
   getUnitName(unitId: string): Promise<string>;
 

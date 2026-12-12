@@ -4,7 +4,7 @@
  */
 import type Stripe from "stripe";
 import { MOBILE_PAYMENTS_ENABLED } from "./flags";
-import { appUrl, stripeConfig, vippsConfig } from "./config";
+import { appUrl, simulatedPaymentsAllowed, stripeConfig, vippsConfig } from "./config";
 import { STRIPE_LOCALE, formatGuestDate, payT } from "./i18n";
 import { getStripe, stripeCurrency } from "./stripe";
 import { SwishClient, swishConfig, swishInstructionId, type SwishPaymentRequest } from "./swish";
@@ -337,7 +337,8 @@ export function checkoutOptions(
   currency: string,
   mobilePayments: boolean = MOBILE_PAYMENTS_ENABLED,
 ): { choice: CheckoutChoice; provider: ProviderId; label: string }[] {
-  const demo = !stripeConfig().enabled && !vippsConfig().enabled && !swishConfig().enabled;
+  // Simulert betaling bare der demo er lov. Ekte drift uten Stripe gir ingen valg (gjesten ser «kontakt verten»).
+  const demo = simulatedPaymentsAllowed();
   const opts: { choice: CheckoutChoice; provider: ProviderId; label: string }[] = [];
   // Vipps MobilePay og Swish er skjult til de tilbys (se flags.ts).
   if (!mobilePayments) {

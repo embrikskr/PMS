@@ -4,14 +4,19 @@ import { Sparkles, Star, Send } from "lucide-react";
 import { Avatar, Badge, Button, Card, Empty, PageHeader, Tabs, Progress } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
 import { d } from "@/lib/app/format";
+import { useAppT } from "@/components/app/AppI18n";
+import { reportsText } from "@/i18n/messages/app/reports";
+import { channelLabel } from "@/i18n/messages/app/bookings";
+import { dateFmt, dec } from "../kalender/fmt";
 import { askAi } from "@/lib/app/ai-client";
 import type { Review } from "@/lib/app/types";
-import { channelName } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
 import { respondToReviewAction } from "../actions";
 
 export default function ReviewsPage() {
   const { getGuest, getProperty, reviews: seed, mode } = useData();
+  const { locale } = useAppT();
+  const t = reportsText[locale].reviews;
   const [items, setItems] = useState<Review[]>(seed);
   useEffect(() => setItems(seed), [seed]);
   const [error, setError] = useState<string | null>(null);
@@ -55,7 +60,7 @@ export default function ReviewsPage() {
     const res = await askAi("review", { guestName: g.name, rating: r.rating, text: r.text, language: /[æøå]/i.test(r.text) ? "nb" : "en" });
     // Uten ekte AI-svar brukes ikke ferdigskrevne eksempeltekster for ekte kunder.
     if (res.source === "unavailable" || !res.text || (res.source === "demo" && mode !== "demo")) {
-      setError(res.error ?? "AI er ikke tilgjengelig akkurat nå. Skriv svaret selv, eller prøv igjen senere.");
+      setError(res.error ?? t.aiUnavailable);
       setBusy(null);
       return false;
     }
@@ -70,12 +75,12 @@ export default function ReviewsPage() {
   if (items.length === 0) {
     return (
       <div>
-        <PageHeader title="Anmeldelser" />
+        <PageHeader title={t.title} translated />
         <Card>
           <Empty
             icon={<Star className="h-6 w-6" />}
-            title="Ingen anmeldelser ennå"
-            text={mode === "demo" ? "Demodataene har ingen anmeldelser." : "Anmeldelser hentes når kanalkoblingen (Channex) er på. Kalendersynk (iCal) overfører ikke anmeldelser."}
+            title={t.emptyTitle}
+            text={mode === "demo" ? t.emptyDemo : t.emptyLive}
           />
         </Card>
       </div>
@@ -84,27 +89,27 @@ export default function ReviewsPage() {
 
   return (
     <div>
-      <PageHeader title="Anmeldelser" actions={<Button disabled={!!busy || items.every((x) => x.response || drafts[x.id])} onClick={draftAll}><Sparkles className="h-4 w-4" />Lag svarutkast på alle ubesvarte</Button>} />
+      <PageHeader title={t.title} translated actions={<Button disabled={!!busy || items.every((x) => x.response || drafts[x.id])} onClick={draftAll}><Sparkles className="h-4 w-4" />{t.draftAll}</Button>} />
 
       <div className="mb-6 grid gap-4 lg:grid-cols-3">
         <Card className="p-5">
-          <p className="text-xs text-muted">Snittkarakter</p>
-          <p className="mt-1 flex items-center gap-2 text-4xl font-semibold">{avg.toFixed(2)}<Star className="h-6 w-6 fill-sol-400 text-sol-400" /></p>
-          <p className="mt-1 text-xs text-muted">{items.length} {items.length === 1 ? "anmeldelse" : "anmeldelser"} totalt</p>
+          <p className="text-xs text-muted">{t.average}</p>
+          <p className="mt-1 flex items-center gap-2 text-4xl font-semibold">{dec(avg, 2)}<Star className="h-6 w-6 fill-sol-400 text-sol-400" /></p>
+          <p className="mt-1 text-xs text-muted">{t.total(items.length)}</p>
         </Card>
         <Card className="p-5 lg:col-span-2">
-          <p className="mb-3 text-xs text-muted">Kategorier</p>
+          <p className="mb-3 text-xs text-muted">{t.categories}</p>
           <div className="grid grid-cols-2 gap-x-6 gap-y-3">
-            {categories.length === 0 && <p className="col-span-2 text-sm text-muted">Ingen kategoriscore ennå.</p>}
+            {categories.length === 0 && <p className="col-span-2 text-sm text-muted">{t.noCategories}</p>}
             {categories.map(([l, v]) => (
-              <div key={l as string}><div className="mb-1 flex justify-between text-xs"><span>{l}</span><span className="font-medium">{(v as number).toFixed(1)}</span></div><Progress value={((v as number) / 5) * 100} color="bg-sol-400" /></div>
+              <div key={l as string}><div className="mb-1 flex justify-between text-xs"><span>{l}</span><span className="font-medium">{dec(v as number, 1)}</span></div><Progress value={((v as number) / 5) * 100} color="bg-sol-400" /></div>
             ))}
           </div>
         </Card>
       </div>
 
       {error && <p className="mb-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
-      <Tabs className="mb-4" value={tab} onChange={setTab} tabs={[{ id: "alle", label: "Alle", count: items.length }, { id: "ubesvart", label: "Ubesvart", count: items.filter((r) => !r.response).length }, { id: "lav", label: "3 stjerner og lavere" }]} />
+      <Tabs className="mb-4" value={tab} onChange={setTab} tabs={[{ id: "alle", label: t.tabAll, count: items.length }, { id: "ubesvart", label: t.tabUnanswered, count: items.filter((r) => !r.response).length }, { id: "lav", label: t.tabLow }]} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         {list.map((r) => {
@@ -116,27 +121,27 @@ export default function ReviewsPage() {
                 <Avatar name={g.name} color={g.avatar} size={40} />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{g.flag} {g.name}</p>
-                  <p className="text-xs text-muted">{p.name} · {d(r.at, "d. MMM")}</p>
+                  <p className="text-xs text-muted">{p.name} · {d(r.at, dateFmt[locale].dm)}</p>
                 </div>
                 <div className="flex flex-col items-end gap-1">
                   <ChannelIcon channel={r.channel} size={24} />
-                  <span className="text-[10px] text-muted">{channelName(r.channel)}</span>
+                  <span className="text-[10px] text-muted">{channelLabel(r.channel, locale)}</span>
                 </div>
               </div>
-              <p className="mt-3 text-sol-500">{"★".repeat(r.rating)}<span className="text-sand-300">{"★".repeat(5 - r.rating)}</span>{r.rating <= 3 && <Badge tone="red" className="ml-2">Følg opp</Badge>}</p>
+              <p className="mt-3 text-sol-500">{"★".repeat(r.rating)}<span className="text-sand-300">{"★".repeat(5 - r.rating)}</span>{r.rating <= 3 && <Badge tone="red" className="ml-2">{t.followUp}</Badge>}</p>
               <p className="mt-1 text-sm leading-relaxed text-ink/85">{r.text}</p>
               {r.response ? (
-                <div className="mt-3 rounded-xl bg-sand-50 p-3 text-sm ring-1 ring-sand-200"><p className="mb-1 text-xs font-semibold text-muted">Ditt svar</p>{r.response}</div>
+                <div className="mt-3 rounded-xl bg-sand-50 p-3 text-sm ring-1 ring-sand-200"><p className="mb-1 text-xs font-semibold text-muted">{t.yourReply}</p>{r.response}</div>
               ) : drafts[r.id] ? (
                 <div className="mt-3 rounded-xl bg-fjord-50 p-3 ring-1 ring-fjord-100">
-                  {examples[r.id] && <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Eksempel, ikke laget av AI</p>}
-                  <textarea aria-label="Svarutkast" value={drafts[r.id]} onChange={(e) => setDrafts((s) => ({ ...s, [r.id]: e.target.value }))} rows={3} className="w-full resize-none bg-transparent text-sm outline-none" />
-                  <Button size="sm" variant="primary" onClick={() => publish(r)}><Send className="h-3.5 w-3.5" />Lagre svar</Button>
+                  {examples[r.id] && <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">{t.exampleNotAi}</p>}
+                  <textarea aria-label={t.draftLabel} value={drafts[r.id]} onChange={(e) => setDrafts((s) => ({ ...s, [r.id]: e.target.value }))} rows={3} className="w-full resize-none bg-transparent text-sm outline-none" />
+                  <Button size="sm" variant="primary" onClick={() => publish(r)}><Send className="h-3.5 w-3.5" />{t.saveReply}</Button>
                   {/* Uten Channex kan vi ikke sende svaret til kanalen. */}
-                  <p className="mt-2 text-[11px] text-muted">Svaret lagres her. Lim det inn hos kanalen selv til kanalkoblingen (Channex) er på.</p>
+                  <p className="mt-2 text-[11px] text-muted">{t.savedNote}</p>
                 </div>
               ) : (
-                <Button size="sm" className="mt-3" disabled={busy === r.id} onClick={() => draft(r)}><Sparkles className="h-3.5 w-3.5" />{busy === r.id ? "Skriver …" : "Lag svarutkast"}</Button>
+                <Button size="sm" className="mt-3" disabled={busy === r.id} onClick={() => draft(r)}><Sparkles className="h-3.5 w-3.5" />{busy === r.id ? t.writing : t.makeDraft}</Button>
               )}
             </Card>
           );

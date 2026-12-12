@@ -62,6 +62,12 @@ export interface PayStrings {
   emailQuestions: (host: string, email: string | null) => string;
   metaPay: (property: string) => string;
   metaReceipt: string;
+  demoCard: string;
+  demoExplain: string;
+  demoCancel: string;
+  demoPay: string;
+  demoApprove: string;
+  metaDemo: string;
 }
 
 const nb: PayStrings = {
@@ -84,7 +90,7 @@ const nb: PayStrings = {
   noVat: "Utleier er ikke mva-registrert. Ingen mva beregnet.",
   lodgingTaxInfo: (m, r) => `Besøksbidraget går til ${m} kommune og er ${r} av overnattingsprisen ekskl. mva.`,
   payWithCard: "Betal med kort",
-  notSetUp: "Utleier har ikke satt opp betaling ennå.",
+  notSetUp: "Verten har ikke satt opp kortbetaling ennå. Kontakt verten.",
   somethingWrong: "Noe gikk galt. Prøv igjen.",
   cancelledTryAgain: "Betalingen ble avbrutt. Du kan prøve igjen.",
   linkExpired: "Betalingslenken har utløpt.",
@@ -119,6 +125,12 @@ const nb: PayStrings = {
   emailQuestions: (h, e) => `Spørsmål om betalingen? Ta kontakt med ${h}${e ? ` på ${e}` : ""}.`,
   metaPay: (p) => `Betal for ${p}`,
   metaReceipt: "Kvittering",
+  demoCard: "Kortbetaling",
+  demoExplain: "Dette er en simulert betaling fordi ingen Stripe-nøkler er satt. Ingen penger trekkes.",
+  demoCancel: "Avbryt",
+  demoPay: "Betal",
+  demoApprove: "Godkjenn",
+  metaDemo: "Demobetaling",
 };
 
 const en: PayStrings = {
@@ -141,7 +153,7 @@ const en: PayStrings = {
   noVat: "The host is not VAT registered. No VAT is charged.",
   lodgingTaxInfo: (m, r) => `The visitor tax goes to the municipality of ${m} and is ${r} of the accommodation price excl. VAT.`,
   payWithCard: "Pay by card",
-  notSetUp: "The host has not set up payments yet.",
+  notSetUp: "The host has not set up card payments yet. Please contact the host.",
   somethingWrong: "Something went wrong. Please try again.",
   cancelledTryAgain: "The payment was cancelled. You can try again.",
   linkExpired: "This payment link has expired.",
@@ -176,6 +188,12 @@ const en: PayStrings = {
   emailQuestions: (h, e) => `Questions about the payment? Contact ${h}${e ? ` at ${e}` : ""}.`,
   metaPay: (p) => `Pay for ${p}`,
   metaReceipt: "Receipt",
+  demoCard: "Card payment",
+  demoExplain: "This is a simulated payment because no Stripe keys are set. No money is charged.",
+  demoCancel: "Cancel",
+  demoPay: "Pay",
+  demoApprove: "Approve",
+  metaDemo: "Demo payment",
 };
 
 const de: PayStrings = {
@@ -198,7 +216,7 @@ const de: PayStrings = {
   noVat: "Der Gastgeber ist nicht umsatzsteuerpflichtig. Es wird keine MwSt. berechnet.",
   lodgingTaxInfo: (m, r) => `Die Besucherabgabe geht an die Gemeinde ${m} und beträgt ${r} des Übernachtungspreises ohne MwSt.`,
   payWithCard: "Mit Karte bezahlen",
-  notSetUp: "Der Gastgeber hat die Zahlung noch nicht eingerichtet.",
+  notSetUp: "Der Gastgeber hat die Kartenzahlung noch nicht eingerichtet. Bitte wenden Sie sich an den Gastgeber.",
   somethingWrong: "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
   cancelledTryAgain: "Die Zahlung wurde abgebrochen. Sie können es erneut versuchen.",
   linkExpired: "Der Zahlungslink ist abgelaufen.",
@@ -233,6 +251,12 @@ const de: PayStrings = {
   emailQuestions: (h, e) => `Fragen zur Zahlung? Wenden Sie sich an ${h}${e ? ` unter ${e}` : ""}.`,
   metaPay: (p) => `Bezahlen für ${p}`,
   metaReceipt: "Quittung",
+  demoCard: "Kartenzahlung",
+  demoExplain: "Dies ist eine simulierte Zahlung, da keine Stripe-Schlüssel hinterlegt sind. Es wird kein Geld abgebucht.",
+  demoCancel: "Abbrechen",
+  demoPay: "Bezahlen",
+  demoApprove: "Bestätigen",
+  metaDemo: "Demozahlung",
 };
 
 const sv: PayStrings = {
@@ -255,7 +279,7 @@ const sv: PayStrings = {
   noVat: "Uthyraren är inte momsregistrerad. Ingen moms beräknas.",
   lodgingTaxInfo: (m, r) => `Besöksavgiften går till ${m} kommun och är ${r} av boendepriset exkl. moms.`,
   payWithCard: "Betala med kort",
-  notSetUp: "Uthyraren har inte ställt in betalning ännu.",
+  notSetUp: "Uthyraren har inte ställt in kortbetalning ännu. Kontakta uthyraren.",
   somethingWrong: "Något gick fel. Försök igen.",
   cancelledTryAgain: "Betalningen avbröts. Du kan försöka igen.",
   linkExpired: "Betalningslänken har gått ut.",
@@ -290,6 +314,12 @@ const sv: PayStrings = {
   emailQuestions: (h, e) => `Frågor om betalningen? Kontakta ${h}${e ? ` på ${e}` : ""}.`,
   metaPay: (p) => `Betala för ${p}`,
   metaReceipt: "Kvitto",
+  demoCard: "Kortbetalning",
+  demoExplain: "Det här är en simulerad betalning eftersom inga Stripe-nycklar är inlagda. Inga pengar dras.",
+  demoCancel: "Avbryt",
+  demoPay: "Betala",
+  demoApprove: "Godkänn",
+  metaDemo: "Demobetalning",
 };
 
 const da: PayStrings = {
@@ -312,7 +342,7 @@ const da: PayStrings = {
   noVat: "Udlejeren er ikke momsregistreret. Ingen moms beregnet.",
   lodgingTaxInfo: (m, r) => `Besøgsbidraget går til ${m} kommune og er ${r} af overnatningsprisen ekskl. moms.`,
   payWithCard: "Betal med kort",
-  notSetUp: "Udlejeren har ikke sat betaling op endnu.",
+  notSetUp: "Udlejeren har ikke sat kortbetaling op endnu. Kontakt udlejeren.",
   somethingWrong: "Noget gik galt. Prøv igen.",
   cancelledTryAgain: "Betalingen blev afbrudt. Du kan prøve igen.",
   linkExpired: "Betalingslinket er udløbet.",
@@ -347,6 +377,12 @@ const da: PayStrings = {
   emailQuestions: (h, e) => `Spørgsmål om betalingen? Kontakt ${h}${e ? ` på ${e}` : ""}.`,
   metaPay: (p) => `Betal for ${p}`,
   metaReceipt: "Kvittering",
+  demoCard: "Kortbetaling",
+  demoExplain: "Dette er en simuleret betaling, fordi der ikke er lagt Stripe-nøgler ind. Der trækkes ingen penge.",
+  demoCancel: "Annuller",
+  demoPay: "Betal",
+  demoApprove: "Godkend",
+  metaDemo: "Demobetaling",
 };
 
 const fi: PayStrings = {
@@ -369,7 +405,7 @@ const fi: PayStrings = {
   noVat: "Vuokranantaja ei ole arvonlisäverovelvollinen. ALV:tä ei peritä.",
   lodgingTaxInfo: (m, r) => `Vierailijamaksu menee kunnalle ${m} ja on ${r} majoitushinnasta ilman ALV:tä.`,
   payWithCard: "Maksa kortilla",
-  notSetUp: "Vuokranantaja ei ole vielä ottanut maksuja käyttöön.",
+  notSetUp: "Vuokranantaja ei ole vielä ottanut korttimaksua käyttöön. Ota yhteyttä vuokranantajaan.",
   somethingWrong: "Jokin meni vikaan. Yritä uudelleen.",
   cancelledTryAgain: "Maksu keskeytettiin. Voit yrittää uudelleen.",
   linkExpired: "Maksulinkki on vanhentunut.",
@@ -404,6 +440,12 @@ const fi: PayStrings = {
   emailQuestions: (h, e) => `Kysyttävää maksusta? Ota yhteyttä: ${h}${e ? `, ${e}` : ""}.`,
   metaPay: (p) => `Maksa: ${p}`,
   metaReceipt: "Kuitti",
+  demoCard: "Korttimaksu",
+  demoExplain: "Tämä on simuloitu maksu, koska Stripe-avaimia ei ole asetettu. Rahaa ei veloiteta.",
+  demoCancel: "Peruuta",
+  demoPay: "Maksa",
+  demoApprove: "Hyväksy",
+  metaDemo: "Demomaksu",
 };
 
 const ALL: Record<GuestLang, PayStrings> = { nb, en, de, sv, da, fi };

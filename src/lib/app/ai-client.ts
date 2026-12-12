@@ -8,6 +8,9 @@
  * "demo", og de er bygget på tallene som sendes inn, ikke på oppdiktede fakta.
  */
 import { useCallback, useRef, useState } from "react";
+import { isLocale, type Locale } from "@/i18n/config";
+import { aiText } from "@/i18n/messages/app/ai";
+import { getNumberLocale, money } from "@/lib/app/format";
 
 export type AiTask = "reply" | "summary" | "pricing" | "listing" | "website" | "review" | "brief" | "chat" | "translate";
 
@@ -16,7 +19,7 @@ export interface AiResult {
   data?: Record<string, unknown>;
   /** ai = ekte svar. demo = eksempel i demomodus. unavailable = ikke noe svar (se error). */
   source: "ai" | "demo" | "unavailable";
-  /** Forklaring på norsk når source er "unavailable". */
+  /** Forklaring på dashbordets språk når source er "unavailable". */
   error?: string;
   code?: string;
 }
@@ -27,11 +30,19 @@ type Input = Record<string, any>;
 /** Oppgaver der svaret bare vises (ikke settes inn i et tekstfelt): der viser vi forklaringen som tekst. */
 const DISPLAY_ONLY: AiTask[] = ["brief", "summary", "pricing", "chat"];
 
+/** Dashbordets språk (settes av <AppI18n> via format.ts), så klienten kan brukes utenfor React. */
+function clientLocale(): Locale {
+  const l = getNumberLocale().slice(0, 2).toLowerCase();
+  return isLocale(l) ? l : "nb";
+}
+
 function unavailable(task: AiTask, error: string, code?: string): AiResult {
   return { text: DISPLAY_ONLY.includes(task) ? error : "", source: "unavailable", error, code };
 }
 
 export async function askAi(task: AiTask, input: Input, opts: { refresh?: boolean } = {}): Promise<AiResult> {
+  const locale = clientLocale();
+  const t = aiText[locale].client;
   let res: Response;
   try {
     res = await fetch("/api/ai", {
@@ -40,7 +51,7 @@ export async function askAi(task: AiTask, input: Input, opts: { refresh?: boolea
       body: JSON.stringify({ task, input, ...(opts.refresh ? { refresh: true } : {}) }),
     });
   } catch {
-    return unavailable(task, "Fikk ikke kontakt med AI-tjenesten. Prøv igjen.", "network");
+    return unavailable(task, t.network, "network");
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const json: any = await res.json().catch(() => null);
@@ -49,12 +60,19 @@ export async function askAi(task: AiTask, input: Input, opts: { refresh?: boolea
   if (code === "ai_not_configured") {
     // Bare demo-organisasjonen får eksempler. Ekte brukere får beskjed om at AI ikke er satt opp.
     if (json?.demo === true) {
-      const example = demoExample(task, input);
+      const example = demoExample(task, input, locale);
       if (example) return { ...example, source: "demo" };
     }
-    return unavailable(task, "AI er ikke satt opp ennå.", code);
+    return unavailable(task, t.notConfigured, code);
   }
-  const message = typeof json?.error === "string" && json.error ? json.error : "AI-tjenesten svarte ikke. Prøv igjen.";
+  // Norsk: serverens egen forklaring. Andre språk: koden oversettes.
+  const errors = t.errors as Record<string, string>;
+  const message =
+    locale === "nb"
+      ? typeof json?.error === "string" && json.error
+        ? json.error
+        : t.noAnswer
+      : ((code && Object.hasOwn(errors, code) ? errors[code] : null) ?? t.noAnswer);
   return unavailable(task, message, code);
 }
 
@@ -87,6 +105,7 @@ const first = (n?: string) => (n ?? "").split(" ")[0];
 export function detectLanguage(text: string, fallback = "nb") {
   const t = ` ${text.toLowerCase().replace(/[.,!?;:()"]/g, " ")} `;
   if (/ (hej|och|inte|väldigt|är|får vi) /.test(t)) return "sv";
+  if (/ (kiitos|moi|onko|missä|mikä|että|olen|olemme|voimmeko|voiko|saammeko|hyvää|päivää|mutta|kanssa|tämä|milloin|paljon) /.test(t)) return "fi";
   if (/ (hallo|wie|und|habt|nicht|ihr|wir|ist) /.test(t)) return "de";
   if (/ (bonjour|pouvons|nous|notre|après|merci|est) /.test(t)) return "fr";
   if (/ (hoi|het|een|niet|wij|bedankt) /.test(t)) return "nl";
@@ -100,7 +119,8 @@ export function detectLanguage(text: string, fallback = "nb") {
  * Eksempler for demo-organisasjonen når AI ikke er koblet til. Bygger bare på
  * det som sendes inn: ingen oppdiktede koder, priser, navn eller hendelser.
  */
-function demoExample(task: AiTask, i: Input): Omit<AiResult, "source"> | null {
+function demoExample(task: AiTask, i: Input, locale: Locale = "nb"): Omit<AiResult, "source"> | null {
+  const t = aiText[locale].demo;
   switch (task) {
     case "reply": {
       const lang: string = detectLanguage(i.message ?? "", i.guestLanguage ?? "nb");
@@ -119,14 +139,14 @@ function demoExample(task: AiTask, i: Input): Omit<AiResult, "source"> | null {
     }
     case "summary": {
       const b = i.booking ?? {};
-      const paid = typeof b.paid === "number" && typeof b.total === "number" ? (b.paid >= b.total ? "Betaling er fullført." : "Betaling er ikke fullført.") : "";
+      const paid = typeof b.paid === "number" && typeof b.total === "number" ? (b.paid >= b.total ? t.paid : t.unpaid) : "";
       return {
         text: [
-          `${first(i.guest?.name) || "Gjesten"} har booket ${b.nights ?? "?"} netter${b.channelName ? ` via ${b.channelName}` : ""}.`,
-          typeof i.guest?.stays === "number" ? (i.guest.stays > 1 ? `Har bodd hos dere ${i.guest.stays} ganger.` : "Første opphold.") : "",
-          b.notes ? `Notat: ${b.notes}.` : "",
+          t.booked(first(i.guest?.name) || t.theGuest, String(b.nights ?? "?"), b.channelName ? String(b.channelName) : null),
+          typeof i.guest?.stays === "number" ? t.stays(i.guest.stays) : "",
+          b.notes ? t.note(String(b.notes)) : "",
           paid,
-          "(Enkel oppsummering uten AI.)",
+          t.simpleSummary,
         ]
           .filter(Boolean)
           .join(" "),
@@ -139,7 +159,7 @@ function demoExample(task: AiTask, i: Input): Omit<AiResult, "source"> | null {
       const up = occ > 75;
       const suggested = Math.round((rate * (up ? 1.1 : 0.9)) / 50) * 50;
       return {
-        text: `Eksempel uten AI: belegget neste 30 dager er ${occ} %. ${up ? `Det er høyt, så du kan vurdere å heve prisen til rundt ${suggested} kr.` : `Det er ledig kapasitet, så du kan vurdere å senke prisen til rundt ${suggested} kr.`}`,
+        text: t.pricing(occ, up, money(suggested)),
         data: { rate: suggested, example: true },
       };
     }
@@ -151,8 +171,8 @@ function demoExample(task: AiTask, i: Input): Omit<AiResult, "source"> | null {
         text: [
           p.name,
           p.description ?? "",
-          amenities.length ? `Fasiliteter: ${amenities.join(", ").toLowerCase()}.` : "",
-          p.maxGuests && p.bedrooms ? `Plass til ${p.maxGuests} gjester fordelt på ${p.bedrooms} soverom.` : "",
+          amenities.length ? t.amenities(amenities.join(", ").toLowerCase()) : "",
+          p.maxGuests && p.bedrooms ? t.room(Number(p.maxGuests), Number(p.bedrooms)) : "",
         ]
           .filter(Boolean)
           .join("\n\n"),
@@ -162,14 +182,14 @@ function demoExample(task: AiTask, i: Input): Omit<AiResult, "source"> | null {
     case "website": {
       const units: { city?: string }[] = i.units ?? [];
       const cities = [...new Set(units.map((u) => u.city).filter(Boolean))] as string[];
-      const where = cities.length > 2 ? `${cities.slice(0, -1).join(", ")} og ${cities.at(-1)}` : cities.join(" og ");
-      const name = i.business?.name ?? "oss";
+      const where = cities.length > 2 ? `${cities.slice(0, -1).join(", ")} ${t.and} ${cities.at(-1)}` : cities.join(` ${t.and} `);
+      const name: string = i.business?.name ?? t.us;
       const data = {
-        heroTitle: where ? `Steder å bo i ${where}` : "Book direkte hos oss",
-        heroSubtitle: `${units.length} ${units.length === 1 ? "sted" : "steder"}${where ? ` i ${where}` : ""}. Book direkte hos ${name}.`,
-        highlights: ["Book direkte hos verten", "Trygg betaling med kort", "Svar fra verten selv"],
-        aboutText: `Vi i ${name} leier ut ${units.length} ${units.length === 1 ? "sted" : "steder"}${where ? ` i ${where}` : ""}. Har du spørsmål før eller under oppholdet, svarer vi selv.`,
-        seoDescription: `Book overnatting${where ? ` i ${where}` : ""} direkte hos ${name}.`.slice(0, 155),
+        heroTitle: t.heroTitle(where),
+        heroSubtitle: t.heroSubtitle(units.length, where, name),
+        highlights: [...t.highlights],
+        aboutText: t.aboutText(units.length, where, name),
+        seoDescription: t.seoDescription(where, name).slice(0, 155),
         example: true,
       };
       return { text: i.field === "aboutText" ? data.aboutText : data.heroSubtitle, data };
@@ -192,15 +212,15 @@ function demoExample(task: AiTask, i: Input): Omit<AiResult, "source"> | null {
     case "brief": {
       const n = (v: unknown) => (typeof v === "number" ? v : Array.isArray(v) ? v.length : 0);
       const parts = [
-        `I dag har du ${n(i.arrivals)} innsjekk${n(i.arrivals) === 1 ? "" : "er"} og ${n(i.departures)} utsjekk${n(i.departures) === 1 ? "" : "er"}.`,
-        n(i.unread) > 0 ? `${n(i.unread)} ${n(i.unread) === 1 ? "samtale" : "samtaler"} er ulest.` : "Ingen uleste samtaler.",
-        n(i.tasks) > 0 ? `${n(i.tasks)} ${n(i.tasks) === 1 ? "oppgave" : "oppgaver"} har frist i dag.` : "",
-        typeof i.occupancy === "number" ? `Belegget neste 30 dager er ${i.occupancy} %.` : "",
+        t.briefToday(n(i.arrivals), n(i.departures)),
+        t.briefUnread(n(i.unread)),
+        n(i.tasks) > 0 ? t.briefTasks(n(i.tasks)) : "",
+        typeof i.occupancy === "number" ? t.briefOccupancy(i.occupancy) : "",
       ];
       return { text: parts.filter(Boolean).join(" ") };
     }
     case "chat":
-      return { text: "AI er ikke koblet til i denne demoen, så Los kan ikke svare på spørsmål ennå. Når en API-nøkkel er lagt inn, svarer Los ut fra tallene dine." };
+      return { text: t.chat };
     case "translate":
     default:
       return null;

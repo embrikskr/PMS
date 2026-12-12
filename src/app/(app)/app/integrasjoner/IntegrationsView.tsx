@@ -5,55 +5,50 @@ import { Check, Search } from "lucide-react";
 import clsx from "clsx";
 import { Badge, Button, Card, PageHeader, Tabs } from "@/components/app/ui";
 import { company } from "@/lib/company";
+import { useAppT } from "@/components/app/AppI18n";
+import { integrationDetailText, integrationsText, type IntegrationsText } from "@/i18n/messages/app/integrations";
 import type { IntegrationState, IntegrationStatuses } from "./status";
 
 type Group = "live" | "soon";
+type Category = keyof IntegrationsText["categories"];
+type ItemId = keyof IntegrationsText["items"];
 interface Integration {
-  id: string;
-  name: string;
-  category: string;
-  text: string;
-  /** Nøkkel i statusene fra serveren. Uten nøkkel: fast merkelapp. */
+  id: ItemId;
+  category: Category;
+  /** Nøkkel i statusene fra serveren. Uten nøkkel: fast merkelapp (CSV-eksport). */
   statusKey?: keyof IntegrationStatuses;
-  /** Fast merkelapp for det som virker uten oppsett (f.eks. CSV-eksport). */
-  fixed?: { label: string; detail: string };
   href?: string;
-  cta?: string;
   color: string;
 }
 
 /** Bare det som finnes i produktet i dag. Alt annet ligger under «Kommer snart». */
 const AVAILABLE: Integration[] = [
-  { id: "ical", name: "Kalendersynk (iCal)", category: "Kanaler", text: "Synk bookinger og sperringer med Airbnb, Booking.com, Vrbo og FINN via kalenderlenke.", statusKey: "ical", href: "/app/kanaler", cta: "Åpne Kanaler", color: "#23716c" },
-  { id: "channex", name: "Channex", category: "Kanaler", text: "Direkte kobling mot bookingkanalene for priser, tilgjengelighet, meldinger og anmeldelser.", statusKey: "channex", href: "/app/kanaler", cta: "Åpne Kanaler", color: "#1f6feb" },
-  { id: "stripe", name: "Stripe", category: "Betaling", text: "Kortbetaling fra gjester. Pengene går til din egen Stripe-konto.", statusKey: "stripe", href: "/app/innstillinger/betaling", cta: "Betalingsoppsett", color: "#635bff" },
-  { id: "email", name: "E-post til gjester", category: "Kommunikasjon", text: "Bekreftelser, påminnelser og automatiske meldinger på e-post.", statusKey: "email", href: "/app/automatisering", cta: "Åpne Automatisering", color: "#0f3d3e" },
-  { id: "ai", name: `${company.product} AI`, category: "Kommunikasjon", text: "Svarutkast til gjester, oversettelse og forslag. Du godkjenner selv.", statusKey: "ai", href: "/app/ai", cta: "Åpne AI", color: "#255fac" },
-  { id: "fiken", name: "Fiken", category: "Regnskap", text: "Last ned bilag som CSV fra Økonomi og importer dem i Fiken.", fixed: { label: "CSV-eksport", detail: "Ingen direkte kobling. Eksporten lager du selv under Økonomi." }, href: "/app/okonomi", cta: "Gå til Økonomi", color: "#3b7a57" },
-  { id: "tripletex", name: "Tripletex", category: "Regnskap", text: "Last ned bilag som CSV fra Økonomi og importer dem i Tripletex.", fixed: { label: "CSV-eksport", detail: "Ingen direkte kobling. Eksporten lager du selv under Økonomi." }, href: "/app/okonomi", cta: "Gå til Økonomi", color: "#00377b" },
-  { id: "seam", name: "Seam (igloohome, Yale, Glue)", category: "Smartlås", text: "Egen dørkode per booking, laget fra bookingen.", statusKey: "seam", href: "/app/smartlas", cta: "Åpne Smartlås", color: "#111827" },
-  { id: "nuki", name: "Nuki", category: "Smartlås", text: "Koder for Nuki-låser.", statusKey: "nuki", href: "/app/smartlas", cta: "Åpne Smartlås", color: "#ff8800" },
+  { id: "ical", category: "channels", statusKey: "ical", href: "/app/kanaler", color: "#23716c" },
+  { id: "channex", category: "channels", statusKey: "channex", href: "/app/kanaler", color: "#1f6feb" },
+  { id: "stripe", category: "payment", statusKey: "stripe", href: "/app/innstillinger/betaling", color: "#635bff" },
+  { id: "email", category: "communication", statusKey: "email", href: "/app/automatisering", color: "#0f3d3e" },
+  { id: "ai", category: "communication", statusKey: "ai", href: "/app/ai", color: "#255fac" },
+  { id: "fiken", category: "accounting", href: "/app/okonomi", color: "#3b7a57" },
+  { id: "tripletex", category: "accounting", href: "/app/okonomi", color: "#00377b" },
+  { id: "seam", category: "locks", statusKey: "seam", href: "/app/smartlas", color: "#111827" },
+  { id: "nuki", category: "locks", statusKey: "nuki", href: "/app/smartlas", color: "#ff8800" },
 ];
 
-const SOON: { id: string; name: string; category: string; color: string }[] = [
-  { id: "gvr", name: "Google Vacation Rentals", category: "Kanaler", color: "#4285f4" },
-  { id: "poweroffice", name: "PowerOffice Go", category: "Regnskap", color: "#e5007d" },
-  { id: "fortnox", name: "Fortnox", category: "Regnskap", color: "#00a650" },
-  { id: "economic", name: "e-conomic", category: "Regnskap", color: "#1a1a1a" },
-  { id: "procountor", name: "Procountor", category: "Regnskap", color: "#0067b1" },
-  { id: "minut", name: "Minut", category: "Gjestesikkerhet", color: "#2d2d2d" },
-  { id: "pricelabs", name: "PriceLabs", category: "Prising", color: "#1e88e5" },
-  { id: "wheelhouse", name: "Wheelhouse", category: "Prising", color: "#00b386" },
-  { id: "zapier", name: "Zapier og Make", category: "Utviklere", color: "#ff4f00" },
-  { id: "api", name: "API og webhooks", category: "Utviklere", color: "#0b2c2d" },
+/** `name` er merkenavn; de to siste får navn fra tekstfilen. */
+const SOON: { id: string; name?: string; category: Category; color: string }[] = [
+  { id: "gvr", name: "Google Vacation Rentals", category: "channels", color: "#4285f4" },
+  { id: "poweroffice", name: "PowerOffice Go", category: "accounting", color: "#e5007d" },
+  { id: "fortnox", name: "Fortnox", category: "accounting", color: "#00a650" },
+  { id: "economic", name: "e-conomic", category: "accounting", color: "#1a1a1a" },
+  { id: "procountor", name: "Procountor", category: "accounting", color: "#0067b1" },
+  { id: "minut", name: "Minut", category: "guestSafety", color: "#2d2d2d" },
+  { id: "pricelabs", name: "PriceLabs", category: "pricing", color: "#1e88e5" },
+  { id: "wheelhouse", name: "Wheelhouse", category: "pricing", color: "#00b386" },
+  { id: "zapier", category: "developers", color: "#ff4f00" },
+  { id: "api", category: "developers", color: "#0b2c2d" },
 ];
 
-const STATE: Record<IntegrationState, { label: string; tone: "green" | "amber" | "neutral" }> = {
-  connected: { label: "Tilkoblet", tone: "green" },
-  action: { label: "Ikke tilkoblet", tone: "amber" },
-  off: { label: "Ikke satt opp", tone: "neutral" },
-  demo: { label: "Demo", tone: "neutral" },
-};
+const TONE: Record<IntegrationState, "green" | "amber" | "neutral"> = { connected: "green", action: "amber", off: "neutral", demo: "neutral" };
 
 function Logo({ name, color }: { name: string; color: string }) {
   return (
@@ -66,26 +61,41 @@ function Logo({ name, color }: { name: string; color: string }) {
 export function IntegrationsView({ status }: { status: IntegrationStatuses }) {
   const [q, setQ] = useState("");
   const [tab, setTab] = useState<"all" | Group>("all");
+  const { locale } = useAppT();
+  const t = integrationsText[locale];
   const match = (x: { name: string; category: string; text?: string }) => !q || (x.name + (x.text ?? "") + x.category).toLowerCase().includes(q.toLowerCase());
-  const available = useMemo(() => AVAILABLE.filter(match), [q]); // eslint-disable-line react-hooks/exhaustive-deps
-  const soon = useMemo(() => SOON.filter(match), [q]); // eslint-disable-line react-hooks/exhaustive-deps
+  const available = useMemo(
+    () =>
+      AVAILABLE.map((i) => {
+        const item = t.items[i.id];
+        return { ...i, name: typeof item.name === "function" ? item.name(company.product) : item.name, text: item.text, cta: item.cta, categoryLabel: t.categories[i.category] };
+      }).filter((i) => match({ name: i.name, text: i.text, category: i.categoryLabel })),
+    [q, t], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const soon = useMemo(
+    () =>
+      SOON.map((i) => ({ ...i, name: i.name ?? t.soon[i.id as keyof IntegrationsText["soon"]], categoryLabel: t.categories[i.category] })).filter((i) =>
+        match({ name: i.name, category: i.categoryLabel }),
+      ),
+    [q, t], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   return (
     <div>
-      <PageHeader title="Integrasjoner" />
+      <PageHeader title={t.title} translated />
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <Tabs
           value={tab}
           onChange={setTab}
           tabs={[
-            { id: "all", label: "Alle", count: AVAILABLE.length + SOON.length },
-            { id: "live", label: "Tilgjengelig nå", count: AVAILABLE.length },
-            { id: "soon", label: "Kommer snart", count: SOON.length },
+            { id: "all", label: t.tabs.all, count: AVAILABLE.length + SOON.length },
+            { id: "live", label: t.tabs.live, count: AVAILABLE.length },
+            { id: "soon", label: t.tabs.soon, count: SOON.length },
           ]}
         />
         <div className="flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-sand-300 sm:max-w-xs">
           <Search className="h-4 w-4 text-muted" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Søk etter integrasjon" aria-label="Søk etter integrasjon" className="w-full bg-transparent text-sm outline-none" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.search} className="w-full bg-transparent text-sm outline-none" />
         </div>
       </div>
 
@@ -100,16 +110,16 @@ export function IntegrationsView({ status }: { status: IntegrationStatuses }) {
                   <Logo name={i.name} color={i.color} />
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{i.name}</p>
-                    <p className="text-xs text-muted">{i.category}</p>
+                    <p className="text-xs text-muted">{i.categoryLabel}</p>
                   </div>
                   {s ? (
-                    comingSoon ? <Badge>Kommer snart</Badge> : <Badge tone={STATE[s.state].tone}>{s.state === "connected" && <Check className="h-3 w-3" />}{STATE[s.state].label}</Badge>
+                    comingSoon ? <Badge>{t.comingSoon}</Badge> : <Badge tone={TONE[s.state]}>{s.state === "connected" && <Check className="h-3 w-3" />}{t.state[s.state]}</Badge>
                   ) : (
-                    <Badge tone="blue">{i.fixed?.label}</Badge>
+                    <Badge tone="blue">{t.csvExport}</Badge>
                   )}
                 </div>
                 <p className="mt-3 text-sm text-muted">{i.text}</p>
-                <p className={clsx("mt-2 flex-1 text-xs", s?.state === "action" ? "text-sol-600" : "text-muted")}>{s ? s.detail : i.fixed?.detail}</p>
+                <p className={clsx("mt-2 flex-1 text-xs", s?.state === "action" ? "text-sol-600" : "text-muted")}>{s ? integrationDetailText(t, s.detail) : t.csvDetail}</p>
                 {i.href && (
                   <div className="mt-4">
                     <Link href={i.href}>
@@ -125,22 +135,22 @@ export function IntegrationsView({ status }: { status: IntegrationStatuses }) {
 
       {tab !== "live" && soon.length > 0 && (
         <>
-          {tab === "all" && <h2 className="mb-3 mt-8 text-[15px] font-semibold text-ink">Kommer snart</h2>}
+          {tab === "all" && <h2 className="mb-3 mt-8 text-[15px] font-semibold text-ink">{t.comingSoon}</h2>}
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {soon.map((i) => (
               <Card key={i.id} className="flex items-center gap-3 p-4">
                 <Logo name={i.name} color={i.color} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{i.name}</p>
-                  <p className="text-xs text-muted">{i.category}</p>
+                  <p className="text-xs text-muted">{i.categoryLabel}</p>
                 </div>
-                <Badge>Kommer snart</Badge>
+                <Badge>{t.comingSoon}</Badge>
               </Card>
             ))}
           </div>
         </>
       )}
-      {available.length + soon.length === 0 && <p className="py-16 text-center text-sm text-muted">Ingen integrasjoner passer søket.</p>}
+      {available.length + soon.length === 0 && <p className="py-16 text-center text-sm text-muted">{t.noMatch}</p>}
     </div>
   );
 }

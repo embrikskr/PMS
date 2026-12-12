@@ -4,14 +4,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { ArrowLeft, CheckCircle2, Eye, Loader2, Plus, Sparkles, Trash2, X, XCircle, Zap, Filter, PlayCircle, Info } from "lucide-react";
 import { Badge, Button, Card, CardHeader, Toggle } from "@/components/app/ui";
-import { CONDITION_FIELDS, OP_LABELS } from "@/lib/automations/conditions";
+import { CONDITION_FIELDS } from "@/lib/automations/conditions";
 import { describeTrigger } from "@/lib/automations/schedule";
 import type { MessageTemplate } from "@/lib/automations/store";
 import type { Action, AutomationInput, AutomationRun, Condition, ConditionField, Trigger } from "@/lib/automations/types";
 import { renderTemplate, usedVariables, VARIABLES } from "@/lib/automations/variables";
 import { deleteAutomationAction, previewAutomationAction, saveAutomationAction, type PreviewMatch } from "./actions";
 import { DRAFT_KEY } from "./AutomationsView";
-import { actionIcon, describeAction, fmtDateTime, RECIPIENT_LABEL, TASK_LABEL, TRIGGER_OPTIONS } from "./shared";
+import { actionIcon, TRIGGER_OPTIONS, useAuto } from "./shared";
 
 const CHANNELS = [
   ["airbnb", "Airbnb"],
@@ -19,17 +19,9 @@ const CHANNELS = [
   ["vrbo", "Vrbo"],
   ["expedia", "Expedia"],
   ["google", "Google"],
-  ["direct", "Direkte"],
 ] as const;
-const LANGUAGES = [
-  ["nb", "Norsk"],
-  ["sv", "Svensk"],
-  ["da", "Dansk"],
-  ["en", "Engelsk"],
-  ["de", "Tysk"],
-  ["fr", "Fransk"],
-  ["nl", "Nederlandsk"],
-] as const;
+/** Gjestespråk som kan velges i betingelser. Navnene ligger i tekstfilen. */
+const LANGUAGE_CODES = ["nb", "sv", "da", "fi", "en", "de", "fr", "nl"] as const;
 
 const input = "h-9 rounded-lg bg-white px-2.5 text-sm ring-1 ring-sand-300 focus:outline-none focus:ring-2 focus:ring-fjord-400";
 const label = "mb-1 block text-xs font-medium text-muted";
@@ -87,6 +79,8 @@ export function Builder(props: {
   const [saving, startSave] = useTransition();
   const [previewing, startPreview] = useTransition();
   const [preview, setPreview] = useState<{ total: number; matches: PreviewMatch[] } | null>(null);
+  const { t, locale, describeAction, fmtDateTime } = useAuto();
+  const b = t.builder;
 
   useEffect(() => {
     if (!props.fromText) return;
@@ -132,45 +126,43 @@ export function Builder(props: {
     <div className="pb-24">
       <Link href="/app/automatisering" className="mb-3 inline-flex items-center gap-1 text-xs text-muted hover:text-ink">
         <ArrowLeft className="h-3.5 w-3.5" />
-        Automatisering
+        {b.back}
       </Link>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         <input
           value={a.name}
           onChange={(e) => set({ name: e.target.value })}
-          placeholder="Navn på automatiseringen"
+          placeholder={b.namePh}
           disabled={ro}
           className="min-w-0 flex-1 bg-transparent font-display text-2xl font-semibold text-fjord-900 placeholder:text-sand-300 focus:outline-none sm:text-[28px]"
         />
         <div className="flex items-center gap-2 text-sm">
-          <span className="text-muted">{a.enabled ? "Aktiv" : "Av"}</span>
-          <Toggle on={a.enabled} onChange={ro ? undefined : (v) => set({ enabled: v })} label="Aktiv" />
+          <span className="text-muted">{a.enabled ? b.active : b.off}</span>
+          <Toggle on={a.enabled} onChange={ro ? undefined : (v) => set({ enabled: v })} label={b.active} />
         </div>
       </div>
 
       {props.fromText && (
         <div className="mb-4 flex items-start gap-2 rounded-xl bg-violet-50 p-3 text-sm text-violet-900 ring-1 ring-violet-200">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>
-            Utkast laget {props.fromText === "ai" ? "av Fjordly AI" : "fra beskrivelsen din"}. Se over tidspunkt, betingelser og tekst, test med «Forhåndsvis», og slå den på når du er fornøyd.
-          </p>
+          <p>{b.fromText(props.fromText === "ai")}</p>
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-4">
           {/* NÅR */}
-          <Step n={1} title="Når" icon={<Zap className="h-4 w-4" />} summary={describeTrigger(a.trigger)}>
+          <Step n={1} title={b.when} icon={<Zap className="h-4 w-4" />} summary={describeTrigger(a.trigger, locale)}>
             <TriggerEditor trigger={a.trigger} onChange={setTrigger} disabled={ro} />
             <div className="mt-4">
-              <span className={label}>Gjelder for</span>
+              <span className={label}>{b.appliesTo}</span>
               <PropertyPicker value={a.propertyIds ?? null} options={props.properties} onChange={(v) => set({ propertyIds: v })} disabled={ro} />
             </div>
           </Step>
 
           {/* HVIS */}
-          <Step n={2} title="Hvis" icon={<Filter className="h-4 w-4" />} summary={a.conditions.length ? `${a.conditions.length} betingelse${a.conditions.length > 1 ? "r" : ""}` : "Alltid"}>
-            {a.conditions.length === 0 && <p className="text-sm text-muted">Ingen betingelser: kjører for alle bookinger som passer tidspunktet.</p>}
+          <Step n={2} title={b.ifStep} icon={<Filter className="h-4 w-4" />} summary={a.conditions.length ? b.conditions(a.conditions.length) : b.always}>
+            {a.conditions.length === 0 && <p className="text-sm text-muted">{b.noConditions}</p>}
             <div className="space-y-2">
               {a.conditions.map((c, i) => (
                 <ConditionRow key={i} c={c} properties={props.properties} onChange={(x) => setCondition(i, x)} disabled={ro} />
@@ -179,13 +171,13 @@ export function Builder(props: {
             {!ro && (
               <Button size="sm" variant="ghost" className="mt-2" onClick={() => set({ conditions: [...a.conditions, { field: "channel", op: "in", value: [] }] })}>
                 <Plus className="h-3.5 w-3.5" />
-                Legg til betingelse
+                {b.addCondition}
               </Button>
             )}
           </Step>
 
           {/* GJØR */}
-          <Step n={3} title="Gjør" icon={<PlayCircle className="h-4 w-4" />} summary={a.actions.map(describeAction).join(" · ")}>
+          <Step n={3} title={b.doStep} icon={<PlayCircle className="h-4 w-4" />} summary={a.actions.map(describeAction).join(" · ")}>
             <div className="space-y-3">
               {a.actions.map((act, i) => (
                 <ActionEditor key={i} action={act} templates={props.templates} onChange={(x) => setAction(i, x)} disabled={ro} canRemove={a.actions.length > 1} />
@@ -193,21 +185,21 @@ export function Builder(props: {
             </div>
             {!ro && (
               <div className="mt-3 flex flex-wrap gap-2">
-                <Button size="sm" onClick={() => set({ actions: [...a.actions, { type: "send_message", medium: "channel", body: "Hei {{guest.first_name}}!\n\n", aiPersonalize: true }] })}>
+                <Button size="sm" onClick={() => set({ actions: [...a.actions, { type: "send_message", medium: "channel", body: `${t.greeting}\n\n`, aiPersonalize: true }] })}>
                   {actionIcon({ type: "send_message", medium: "channel" }, "h-3.5 w-3.5")}
-                  Send melding
+                  {b.addMessage}
                 </Button>
-                <Button size="sm" onClick={() => set({ actions: [...a.actions, { type: "create_task", taskType: "cleaning", title: "Utvask {{property.name}}", assignee: "property_cleaner", dueRelativeTo: "check_out", dueOffsetHours: 3, priority: "normal", checklist: [] }] })}>
+                <Button size="sm" onClick={() => set({ actions: [...a.actions, { type: "create_task", taskType: "cleaning", title: b.defaultTaskTitle, assignee: "property_cleaner", dueRelativeTo: "check_out", dueOffsetHours: 3, priority: "normal", checklist: [] }] })}>
                   {actionIcon({ type: "create_task" }, "h-3.5 w-3.5")}
-                  Lag oppgave
+                  {b.addTask}
                 </Button>
                 <Button size="sm" onClick={() => set({ actions: [...a.actions, { type: "notify", to: "owner", via: "app", message: "" }] })}>
                   {actionIcon({ type: "notify" }, "h-3.5 w-3.5")}
-                  Varsle teamet
+                  {b.addNotify}
                 </Button>
                 <Button size="sm" onClick={() => set({ actions: [...a.actions, { type: "add_tag", target: "guest", tag: "" }] })}>
                   {actionIcon({ type: "add_tag" }, "h-3.5 w-3.5")}
-                  Merk gjest
+                  {b.addTag}
                 </Button>
               </div>
             )}
@@ -217,37 +209,37 @@ export function Builder(props: {
         {/* Sidekolonne */}
         <div className="space-y-4 lg:sticky lg:top-20 lg:self-start">
           <Card className="p-5">
-            <p className="text-sm font-semibold">Oppsummering</p>
+            <p className="text-sm font-semibold">{b.summary}</p>
             <ol className="mt-3 space-y-2 text-sm">
               <li className="flex gap-2">
-                <Badge tone="blue">Når</Badge>
-                <span>{describeTrigger(a.trigger)}</span>
+                <Badge tone="blue">{b.when}</Badge>
+                <span>{describeTrigger(a.trigger, locale)}</span>
               </li>
               {a.conditions.length > 0 && (
                 <li className="flex gap-2">
-                  <Badge>Hvis</Badge>
-                  <span>{a.conditions.length} betingelse{a.conditions.length > 1 ? "r" : ""} er oppfylt</span>
+                  <Badge>{b.ifStep}</Badge>
+                  <span>{b.conditionsMet(a.conditions.length)}</span>
                 </li>
               )}
               <li className="flex gap-2">
-                <Badge tone="fjord">Gjør</Badge>
+                <Badge tone="fjord">{b.doStep}</Badge>
                 <span>{a.actions.map(describeAction).join(", ")}</span>
               </li>
             </ol>
             {props.stats && (
               <p className="mt-3 text-xs text-muted">
-                {props.stats.runCount} kjøringer{props.stats.lastRunAt ? `, sist ${fmtDateTime(props.stats.lastRunAt)}` : ""}
+                {b.runStats(props.stats.runCount, props.stats.lastRunAt ? fmtDateTime(props.stats.lastRunAt) : null)}
               </p>
             )}
             <div className="mt-4 flex flex-col gap-2">
               <Button onClick={runPreview} disabled={previewing}>
                 {previewing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
-                Forhåndsvis på ekte bookinger
+                {b.preview}
               </Button>
               {!ro && (
                 <Button variant="primary" onClick={save} disabled={saving}>
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {props.isNew ? "Lagre automatisering" : "Lagre endringer"}
+                  {props.isNew ? b.saveNew : b.saveChanges}
                 </Button>
               )}
               {error && <p className="text-xs text-rose-600">{error}</p>}
@@ -258,7 +250,7 @@ export function Builder(props: {
 
           {props.runs && props.runs.length > 0 && (
             <Card>
-              <CardHeader title="Siste kjøringer" />
+              <CardHeader title={b.lastRuns} />
               <ul className="divide-y divide-sand-100">
                 {props.runs.slice(0, 8).map((r) => (
                   <li key={r.id} className="flex items-start gap-2 px-5 py-2.5 text-xs">
@@ -278,7 +270,7 @@ export function Builder(props: {
               className="flex cursor-pointer items-center gap-1.5 text-xs text-muted hover:text-rose-600"
               onClick={() =>
                 startSave(async () => {
-                  if (!confirmDelete()) return;
+                  if (!window.confirm(b.confirmRemove)) return;
                   const r = await deleteAutomationAction(a.id!);
                   if (!r.ok) return setError(r.error);
                   router.push("/app/automatisering");
@@ -287,17 +279,13 @@ export function Builder(props: {
               }
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Slett automatiseringen
+              {b.remove}
             </button>
           )}
         </div>
       </div>
     </div>
   );
-}
-
-function confirmDelete() {
-  return typeof window !== "undefined" && window.confirm("Slette automatiseringen? Kjøreloggen slettes også.");
 }
 
 function Step({ n, title, icon, summary, children }: { n: number; title: string; icon: React.ReactNode; summary: string; children: React.ReactNode }) {
@@ -320,10 +308,12 @@ function TriggerEditor({ trigger, onChange, disabled }: { trigger: Trigger; onCh
   const timeBased = trigger.type === "check_in" || trigger.type === "check_out";
   const off = trigger.offsetDays ?? 0;
   const dir = off < 0 ? "før" : off > 0 ? "etter" : "samme";
+  const { t } = useAuto();
+  const b = t.builder;
   return (
     <div className="flex flex-wrap items-end gap-3">
       <div>
-        <span className={label}>Trigger</span>
+        <span className={label}>{b.triggerLabel}</span>
         <select
           className={input}
           value={trigger.type}
@@ -333,11 +323,11 @@ function TriggerEditor({ trigger, onChange, disabled }: { trigger: Trigger; onCh
             onChange(type === "check_in" || type === "check_out" ? { type, offsetDays: type === "check_in" ? -1 : 0, at: type === "check_in" ? "18:00" : null } : { type });
           }}
         >
-          {(["Tid", "Hendelse"] as const).map((g) => (
-            <optgroup key={g} label={g === "Tid" ? "Tidspunkt i oppholdet" : "Når noe skjer"}>
+          {(["time", "event"] as const).map((g) => (
+            <optgroup key={g} label={g === "time" ? t.trigger.groupTime : t.trigger.groupEvent}>
               {TRIGGER_OPTIONS.filter((o) => o.group === g).map((o) => (
                 <option key={o.value} value={o.value}>
-                  {o.label}
+                  {t.trigger.labels[o.value]}
                 </option>
               ))}
             </optgroup>
@@ -347,7 +337,7 @@ function TriggerEditor({ trigger, onChange, disabled }: { trigger: Trigger; onCh
       {timeBased ? (
         <>
           <div>
-            <span className={label}>Dag</span>
+            <span className={label}>{b.day}</span>
             <div className="flex gap-1.5">
               {dir !== "samme" && (
                 <input
@@ -370,36 +360,36 @@ function TriggerEditor({ trigger, onChange, disabled }: { trigger: Trigger; onCh
                   onChange({ ...trigger, offsetDays: d === "samme" ? 0 : d === "før" ? -n : n });
                 }}
               >
-                <option value="før">dager før</option>
-                <option value="samme">samme dag som</option>
-                <option value="etter">dager etter</option>
+                <option value="før">{b.daysBefore}</option>
+                <option value="samme">{b.sameDay}</option>
+                <option value="etter">{b.daysAfter}</option>
               </select>
             </div>
           </div>
           <div>
-            <span className={label}>Klokkeslett</span>
+            <span className={label}>{b.time}</span>
             <div className="flex items-center gap-1.5">
               <input type="time" className={input} value={trigger.at ?? ""} disabled={disabled} onChange={(e) => onChange({ ...trigger, at: e.target.value || null })} />
               {trigger.at && !disabled && (
-                <button className="cursor-pointer text-muted hover:text-ink" onClick={() => onChange({ ...trigger, at: null })} aria-label="Bruk inn-/utsjekktid">
+                <button className="cursor-pointer text-muted hover:text-ink" onClick={() => onChange({ ...trigger, at: null })} aria-label={b.useDefaultTime}>
                   <X className="h-4 w-4" />
                 </button>
               )}
             </div>
-            {!trigger.at && <p className="mt-1 text-[11px] text-muted">Tomt = eiendommens {trigger.type === "check_in" ? "innsjekktid" : "utsjekktid"}</p>}
+            {!trigger.at && <p className="mt-1 text-[11px] text-muted">{b.emptyTime(trigger.type === "check_in")}</p>}
           </div>
         </>
       ) : (
         <div>
-          <span className={label}>Vent</span>
+          <span className={label}>{b.wait}</span>
           <select className={input} value={trigger.delayMinutes ?? 0} disabled={disabled} onChange={(e) => onChange({ ...trigger, delayMinutes: Number(e.target.value) })}>
-            <option value={0}>Umiddelbart</option>
-            <option value={5}>5 minutter</option>
-            <option value={30}>30 minutter</option>
-            <option value={60}>1 time</option>
-            <option value={180}>3 timer</option>
-            <option value={1440}>1 døgn</option>
-            <option value={4320}>3 døgn</option>
+            <option value={0}>{b.delays.now}</option>
+            <option value={5}>{b.delays.m5}</option>
+            <option value={30}>{b.delays.m30}</option>
+            <option value={60}>{b.delays.h1}</option>
+            <option value={180}>{b.delays.h3}</option>
+            <option value={1440}>{b.delays.d1}</option>
+            <option value={4320}>{b.delays.d3}</option>
           </select>
         </div>
       )}
@@ -430,6 +420,7 @@ function Chips<T extends string>({ options, value, onChange, disabled }: { optio
 
 function PropertyPicker({ value, options, onChange, disabled }: { value: string[] | null; options: { id: string; name: string }[]; onChange: (v: string[] | null) => void; disabled?: boolean }) {
   const all = !value || value.length === 0;
+  const { t } = useAuto();
   return (
     <div className="flex flex-wrap gap-1">
       <button
@@ -438,7 +429,7 @@ function PropertyPicker({ value, options, onChange, disabled }: { value: string[
         onClick={() => onChange(null)}
         className={`rounded-full px-2.5 py-1 text-xs ring-1 enabled:cursor-pointer ${all ? "bg-fjord-800 text-white ring-fjord-800" : "bg-white ring-sand-300"}`}
       >
-        Alle eiendommer
+        {t.builder.allProperties}
       </button>
       {options.map((p) => {
         const on = !all && value!.includes(p.id);
@@ -465,6 +456,12 @@ function PropertyPicker({ value, options, onChange, disabled }: { value: string[
 function ConditionRow({ c, properties, onChange, disabled }: { c: Condition; properties: { id: string; name: string }[]; onChange: (c: Condition | null) => void; disabled?: boolean }) {
   const def = CONDITION_FIELDS.find((f) => f.field === c.field)!;
   const list = Array.isArray(c.value) ? c.value : typeof c.value === "string" && c.value ? c.value.split(",").map((s) => s.trim()) : [];
+  const { t, currency } = useAuto();
+  const fieldLabel = (f: ConditionField) => {
+    const l = t.fields[f];
+    return typeof l === "function" ? l(currency) : l;
+  };
+  const hint = (t.fieldHints as Partial<Record<ConditionField, string>>)[c.field];
   return (
     <div className="flex flex-wrap items-start gap-2 rounded-xl bg-sand-50 p-3 ring-1 ring-sand-200">
       <select
@@ -478,30 +475,30 @@ function ConditionRow({ c, properties, onChange, disabled }: { c: Condition; pro
       >
         {CONDITION_FIELDS.map((f) => (
           <option key={f.field} value={f.field}>
-            {f.label}
+            {fieldLabel(f.field)}
           </option>
         ))}
       </select>
       <select className={input} value={c.op} disabled={disabled} onChange={(e) => onChange({ ...c, op: e.target.value as Condition["op"] })}>
         {def.ops.map((op) => (
           <option key={op} value={op}>
-            {OP_LABELS[op]}
+            {t.ops[op]}
           </option>
         ))}
       </select>
       <div className="min-w-[160px] flex-1">
-        {def.kind === "channel" && <Chips options={CHANNELS} value={list} onChange={(v) => onChange({ ...c, value: v })} disabled={disabled} />}
-        {def.kind === "language" && <Chips options={LANGUAGES} value={list} onChange={(v) => onChange({ ...c, value: v })} disabled={disabled} />}
-        {def.kind === "task_type" && <Chips options={Object.entries(TASK_LABEL) as [string, string][]} value={list} onChange={(v) => onChange({ ...c, value: v })} disabled={disabled} />}
+        {def.kind === "channel" && <Chips options={[...CHANNELS, ["direct", t.channelDirect] as const]} value={list} onChange={(v) => onChange({ ...c, value: v })} disabled={disabled} />}
+        {def.kind === "language" && <Chips options={LANGUAGE_CODES.map((code) => [code, t.languages[code]] as const)} value={list} onChange={(v) => onChange({ ...c, value: v })} disabled={disabled} />}
+        {def.kind === "task_type" && <Chips options={Object.entries(t.taskKinds) as [string, string][]} value={list} onChange={(v) => onChange({ ...c, value: v })} disabled={disabled} />}
         {def.kind === "property" && <Chips options={properties.map((p) => [p.id, p.name] as const)} value={list} onChange={(v) => onChange({ ...c, value: v })} disabled={disabled} />}
         {def.kind === "number" && <input type="number" className={`${input} w-28`} value={Number(c.value ?? 0)} disabled={disabled} onChange={(e) => onChange({ ...c, value: Number(e.target.value) })} />}
         {def.kind === "text" && (
-          <input className={`${input} w-full`} value={String(c.value ?? "")} disabled={disabled} placeholder={def.hint} onChange={(e) => onChange({ ...c, value: e.target.value })} />
+          <input className={`${input} w-full`} value={String(c.value ?? "")} disabled={disabled} placeholder={hint} onChange={(e) => onChange({ ...c, value: e.target.value })} />
         )}
-        {def.hint && def.kind !== "text" && <p className="mt-1 text-[11px] text-muted">{def.hint}</p>}
+        {hint && def.kind !== "text" && <p className="mt-1 text-[11px] text-muted">{hint}</p>}
       </div>
       {!disabled && (
-        <button className="cursor-pointer rounded p-1.5 text-muted hover:bg-white hover:text-rose-600" onClick={() => onChange(null)} aria-label="Fjern betingelse">
+        <button className="cursor-pointer rounded p-1.5 text-muted hover:bg-white hover:text-rose-600" onClick={() => onChange(null)} aria-label={t.builder.removeCondition}>
           <X className="h-4 w-4" />
         </button>
       )}
@@ -512,16 +509,18 @@ function ConditionRow({ c, properties, onChange, disabled }: { c: Condition; pro
 function VariableBar({ onInsert }: { onInsert: (key: string) => void }) {
   const [open, setOpen] = useState(false);
   const common = ["guest.first_name", "booking.check_in", "booking.check_in_time", "property.name", "property.guidebook_url", "property.wifi_password"];
+  const { t } = useAuto();
+  const varLabels = t.vars as Record<string, string>;
   return (
     <div className="flex flex-wrap items-center gap-1">
-      <span className="mr-1 text-[11px] text-muted">Sett inn:</span>
+      <span className="mr-1 text-[11px] text-muted">{t.builder.insert}</span>
       {(open ? VARIABLES.map((v) => v.key) : common).map((k) => (
         <button key={k} type="button" onClick={() => onInsert(k)} className="cursor-pointer rounded-md bg-sand-100 px-1.5 py-0.5 text-[11px] text-ink/80 ring-1 ring-sand-200 hover:bg-fjord-50">
-          {VARIABLES.find((v) => v.key === k)?.label}
+          {varLabels[k] ?? VARIABLES.find((v) => v.key === k)?.label}
         </button>
       ))}
       <button type="button" onClick={() => setOpen(!open)} className="cursor-pointer px-1 text-[11px] font-medium text-fjord-600 hover:underline">
-        {open ? "Færre" : "Flere…"}
+        {open ? t.builder.fewer : t.builder.more}
       </button>
     </div>
   );
@@ -542,23 +541,26 @@ function TemplateText({ value, onChange, disabled, rows = 6 }: { value: string; 
     });
   };
   const unknown = usedVariables(value).filter((k) => !VARIABLES.some((v) => v.key === k));
+  const { t } = useAuto();
   return (
     <div>
       <textarea ref={ref} value={value} onChange={(e) => onChange(e.target.value)} rows={rows} disabled={disabled} className="w-full rounded-lg bg-white p-3 text-sm leading-relaxed ring-1 ring-sand-300 focus:outline-none focus:ring-2 focus:ring-fjord-400" />
       {!disabled && <VariableBar onInsert={insert} />}
-      {unknown.length > 0 && <p className="mt-1 text-xs text-rose-600">Ukjent variabel: {unknown.map((k) => `{{${k}}}`).join(", ")}</p>}
+      {unknown.length > 0 && <p className="mt-1 text-xs text-rose-600">{t.builder.unknownVariable(unknown.map((k) => `{{${k}}}`).join(", "))}</p>}
     </div>
   );
 }
 
 function ActionEditor({ action, templates, onChange, disabled, canRemove }: { action: Action; templates: MessageTemplate[]; onChange: (a: Action | null) => void; disabled?: boolean; canRemove: boolean }) {
+  const { t } = useAuto();
+  const b = t.builder;
   return (
     <div className="rounded-xl ring-1 ring-sand-200">
       <div className="flex items-center gap-2 border-b border-sand-100 bg-sand-50 px-4 py-2 text-sm font-medium">
         <span className="text-fjord-600">{actionIcon(action)}</span>
-        {action.type === "send_message" ? "Send melding til gjesten" : action.type === "create_task" ? "Lag oppgave" : action.type === "notify" ? "Varsle teamet" : "Merk"}
+        {action.type === "send_message" ? b.headMessage : action.type === "create_task" ? b.headTask : action.type === "notify" ? b.headNotify : b.headTag}
         {!disabled && canRemove && (
-          <button className="ml-auto cursor-pointer rounded p-1 text-muted hover:text-rose-600" onClick={() => onChange(null)} aria-label="Fjern handling">
+          <button className="ml-auto cursor-pointer rounded p-1 text-muted hover:text-rose-600" onClick={() => onChange(null)} aria-label={b.removeAction}>
             <Trash2 className="h-3.5 w-3.5" />
           </button>
         )}
@@ -569,9 +571,9 @@ function ActionEditor({ action, templates, onChange, disabled, canRemove }: { ac
           <>
             <div className="flex flex-wrap gap-3">
               <div>
-                <span className={label}>Type</span>
+                <span className={label}>{b.type}</span>
                 <select className={input} value={action.taskType} disabled={disabled} onChange={(e) => onChange({ ...action, taskType: e.target.value as typeof action.taskType })}>
-                  {Object.entries(TASK_LABEL).map(([k, v]) => (
+                  {Object.entries(t.taskKinds).map(([k, v]) => (
                     <option key={k} value={k}>
                       {v}
                     </option>
@@ -579,54 +581,54 @@ function ActionEditor({ action, templates, onChange, disabled, canRemove }: { ac
                 </select>
               </div>
               <div className="min-w-[200px] flex-1">
-                <span className={label}>Tittel</span>
+                <span className={label}>{b.taskTitle}</span>
                 <input className={`${input} w-full`} value={action.title} disabled={disabled} onChange={(e) => onChange({ ...action, title: e.target.value })} />
               </div>
             </div>
             <div className="flex flex-wrap gap-3">
               <div>
-                <span className={label}>Ansvarlig</span>
+                <span className={label}>{b.assignee}</span>
                 <select
                   className={input}
                   value={action.assignee === "property_cleaner" || action.assignee === "property_owner" || !action.assignee ? action.assignee ?? "" : "__custom"}
                   disabled={disabled}
                   onChange={(e) => onChange({ ...action, assignee: e.target.value === "__custom" ? "" : e.target.value || null })}
                 >
-                  <option value="property_cleaner">Eiendommens faste renholder</option>
-                  <option value="property_owner">Eiendomseier</option>
-                  <option value="">Ikke tildelt</option>
-                  <option value="__custom">Navngitt person…</option>
+                  <option value="property_cleaner">{b.assigneeCleaner}</option>
+                  <option value="property_owner">{b.assigneeOwner}</option>
+                  <option value="">{b.assigneeNone}</option>
+                  <option value="__custom">{b.assigneeCustom}</option>
                 </select>
               </div>
               {action.assignee !== null && action.assignee !== undefined && !["property_cleaner", "property_owner"].includes(action.assignee) && (
                 <div>
-                  <span className={label}>Navn</span>
-                  <input className={input} value={action.assignee} disabled={disabled} placeholder="F.eks. Kari Nilsen" onChange={(e) => onChange({ ...action, assignee: e.target.value })} />
+                  <span className={label}>{b.name}</span>
+                  <input className={input} value={action.assignee} disabled={disabled} placeholder={b.namePersonPh} onChange={(e) => onChange({ ...action, assignee: e.target.value })} />
                 </div>
               )}
               <div>
-                <span className={label}>Frist</span>
+                <span className={label}>{b.due}</span>
                 <div className="flex gap-1.5">
                   <input type="number" className={`${input} w-20`} value={action.dueOffsetHours ?? 0} disabled={disabled} onChange={(e) => onChange({ ...action, dueOffsetHours: Number(e.target.value) })} />
                   <select className={input} value={action.dueRelativeTo} disabled={disabled} onChange={(e) => onChange({ ...action, dueRelativeTo: e.target.value as typeof action.dueRelativeTo })}>
-                    <option value="check_out">timer etter utsjekk</option>
-                    <option value="check_in">timer etter innsjekk</option>
-                    <option value="trigger">timer etter trigger</option>
+                    <option value="check_out">{b.hoursAfterCheckOut}</option>
+                    <option value="check_in">{b.hoursAfterCheckIn}</option>
+                    <option value="trigger">{b.hoursAfterTrigger}</option>
                   </select>
                 </div>
               </div>
               <div>
-                <span className={label}>Prioritet</span>
+                <span className={label}>{b.priority}</span>
                 <select className={input} value={action.priority ?? "normal"} disabled={disabled} onChange={(e) => onChange({ ...action, priority: e.target.value as typeof action.priority })}>
-                  <option value="low">Lav</option>
-                  <option value="normal">Normal</option>
-                  <option value="high">Høy</option>
-                  <option value="urgent">Haster</option>
+                  <option value="low">{b.priorities.low}</option>
+                  <option value="normal">{b.priorities.normal}</option>
+                  <option value="high">{b.priorities.high}</option>
+                  <option value="urgent">{b.priorities.urgent}</option>
                 </select>
               </div>
             </div>
             <div>
-              <span className={label}>Sjekkliste (én per linje)</span>
+              <span className={label}>{b.checklist}</span>
               <textarea
                 rows={4}
                 className="w-full rounded-lg bg-white p-3 text-sm ring-1 ring-sand-300"
@@ -642,9 +644,9 @@ function ActionEditor({ action, templates, onChange, disabled, canRemove }: { ac
           <>
             <div className="flex flex-wrap gap-3">
               <div>
-                <span className={label}>Til</span>
+                <span className={label}>{b.to}</span>
                 <select className={input} value={action.to} disabled={disabled} onChange={(e) => onChange({ ...action, to: e.target.value })}>
-                  {Object.entries(RECIPIENT_LABEL).map(([k, v]) => (
+                  {Object.entries(t.recipients).map(([k, v]) => (
                     <option key={k} value={k}>
                       {v.charAt(0).toUpperCase() + v.slice(1)}
                     </option>
@@ -652,11 +654,11 @@ function ActionEditor({ action, templates, onChange, disabled, canRemove }: { ac
                 </select>
               </div>
               <div>
-                <span className={label}>Hvordan</span>
+                <span className={label}>{b.how}</span>
                 <select className={input} value={action.via} disabled={disabled} onChange={(e) => onChange({ ...action, via: e.target.value as typeof action.via })}>
-                  <option value="app">I appen</option>
-                  <option value="sms">SMS</option>
-                  <option value="email">E-post</option>
+                  <option value="app">{b.inApp}</option>
+                  <option value="sms">{b.sms}</option>
+                  <option value="email">{b.email}</option>
                 </select>
               </div>
             </div>
@@ -666,15 +668,15 @@ function ActionEditor({ action, templates, onChange, disabled, canRemove }: { ac
         {action.type === "add_tag" && (
           <div className="flex flex-wrap gap-3">
             <div>
-              <span className={label}>Hva</span>
+              <span className={label}>{b.what}</span>
               <select className={input} value={action.target} disabled={disabled} onChange={(e) => onChange({ ...action, target: e.target.value as "guest" | "booking" })}>
-                <option value="guest">Gjesten</option>
-                <option value="booking">Bookingen</option>
+                <option value="guest">{b.theGuest}</option>
+                <option value="booking">{b.theBooking}</option>
               </select>
             </div>
             <div>
-              <span className={label}>Merkelapp</span>
-              <input className={input} value={action.tag} disabled={disabled} placeholder="F.eks. Stamgjest" onChange={(e) => onChange({ ...action, tag: e.target.value })} />
+              <span className={label}>{b.tag}</span>
+              <input className={input} value={action.tag} disabled={disabled} placeholder={b.tagPh} onChange={(e) => onChange({ ...action, tag: e.target.value })} />
             </div>
           </div>
         )}
@@ -686,20 +688,22 @@ function ActionEditor({ action, templates, onChange, disabled, canRemove }: { ac
 function MessageEditor({ action, templates, onChange, disabled }: { action: Extract<Action, { type: "send_message" }>; templates: MessageTemplate[]; onChange: (a: Action) => void; disabled?: boolean }) {
   const [showPreview, setShowPreview] = useState(false);
   const rendered = renderTemplate(action.body, SAMPLE);
+  const { t } = useAuto();
+  const b = t.builder;
   return (
     <>
       <div className="flex flex-wrap gap-3">
         <div>
-          <span className={label}>Send</span>
+          <span className={label}>{b.send}</span>
           <select className={input} value={action.medium} disabled={disabled} onChange={(e) => onChange({ ...action, medium: e.target.value as typeof action.medium })}>
-            <option value="channel">I kanalens meldingstråd (Airbnb, Booking …)</option>
-            <option value="email">E-post</option>
-            <option value="sms">SMS</option>
+            <option value="channel">{b.inChannelThread}</option>
+            <option value="email">{b.email}</option>
+            <option value="sms">{b.sms}</option>
           </select>
         </div>
         {templates.length > 0 && !disabled && (
           <div>
-            <span className={label}>Start fra mal</span>
+            <span className={label}>{b.startFromTemplate}</span>
             <select
               className={input}
               value=""
@@ -708,7 +712,7 @@ function MessageEditor({ action, templates, onChange, disabled }: { action: Extr
                 if (t) onChange({ ...action, body: t.body, subject: t.subject ?? action.subject, templateId: t.id });
               }}
             >
-              <option value="">Velg mal…</option>
+              <option value="">{b.chooseTemplate}</option>
               {templates.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
@@ -720,15 +724,15 @@ function MessageEditor({ action, templates, onChange, disabled }: { action: Extr
       </div>
       {action.medium === "email" && (
         <div>
-          <span className={label}>Emne</span>
+          <span className={label}>{b.subject}</span>
           <input className={`${input} w-full`} value={action.subject ?? ""} disabled={disabled} onChange={(e) => onChange({ ...action, subject: e.target.value })} />
         </div>
       )}
       <div>
         <div className="mb-1 flex items-center">
-          <span className={label}>Tekst</span>
+          <span className={label}>{b.text}</span>
           <button type="button" onClick={() => setShowPreview(!showPreview)} className="mb-1 ml-auto cursor-pointer text-[11px] font-medium text-fjord-600 hover:underline">
-            {showPreview ? "Rediger" : "Se som gjest"}
+            {showPreview ? b.edit : b.seeAsGuest}
           </button>
         </div>
         {showPreview ? (
@@ -736,18 +740,18 @@ function MessageEditor({ action, templates, onChange, disabled }: { action: Extr
         ) : (
           <TemplateText value={action.body} onChange={(v) => onChange({ ...action, body: v })} disabled={disabled} />
         )}
-        {action.medium === "sms" && <p className="mt-1 text-[11px] text-muted">Ca. {rendered.text.length} tegn ({Math.max(1, Math.ceil(rendered.text.length / 153))} SMS)</p>}
+        {action.medium === "sms" && <p className="mt-1 text-[11px] text-muted">{b.smsLength(rendered.text.length, Math.max(1, Math.ceil(rendered.text.length / 153)))}</p>}
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
         <label className="flex items-center gap-2">
-          <Toggle on={!!action.aiPersonalize} onChange={disabled ? undefined : (v) => onChange({ ...action, aiPersonalize: v })} label="AI-tilpasning" />
+          <Toggle on={!!action.aiPersonalize} onChange={disabled ? undefined : (v) => onChange({ ...action, aiPersonalize: v })} label={b.aiToggle} />
           <span>
-            Oversett og tilpass med AI <span className="text-xs text-muted">(gjestens språk)</span>
+            {b.aiText} <span className="text-xs text-muted">{b.aiHint}</span>
           </span>
         </label>
         <label className="flex items-center gap-2">
-          <Toggle on={!!action.requireApproval} onChange={disabled ? undefined : (v) => onChange({ ...action, requireApproval: v })} label="Krev godkjenning" />
-          <span>Legg som utkast i innboksen</span>
+          <Toggle on={!!action.requireApproval} onChange={disabled ? undefined : (v) => onChange({ ...action, requireApproval: v })} label={b.approvalToggle} />
+          <span>{b.approvalText}</span>
         </label>
       </div>
     </>
@@ -756,20 +760,22 @@ function MessageEditor({ action, templates, onChange, disabled }: { action: Extr
 
 function PreviewCard({ preview, trigger }: { preview: { total: number; matches: PreviewMatch[] }; trigger: Trigger }) {
   const timeBased = trigger.type === "check_in" || trigger.type === "check_out";
+  const { t, fmtDateTime } = useAuto();
+  const b = t.builder;
   return (
     <Card>
       <CardHeader
-        title={preview.total ? `Treffer ${preview.total} ${preview.total === 1 ? "booking" : "bookinger"}` : "Ingen treff"}
-        subtitle={timeBased ? "Neste 30 dager" : "Siste 30 dager (slik den ville kjørt)"}
+        title={preview.total ? b.hits(preview.total) : b.noHits}
+        subtitle={timeBased ? b.next30 : b.last30}
       />
       {preview.matches.length === 0 ? (
-        <p className="px-5 pb-4 text-xs text-muted">Ingen bookinger passer tidspunktet og betingelsene. Prøv å justere dem.</p>
+        <p className="px-5 pb-4 text-xs text-muted">{b.noMatch}</p>
       ) : (
         <ul className="divide-y divide-sand-100">
           {preview.matches.map((m, i) => (
             <li key={i} className="px-5 py-3">
               <p className="text-xs font-semibold">
-                {fmtDateTime(m.dueAt)} · {m.guestName ?? "Gjest"}
+                {fmtDateTime(m.dueAt)} · {m.guestName ?? b.guest}
               </p>
               <p className="text-[11px] text-muted">
                 {m.propertyName} {m.bookingCode && `· ${m.bookingCode}`}

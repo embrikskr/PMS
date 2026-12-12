@@ -6,6 +6,9 @@ import clsx from "clsx";
 import { Download, Mail, Phone, Search, Star, Users } from "lucide-react";
 import { Avatar, Badge, Button, Card, CardHeader, Empty, PageHeader } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
+import { useAppT } from "@/components/app/AppI18n";
+import { currencySymbol } from "@/components/app/currency";
+import { guestsText } from "@/i18n/messages/app/guests";
 import { kr, range } from "@/lib/app/format";
 import { useData } from "@/lib/app/store";
 import { isAnonymized } from "@/lib/gdpr/export";
@@ -14,6 +17,9 @@ import { canHandleGdpr, downloadJson } from "./GuestPrivacy";
 function Guests() {
   const { bookings, getProperty, guests, mode, user } = useData();
   const params = useSearchParams();
+  const { a, locale } = useAppT();
+  const all = guestsText[locale];
+  const t = all.list;
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(params.get("g") ?? guests[0]?.id ?? "");
   const [exporting, setExporting] = useState(false);
@@ -29,19 +35,19 @@ function Guests() {
   async function exportAll() {
     setExportError(null);
     setExporting(true);
-    setExportError(await downloadJson("/api/gdpr/export"));
+    setExportError(await downloadJson("/api/gdpr/export", all.privacy));
     setExporting(false);
   }
 
   const header = (
     <PageHeader
-      title="Gjester"
-      subtitle={`${guests.length} gjester · ${guests.filter((x) => x.stays > 2).length} stamgjester`}
+      title={a.nav["/app/gjester"]}
+      translated
       actions={
         allowed ? (
-          <Button onClick={exportAll} disabled={exporting} title="Laster ned alle data for organisasjonen som JSON">
+          <Button onClick={exportAll} disabled={exporting} title={t.exportTitle}>
             <Download className="h-4 w-4" />
-            {exporting ? "Henter …" : "Eksporter alle data"}
+            {exporting ? t.exporting : t.exportAll}
           </Button>
         ) : undefined
       }
@@ -54,7 +60,7 @@ function Guests() {
         {header}
         {exportError && <p role="alert" className="mb-4 text-sm text-red-600">{exportError}</p>}
         <Card>
-          <Empty icon={<Users className="h-6 w-6" />} title="Ingen gjester ennå" text="Gjester kommer inn når du får bookinger fra kanalene eller bookingsiden." />
+          <Empty icon={<Users className="h-6 w-6" />} title={t.emptyTitle} text={t.emptyText} />
         </Card>
       </div>
     );
@@ -70,19 +76,19 @@ function Guests() {
           <div className="flex flex-wrap items-center gap-3 border-b border-sand-200 p-4">
             <div className="flex h-9 flex-1 items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-sand-300">
               <Search className="h-4 w-4 text-muted" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Søk etter navn, land eller e-post" className="w-full bg-transparent text-sm outline-none" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.searchPh} className="w-full bg-transparent text-sm outline-none" />
             </div>
-            <div className="flex gap-1 text-lg" title="Gjester per land">{[...countries.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([f]) => <span key={f}>{f}</span>)}</div>
+            <div className="flex gap-1 text-lg" title={t.perCountry}>{[...countries.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([f]) => <span key={f}>{f}</span>)}</div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead><tr className="border-b border-sand-200 text-left text-xs text-muted">
-                <th className="px-4 py-2.5 font-medium">Gjest</th><th className="px-4 py-2.5 font-medium">Land</th><th className="px-4 py-2.5 font-medium">Opphold</th><th className="px-4 py-2.5 font-medium">Merker</th><th className="px-4 py-2.5 text-right font-medium">Totalt brukt</th>
+                <th className="px-4 py-2.5 font-medium">{t.thGuest}</th><th className="px-4 py-2.5 font-medium">{t.thCountry}</th><th className="px-4 py-2.5 font-medium">{t.thStays}</th><th className="px-4 py-2.5 font-medium">{t.thTags}</th><th className="px-4 py-2.5 text-right font-medium">{t.thSpent}</th>
               </tr></thead>
               <tbody>
                 {list.map((x) => (
                   <tr key={x.id} onClick={() => setSel(x.id)} className={clsx("cursor-pointer border-b border-sand-100", x.id === g.id ? "bg-fjord-50" : "hover:bg-sand-50")}>
-                    <td className="px-4 py-3"><div className="flex items-center gap-3"><Avatar name={x.name} color={x.avatar} size={32} /><div><Link href={`/app/gjester/${x.id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:underline">{x.name}</Link><p className="text-xs text-muted">{isAnonymized(x) ? "Anonymisert" : x.email}</p></div></div></td>
+                    <td className="px-4 py-3"><div className="flex items-center gap-3"><Avatar name={x.name} color={x.avatar} size={32} /><div><Link href={`/app/gjester/${x.id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:underline">{x.name}</Link><p className="text-xs text-muted">{isAnonymized(x) ? t.anonymized : x.email}</p></div></div></td>
                     <td className="px-4 py-3">{x.flag} {x.country}</td>
                     <td className="px-4 py-3 tabular-nums">{x.stays}</td>
                     <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{x.tags.map((t) => <Badge key={t} tone="fjord">{t}</Badge>)}</div></td>
@@ -100,22 +106,22 @@ function Guests() {
               <Avatar name={g.name} color={g.avatar} size={56} />
               <div>
                 <Link href={`/app/gjester/${g.id}`} className="font-display text-xl font-semibold hover:underline">{g.name}</Link>
-                <p className="text-sm text-muted">{g.flag} {g.country} · språk {g.language.toUpperCase()}</p>
+                <p className="text-sm text-muted">{g.flag} {g.country} · {t.languageLine(g.language.toUpperCase())}</p>
               </div>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-sand-50 p-3"><p className="text-lg font-semibold">{g.stays}</p><p className="text-[11px] text-muted">opphold</p></div>
-              <div className="rounded-xl bg-sand-50 p-3"><p className="text-lg font-semibold">{Math.round(g.totalSpent / 1000)}k</p><p className="text-[11px] text-muted">kr totalt</p></div>
-              <div className="rounded-xl bg-sand-50 p-3"><p className="flex items-center justify-center gap-1 text-lg font-semibold"><Star className="h-4 w-4 fill-sol-400 text-sol-400" />{g.rating}</p><p className="text-[11px] text-muted">vertsvurdering</p></div>
+              <div className="rounded-xl bg-sand-50 p-3"><p className="text-lg font-semibold">{g.stays}</p><p className="text-[11px] text-muted">{t.stays}</p></div>
+              <div className="rounded-xl bg-sand-50 p-3"><p className="text-lg font-semibold">{Math.round(g.totalSpent / 1000)}k</p><p className="text-[11px] text-muted">{t.totalIn(currencySymbol())}</p></div>
+              <div className="rounded-xl bg-sand-50 p-3"><p className="flex items-center justify-center gap-1 text-lg font-semibold"><Star className="h-4 w-4 fill-sol-400 text-sol-400" />{g.rating}</p><p className="text-[11px] text-muted">{t.hostRating}</p></div>
             </div>
-            <Link href={`/app/gjester/${g.id}`} className="mt-3 inline-block text-xs font-medium text-fjord-600 hover:underline">Åpne hele profilen →</Link>
+            <Link href={`/app/gjester/${g.id}`} className="mt-3 inline-block text-xs font-medium text-fjord-600 hover:underline">{t.openProfile}</Link>
             <ul className="mt-4 space-y-2 text-sm">
               {g.email && <li className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted" />{g.email}</li>}
               {g.phone && <li className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted" />{g.phone}</li>}
             </ul>
           </Card>
           <Card>
-            <CardHeader title="Opphold" icon={<Users className="h-4 w-4 text-fjord-500" />} />
+            <CardHeader title={t.staysTitle} icon={<Users className="h-4 w-4 text-fjord-500" />} />
             <ul className="px-3 pb-3">
               {history.map((b) => (
                 <li key={b.id}>

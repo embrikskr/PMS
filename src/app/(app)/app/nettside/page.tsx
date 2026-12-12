@@ -23,7 +23,8 @@ import { img } from "@/lib/app/data";
 import { askAi } from "@/lib/app/ai-client";
 import { GUEST_LANGS, GUEST_LANG_NAMES, type GuestLang } from "@/lib/guest-lang";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { siteBuilderText } from "@/i18n/messages/app/site";
+import { siteBuilderText, siteErrorText } from "@/i18n/messages/app/site";
+import { d } from "@/lib/app/format";
 import { COLOR_PRESETS, SITES_DOMAIN, TEMPLATES, imageUrl, readWebsiteSettings, type SiteConfig, type TemplateId } from "@/lib/site/config";
 import { uploadSiteImage } from "@/components/site/upload-image";
 import { checkSiteDomain, getSiteDomain, publishSite, removeSiteDomain, saveSiteDraft, setSiteDomain, unpublishSite, type DomainState } from "./actions";
@@ -80,7 +81,7 @@ export default function WebsiteBuilderPage() {
       setPublished(r.data.published);
       setNotice(t.publishedOk);
       setTimeout(() => setNotice(null), 4000);
-    } else setNotice(r.error || t.error);
+    } else setNotice(siteErrorText(t, r.error));
   }
 
   async function unpublish() {
@@ -92,7 +93,7 @@ export default function WebsiteBuilderPage() {
       setPublished(null);
       setNotice(t.unpublishedOk);
       setTimeout(() => setNotice(null), 4000);
-    } else setNotice(r.error || t.error);
+    } else setNotice(siteErrorText(t, r.error));
   }
 
   const dirty = !published || !same(cfg, published);
@@ -103,6 +104,7 @@ export default function WebsiteBuilderPage() {
       <PageHeader
         title={t.title}
         subtitle={t.subtitle}
+        translated
         actions={
           <>
             <span className="hidden items-center gap-2 text-xs text-muted sm:flex">
@@ -229,7 +231,7 @@ function DesignPanel({ cfg, set, setCfg, t }: { cfg: SiteConfig; set: Setter; se
     const r = await uploadSiteImage(file, "logo");
     setLogoBusy(false);
     if (r.ok) set("logo", r.url);
-    else setLogoError(r.error);
+    else setLogoError(siteErrorText(t, r.error));
   }
   return (
     <>
@@ -338,7 +340,7 @@ function ImagePicker({ value, onChange, properties, t }: { value: string; onChan
     if (r.ok) {
       onChange(r.url);
       setUrl(/^https:/.test(r.url) ? r.url : "");
-    } else setError(r.error);
+    } else setError(siteErrorText(t, r.error));
   }
   return (
     <div>
@@ -405,11 +407,11 @@ function ContentPanel({
     });
     if (r.source === "unavailable") {
       // Ingen tekst å sette inn: si det som det er, og la feltene stå urørt.
-      setLosNote({ tone: "error", text: r.error ?? "Los fikk ikke skrevet tekstene. Prøv igjen." });
+      setLosNote({ tone: "error", text: r.error ?? t.losFailed });
       setBusy(false);
       return;
     }
-    if (r.source === "demo") setLosNote({ tone: "example", text: "Eksempel: tekstene er satt sammen av opplysningene dine uten AI." });
+    if (r.source === "demo") setLosNote({ tone: "example", text: t.losExample });
     const d = (r.data ?? {}) as Partial<Pick<SiteConfig, "heroTitle" | "heroSubtitle" | "highlights" | "aboutText" | "seoDescription">>;
     setCfg((c) => ({
       ...c,
@@ -585,12 +587,14 @@ function DomainPanel({ t, slug }: { t: T; slug: string }) {
       if (r.ok) {
         setState(r.data);
         setRaw(r.data?.domain ?? "");
-      } else setError(r.error);
+      } else setError(siteErrorText(t, r.error));
       setLoaded(true);
     });
     return () => {
       off = true;
     };
+    // Hentes én gang; språket byttes ikke uten at siden lastes på nytt.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function run(kind: "save" | "check" | "remove") {
@@ -602,13 +606,13 @@ function DomainPanel({ t, slug }: { t: T; slug: string }) {
       if (r.ok) {
         setState(null);
         setRaw("");
-      } else setError(r.error);
+      } else setError(siteErrorText(t, r.error));
     } else {
       const r = kind === "save" ? await setSiteDomain(raw) : await checkSiteDomain();
       if (r.ok) {
         setState(r.data);
         setRaw(r.data.domain);
-      } else setError(r.error);
+      } else setError(siteErrorText(t, r.error));
     }
     setBusy(null);
   }
@@ -687,7 +691,7 @@ function DomainPanel({ t, slug }: { t: T; slug: string }) {
                     : t.verifiedNotPointing}
             </p>
           )}
-          {state.lastCheckedAt && <p className="mt-1 text-[11px] text-muted">{t.lastChecked}: {new Date(state.lastCheckedAt).toLocaleString()}</p>}
+          {state.lastCheckedAt && <p className="mt-1 text-[11px] text-muted">{t.lastChecked}: {d(new Date(state.lastCheckedAt), "PPp")}</p>}
           {state.simulated && <p className="mt-3 rounded-lg bg-sol-50 px-3 py-2 text-xs text-ink ring-1 ring-sol-200">{t.demoDns}</p>}
           {!state.simulated && !state.routingEnabled && <p className="mt-3 rounded-lg bg-sol-50 px-3 py-2 text-xs text-ink ring-1 ring-sol-200">{t.routingOff}</p>}
         </div>

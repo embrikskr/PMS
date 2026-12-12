@@ -2,6 +2,7 @@
  * Konfigurasjon fra miljøvariabler. Ingen nøkler i koden. Mangler nøklene, kjører
  * leverandøren i demomodus slik at hele flyten kan testes lokalt uten kontoer.
  */
+import { demoAuthAllowed } from "@/lib/demo-mode";
 import { swishConfig } from "./swish";
 
 export function appUrl(): string {
@@ -40,4 +41,13 @@ export function vippsConfig() {
 
 export function isDemoMode(): boolean {
   return !stripeConfig().enabled && !vippsConfig().enabled && !swishConfig().enabled;
+}
+
+/**
+ * Kan betalinger simuleres? Bare når ingen betalingsnøkler er satt OG demo er lov (lokalt, eller
+ * uten Supabase). I ekte drift uten Stripe finnes det ingen betalingsmåte: gjesten får beskjed om
+ * å kontakte verten i stedet for å sendes til en demobetaling som ikke virker.
+ */
+export function simulatedPaymentsAllowed(): boolean {
+  return isDemoMode() && demoAuthAllowed();
 }

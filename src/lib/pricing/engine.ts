@@ -1,13 +1,16 @@
 /**
  * Regelbasert prismotor. Ren funksjon: ingen database, ingen nettverk.
- * Gir én anbefalt pris per ledig natt med begrunnelser på norsk.
+ * Gir én anbefalt pris per ledig natt med begrunnelser. Begrunnelsene er på norsk som standard
+ * (det er de som lagres og sendes til AI); `locale` gir dem på dashbordspråket for visning.
  *
  * Grunnlaget er bare det vi faktisk vet: eget belegg, hull mellom bookinger, ukedag,
  * vertens sesonger, norske helligdager og skoleferier (beregnet), tid til ankomst og
  * arrangementer verten selv har lagt inn. Ingen markedsdata eller konkurrentpriser.
  */
 import { addDaysISO, diffDays, inMonthDayRange, weekday, type ISODate } from "./dates";
-import { DEFAULT_HOLIDAY_PCT, HOLIDAY_KIND, HOLIDAY_LABELS, holidaysOn, profileFor } from "./holidays";
+import type { Locale } from "@/i18n/config";
+import { pricingText } from "@/i18n/messages/app/pricing";
+import { DEFAULT_HOLIDAY_PCT, HOLIDAY_KIND, holidaysOn, profileFor } from "./holidays";
 import type { PricingRules } from "./settings";
 
 export type EngineInput = {
@@ -81,8 +84,9 @@ export function findGaps(bookedNights: Set<ISODate>, from: ISODate, days: number
   return gaps;
 }
 
-export function priceNights(input: EngineInput): PricedNight[] {
+export function priceNights(input: EngineInput, locale: Locale = "nb"): PricedNight[] {
   const { rules, today } = input;
+  const t = pricingText[locale].engine;
   const profile = profileFor(input.propertyType);
   const holidayPct = { ...DEFAULT_HOLIDAY_PCT[profile], ...rules.holidays };
   const occ = occupancy(input.bookedNights, today, rules.occupancy.windowDays);
@@ -115,39 +119,39 @@ export function priceNights(input: EngineInput): PricedNight[] {
       reasons.push(`${label} ${fmtPct(p)}`);
     };
 
-    if (rules.weekendNights.includes(weekday(date))) apply(rules.weekendUpliftPct, "Helg");
+    if (rules.weekendNights.includes(weekday(date))) apply(rules.weekendUpliftPct, t.weekend);
 
     // Høytider: bruk den største, ikke stable flere.
     const hol = holidaysOn(date)
       .map((k) => ({ k, p: holidayPct[k] ?? 0 }))
       .sort((a, b) => Math.abs(b.p) - Math.abs(a.p))[0];
-    if (hol) apply(hol.p, `${HOLIDAY_LABELS[hol.k]} (${HOLIDAY_KIND[hol.k]})`);
+    if (hol) apply(hol.p, `${t.holidays[hol.k]} (${t.kind[HOLIDAY_KIND[hol.k]]})`);
 
     // Vertens egne arrangementer: største justering gjelder hvis flere overlapper.
     const ev = (input.events ?? [])
       .filter((e) => date >= e.from && date <= e.to && e.adjustPct)
       .sort((a, b) => Math.abs(b.adjustPct) - Math.abs(a.adjustPct))[0];
-    if (ev) apply(ev.adjustPct, `${ev.name} (eget arrangement)`);
+    if (ev) apply(ev.adjustPct, `${ev.name} (${t.ownEvent})`);
 
     for (const s of rules.seasons) {
-      if (inMonthDayRange(date, s.from, s.to)) apply(s.adjustPct, s.name || "Sesong");
+      if (inMonthDayRange(date, s.from, s.to)) apply(s.adjustPct, s.name || t.season);
     }
 
     const lead = diffDays(date, today);
     if (lead < rules.lastMinute.days && rules.lastMinute.discountPct > 0) {
-      apply(-rules.lastMinute.discountPct, `Siste liten (${lead} d)`);
+      apply(-rules.lastMinute.discountPct, t.lastMinute(lead));
     } else if (lead >= rules.farOut.days) {
-      apply(rules.farOut.upliftPct, "Langt frem i tid");
+      apply(rules.farOut.upliftPct, t.farOut);
     }
 
     if (lead < 60 && Math.abs(occAdjust) >= 1) {
-      apply(occAdjust, `Belegg ${Math.round(occ * 100)} % mot mål ${rules.occupancy.targetPct} %`);
+      apply(occAdjust, t.occupancy(Math.round(occ * 100), rules.occupancy.targetPct));
     }
 
     let minStay: number | undefined;
     const gapLen = orphan.get(date);
     if (gapLen) {
-      apply(-rules.orphanGaps.discountPct, `Hull på ${gapLen} natt${gapLen > 1 ? "er" : ""}`);
+      apply(-rules.orphanGaps.discountPct, t.gap(gapLen));
       if ((input.defaultMinStay ?? 1) > gapLen) minStay = gapLen;
     }
 
@@ -156,18 +160,31 @@ export function priceNights(input: EngineInput): PricedNight[] {
     const step = rules.maxChangePct / 100;
     if (current > 0 && Math.abs(price - current) > current * step) {
       price = round(price > current ? current * (1 + step) : current * (1 - step));
-      reasons.push(`Begrenset til ±${rules.maxChangePct} % fra nåpris`);
+      reasons.push(t.limitedChange(rules.maxChangePct));
     }
     if (price < lo) {
       price = round(lo);
-      reasons.push("Begrenset av minstepris");
+      reasons.push(t.minPrice);
     } else if (price > hi) {
       price = round(hi);
-      reasons.push("Begrenset av makspris");
+      reasons.push(t.maxPrice);
     }
 
-    if (!reasons.length) reasons.push("Grunnpris");
+    if (!reasons.length) reasons.push(t.base);
     out.push({ date, currentPrice: current, price, minStay, reasons });
   }
   return out;
+}
+
+/**
+ * De samme nettene med regelbegrunnelsene på et annet språk, for visning i dashbordet.
+ * Priser og rekkefølge er uendret. Begrunnelser som er lagt til etter regelmotoren (AI) beholdes som de er.
+ */
+export function localizeReasons(nights: PricedNight[], input: EngineInput, locale: Locale): PricedNight[] {
+  if (locale === "nb") return nights;
+  const localized = new Map(priceNights(input, locale).map((n) => [n.date, n.reasons]));
+  return nights.map((n) => {
+    const own = localized.get(n.date);
+    return own ? { ...n, reasons: [...own, ...n.reasons.slice(own.length)] } : n;
+  });
 }

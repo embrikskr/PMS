@@ -5,16 +5,19 @@ import { useEffect, useMemo, useState } from "react";
 import { Copy, CreditCard, ExternalLink, FileText, Undo2 } from "lucide-react";
 import { Btn, Panel, StatusPill, inputClass } from "@/components/payments/ui";
 import { ProviderMark } from "@/components/payments/marks";
-import { formatMoney, toMinor } from "@/lib/billing/money";
+import { useAppT } from "@/components/app/AppI18n";
+import { isoDate, minorMoney } from "@/components/payments/format";
+import { paymentsText } from "@/i18n/messages/app/payments";
+import { toMinor } from "@/lib/billing/money";
+import { CANCELLATION_POLICIES, describePolicy, isPolicyId } from "@/lib/payments/policies";
 import type { Payment } from "@/lib/payments/types";
 
 type Filter = "all" | "open" | "paid" | "refunded";
 
-function short(iso: string) {
-  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("nb-NO", { day: "numeric", month: "short" });
-}
-
 export function PaymentsTable({ payments, invoiceByPayment }: { payments: Payment[]; invoiceByPayment: Record<string, string> }) {
+  const { locale } = useAppT();
+  const t = paymentsText[locale].table;
+  const short = (iso: string) => isoDate(iso, locale);
   const [filter, setFilter] = useState<Filter>("all");
   const [refunding, setRefunding] = useState<Payment | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -37,10 +40,10 @@ export function PaymentsTable({ payments, invoiceByPayment }: { payments: Paymen
   }
 
   const tabs: { id: Filter; label: string }[] = [
-    { id: "all", label: "Alle" },
-    { id: "open", label: "Åpne" },
-    { id: "paid", label: "Betalt" },
-    { id: "refunded", label: "Refundert" },
+    { id: "all", label: t.tabAll },
+    { id: "open", label: t.tabOpen },
+    { id: "paid", label: t.tabPaid },
+    { id: "refunded", label: t.tabRefunded },
   ];
 
   return (
@@ -48,16 +51,16 @@ export function PaymentsTable({ payments, invoiceByPayment }: { payments: Paymen
       <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
         <div className="flex items-center gap-2">
           <CreditCard className="h-4 w-4 text-fjord-400" />
-          <h2 className="text-[15px] font-semibold">Gjestebetalinger</h2>
+          <h2 className="text-[15px] font-semibold">{t.title}</h2>
         </div>
         <div className="inline-flex rounded-xl bg-sand-100 p-1 ring-1 ring-sand-200">
-          {tabs.map((t) => (
+          {tabs.map((tab) => (
             <button
-              key={t.id}
-              onClick={() => setFilter(t.id)}
-              className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition ${filter === t.id ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink"}`}
+              key={tab.id}
+              onClick={() => setFilter(tab.id)}
+              className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition ${filter === tab.id ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink"}`}
             >
-              {t.label}
+              {tab.label}
             </button>
           ))}
         </div>
@@ -66,11 +69,11 @@ export function PaymentsTable({ payments, invoiceByPayment }: { payments: Paymen
         <table className="w-full text-sm">
           <thead>
             <tr className="border-y border-sand-200 bg-sand-50 text-left text-xs text-muted">
-              <th className="px-5 py-2 font-medium">Gjest</th>
-              <th className="px-3 py-2 font-medium">Opphold</th>
-              <th className="px-3 py-2 font-medium">Betaling</th>
-              <th className="px-3 py-2 font-medium">Status</th>
-              <th className="px-3 py-2 text-right font-medium">Beløp</th>
+              <th className="px-5 py-2 font-medium">{t.guest}</th>
+              <th className="px-3 py-2 font-medium">{t.stay}</th>
+              <th className="px-3 py-2 font-medium">{t.payment}</th>
+              <th className="px-3 py-2 font-medium">{t.status}</th>
+              <th className="px-3 py-2 text-right font-medium">{t.amount}</th>
               <th className="px-5 py-2" />
             </tr>
           </thead>
@@ -84,34 +87,34 @@ export function PaymentsTable({ payments, invoiceByPayment }: { payments: Paymen
                 <td className="px-3 py-3">
                   <div>{p.stay.propertyName}</div>
                   <div className="text-xs text-muted">
-                    {short(p.stay.checkIn)} – {short(p.stay.checkOut)} · {p.stay.nights} n
+                    {short(p.stay.checkIn)} – {short(p.stay.checkOut)} · {t.nightsShort(p.stay.nights)}
                   </div>
                 </td>
-                <td className="px-3 py-3"><ProviderMark provider={p.provider} /></td>
-                <td className="px-3 py-3"><StatusPill status={p.status} /></td>
+                <td className="px-3 py-3"><ProviderMark provider={p.provider} locale={locale} /></td>
+                <td className="px-3 py-3"><StatusPill status={p.status} locale={locale} /></td>
                 <td className="px-3 py-3 text-right tabular-nums">
-                  <div className="font-medium">{formatMoney(p.amount, p.currency)}</div>
-                  {p.refundedAmount > 0 && <div className="text-xs text-muted">−{formatMoney(p.refundedAmount, p.currency)}</div>}
+                  <div className="font-medium">{minorMoney(p.amount, p.currency, locale)}</div>
+                  {p.refundedAmount > 0 && <div className="text-xs text-muted">−{minorMoney(p.refundedAmount, p.currency, locale)}</div>}
                 </td>
                 <td className="px-5 py-3">
                   <div className="flex justify-end gap-1">
                     {(p.status === "requires_payment" || p.status === "pending") && (
                       <>
-                        <Btn variant="ghost" className="!h-8 !px-2" title="Kopier betalingslenke" onClick={() => copyLink(p.id)}>
-                          <Copy className="h-4 w-4" /> {copied === p.id ? "Kopiert" : ""}
+                        <Btn variant="ghost" className="!h-8 !px-2" title={t.copyLink} aria-label={t.copyLink} onClick={() => copyLink(p.id)}>
+                          <Copy className="h-4 w-4" /> {copied === p.id ? t.copied : ""}
                         </Btn>
-                        <Link href={`/betal/${p.id}`} target="_blank" className="inline-flex h-8 items-center rounded-xl px-2 text-muted hover:bg-sand-100" title="Åpne betalingssiden">
+                        <Link href={`/betal/${p.id}`} target="_blank" className="inline-flex h-8 items-center rounded-xl px-2 text-muted hover:bg-sand-100" title={t.openPayPage} aria-label={t.openPayPage}>
                           <ExternalLink className="h-4 w-4" />
                         </Link>
                       </>
                     )}
                     {invoiceByPayment[p.id] && (
-                      <Link href={`/app/fakturaer/${invoiceByPayment[p.id]}`} className="inline-flex h-8 items-center rounded-xl px-2 text-muted hover:bg-sand-100" title="Kvittering">
+                      <Link href={`/app/fakturaer/${invoiceByPayment[p.id]}`} className="inline-flex h-8 items-center rounded-xl px-2 text-muted hover:bg-sand-100" title={t.receipt} aria-label={t.receipt}>
                         <FileText className="h-4 w-4" />
                       </Link>
                     )}
                     {p.capturedAmount - p.refundedAmount > 0 && (
-                      <Btn variant="ghost" className="!h-8 !px-2" title="Refunder" onClick={() => setRefunding(p)}>
+                      <Btn variant="ghost" className="!h-8 !px-2" title={t.refund} aria-label={t.refund} onClick={() => setRefunding(p)}>
                         <Undo2 className="h-4 w-4" />
                       </Btn>
                     )}
@@ -121,7 +124,7 @@ export function PaymentsTable({ payments, invoiceByPayment }: { payments: Paymen
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-5 py-12 text-center text-sm text-muted">Ingen betalinger her ennå.</td>
+                <td colSpan={6} className="px-5 py-12 text-center text-sm text-muted">{t.empty}</td>
               </tr>
             )}
           </tbody>
@@ -132,11 +135,14 @@ export function PaymentsTable({ payments, invoiceByPayment }: { payments: Paymen
   );
 }
 
-type Preview = { policy: { name: string; lines: string[] }; daysBefore: number; pct: number; policyAmount: number; nonRefundable: number; maxRefundable: number };
+type Preview = { policy: { id?: string; name: string; lines: string[] }; daysBefore: number; pct: number; policyAmount: number; nonRefundable: number; maxRefundable: number };
 
 /** Refusjon: serveren regner ut beløpet etter avbestillingsregelen. Verten kan velge et annet beløp eksplisitt. */
 function RefundDialog({ payment, onClose }: { payment: Payment; onClose: () => void }) {
   const router = useRouter();
+  const { locale } = useAppT();
+  const all = paymentsText[locale];
+  const t = all.refund;
   const max = payment.capturedAmount - payment.refundedAmount;
   const [preview, setPreview] = useState<Preview | null>(null);
   const [mode, setMode] = useState<"policy" | "custom">("policy");
@@ -144,7 +150,11 @@ function RefundDialog({ payment, onClose }: { payment: Payment; onClose: () => v
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const money = (v: number) => formatMoney(v, payment.currency, { decimals: true });
+  const money = (v: number) => minorMoney(v, payment.currency, locale, { decimals: true });
+  // Regelen kommer med norsk navn og tekst fra serveren: kjente regler vises på dashbordspråket.
+  const policyId = preview && isPolicyId(preview.policy.id) ? preview.policy.id : null;
+  const policyName = policyId ? all.policyNames[policyId] : (preview?.policy.name ?? "");
+  const policyLines = policyId ? describePolicy(CANCELLATION_POLICIES[policyId], locale) : (preview?.policy.lines ?? []);
 
   useEffect(() => {
     let alive = true;
@@ -169,17 +179,17 @@ function RefundDialog({ payment, onClose }: { payment: Payment; onClose: () => v
     } else {
       const minor = toMinor(Number(amount.replace(/\s/g, "").replace(",", ".")));
       if (!minor || minor <= 0 || minor > max) {
-        setError(`Velg et beløp mellom 0 og ${money(max)}`);
+        setError(t.chooseAmount(money(max)));
         return;
       }
-      body = { overrideAmount: minor, reason: reason.trim() || "Refusjon" };
+      body = { overrideAmount: minor, reason: reason.trim() || t.reasonRefund };
     }
     setBusy(true);
     setError(null);
     const res = await fetch(`/api/payments/${payment.id}/refund`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
     const data = await res?.json().catch(() => null);
     setBusy(false);
-    if (!res?.ok) return setError(data?.error ?? "Refusjonen feilet");
+    if (!res?.ok) return setError((locale === "nb" && data?.error) || t.failed);
     onClose();
     router.refresh();
   }
@@ -187,47 +197,47 @@ function RefundDialog({ payment, onClose }: { payment: Payment; onClose: () => v
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" role="dialog" aria-modal="true" onClick={onClose}>
       <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-        <h3 className="font-display text-lg font-semibold text-fjord-900">Refunder {payment.guest.name}</h3>
-        <p className="mt-1 text-sm text-muted">Pengene sendes tilbake til kortet. Det lages en kreditnota med riktig mva automatisk.</p>
+        <h3 className="font-display text-lg font-semibold text-fjord-900">{t.title(payment.guest.name)}</h3>
+        <p className="mt-1 text-sm text-muted">{t.intro}</p>
         {preview && (
           <div className="mt-4 rounded-xl bg-sand-50 p-3 text-sm ring-1 ring-sand-200">
-            <p className="font-medium">Avbestillingsregel: {preview.policy.name}</p>
+            <p className="font-medium">{t.policy(policyName)}</p>
             <ul className="mt-1 space-y-0.5 text-xs text-muted">
-              {preview.policy.lines.map((l) => (
+              {policyLines.map((l) => (
                 <li key={l}>{l}</li>
               ))}
             </ul>
             <p className="mt-2 text-xs">
-              {preview.daysBefore > 0 ? `${preview.daysBefore} dager til innsjekk` : "Innsjekk er passert"}: regelen gir {preview.pct} %, altså <b>{money(preview.policyAmount)}</b>.
-              {preview.nonRefundable > 0 && ` Skadegebyret på ${money(preview.nonRefundable)} refunderes ikke.`}
+              {preview.daysBefore > 0 ? t.daysToCheckIn(preview.daysBefore) : t.checkInPassed}: {t.ruleGives(preview.pct)} <b>{money(preview.policyAmount)}</b>.
+              {preview.nonRefundable > 0 && t.damageFeeKept(money(preview.nonRefundable))}
             </p>
           </div>
         )}
         <div className="mt-4 space-y-2 text-sm">
           <label className="flex items-center gap-2">
             <input type="radio" name="mode" checked={mode === "policy"} disabled={!preview || preview.policyAmount <= 0} onChange={() => setMode("policy")} />
-            Avbestilling: refunder etter regelen{preview ? ` (${money(preview.policyAmount)})` : ""}
+            {t.modePolicy}{preview ? ` (${money(preview.policyAmount)})` : ""}
           </label>
           <label className="flex items-center gap-2">
             <input type="radio" name="mode" checked={mode === "custom"} onChange={() => setMode("custom")} />
-            Refunder et annet beløp
+            {t.modeCustom}
           </label>
         </div>
         {mode === "custom" && (
           <label className="mt-3 block text-sm font-medium">
-            Beløp ({payment.currency})
+            {t.amount(payment.currency)}
             <input className={`${inputClass} mt-1 tabular-nums`} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />
-            <span className="mt-1 block text-xs text-muted">Maks {money(max)}</span>
+            <span className="mt-1 block text-xs text-muted">{t.max(money(max))}</span>
           </label>
         )}
         <label className="mt-3 block text-sm font-medium">
-          Årsak (står på kreditnotaen)
-          <input className={`${inputClass} mt-1`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={mode === "policy" ? "Avbestilling" : "Refusjon"} />
+          {t.reason}
+          <input className={`${inputClass} mt-1`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={mode === "policy" ? t.reasonCancellation : t.reasonRefund} />
         </label>
         {error && <p className="mt-3 rounded-xl bg-rose-50 p-2 text-sm text-rose-700">{error}</p>}
         <div className="mt-6 flex justify-end gap-2">
-          <Btn type="button" onClick={onClose}>Avbryt</Btn>
-          <Btn type="submit" variant="danger" disabled={busy}>{busy ? "Refunderer…" : "Refunder"}</Btn>
+          <Btn type="button" onClick={onClose}>{t.cancel}</Btn>
+          <Btn type="submit" variant="danger" disabled={busy}>{busy ? t.working : t.submit}</Btn>
         </div>
       </form>
     </div>

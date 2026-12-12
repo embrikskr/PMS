@@ -1,6 +1,7 @@
 import { requireOrganizationId } from "@/lib/payments/auth";
 import { handleError, json, readJson } from "@/lib/payments/http";
 import { getPaymentStore } from "@/lib/payments/store";
+import { lodgingTaxRulesFor } from "@/lib/billing/levy-rules";
 import { quoteStay, type StayLineInput } from "@/lib/billing/tax";
 
 /** Forhåndsvisning av pris med mva og besøksbidrag, uten å lagre noe. */
@@ -17,6 +18,8 @@ export async function POST(req: Request) {
         vatRegistered: tax.vatRegistered,
         pricesIncludeVat: tax.pricesIncludeVat,
         municipalityCode: tax.municipalityCode,
+        // Vertens egne besøksbidrag-regler, så forhåndsvisningen blir lik det gjesten belastes.
+        lodgingTaxRules: await lodgingTaxRulesFor(org, body.checkIn),
         lines: body.lines,
       }),
     );

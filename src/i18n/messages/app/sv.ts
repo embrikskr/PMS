@@ -248,7 +248,6 @@ export const appSv: AppMessages = {
       bookings: "bokningar",
     },
     occupancy: {
-      legend: "Grönt = bokat · Gult = AI har prisförslag för luckan",
       gap: "Ledig lucka – se prisförslag",
       free: "Ledigt",
     },

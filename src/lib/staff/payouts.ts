@@ -92,17 +92,47 @@ const BASIS_LABEL: Record<PayoutLine["basis"], string> = {
   mangler_tid: "Mangler registrert tid",
 };
 
+/** Tekstene i CSV-filen. Standard er norsk; dashbordet sender språket til den som laster ned. */
+export interface PayoutCsvLabels {
+  month: string;
+  cleaner: string;
+  date: string;
+  property: string;
+  task: string;
+  hours: string;
+  amount: (cur: string) => string;
+  basis: string;
+  sumLine: (name: string, n: number) => string;
+  unpriced: (n: number) => string;
+  basisLabel: Record<PayoutLine["basis"], string>;
+}
+
+const NB_CSV: PayoutCsvLabels = {
+  month: "Måned",
+  cleaner: "Vasker",
+  date: "Dato",
+  property: "Eiendom",
+  task: "Oppgave",
+  hours: "Timer",
+  amount: (cur) => `Beløp (${cur})`,
+  basis: "Grunnlag",
+  sumLine: (name, n) => `Sum ${name} (${n} oppgaver)`,
+  unpriced: (n) => `${n} uten pris`,
+  basisLabel: BASIS_LABEL,
+};
+
 const cell = (v: string | number) => {
   const s = typeof v === "number" ? String(v).replace(".", ",") : v;
   return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
 /** CSV for Excel: semikolon, komma som desimaltegn og BOM, som resten av appen. */
-export function payoutsCsv(rows: PayoutRow[], month: string, propertyName: (id: string) => string): string {
-  const out: (string | number)[][] = [["Måned", "Vasker", "Dato", "Eiendom", "Oppgave", "Timer", "Beløp (kr)", "Grunnlag"]];
+export function payoutsCsv(rows: PayoutRow[], month: string, propertyName: (id: string) => string, labels: PayoutCsvLabels = NB_CSV, currency = "kr"): string {
+  const L = labels;
+  const out: (string | number)[][] = [[L.month, L.cleaner, L.date, L.property, L.task, L.hours, L.amount(currency), L.basis]];
   for (const r of rows) {
-    for (const l of r.lines) out.push([month, r.name, l.day, propertyName(l.propertyId), l.title, l.minutes === null ? "" : Math.round((l.minutes / 60) * 100) / 100, l.amount, BASIS_LABEL[l.basis]]);
-    out.push([month, r.name, "", "", `Sum ${r.name} (${r.tasks} oppgaver)`, Math.round((r.minutes / 60) * 100) / 100, r.amount, r.unpriced ? `${r.unpriced} uten pris` : ""]);
+    for (const l of r.lines) out.push([month, r.name, l.day, propertyName(l.propertyId), l.title, l.minutes === null ? "" : Math.round((l.minutes / 60) * 100) / 100, l.amount, L.basisLabel[l.basis]]);
+    out.push([month, r.name, "", "", L.sumLine(r.name, r.tasks), Math.round((r.minutes / 60) * 100) / 100, r.amount, r.unpriced ? L.unpriced(r.unpriced) : ""]);
   }
   return "﻿" + out.map((line) => line.map(cell).join(";")).join("\r\n") + "\r\n";
 }

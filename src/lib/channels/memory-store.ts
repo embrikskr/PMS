@@ -28,6 +28,8 @@ export class MemoryChannelStore implements ChannelStore {
   exportTokens = new Map<string, { connectionId?: string; organizationId?: string; unitId?: string }>();
   unitNames = new Map<string, string>();
   ownerEmails = new Map<string, string[]>();
+  /** Språk per organisasjon for varsler (tom = norsk). */
+  orgLocales = new Map<string, string>();
   protected seq = 0;
 
   addConnection(c: ChannelConnection): void {
@@ -213,6 +215,10 @@ export class MemoryChannelStore implements ChannelStore {
 
   async listOwnerEmails(orgId: string) {
     return this.ownerEmails.get(orgId) ?? [];
+  }
+
+  async getOrgLocale(orgId: string) {
+    return this.orgLocales.get(orgId) ?? null;
   }
 
   async getUnitName(unitId: string) {

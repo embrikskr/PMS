@@ -2,19 +2,27 @@ import type { Metadata } from "next";
 import { FinanceView } from "@/components/accounting/FinanceView";
 import { ACCOUNT_NAMES } from "@/lib/accounting/accounts";
 import { buildJournal, trialBalance } from "@/lib/accounting/ledger";
-import { monthKey, monthPeriod, parseMonth, recentMonths, termOf, vatTerm } from "@/lib/accounting/period";
+import { monthKey, monthPeriod, parseMonth, recentMonths, termOf } from "@/lib/accounting/period";
 import { computeProfitAndLoss, computeVatReport } from "@/lib/accounting/reports";
 import { computeLevyMonthReport, levyDueDate } from "@/lib/accounting/visitor-levy";
 import { loadAccounting } from "@/lib/accounting/source";
+import { monthLabel, monthName } from "@/lib/accounting/format";
+import { getLocale } from "@/i18n/server";
+import { financeText } from "@/i18n/messages/app/finance";
 
-export const metadata: Metadata = { title: "Økonomi" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: financeText[await getLocale()].title };
+}
 
 const TABS = ["oversikt", "utgifter", "mva", "besoksbidrag", "eksport"] as const;
 type Tab = (typeof TABS)[number];
 
 export default async function FinancePage({ searchParams }: { searchParams: Promise<{ maaned?: string; termin?: string; fane?: string }> }) {
   const sp = await searchParams;
-  const data = await loadAccounting();
+  const [data, locale] = await Promise.all([loadAccounting(), getLocale()]);
+  const t = financeText[locale];
+  // Månedsnavn og terminer på brukerens språk (periodene fra lib har norske navn).
+  const label = (p: { from: string }) => monthLabel(p.from, locale);
   const period = parseMonth(sp.maaned, data.today.slice(0, 7));
 
   // Måneder å velge mellom: 12 tilbake og 3 fram (besøksbidrag for kommende opphold).
@@ -23,26 +31,26 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
     const mm = ((m - 1 + n) % 12) + 1;
     return monthPeriod(y + Math.floor((m - 1 + n) / 12), mm);
   });
-  const monthOptions = [...future, ...recentMonths(data.today, 12)].map((p) => ({ key: monthKey(p), label: p.label }));
+  const monthOptions = [...future, ...recentMonths(data.today, 12)].map((p) => ({ key: monthKey(p), label: label(p) }));
 
   const chart = recentMonths(period.from, 6)
     .reverse()
     .map((p) => {
       const pl = computeProfitAndLoss(data, p);
-      return { key: monthKey(p), label: p.label.split(" ")[0].slice(0, 3), revenue: pl.revenue, costs: pl.costs, gbv: pl.grossBookingValue };
+      return { key: monthKey(p), label: label(p).split(" ")[0].slice(0, 3), revenue: pl.revenue, costs: pl.costs, gbv: pl.grossBookingValue };
     });
   const pl = computeProfitAndLoss(data, period);
   const prevPl = computeProfitAndLoss(data, recentMonths(period.from, 2)[1]);
 
   const cur = termOf(data.today);
   const termOptions = Array.from({ length: 6 }, (_, i) => {
-    let t = cur.term - i;
+    let term = cur.term - i;
     let yy = cur.year;
-    while (t <= 0) {
-      t += 6;
+    while (term <= 0) {
+      term += 6;
       yy -= 1;
     }
-    return { key: `${yy}-${t}`, label: vatTerm(yy, t).label };
+    return { key: `${yy}-${term}`, label: t.vat.termLabel(term, yy, monthName((term - 1) * 2 + 1, locale), monthName((term - 1) * 2 + 2, locale)) };
   });
   const [ty, tt] = (/^\d{4}-[1-6]$/.test(sp.termin ?? "") ? sp.termin! : termOptions[0].key).split("-").map(Number);
   const vat = computeVatReport(data, ty, tt);
@@ -67,7 +75,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
     <FinanceView
       mode={data.mode}
       initialTab={(TABS as readonly string[]).includes(sp.fane ?? "") ? (sp.fane as Tab) : "oversikt"}
-      month={{ key: monthKey(period), label: period.label, from: period.from, to: period.to }}
+      month={{ key: monthKey(period), label: label(period), from: period.from, to: period.to }}
       monthOptions={monthOptions}
       termKey={`${ty}-${tt}`}
       termOptions={termOptions}

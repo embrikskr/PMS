@@ -60,6 +60,8 @@ export interface DemoDataState {
   guests: DemoGuest[];
   bookings: DemoBooking[];
   seq: number;
+  /** Demo-organisasjonen (bare språket brukes her, til varsler). */
+  org?: { locale?: string | null };
   /** Kalenderoverstyringer per eiendom og dag (YYYY-MM-DD), satt av verten i kalenderen. */
   calendar?: Record<string, Record<string, { price?: number; minStay?: number; closed?: boolean } | undefined> | undefined>;
 }
@@ -196,6 +198,10 @@ export class DemoChannelStore extends MemoryChannelStore {
   override async getStays(ids: string[]): Promise<StayRecord[]> {
     const s = await this.data();
     return s.bookings.filter((b) => ids.includes(b.id)).map((b) => this.stayOf(b, s.guests));
+  }
+
+  override async getOrgLocale() {
+    return (await this.data()).org?.locale ?? null;
   }
 
   override async getUnitName(unitId: string) {

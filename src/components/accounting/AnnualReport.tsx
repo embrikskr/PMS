@@ -1,5 +1,6 @@
-import { nok } from "@/lib/accounting/format";
-import { CHANNEL_LABEL } from "@/lib/accounting/labels";
+import type { Locale } from "@/i18n/config";
+import { channelLabel, financeText } from "@/i18n/messages/app/finance";
+import { currentLocale, nok } from "@/lib/accounting/format";
 import type { AnnualReport } from "@/lib/accounting/annual";
 import type { Currency } from "@/lib/billing/money";
 
@@ -14,9 +15,11 @@ export const TAX_AUTHORITY_LINK: Record<string, { label: string; url: string }> 
 };
 
 /** Årsoppsummering som tabeller. Ren visning: brukes i dashboardet og på utskrift. */
-export function AnnualReportTables({ report, currency }: { report: AnnualReport; currency: Currency }) {
-  const m = (n: number) => nok(n, currency);
+export function AnnualReportTables({ report, currency, locale = currentLocale() }: { report: AnnualReport; currency: Currency; locale?: Locale }) {
+  const m = (n: number) => nok(n, currency, locale);
   const t = report.totals;
+  const tx = financeText[locale];
+  const a = tx.annual;
   return (
     <div className="space-y-6">
       {report.owners.length > 1 && (
@@ -24,14 +27,14 @@ export function AnnualReportTables({ report, currency }: { report: AnnualReport;
           <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-y border-sand-200 text-left text-xs text-muted">
-                <th className="px-5 py-2 font-medium">Eier</th>
-                <th className="px-3 py-2 text-right font-medium">Eiendommer</th>
-                <th className="px-3 py-2 text-right font-medium">Utleiedøgn</th>
-                <th className="px-3 py-2 text-right font-medium">Leieinntekt</th>
-                <th className="px-3 py-2 text-right font-medium">Vaskegebyr</th>
-                <th className="px-3 py-2 text-right font-medium">Plattformgebyr</th>
-                <th className="px-3 py-2 text-right font-medium">Rengjøring</th>
-                <th className="px-5 py-2 text-right font-medium">Andre kostnader</th>
+                <th className="px-5 py-2 font-medium">{a.owner}</th>
+                <th className="px-3 py-2 text-right font-medium">{a.properties}</th>
+                <th className="px-3 py-2 text-right font-medium">{a.rentedNights}</th>
+                <th className="px-3 py-2 text-right font-medium">{a.rent}</th>
+                <th className="px-3 py-2 text-right font-medium">{a.cleaningFee}</th>
+                <th className="px-3 py-2 text-right font-medium">{a.platformFee}</th>
+                <th className="px-3 py-2 text-right font-medium">{a.cleaning}</th>
+                <th className="px-5 py-2 text-right font-medium">{a.otherCosts}</th>
               </tr>
             </thead>
             <tbody>
@@ -56,14 +59,14 @@ export function AnnualReportTables({ report, currency }: { report: AnnualReport;
         <table className="w-full min-w-[820px] text-sm">
           <thead>
             <tr className="border-y border-sand-200 text-left text-xs text-muted">
-              <th className="px-5 py-2 font-medium">Eiendom og kanal</th>
-              <th className="px-3 py-2 text-right font-medium">Opphold</th>
-              <th className="px-3 py-2 text-right font-medium">Utleiedøgn</th>
-              <th className="px-3 py-2 text-right font-medium">Leieinntekt</th>
-              <th className="px-3 py-2 text-right font-medium">Vaskegebyr fra gjest</th>
-              <th className="px-3 py-2 text-right font-medium">Plattformgebyr</th>
-              <th className="px-3 py-2 text-right font-medium">Rengjøringskostnad</th>
-              <th className="px-5 py-2 text-right font-medium">Andre kostnader</th>
+              <th className="px-5 py-2 font-medium">{a.propertyAndChannel}</th>
+              <th className="px-3 py-2 text-right font-medium">{a.stays}</th>
+              <th className="px-3 py-2 text-right font-medium">{a.rentedNights}</th>
+              <th className="px-3 py-2 text-right font-medium">{a.rent}</th>
+              <th className="px-3 py-2 text-right font-medium">{a.cleaningFeeGuest}</th>
+              <th className="px-3 py-2 text-right font-medium">{a.platformFee}</th>
+              <th className="px-3 py-2 text-right font-medium">{a.cleaningCost}</th>
+              <th className="px-5 py-2 text-right font-medium">{a.otherCosts}</th>
             </tr>
           </thead>
           {report.rows.map((p) => (
@@ -83,7 +86,7 @@ export function AnnualReportTables({ report, currency }: { report: AnnualReport;
               </tr>
               {p.channels.map((c) => (
                 <tr key={c.channel} className="border-b border-sand-100 text-xs text-muted">
-                  <td className="py-1.5 pl-9 pr-5">{CHANNEL_LABEL[c.channel] ?? c.channel}</td>
+                  <td className="py-1.5 pl-9 pr-5">{channelLabel(tx, c.channel)}</td>
                   <td className="px-3 py-1.5 text-right tabular-nums">{c.bookings}</td>
                   <td className="px-3 py-1.5 text-right tabular-nums">{c.nights}</td>
                   <td className="px-3 py-1.5 text-right tabular-nums">{m(c.rent)}</td>
@@ -97,7 +100,7 @@ export function AnnualReportTables({ report, currency }: { report: AnnualReport;
           ))}
           <tfoot>
             <tr className="font-semibold">
-              <td className="px-5 py-3">Totalt</td>
+              <td className="px-5 py-3">{a.total}</td>
               <td className="px-3 py-3 text-right tabular-nums">{t.bookings}</td>
               <td className="px-3 py-3 text-right tabular-nums">{t.nights}</td>
               <td className="px-3 py-3 text-right tabular-nums">{m(t.rent)}</td>
@@ -109,20 +112,21 @@ export function AnnualReportTables({ report, currency }: { report: AnnualReport;
           </tfoot>
         </table>
       </div>
-      {report.unassignedCosts > 0 && <p className="px-5 text-xs text-muted">I tillegg kommer {m(report.unassignedCosts)} i kostnader som ikke er ført på en eiendom.</p>}
+      {report.unassignedCosts > 0 && <p className="px-5 text-xs text-muted">{a.unassigned(m(report.unassignedCosts))}</p>}
     </div>
   );
 }
 
 /** Nøktern hjelpetekst: hva tallene er, og hvor reglene står. Ingen skatteråd. */
-export function AnnualReportHelp({ country }: { country: string }) {
+export function AnnualReportHelp({ country, locale = currentLocale() }: { country: string; locale?: Locale }) {
   const link = TAX_AUTHORITY_LINK[country] ?? TAX_AUTHORITY_LINK.NO;
+  const a = financeText[locale].annual;
   return (
     <div className="space-y-1.5 text-xs text-muted">
-      <p>Oppsummeringen viser hva som er registrert her: leieinntekt per kanal, gebyrer plattformene har trukket, vaskegebyr gjestene har betalt, kostnader du har ført, og antall utleiedøgn. Opphold over nyttår er fordelt per natt. Beløp er slik gjesten betalte dem.</p>
-      <p>Vi regner ikke ut skatt og gir ikke skatteråd. Hvordan utleien skal føres i skattemeldingen avhenger blant annet av om du bruker boligen selv og hvor lenge du leier ut. Kontroller tallene mot årsoppgavene fra plattformene.</p>
+      <p>{a.help1}</p>
+      <p>{a.help2}</p>
       <p>
-        Regler og veiledning:{" "}
+        {a.guidance}{" "}
         <a href={link.url} target="_blank" rel="noreferrer" className="text-fjord-600 hover:underline">{link.label}</a>
       </p>
     </div>

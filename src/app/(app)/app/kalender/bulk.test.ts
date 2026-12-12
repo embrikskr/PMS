@@ -71,6 +71,10 @@ describe("planBulk", () => {
     expect(bulkResultText(12, 3)).toBe("12 netter oppdatert. 3 bookede netter ble hoppet over.");
     expect(bulkResultText(1, 0)).toBe("1 natt oppdatert.");
     expect(bulkResultText(0, 1)).toBe("Ingen netter ble endret. 1 booket natt ble hoppet over.");
+    // Andre språk: samme tall, egen tekst.
+    expect(bulkResultText(12, 3, "en")).toBe("12 nights updated. 3 booked nights were skipped.");
+    expect(bulkResultText(1, 1, "sv")).toBe("1 natt uppdaterad. 1 bokad natt hoppades över.");
+    expect(validateBulk({ propertyIds: [], from: "2026-01-01", to: "2026-01-02" }, { type: "block" }, "fi")).toBe("Valitse vähintään yksi kohde.");
   });
 });
 

@@ -53,3 +53,31 @@ describe("autopilot-regler", () => {
     expect(mayShareAccessInfo({ ...b, bookingStatus: "inquiry", today: "2026-06-11" })).toBe(false);
   });
 });
+
+describe("rydding av morgenbriefer", () => {
+  it("beholder 14 dager og sletter det som er eldre", async () => {
+    const { briefCutoffDay, purgeOldBriefs } = await import("./service");
+    expect(briefCutoffDay(new Date("2026-12-20T08:00:00Z"))).toBe("2026-12-06");
+    const calls: { table: string; column: string; value: string }[] = [];
+    const db = {
+      from: (table: string) => ({
+        delete: () => ({ lt: async (column: string, value: string) => (calls.push({ table, column, value }), { error: null, count: 3 }) }),
+      }),
+    };
+    type Db = Parameters<typeof purgeOldBriefs>[0];
+    const at = new Date("2026-12-20T08:00:00Z");
+    expect(await purgeOldBriefs(db as unknown as Db, { now: at, force: true })).toBe(3);
+    expect(calls).toEqual([{ table: "ai_briefs", column: "day", value: "2026-12-06" }]);
+    // Samme time: hopper over. Etter en time: kjører igjen.
+    expect(await purgeOldBriefs(db as unknown as Db, { now: new Date(at.getTime() + 10 * 60_000) })).toBeNull();
+    expect(await purgeOldBriefs(db as unknown as Db, { now: new Date(at.getTime() + 61 * 60_000) })).toBe(3);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("kaster ikke når databasen feiler", async () => {
+    const { purgeOldBriefs } = await import("./service");
+    const db = { from: () => ({ delete: () => ({ lt: async () => ({ error: { message: "nede" }, count: null }) }) }) };
+    type Db = Parameters<typeof purgeOldBriefs>[0];
+    expect(await purgeOldBriefs(db as unknown as Db, { force: true })).toBeNull();
+  });
+});

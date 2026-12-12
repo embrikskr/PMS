@@ -8,6 +8,7 @@ import { useData } from "@/lib/app/store";
 import { range } from "@/lib/app/format";
 import { useAiDrawer } from "./AiDrawer";
 import { useAppT } from "./AppI18n";
+import { shellText } from "@/i18n/messages/app/shell";
 
 type Hit = { id: string; label: string; sub?: string; href?: string; icon: React.ReactNode; ai?: string };
 
@@ -17,13 +18,14 @@ export function CommandPalette({ open, onClose, allowedHrefs }: { open: boolean;
   const router = useRouter();
   const ai = useAiDrawer();
   const { properties, bookings, guests, guestFor, getProperty } = useData();
-  const { a } = useAppT();
+  const { a, locale } = useAppT();
+  const t = shellText[locale].palette;
 
   const hits = useMemo<Hit[]>(() => {
     const s = q.trim().toLowerCase();
     const pages: Hit[] = filterNav(allowedHrefs).all
       .filter((n) => !s || (a.nav[n.href] ?? n.label).toLowerCase().includes(s))
-      .map((n) => ({ id: n.href, label: a.nav[n.href] ?? n.label, sub: "Side", href: n.href, icon: <n.icon className="h-4 w-4" /> }));
+      .map((n) => ({ id: n.href, label: a.nav[n.href] ?? n.label, sub: t.page, href: n.href, icon: <n.icon className="h-4 w-4" /> }));
     if (!s) return pages.slice(0, 8);
     // Begrensede roller søker bare i sidene de har tilgang til.
     const allowed = (href: string) => !allowedHrefs || allowedHrefs.includes(href);
@@ -49,9 +51,9 @@ export function CommandPalette({ open, onClose, allowedHrefs }: { open: boolean;
       ...props,
       ...bs,
       ...gs,
-      ...(allowed("/app/ai") ? [{ id: "ai", label: `Spør Fjordly AI: «${q}»`, sub: "AI", icon: <Sparkles className="h-4 w-4" />, ai: q }] : []),
+      ...(allowed("/app/ai") ? [{ id: "ai", label: t.askAi(q), sub: t.ai, icon: <Sparkles className="h-4 w-4" />, ai: q }] : []),
     ];
-  }, [q, properties, bookings, guests, guestFor, getProperty, a, allowedHrefs]);
+  }, [q, properties, bookings, guests, guestFor, getProperty, a, allowedHrefs, t]);
 
   useEffect(() => {
     setSel(0);
@@ -88,7 +90,7 @@ export function CommandPalette({ open, onClose, allowedHrefs }: { open: boolean;
               if (e.key === "Enter" && hits[sel]) go(hits[sel]);
               if (e.key === "Escape") onClose();
             }}
-            placeholder="Søk etter gjest, booking, eiendom eller side …"
+            placeholder={t.placeholder}
             className="h-12 flex-1 bg-transparent text-sm outline-none"
           />
           <kbd className="rounded bg-sand-100 px-1.5 py-0.5 text-[10px] text-muted">ESC</kbd>

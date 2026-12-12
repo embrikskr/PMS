@@ -369,6 +369,40 @@ describe("dobbeltbooking", () => {
     expect(sent[0].text).toMatch(/Direktebooking/);
   });
 
+  it("skriver varslene på organisasjonens språk", async () => {
+    const t = setup();
+    t.store.orgLocales.set("org", "en");
+    t.feeds.set(AIRBNB_URL, cal([{ uid: "a1", from: "2027-02-01", to: "2027-02-05", summary: "Reserved" }]));
+    t.feeds.set(BOOKING_URL, cal([{ uid: "b1", from: "2027-02-03", to: "2027-02-07", summary: "CLOSED - Not available" }]));
+    await t.connect("airbnb", AIRBNB_URL);
+    await t.connect("booking", BOOKING_URL);
+    expect(t.sent).toHaveLength(1);
+    expect(t.sent[0].subject).toBe("Possible double booking: Fjordhytta, 3 Feb 2027 to 5 Feb 2027");
+    expect(t.sent[0].text).toContain("1. Airbnb (calendar): 1 Feb 2027 to 5 Feb 2027");
+    expect(t.sent[0].text).toContain("See details: https://app.example/app/kanaler");
+    expect(t.sent[0].html).toContain("Open the channels page");
+    expect(t.sent[0].text).not.toMatch(/dobbeltbooking|kalender\)/);
+
+    // Mislykket synk: også feilen fra kanalen oversettes.
+    const s = setup();
+    s.store.orgLocales.set("org", "sv");
+    s.feeds.set(AIRBNB_URL, cal([]));
+    await s.connect("airbnb", AIRBNB_URL);
+    s.feeds.set(AIRBNB_URL, 404);
+    for (let i = 0; i < FAILURE_ALERT_AFTER; i++) await syncOrganization(s.ctx, "org");
+    expect(s.sent).toHaveLength(1);
+    expect(s.sent[0].subject).toBe("Kalendern från Airbnb synkas inte: Fjordhytta");
+    expect(s.sent[0].text).toMatch(/Felet: Kanalen hittar inte kalendern \(404\)/);
+    // Ukjent språk på organisasjonen gir norsk.
+    const u = setup();
+    u.store.orgLocales.set("org", "de");
+    u.feeds.set(AIRBNB_URL, cal([]));
+    await u.connect("airbnb", AIRBNB_URL);
+    u.feeds.set(AIRBNB_URL, 500);
+    for (let i = 0; i < FAILURE_ALERT_AFTER; i++) await syncOrganization(u.ctx, "org");
+    expect(u.sent[0].subject).toBe("Kalenderen fra Airbnb synkes ikke: Fjordhytta");
+  });
+
   it("varsler om kalender som feiler etter tre forsøk på rad, én gang, og på nytt etter at den har virket igjen", async () => {
     const t = setup();
     t.feeds.set(AIRBNB_URL, cal([]));

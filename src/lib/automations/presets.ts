@@ -1,5 +1,7 @@
 /** Ferdige oppskrifter. Nye kontoer får disse (de fleste påslått) som utgangspunkt. */
-import type { AutomationInput } from "./types";
+import type { Locale } from "@/i18n/config";
+import { presetContent, presetText, type PresetActionText, type PresetContent } from "@/i18n/messages/app/automations-presets";
+import type { Action, AutomationInput } from "./types";
 
 export interface Preset extends AutomationInput {
   preset: string;
@@ -255,3 +257,34 @@ export const STARTER_TEMPLATES: { name: string; subject?: string; body: string }
     body: "Hei {{guest.first_name}}, takk for forespørselen om {{property.name}} {{booking.check_in}}–{{booking.check_out}}. Datoene er ledige. Vil du at jeg sender et tilbud?",
   },
 ];
+
+function localizeAction(a: Action, text: PresetActionText | undefined): Action {
+  if (!text) return a;
+  switch (a.type) {
+    case "send_message":
+      return { ...a, body: text.body ?? a.body, subject: text.subject ?? a.subject };
+    case "create_task":
+      return { ...a, title: text.title ?? a.title, description: text.description ?? a.description, checklist: text.checklist ?? a.checklist };
+    case "notify":
+      return { ...a, message: text.message ?? a.message };
+    case "add_tag":
+      return { ...a, tag: text.tag ?? a.tag };
+  }
+}
+
+/**
+ * Oppskriften på dashbordets språk: navn og forklaring, og på andre språk enn norsk også
+ * meldingstekst, oppgaver og varsler. Brukes når verten oppretter en automatisering fra en oppskrift.
+ */
+export function localizePreset(p: Preset, locale: Locale): Preset {
+  const text = (presetText[locale] as Record<string, { name: string; blurb: string } | undefined>)[p.preset];
+  if (!text) return p;
+  const content = locale === "nb" ? undefined : (presetContent[locale] as Record<string, PresetContent | undefined>)[p.preset];
+  return {
+    ...p,
+    name: text.name,
+    blurb: text.blurb,
+    actions: content ? p.actions.map((a, i) => localizeAction(a, content.actions[i])) : p.actions,
+    conditions: content?.keywords ? p.conditions.map((c) => (c.field === "message_contains" ? { ...c, value: content.keywords } : c)) : p.conditions,
+  };
+}

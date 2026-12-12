@@ -561,6 +561,12 @@ export class SupabaseChannelStore implements ChannelStore {
     return [...new Set(emails.values())];
   }
 
+  async getOrgLocale(orgId: string): Promise<string | null> {
+    const res = await this.db.from("organizations").select("locale").eq("id", orgId).maybeSingle();
+    if (res.error || !res.data) return null;
+    return ((res.data as Row).locale as string | null) ?? null;
+  }
+
   async getUnitName(unitId: string): Promise<string> {
     const res = await this.db.from(DB.units).select("name, property:properties(name)").eq("id", unitId).maybeSingle();
     if (res.error || !res.data) return "Enhet";

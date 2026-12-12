@@ -1,5 +1,5 @@
 import { requireOrganizationId } from "@/lib/payments/auth";
-import { isDemoMode } from "@/lib/payments/config";
+import { simulatedPaymentsAllowed } from "@/lib/payments/config";
 import { handleError, json } from "@/lib/payments/http";
 import { getPaymentStore } from "@/lib/payments/store";
 
@@ -10,7 +10,7 @@ export async function GET() {
     const holds = await getPaymentStore().listDepositHolds(org);
     // Stripe-id-er trengs ikke i nettleseren.
     return json({
-      demo: isDemoMode(),
+      demo: simulatedPaymentsAllowed(),
       holds: holds.map((h) => ({ ...h, stripeCustomerId: undefined, stripePaymentMethodId: undefined, stripePaymentIntentId: undefined })),
     });
   } catch (err) {

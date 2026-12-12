@@ -8,16 +8,15 @@ import { AlertTriangle, Download, FileSpreadsheet, Info, Landmark, Paperclip, Pl
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Badge, Button, Card, CardHeader, Empty, PageHeader, Photo, Stat, Tabs, Toggle } from "@/components/app/ui";
 import { addExpenseAction, deleteExpenseAction } from "@/lib/accounting/actions";
-import { CATEGORY_LABEL } from "@/lib/accounting/accounts";
 import { EXPORT_FORMATS, type ExportFormat } from "@/lib/accounting/export";
-import { nok, nok2 } from "@/lib/accounting/format";
+import { currencySymbol, dateLabel as formatIsoDate, nok, nok2, shortDateLabel as shortDate } from "@/lib/accounting/format";
 import { LEVY_SOURCES } from "@/lib/accounting/levy-registry";
-import { formatIsoDate, shortDate } from "@/lib/accounting/period";
+import { financeError, financeText } from "@/i18n/messages/app/finance";
 import type { AccountMap, AcctExpense, ExpenseCategory, JournalEntry, VatReport } from "@/lib/accounting/types";
 import type { LevyMonthReport } from "@/lib/accounting/visitor-levy";
 import type { Currency } from "@/lib/billing/money";
 import type { Country } from "@/lib/billing/tax";
-import { useCurrency } from "@/components/app/AppI18n";
+import { useAppT, useCurrency } from "@/components/app/AppI18n";
 import { LevyNotes, LevyReportTables } from "./LevyReport";
 
 type Tab = "oversikt" | "utgifter" | "mva" | "besoksbidrag" | "eksport";
@@ -36,6 +35,8 @@ interface PL {
 }
 
 const delta = (a: number, b: number) => (b ? ((a - b) / Math.abs(b)) * 100 : undefined);
+
+const useT = () => financeText[useAppT().locale];
 
 export function FinanceView(props: {
   mode: "demo" | "live";
@@ -76,19 +77,20 @@ export function FinanceView(props: {
     window.history.replaceState(null, "", `/app/okonomi?${new URLSearchParams({ maaned: props.month.key, termin: props.termKey, fane: t }).toString()}`);
   };
   const { pl, prevPl } = props;
+  const t = useT();
 
   return (
     <div>
       <PageHeader
-        title="Økonomi"
-        subtitle={`${props.month.label} · regnskap, mva, besøksbidrag og regnskapseksport${props.mode === "demo" ? " · demodata" : ""}`}
+        title={t.title}
+        translated
         actions={
           <>
             <select
               value={props.month.key}
               onChange={(e) => go({ maaned: e.target.value })}
               className="h-9 cursor-pointer rounded-xl border border-sand-200 bg-white px-3 text-sm"
-              aria-label="Velg måned"
+              aria-label={t.chooseMonth}
             >
               {props.monthOptions.map((o) => (
                 <option key={o.key} value={o.key}>
@@ -100,11 +102,11 @@ export function FinanceView(props: {
               value={tab}
               onChange={setTab}
               tabs={[
-                { id: "oversikt", label: "Oversikt" },
-                { id: "utgifter", label: "Utgifter" },
-                { id: "mva", label: "Mva" },
-                { id: "besoksbidrag", label: "Besøksbidrag" },
-                { id: "eksport", label: "Regnskapseksport" },
+                { id: "oversikt", label: t.tabs.overview },
+                { id: "utgifter", label: t.tabs.expenses },
+                { id: "mva", label: t.tabs.vat },
+                { id: "besoksbidrag", label: t.tabs.levy },
+                { id: "eksport", label: t.tabs.export },
               ]}
             />
           </>
@@ -112,10 +114,10 @@ export function FinanceView(props: {
       />
 
       <div className="mb-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Stat label="Bookingverdi" value={nok(pl.grossBookingValue)} delta={delta(pl.grossBookingValue, prevPl.grossBookingValue)} hint={`${pl.bookings} utsjekk · ${pl.nights} netter`} />
-        <Stat label="Egne inntekter" value={nok(pl.revenue)} delta={delta(pl.revenue, prevPl.revenue)} hint="egen utleie + honorar" />
-        <Stat label="Kostnader" value={nok(pl.costs)} hint="ekskl. utlegg for eiere" />
-        <Stat label="Resultat" value={nok(pl.result)} delta={delta(pl.result, prevPl.result)} hint="mot forrige måned" />
+        <Stat label={t.stats.gbv} value={nok(pl.grossBookingValue)} delta={delta(pl.grossBookingValue, prevPl.grossBookingValue)} hint={t.stats.gbvHint(pl.bookings, pl.nights)} />
+        <Stat label={t.stats.ownRevenue} value={nok(pl.revenue)} delta={delta(pl.revenue, prevPl.revenue)} hint={t.stats.ownRevenueHint} />
+        <Stat label={t.stats.costs} value={nok(pl.costs)} hint={t.stats.costsHint} />
+        <Stat label={t.stats.result} value={nok(pl.result)} delta={delta(pl.result, prevPl.result)} hint={t.stats.resultHint} />
       </div>
 
       {tab === "oversikt" && <Overview {...props} />}
@@ -131,11 +133,12 @@ export function FinanceView(props: {
 // ---------------------------------------------------------------------------
 
 function Overview({ chart, perProperty, pl, month }: { chart: { label: string; revenue: number; costs: number }[]; perProperty: { id: string; name: string; image?: string; owner: string | null; gbv: number; nights: number }[]; pl: PL; month: { label: string } }) {
-  const data = chart.map((c) => ({ name: c.label, Inntekt: Math.round(c.revenue / 100), Kostnader: Math.round(c.costs / 100) }));
+  const data = chart.map((c) => ({ name: c.label, income: Math.round(c.revenue / 100), costs: Math.round(c.costs / 100) }));
+  const t = useT().overview;
   return (
     <div className="grid gap-6 xl:grid-cols-3">
       <Card className="xl:col-span-2">
-        <CardHeader title="Inntekter og kostnader siste 6 måneder" subtitle="Egen utleie og forvaltningshonorar, bokført ved utsjekk" />
+        <CardHeader title={t.chartTitle} subtitle={t.chartSub} />
         <div className="h-72 px-2 pb-4">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ left: 8, right: 16 }}>
@@ -144,42 +147,42 @@ function Overview({ chart, perProperty, pl, month }: { chart: { label: string; r
               <YAxis tickLine={false} axisLine={false} width={48} tick={{ fontSize: 11, fill: "#5b6b69" }} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
               <Tooltip formatter={(v) => nok(Number(v) * 100)} contentStyle={{ borderRadius: 12, border: "1px solid #ede7db", fontSize: 12 }} />
               <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Bar dataKey="Inntekt" fill="#4a82cd" radius={[6, 6, 0, 0]} />
-              <Bar dataKey="Kostnader" fill="#f5a23a" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="income" name={t.income} fill="#4a82cd" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="costs" name={t.costs} fill="#f5a23a" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </Card>
       <Card>
-        <CardHeader title={`Resultat ${month.label.toLowerCase()}`} />
+        <CardHeader title={t.resultFor(month.label.toLowerCase())} />
         <dl className="space-y-2 px-5 pb-5 text-sm">
-          <Line label="Bookingverdi totalt" value={nok(pl.grossBookingValue)} muted />
-          <Line label="Kanalprovisjon" value={`−${nok(pl.channelFees)}`} muted />
-          <Line label="Til eiere" value={nok(pl.ownerPayouts)} muted />
+          <Line label={t.gbvTotal} value={nok(pl.grossBookingValue)} muted />
+          <Line label={t.channelFees} value={`−${nok(pl.channelFees)}`} muted />
+          <Line label={t.toOwners} value={nok(pl.ownerPayouts)} muted />
           <div className="my-2 border-t border-sand-200" />
-          <Line label="Egen utleie (inkl. mva)" value={nok(pl.ownRevenue)} />
-          <Line label="Honorar og vaskegebyr" value={nok(pl.managementFees)} />
-          <Line label="Kostnader" value={`−${nok(pl.costs)}`} />
+          <Line label={t.ownRental} value={nok(pl.ownRevenue)} />
+          <Line label={t.feesCleaning} value={nok(pl.managementFees)} />
+          <Line label={t.costs} value={`−${nok(pl.costs)}`} />
           <div className="flex justify-between border-t border-sand-200 pt-2 font-semibold">
-            <dt>Resultat</dt>
+            <dt>{t.result}</dt>
             <dd className="tabular-nums">{nok(pl.result)}</dd>
           </div>
         </dl>
         <div className="border-t border-sand-100 px-5 py-3">
           <Link href="/app/eiere" className="text-xs font-medium text-fjord-600 hover:underline">
-            Gå til eieroppgjør →
+            {t.toStatements}
           </Link>
         </div>
       </Card>
       <Card className="xl:col-span-3">
-        <CardHeader title="Per eiendom" subtitle="Bookingverdi for opphold med utsjekk i måneden" />
+        <CardHeader title={t.perProperty} subtitle={t.perPropertySub} />
         <div className="grid gap-1 px-3 pb-3 sm:grid-cols-2 xl:grid-cols-4">
           {perProperty.map((p) => (
             <div key={p.id} className="flex items-center gap-3 rounded-xl p-2 text-sm">
               {p.image ? <Photo src={p.image} alt="" className="h-9 w-9 rounded-lg" /> : <span className="h-9 w-9 rounded-lg bg-sand-100" />}
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{p.name}</p>
-                <p className="truncate text-xs text-muted">{p.owner ?? "Egen"} · {p.nights} netter</p>
+                <p className="truncate text-xs text-muted">{p.owner ?? t.own} · {t.nights(p.nights)}</p>
               </div>
               <span className="font-medium tabular-nums">{nok(p.gbv)}</span>
             </div>
@@ -201,11 +204,12 @@ function Line({ label, value, muted }: { label: string; value: string; muted?: b
 
 // ---------------------------------------------------------------------------
 
-const VAT_CHOICES = [
+const VAT_CHOICES: { id: string; label: string | null; rate: number }[] = [
   { id: "25", label: "25 %", rate: 0.25 },
   { id: "15", label: "15 %", rate: 0.15 },
   { id: "12", label: "12 %", rate: 0.12 },
-  { id: "0", label: "Ingen", rate: 0 },
+  // Uten etikett: «Ingen» på brukerens språk.
+  { id: "0", label: null, rate: 0 },
 ];
 
 function Expenses({ expenses, properties, mode }: { expenses: AcctExpense[]; properties: { id: string; name: string; ownerId: string | null }[]; mode: "demo" | "live" }) {
@@ -213,7 +217,9 @@ function Expenses({ expenses, properties, mode }: { expenses: AcctExpense[]; pro
   const [adding, setAdding] = useState(false);
   const [filter, setFilter] = useState<string>("alle");
   const [pending, start] = useTransition();
-  const propName = (id: string | null) => (id ? properties.find((p) => p.id === id)?.name ?? "–" : "Felles");
+  const all = useT();
+  const t = all.expenses;
+  const propName = (id: string | null) => (id ? properties.find((p) => p.id === id)?.name ?? "–" : t.shared);
   const list = expenses.filter((e) => filter === "alle" || (filter === "eier" ? e.billableToOwner : filter === "kvittering" ? !e.hasReceipt : e.propertyId === filter));
   const total = list.reduce((s, e) => s + e.amount, 0);
   const vat = list.reduce((s, e) => s + e.vatAmount, 0);
@@ -222,14 +228,14 @@ function Expenses({ expenses, properties, mode }: { expenses: AcctExpense[]; pro
       {adding && <ExpenseForm properties={properties} onClose={() => setAdding(false)} />}
       <Card>
         <CardHeader
-          title="Utgifter"
-          subtitle={`${list.length} utgifter · ${nok(total)} · herav mva ${nok(vat)}`}
+          title={t.title}
+          subtitle={t.summary(list.length, nok(total), nok(vat))}
           action={
             <div className="flex items-center gap-2">
-              <select value={filter} onChange={(e) => setFilter(e.target.value)} className="h-8 cursor-pointer rounded-xl border border-sand-200 bg-white px-2 text-xs" aria-label="Filter">
-                <option value="alle">Alle</option>
-                <option value="eier">Viderefaktureres eier</option>
-                <option value="kvittering">Mangler kvittering</option>
+              <select value={filter} onChange={(e) => setFilter(e.target.value)} className="h-8 cursor-pointer rounded-xl border border-sand-200 bg-white px-2 text-xs" aria-label={t.filter}>
+                <option value="alle">{t.all}</option>
+                <option value="eier">{t.billOwner}</option>
+                <option value="kvittering">{t.missingReceipt}</option>
                 {properties.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -238,25 +244,25 @@ function Expenses({ expenses, properties, mode }: { expenses: AcctExpense[]; pro
               </select>
               <Button size="sm" variant="primary" onClick={() => setAdding(true)}>
                 <Plus className="h-3.5 w-3.5" />
-                Ny utgift
+                {t.add}
               </Button>
             </div>
           }
         />
         {list.length === 0 ? (
-          <Empty icon={<Receipt className="h-5 w-5" />} title="Ingen utgifter" text="Legg inn strøm, vedlikehold, renhold og andre kostnader. Utlegg på eiers eiendom havner automatisk i eieroppgjøret." />
+          <Empty icon={<Receipt className="h-5 w-5" />} title={t.emptyTitle} text={t.emptyText} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="border-y border-sand-200 text-left text-xs text-muted">
-                  <th className="px-5 py-2 font-medium">Dato</th>
-                  <th className="px-5 py-2 font-medium">Eiendom</th>
-                  <th className="px-5 py-2 font-medium">Kategori</th>
-                  <th className="px-5 py-2 font-medium">Beskrivelse</th>
-                  <th className="px-5 py-2 font-medium">Føres mot</th>
-                  <th className="px-5 py-2 text-right font-medium">Mva</th>
-                  <th className="px-5 py-2 text-right font-medium">Beløp</th>
+                  <th className="px-5 py-2 font-medium">{t.date}</th>
+                  <th className="px-5 py-2 font-medium">{t.property}</th>
+                  <th className="px-5 py-2 font-medium">{t.category}</th>
+                  <th className="px-5 py-2 font-medium">{t.description}</th>
+                  <th className="px-5 py-2 font-medium">{t.bookedTo}</th>
+                  <th className="px-5 py-2 text-right font-medium">{t.vat}</th>
+                  <th className="px-5 py-2 text-right font-medium">{t.amount}</th>
                   <th className="w-10" />
                 </tr>
               </thead>
@@ -266,19 +272,19 @@ function Expenses({ expenses, properties, mode }: { expenses: AcctExpense[]; pro
                     <td className="px-5 py-3 text-muted">{shortDate(e.date)}</td>
                     <td className="px-5 py-3">{propName(e.propertyId)}</td>
                     <td className="px-5 py-3">
-                      <Badge>{CATEGORY_LABEL[e.category]}</Badge>
+                      <Badge>{all.labels.category[e.category]}</Badge>
                     </td>
                     <td className="px-5 py-3">
                       {e.description}
                       {e.vendor && <span className="text-muted"> · {e.vendor}</span>}
-                      {e.hasReceipt ? <Paperclip className="ml-1 inline h-3.5 w-3.5 text-muted" aria-label="Kvittering" /> : <Badge tone="amber" className="ml-2">Mangler kvittering</Badge>}
+                      {e.hasReceipt ? <Paperclip className="ml-1 inline h-3.5 w-3.5 text-muted" aria-label={t.receipt} /> : <Badge tone="amber" className="ml-2">{t.missingReceipt}</Badge>}
                     </td>
-                    <td className="px-5 py-3">{e.billableToOwner ? <Badge tone="fjord">Eier</Badge> : <span className="text-xs text-muted">Egen kostnad</span>}</td>
+                    <td className="px-5 py-3">{e.billableToOwner ? <Badge tone="fjord">{t.owner}</Badge> : <span className="text-xs text-muted">{t.ownCost}</span>}</td>
                     <td className="px-5 py-3 text-right tabular-nums text-muted">{e.vatAmount ? nok(e.vatAmount) : "–"}</td>
                     <td className="px-5 py-3 text-right font-medium tabular-nums">{nok(e.amount)}</td>
                     <td className="pr-3 text-right">
                       <button
-                        aria-label="Slett"
+                        aria-label={t.remove}
                         disabled={pending}
                         onClick={() =>
                           start(async () => {
@@ -297,7 +303,7 @@ function Expenses({ expenses, properties, mode }: { expenses: AcctExpense[]; pro
             </table>
           </div>
         )}
-        {mode === "demo" && <p className="px-5 py-3 text-xs text-muted">Demo: endringer lagres til serveren starter på nytt.</p>}
+        {mode === "demo" && <p className="px-5 py-3 text-xs text-muted">{t.demoNote}</p>}
       </Card>
     </div>
   );
@@ -307,6 +313,8 @@ function ExpenseForm({ properties, onClose }: { properties: { id: string; name: 
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const all = useT();
+  const t = all.expenses;
   const today = new Date().toISOString().slice(0, 10);
   const [f, setF] = useState({ date: today, propertyId: properties[0]?.id ?? "", category: "maintenance" as ExpenseCategory, description: "", vendor: "", amount: "", vat: "25", billable: Boolean(properties[0]?.ownerId), receipt: false });
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -332,22 +340,22 @@ function ExpenseForm({ properties, onClose }: { properties: { id: string; name: 
         onClose();
         router.refresh();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Kunne ikke lagre");
+        setError(financeError(all, e instanceof Error ? e.message : null, all.saveFailed));
       }
     });
   const input = "h-9 w-full rounded-xl border border-sand-200 bg-white px-3 text-sm outline-none focus:border-fjord-400";
   return (
     <Card>
-      <CardHeader title="Ny utgift" action={<button onClick={onClose} aria-label="Lukk" className="cursor-pointer text-muted hover:text-ink"><X className="h-4 w-4" /></button>} />
+      <CardHeader title={t.add} action={<button onClick={onClose} aria-label={all.close} className="cursor-pointer text-muted hover:text-ink"><X className="h-4 w-4" /></button>} />
       <div className="grid gap-3 px-5 pb-5 sm:grid-cols-2 xl:grid-cols-4">
         <label className="text-xs text-muted">
-          Dato
+          {t.date}
           <input type="date" value={f.date} onChange={(e) => set("date", e.target.value)} className={clsx(input, "mt-1 text-ink")} />
         </label>
         <label className="text-xs text-muted">
-          Eiendom
+          {t.property}
           <select value={f.propertyId} onChange={(e) => { set("propertyId", e.target.value); set("billable", Boolean(properties.find((p) => p.id === e.target.value)?.ownerId) && f.category !== "cleaning"); }} className={clsx(input, "mt-1 text-ink")}>
-            <option value="">Felles (ingen eiendom)</option>
+            <option value="">{t.sharedNone}</option>
             {properties.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
@@ -356,9 +364,9 @@ function ExpenseForm({ properties, onClose }: { properties: { id: string; name: 
           </select>
         </label>
         <label className="text-xs text-muted">
-          Kategori
+          {t.category}
           <select value={f.category} onChange={(e) => set("category", e.target.value as ExpenseCategory)} className={clsx(input, "mt-1 text-ink")}>
-            {Object.entries(CATEGORY_LABEL).map(([k, v]) => (
+            {Object.entries(all.labels.category).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
               </option>
@@ -366,44 +374,44 @@ function ExpenseForm({ properties, onClose }: { properties: { id: string; name: 
           </select>
         </label>
         <label className="text-xs text-muted">
-          Leverandør
-          <input value={f.vendor} onChange={(e) => set("vendor", e.target.value)} className={clsx(input, "mt-1 text-ink")} placeholder="F.eks. Tibber" />
+          {t.vendor}
+          <input value={f.vendor} onChange={(e) => set("vendor", e.target.value)} className={clsx(input, "mt-1 text-ink")} placeholder={t.vendorPh} />
         </label>
         <label className="text-xs text-muted sm:col-span-2">
-          Beskrivelse
-          <input value={f.description} onChange={(e) => set("description", e.target.value)} className={clsx(input, "mt-1 text-ink")} placeholder="Hva gjelder utgiften?" />
+          {t.description}
+          <input value={f.description} onChange={(e) => set("description", e.target.value)} className={clsx(input, "mt-1 text-ink")} placeholder={t.descriptionPh} />
         </label>
         <label className="text-xs text-muted">
-          Beløp inkl. mva (kr)
+          {t.amountIncl(currencySymbol())}
           <input inputMode="decimal" value={f.amount} onChange={(e) => set("amount", e.target.value)} className={clsx(input, "mt-1 text-ink")} placeholder="0" />
         </label>
         <div className="text-xs text-muted">
-          Mva-sats
+          {t.vatRate}
           <div className="mt-1 flex gap-1">
             {VAT_CHOICES.map((v) => (
               <button key={v.id} onClick={() => set("vat", v.id)} className={clsx("h-9 flex-1 cursor-pointer rounded-xl border text-xs", f.vat === v.id ? "border-fjord-500 bg-fjord-50 text-fjord-800" : "border-sand-200 text-ink")}>
-                {v.label}
+                {v.label ?? t.noVat}
               </button>
             ))}
           </div>
-          {vatMinor > 0 && <span className="mt-1 block">Herav mva {nok2(vatMinor)}</span>}
+          {vatMinor > 0 && <span className="mt-1 block">{t.ofWhichVat(nok2(vatMinor))}</span>}
         </div>
         <label className={clsx("flex items-center justify-between rounded-xl bg-sand-50 px-3 py-2 text-sm sm:col-span-2", !owned && "opacity-50")}>
           <span>
-            Viderefakturer til eier
-            <span className="block text-xs text-muted">{owned ? "Trekkes fra i eierens oppgjør" : "Eiendommen har ingen eier"}</span>
+            {t.billToOwner}
+            <span className="block text-xs text-muted">{owned ? t.billHint : t.noOwner}</span>
           </span>
           <Toggle on={Boolean(owned) && f.billable} onChange={(v) => owned && set("billable", v)} />
         </label>
         <label className="flex items-center justify-between rounded-xl bg-sand-50 px-3 py-2 text-sm">
-          Kvittering mottatt
+          {t.receiptReceived}
           <Toggle on={f.receipt} onChange={(v) => set("receipt", v)} />
         </label>
         <div className="flex items-center justify-end gap-2">
           {error && <span className="text-xs text-rose-600">{error}</span>}
-          <Button onClick={onClose}>Avbryt</Button>
+          <Button onClick={onClose}>{all.cancel}</Button>
           <Button variant="primary" disabled={pending || !f.description.trim() || !(amountMinor > 0)} onClick={submit}>
-            {pending ? "Lagrer …" : "Lagre"}
+            {pending ? all.saving : all.save}
           </Button>
         </div>
       </div>
@@ -414,52 +422,56 @@ function ExpenseForm({ properties, onClose }: { properties: { id: string; name: 
 // ---------------------------------------------------------------------------
 
 function Vat({ vat, vatRegistered, termKey, termOptions, onTerm }: { vat: VatReport; vatRegistered: boolean; termKey: string; termOptions: { key: string; label: string }[]; onTerm: (t: string) => void }) {
+  const t = useT().vat;
+  const termLabel = termOptions.find((o) => o.key === termKey)?.label ?? vat.period.label;
+  // Merknadene bygges her (ikke fra vat.notes), så de følger språket.
+  const notes = vatRegistered ? [...(vat.excludedForeign ? [t.excludedForeign(vat.excludedForeign)] : []), t.reverseCharge] : [t.notRegistered];
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
       <Card>
         <CardHeader
-          title="Mva-melding"
-          subtitle={`${vat.period.label} · frist ${formatIsoDate(vat.dueDate)}`}
+          title={t.title}
+          subtitle={t.sub(termLabel, formatIsoDate(vat.dueDate))}
           icon={<Landmark className="h-4 w-4 text-fjord-500" />}
           action={
-            <select value={termKey} onChange={(e) => onTerm(e.target.value)} className="h-8 cursor-pointer rounded-xl border border-sand-200 bg-white px-2 text-xs" aria-label="Termin">
-              {termOptions.map((t) => (
-                <option key={t.key} value={t.key}>
-                  {t.label}
+            <select value={termKey} onChange={(e) => onTerm(e.target.value)} className="h-8 cursor-pointer rounded-xl border border-sand-200 bg-white px-2 text-xs" aria-label={t.term}>
+              {termOptions.map((o) => (
+                <option key={o.key} value={o.key}>
+                  {o.label}
                 </option>
               ))}
             </select>
           }
         />
         {!vatRegistered ? (
-          <div className="px-5 pb-5 text-sm text-muted">{vat.notes[0]}</div>
+          <div className="px-5 pb-5 text-sm text-muted">{notes[0]}</div>
         ) : (
           <table className="w-full text-sm">
             <thead>
               <tr className="border-y border-sand-200 text-left text-xs text-muted">
-                <th className="px-5 py-2 font-medium">Kode</th>
-                <th className="px-5 py-2 font-medium">Beskrivelse</th>
-                <th className="px-5 py-2 text-right font-medium">Grunnlag</th>
-                <th className="px-5 py-2 text-right font-medium">Mva</th>
+                <th className="px-5 py-2 font-medium">{t.code}</th>
+                <th className="px-5 py-2 font-medium">{t.description}</th>
+                <th className="px-5 py-2 text-right font-medium">{t.base}</th>
+                <th className="px-5 py-2 text-right font-medium">{t.vat}</th>
               </tr>
             </thead>
             <tbody>
               {vat.rows.map((r) => (
                 <tr key={r.code} className="border-b border-sand-100">
                   <td className="px-5 py-3 font-mono text-xs">{r.code}</td>
-                  <td className="px-5 py-3">{r.label}</td>
+                  <td className="px-5 py-3">{t.codes[r.code] ?? r.label}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{nok2(r.base)}</td>
                   <td className="px-5 py-3 text-right tabular-nums">{r.direction === "input" ? "−" : ""}{nok2(r.vat)}</td>
                 </tr>
               ))}
               {vat.rows.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-5 py-6 text-center text-muted">Ingen mva-pliktige transaksjoner i terminen.</td>
+                  <td colSpan={4} className="px-5 py-6 text-center text-muted">{t.noRows}</td>
                 </tr>
               )}
               <tr className="font-semibold">
                 <td className="px-5 py-3" colSpan={3}>
-                  {vat.payable >= 0 ? "Å betale" : "Til gode"}
+                  {vat.payable >= 0 ? t.toPay : t.credit}
                 </td>
                 <td className="px-5 py-3 text-right tabular-nums">{nok2(Math.abs(vat.payable))}</td>
               </tr>
@@ -469,21 +481,21 @@ function Vat({ vat, vatRegistered, termKey, termOptions, onTerm }: { vat: VatRep
       </Card>
       <div className="space-y-4">
         <Card className="p-5">
-          <p className="text-xs text-muted">Utgående mva</p>
+          <p className="text-xs text-muted">{t.outputVat}</p>
           <p className="text-xl font-semibold tabular-nums">{nok(vat.outputVat)}</p>
-          <p className="mt-3 text-xs text-muted">Inngående mva (fradrag)</p>
+          <p className="mt-3 text-xs text-muted">{t.inputVat}</p>
           <p className="text-xl font-semibold tabular-nums">{nok(vat.inputVat)}</p>
         </Card>
         <Card className="space-y-2 p-5 text-xs text-muted">
           <p className="flex items-center gap-1.5 font-medium text-ink">
             <Info className="h-3.5 w-3.5" />
-            Slik er tallene regnet
+            {t.howTitle}
           </p>
-          <p>Overnatting på egne eiendommer: 12 %. Forvaltningshonorar, vaskegebyr forvalter beholder og påslag på utlegg: 25 %. Inngående mva fra egne kostnader; utlegg som viderefaktureres eier er holdt utenfor.</p>
-          {vat.notes.map((n) => (
+          <p>{t.how}</p>
+          {notes.map((n) => (
             <p key={n}>{n}</p>
           ))}
-          <p>Fjordly sender ikke mva-meldingen. Bruk tallene som kontroll mot regnskapssystemet ditt.</p>
+          <p>{t.disclaimer}</p>
         </Card>
       </div>
     </div>
@@ -502,14 +514,15 @@ const VAT_AUTHORITY: Record<Country, { name: string; url: string }> = {
 /** Mva-meldingen her følger norske koder og terminer. Andre land får ikke en melding som ser riktig ut uten å være det. */
 function ForeignVatNotice({ country }: { country: Country }) {
   const a = VAT_AUTHORITY[country];
+  const t = useT().vat;
   return (
     <Card className="flex items-start gap-3 p-5 text-sm">
       <Info className="mt-0.5 h-4 w-4 shrink-0 text-fjord-500" />
       <div className="space-y-1 text-muted">
-        <p className="font-medium text-ink">Mva-oppstillingen finnes bare for norske organisasjoner</p>
-        <p>Oppstillingen bruker norske mva-koder og terminer. Priser og kvitteringer til gjest regnes med satsen i landet eiendommen ligger i, men selve momsrapporten må du ta i regnskapssystemet ditt.</p>
+        <p className="font-medium text-ink">{t.foreignTitle}</p>
+        <p>{t.foreignText}</p>
         <p>
-          <a href={a.url} target="_blank" rel="noreferrer" className="text-fjord-600 hover:underline">Momsregler hos {a.name}</a>
+          <a href={a.url} target="_blank" rel="noreferrer" className="text-fjord-600 hover:underline">{t.foreignLink(a.name)}</a>
         </p>
       </div>
     </Card>
@@ -518,19 +531,21 @@ function ForeignVatNotice({ country }: { country: Country }) {
 
 function Levy({ report, month, currency, vatRegistered, dueDate }: { report: LevyMonthReport; month: { key: string; label: string }; currency: Currency; vatRegistered: boolean; dueDate: string }) {
   const t = report.totals;
+  const { locale } = useAppT();
+  const x = financeText[locale].levy;
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
       <Card className="pb-4">
         <CardHeader
-          title={`Besøksbidrag per kommune, ${month.label.toLowerCase()}`}
-          subtitle="Netter som faller i måneden, alle kanaler"
+          title={x.titleFor(month.label.toLowerCase())}
+          subtitle={x.sub}
           action={
             report.rows.length > 0 ? (
               <div className="flex gap-2">
                 <a href={`/utskrift/besoksbidrag/${month.key}`} target="_blank" rel="noreferrer">
                   <Button size="sm">
                     <Printer className="h-3.5 w-3.5" />
-                    Skriv ut
+                    {x.print}
                   </Button>
                 </a>
                 <a href={`/api/okonomi/besoksbidrag?maaned=${month.key}`} download>
@@ -544,38 +559,38 @@ function Levy({ report, month, currency, vatRegistered, dueDate }: { report: Lev
           }
         />
         {report.rows.length === 0 ? (
-          <Empty icon={<Landmark className="h-5 w-5" />} title="Ingen avgift å rapportere denne måneden" text="Ingen opphold i måneden ligger i en kommune der avgiften har trådt i kraft." />
+          <Empty icon={<Landmark className="h-5 w-5" />} title={x.emptyTitle} text={x.emptyText} />
         ) : (
-          <LevyReportTables report={report} currency={currency} />
+          <LevyReportTables report={report} currency={currency} locale={locale} />
         )}
         <div className="px-5 pt-4">
-          <LevyNotes report={report} />
+          <LevyNotes report={report} locale={locale} />
         </div>
       </Card>
       <div className="space-y-4">
         {report.rows.length > 0 && (
           <Card className="p-5">
-            <p className="text-xs text-muted">Du betaler inn for {month.label.toLowerCase()}</p>
+            <p className="text-xs text-muted">{x.youPayFor(month.label.toLowerCase())}</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums">{nok2(t.hostPays)}</p>
-            <p className="mt-1 text-xs text-muted">Kanalene er ansvarlige for {nok2(t.channelResponsible)} av {nok2(t.amount)}.</p>
+            <p className="mt-1 text-xs text-muted">{x.channelsResponsible(nok2(t.channelResponsible), nok2(t.amount))}</p>
             <p className="mt-3 text-xs text-muted">
-              {vatRegistered ? `Følger mva-terminen: frist ${formatIsoDate(dueDate)}.` : `Ikke mva-registrert: betales årlig, frist ${formatIsoDate(dueDate)}.`} Eiere som selv er selger kan ha en annen frist.
+              {vatRegistered ? x.dueVat(formatIsoDate(dueDate)) : x.dueYearly(formatIsoDate(dueDate))} {x.ownersOther}
             </p>
           </Card>
         )}
         <Card className="h-fit space-y-2 p-5 text-xs text-muted">
           <p className="flex items-center gap-1.5 font-medium text-ink">
             <AlertTriangle className="h-3.5 w-3.5 text-sol-500" />
-            Slik regner vi
+            {x.howTitle}
           </p>
-          <p>Besøksbidraget er 3 % av prisen for overnattingen uten mva, for opphold under 30 døgn. Mva kommer i tillegg. Kanalprovisjon trekkes ikke fra grunnlaget.</p>
-          <p>Den som selger overnattingen betaler inn til kommunen. Er selgeren ikke mva-registrert og kanalen krever inn betalingen fra gjesten, er kanalen ansvarlig. Hvilke kanaler det gjelder velger du under <Link href="/app/regler" className="text-fjord-600 hover:underline">Regler</Link>.</p>
-          <p>Vi vet ikke om kanalen faktisk har betalt inn. Kontroller mot utbetalingsrapporten fra kanalen.</p>
-          <p>Startdato per kommune følger lokal forskrift. Der datoen ikke er bekreftet, står det i rapporten.</p>
+          <p>{x.how1}</p>
+          <p>{x.how2} <Link href="/app/regler" className="text-fjord-600 hover:underline">{x.rulesLink}</Link>.</p>
+          <p>{x.how3}</p>
+          <p>{x.how4}</p>
           <ul className="space-y-0.5 pt-1">
-            {LEVY_SOURCES.map((x) => (
-              <li key={x.url}>
-                <a href={x.url} target="_blank" rel="noreferrer" className="text-fjord-600 hover:underline">{x.label}</a>
+            {LEVY_SOURCES.map((s) => (
+              <li key={s.url}>
+                <a href={s.url} target="_blank" rel="noreferrer" className="text-fjord-600 hover:underline">{s.label}</a>
               </li>
             ))}
           </ul>
@@ -598,45 +613,46 @@ function Export({ month, journal, balance, country }: { month: { key: string; la
     for (const e of journal) c[e.kind]++;
     return c;
   }, [journal]);
+  const t = useT().export;
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
       <div className="space-y-4">
         <Card>
-          <CardHeader title={`Eksport for ${month.label.toLowerCase()}`} subtitle={`${journal.length} bilag: ${counts.booking} bookinger, ${counts.expense} utgifter, ${counts.owner_settlement} månedshonorar, ${counts.owner_payout} utbetalinger til eiere`} icon={<FileSpreadsheet className="h-4 w-4 text-fjord-500" />} />
+          <CardHeader title={t.titleFor(month.label.toLowerCase())} subtitle={t.sub(journal.length, counts.booking, counts.expense, counts.owner_settlement, counts.owner_payout)} icon={<FileSpreadsheet className="h-4 w-4 text-fjord-500" />} />
           <div className="grid gap-3 px-5 sm:grid-cols-3">
             {formats.map((f) => (
               <button key={f.id} onClick={() => setFormat(f.id)} className={clsx("cursor-pointer rounded-xl border p-3 text-left transition", format === f.id ? "border-fjord-500 bg-fjord-50" : "border-sand-200 hover:border-sand-300")}>
-                <p className="text-sm font-semibold">{f.name}</p>
-                <p className="mt-1 text-xs text-muted">{f.description}</p>
+                <p className="text-sm font-semibold">{t.formats[f.id].name}</p>
+                <p className="mt-1 text-xs text-muted">{t.formats[f.id].description}</p>
               </button>
             ))}
           </div>
           <div className="flex flex-wrap items-end justify-between gap-3 p-5">
             <label className="text-xs text-muted">
-              Første bilagsnummer
+              {t.firstVoucher}
               <input type="number" min={1} value={startVoucher} onChange={(e) => setStartVoucher(Math.max(1, Number(e.target.value) || 1))} className="mt-1 block h-9 w-32 rounded-xl border border-sand-200 px-3 text-sm text-ink" />
             </label>
             <a href={href} download>
               <Button variant="primary">
                 <Download className="h-4 w-4" />
-                Last ned CSV
+                {t.download}
               </Button>
             </a>
           </div>
         </Card>
         <Card>
-          <CardHeader title="Bilag" subtitle="Forhåndsvisning. Beløp med mva-kode er inkl. mva." />
+          <CardHeader title={t.vouchers} subtitle={t.vouchersSub} />
           <div className="max-h-[520px] overflow-auto">
             <table className="w-full min-w-[640px] text-xs">
               <thead className="sticky top-0 bg-white">
                 <tr className="border-y border-sand-200 text-left text-muted">
-                  <th className="px-5 py-2 font-medium">Bilag</th>
-                  <th className="px-5 py-2 font-medium">Dato</th>
-                  <th className="px-5 py-2 font-medium">Konto</th>
-                  <th className="px-5 py-2 font-medium">Tekst</th>
-                  <th className="px-5 py-2 font-medium">Mva</th>
-                  <th className="px-5 py-2 text-right font-medium">Debet</th>
-                  <th className="px-5 py-2 text-right font-medium">Kredit</th>
+                  <th className="px-5 py-2 font-medium">{t.voucher}</th>
+                  <th className="px-5 py-2 font-medium">{t.date}</th>
+                  <th className="px-5 py-2 font-medium">{t.account}</th>
+                  <th className="px-5 py-2 font-medium">{t.text}</th>
+                  <th className="px-5 py-2 font-medium">{t.vat}</th>
+                  <th className="px-5 py-2 text-right font-medium">{t.debit}</th>
+                  <th className="px-5 py-2 text-right font-medium">{t.credit}</th>
                 </tr>
               </thead>
               <tbody>
@@ -655,12 +671,12 @@ function Export({ month, journal, balance, country }: { month: { key: string; la
                 )}
               </tbody>
             </table>
-            {journal.length > 60 && <p className="px-5 py-3 text-xs text-muted">Viser 60 av {journal.length} bilag. Alle er med i filen.</p>}
+            {journal.length > 60 && <p className="px-5 py-3 text-xs text-muted">{t.showing(journal.length)}</p>}
           </div>
         </Card>
       </div>
       <Card className="h-fit">
-        <CardHeader title="Saldobalanse for perioden" subtitle="Mva splittet ut på 2700/2710" />
+        <CardHeader title={t.balanceTitle} subtitle={t.balanceSub} />
         <table className="w-full text-xs">
           <tbody>
             {balance.map((b) => (
@@ -672,13 +688,13 @@ function Export({ month, journal, balance, country }: { month: { key: string; la
             ))}
             <tr className="font-semibold">
               <td className="px-5 py-2" colSpan={2}>
-                Sum
+                {t.sum}
               </td>
               <td className="px-5 py-2 text-right tabular-nums">{nok2(balance.reduce((s, b) => s + b.balance, 0))}</td>
             </tr>
           </tbody>
         </table>
-        <p className="px-5 py-3 text-xs text-muted">Kontoplan etter NS 4102 og SAF-T mva-koder (3, 33, 1). Kontoene kan tilpasses per organisasjon. Avstem kundefordringer mot utbetalinger fra kanalene og utbetalinger til eiere mot bank.</p>
+        <p className="px-5 py-3 text-xs text-muted">{t.balanceNote}</p>
       </Card>
     </div>
   );

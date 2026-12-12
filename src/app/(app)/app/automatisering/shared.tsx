@@ -1,35 +1,23 @@
 "use client";
+import { useMemo } from "react";
 import { Bell, ClipboardCheck, Mail, MessageSquare, Smartphone, Tag } from "lucide-react";
+import { useAppT } from "@/components/app/AppI18n";
+import type { Locale } from "@/i18n/config";
+import { automationsText, type AutomationsText } from "@/i18n/messages/app/automations";
+import { getCurrency, getNumberLocale } from "@/lib/app/format";
+import { useData } from "@/lib/app/store";
 import type { Action, Trigger } from "@/lib/automations/types";
 
-export const TRIGGER_OPTIONS: { value: Trigger["type"]; label: string; group: "Tid" | "Hendelse" }[] = [
-  { value: "check_in", label: "Rundt innsjekk", group: "Tid" },
-  { value: "check_out", label: "Rundt utsjekk", group: "Tid" },
-  { value: "booking_created", label: "Ny booking", group: "Hendelse" },
-  { value: "inquiry_received", label: "Ny forespørsel", group: "Hendelse" },
-  { value: "booking_cancelled", label: "Booking avbestilt", group: "Hendelse" },
-  { value: "message_received", label: "Gjest sender melding", group: "Hendelse" },
-  { value: "task_completed", label: "Oppgave fullført", group: "Hendelse" },
+/** Triggerne i den rekkefølgen de vises i byggeren. Navnene ligger i tekstfilen (trigger.labels). */
+export const TRIGGER_OPTIONS: { value: Trigger["type"]; group: "time" | "event" }[] = [
+  { value: "check_in", group: "time" },
+  { value: "check_out", group: "time" },
+  { value: "booking_created", group: "event" },
+  { value: "inquiry_received", group: "event" },
+  { value: "booking_cancelled", group: "event" },
+  { value: "message_received", group: "event" },
+  { value: "task_completed", group: "event" },
 ];
-
-export const MEDIUM_LABEL = { channel: "i kanalen", email: "på e-post", sms: "på SMS" } as const;
-export const TASK_LABEL = {
-  cleaning: "Vask",
-  maintenance: "Vedlikehold",
-  inspection: "Inspeksjon",
-  check_in: "Innsjekk",
-  check_out: "Utsjekk",
-  laundry: "Tøyvask",
-  restock: "Påfyll",
-  other: "Annet",
-} as const;
-export const RECIPIENT_LABEL: Record<string, string> = {
-  owner: "eier/admin",
-  manager: "driftsleder",
-  cleaner: "renholder",
-  property_cleaner: "fast renholder",
-  property_owner: "eiendomseier",
-};
 
 export function actionIcon(a: Pick<Action, "type"> & Partial<{ medium: string }>, className = "h-4 w-4") {
   switch (a.type) {
@@ -44,28 +32,73 @@ export function actionIcon(a: Pick<Action, "type"> & Partial<{ medium: string }>
   }
 }
 
-export function describeAction(a: Action): string {
+/** Mottakeren slik den vises: kjente roller oversettes, navngitte personer vises som de er. */
+export function recipientLabel(t: AutomationsText, key: string): string {
+  const known = t.recipients as Record<string, string>;
+  return Object.hasOwn(known, key) ? known[key] : key;
+}
+
+export function describeAction(a: Action, t: AutomationsText): string {
   switch (a.type) {
     case "send_message":
-      return `${a.requireApproval ? "Utkast til melding" : "Send melding"} ${MEDIUM_LABEL[a.medium]}${a.aiPersonalize ? " (AI-tilpasset)" : ""}`;
+      return t.action.message(!!a.requireApproval, a.medium, !!a.aiPersonalize);
     case "create_task":
-      return `Oppgave: ${TASK_LABEL[a.taskType]}${a.assignee ? ` → ${RECIPIENT_LABEL[a.assignee] ?? a.assignee}` : ""}`;
+      return t.action.task(t.taskKinds[a.taskType], a.assignee ? recipientLabel(t, a.assignee) : null);
     case "notify":
-      return `Varsle ${RECIPIENT_LABEL[a.to] ?? a.to}${a.via !== "app" ? ` på ${a.via === "sms" ? "SMS" : "e-post"}` : ""}`;
+      return t.action.notify(recipientLabel(t, a.to), a.via);
     case "add_tag":
-      return `Merk ${a.target === "guest" ? "gjest" : "booking"} «${a.tag}»`;
+      return t.action.tag(a.target === "guest", a.tag);
   }
 }
 
-export function fmtDateTime(iso: string) {
-  return new Intl.DateTimeFormat("nb-NO", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" }).format(new Date(iso));
+/** Valutasymbolet slik det skrives på dashbordets språk (kr, €). */
+function currencySymbol(): string {
+  try {
+    const part = new Intl.NumberFormat(getNumberLocale(), { style: "currency", currency: getCurrency() }).formatToParts(0).find((p) => p.type === "currency");
+    return part?.value ?? getCurrency();
+  } catch {
+    return getCurrency();
+  }
 }
 
-export function fmtRelative(iso: string) {
-  const diff = new Date(iso).getTime() - Date.now();
-  const abs = Math.abs(diff);
-  const rtf = new Intl.RelativeTimeFormat("nb", { numeric: "auto" });
-  if (abs < 3_600_000) return rtf.format(Math.round(diff / 60_000), "minute");
-  if (abs < 86_400_000) return rtf.format(Math.round(diff / 3_600_000), "hour");
-  return rtf.format(Math.round(diff / 86_400_000), "day");
+/**
+ * Tekster og formatering for automatiseringssidene: dashbordets språk, og klokkeslett i
+ * organisasjonens tidssone (Europe/Oslo når den ikke er satt).
+ */
+export function useAuto() {
+  const { locale } = useAppT();
+  const { org } = useData();
+  const timeZone = org.timezone || "Europe/Oslo";
+  return useMemo(() => {
+    const t = automationsText[locale];
+    const intl = getNumberLocale();
+    const fmt = (opts: Intl.DateTimeFormatOptions) => {
+      try {
+        return new Intl.DateTimeFormat(intl, { ...opts, timeZone });
+      } catch {
+        // Ukjent tidssone i innstillingene: bruk Oslo heller enn å krasje siden.
+        return new Intl.DateTimeFormat(intl, { ...opts, timeZone: "Europe/Oslo" });
+      }
+    };
+    const dateTime = fmt({ weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const day = fmt({ weekday: "long", day: "numeric", month: "long" });
+    const time = fmt({ hour: "2-digit", minute: "2-digit" });
+    const rtf = new Intl.RelativeTimeFormat(intl, { numeric: "auto" });
+    return {
+      t,
+      locale: locale as Locale,
+      currency: currencySymbol(),
+      describeAction: (a: Action) => describeAction(a, t),
+      fmtDateTime: (iso: string) => dateTime.format(new Date(iso)),
+      fmtDay: (iso: string) => day.format(new Date(iso)),
+      fmtTime: (iso: string) => time.format(new Date(iso)),
+      fmtRelative: (iso: string) => {
+        const diff = new Date(iso).getTime() - Date.now();
+        const abs = Math.abs(diff);
+        if (abs < 3_600_000) return rtf.format(Math.round(diff / 60_000), "minute");
+        if (abs < 86_400_000) return rtf.format(Math.round(diff / 3_600_000), "hour");
+        return rtf.format(Math.round(diff / 86_400_000), "day");
+      },
+    };
+  }, [locale, timeZone]);
 }

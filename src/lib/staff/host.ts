@@ -7,7 +7,7 @@ import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
 import * as source from "@/lib/ops/source";
 import { isoDay } from "@/lib/ops/time";
 import { isStaffLang, st, type StaffLang } from "./i18n";
-import { computePayouts, payoutsCsv, type PayoutRow } from "./payouts";
+import { computePayouts, payoutsCsv, type PayoutCsvLabels, type PayoutRow } from "./payouts";
 import { minutesBetween, revokeStaffToken, rotateStaffToken, StaffError } from "./service";
 import { getStaffStore, newId, type Cleaner, type IssueSeverity, type PropertyCleaning, type TaskIssue } from "./store";
 
@@ -362,7 +362,7 @@ export async function recentProofs(orgId: string, limit = 30): Promise<{ taskId:
 // Utbetaling
 // ---------------------------------------------------------------------------
 
-export async function payoutOverview(orgId: string, month: string): Promise<{ month: string; rows: PayoutRow[]; csv: string }> {
+export async function payoutOverview(orgId: string, month: string, csv?: { labels?: PayoutCsvLabels; currency?: string }): Promise<{ month: string; rows: PayoutRow[]; csv: string }> {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new StaffError("Ugyldig måned");
   const store = getStaffStore();
   const [tasks, reports, cleaners, propertyCleaning, properties] = await Promise.all([source.listTasks(orgId), store.listReports(orgId), store.listCleaners(orgId), store.listPropertyCleaning(orgId), source.listProperties(orgId)]);
@@ -371,5 +371,5 @@ export async function payoutOverview(orgId: string, month: string): Promise<{ mo
     const p = properties.find((x) => x.id === id);
     return p ? p.nickname || p.name : "";
   };
-  return { month, rows, csv: payoutsCsv(rows, month, name) };
+  return { month, rows, csv: payoutsCsv(rows, month, name, csv?.labels, csv?.currency) };
 }

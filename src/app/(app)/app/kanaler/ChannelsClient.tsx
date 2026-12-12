@@ -6,59 +6,30 @@ import { Badge, Button, Card, CardHeader, PageHeader } from "@/components/app/ui
 import { ComingSoon, ConfirmDialog, InlineError, InlineNotice } from "@/components/app/ActionFeedback";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
 import type { ChannelOverview, ConflictView, ConnectionView, PropertyChannels } from "@/lib/channels/manage";
+import { useAppT } from "@/components/app/AppI18n";
+import { d } from "@/lib/app/format";
+import type { Locale } from "@/i18n/config";
+import { channelErrorText, channelName, channelsText, conflictAdvice, conflictStayLabel, type ChannelsText } from "@/i18n/messages/app/channels";
 import { connectCalendarAction, removeCalendarAction, rotateExportTokenAction, syncNowAction } from "./actions";
 
 type Channel = "airbnb" | "booking" | "vrbo" | "other";
+const CHANNEL_IDS: Channel[] = ["airbnb", "booking", "vrbo", "other"];
 
-const CHANNELS: { id: Channel; name: string; steps: string[]; importAt: string }[] = [
-  {
-    id: "airbnb",
-    name: "Airbnb",
-    steps: [
-      "Åpne annonsen i Airbnb og gå til Kalender.",
-      "Velg Tilgjengelighet og finn «Koble til kalendere».",
-      "Velg «Eksporter kalender» og kopier lenken.",
-    ],
-    importAt: "Kalender → Tilgjengelighet → Koble til kalendere → Importer kalender",
-  },
-  {
-    id: "booking",
-    name: "Booking.com",
-    steps: [
-      "Logg inn på ekstranettet til Booking.com og åpne Kalender.",
-      "Velg «Synkroniser kalendere».",
-      "Velg å eksportere kalenderen og kopier lenken.",
-    ],
-    importAt: "Kalender → Synkroniser kalendere → Legg til kalender (importer)",
-  },
-  {
-    id: "vrbo",
-    name: "Vrbo",
-    steps: ["Åpne kalenderen for annonsen i Vrbo.", "Finn valget for å importere og eksportere kalender.", "Kopier eksportlenken."],
-    importAt: "Kalender → Importer og eksporter → Importer kalender",
-  },
-  {
-    id: "other",
-    name: "Annen kalender",
-    steps: ["Finn eksportlenken for kalenderen (iCal eller .ics) hos tjenesten.", "Kopier lenken. Den må begynne med https://."],
-    importAt: "valget for å importere en kalender (iCal)",
-  },
-];
-
-const fmtDate = (iso: string) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  return `${d}.${m}.${y}`;
-};
+/** Dato i et overlapp. Engelsk skriver måneden med bokstaver, ellers 5.1.2027. */
+function fmtDate(iso: string, locale: Locale): string {
+  const [y, m, day] = iso.split("-").map(Number);
+  return d(new Date(y, m - 1, day), locale === "en" ? "d MMM yyyy" : "d.M.yyyy");
+}
 
 /** «for 4 min siden», regnet fra da siden ble hentet (likt på server og klient). */
-function ago(iso: string | null, nowIso: string): string {
-  if (!iso) return "aldri";
+function ago(t: ChannelsText, iso: string | null, nowIso: string): string {
+  if (!iso) return t.ago.never;
   const min = Math.max(0, Math.round((Date.parse(nowIso) - Date.parse(iso)) / 60_000));
-  if (min < 1) return "nå nettopp";
-  if (min < 60) return `for ${min} min siden`;
+  if (min < 1) return t.ago.justNow;
+  if (min < 60) return t.ago.min(min);
   const h = Math.round(min / 60);
-  if (h < 48) return `for ${h} t siden`;
-  return `for ${Math.round(h / 24)} dager siden`;
+  if (h < 48) return t.ago.hours(h);
+  return t.ago.days(Math.round(h / 24));
 }
 
 function Icon({ channel, size = 28 }: { channel: string; size?: number }) {
@@ -72,7 +43,8 @@ function Icon({ channel, size = 28 }: { channel: string; size?: number }) {
   );
 }
 
-function CopyButton({ text, label = "Kopier" }: { text: string; label?: string }) {
+function CopyButton({ text }: { text: string }) {
+  const t = channelsText[useAppT().locale];
   const [state, setState] = useState<"idle" | "done" | "failed">("idle");
   useEffect(() => {
     if (state === "idle") return;
@@ -92,7 +64,7 @@ function CopyButton({ text, label = "Kopier" }: { text: string; label?: string }
       }}
     >
       {state === "done" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-      {state === "done" ? "Kopiert" : state === "failed" ? "Marker og kopier selv" : label}
+      {state === "done" ? t.copied : state === "failed" ? t.copyFailed : t.copy}
     </Button>
   );
 }
@@ -115,6 +87,9 @@ export function ChannelsClient({
   missingUnits: string[];
 }) {
   const router = useRouter();
+  const { locale } = useAppT();
+  const t = channelsText[locale];
+  const err = (raw: string) => channelErrorText(locale, raw);
   const [connectFor, setConnectFor] = useState<string | null | undefined>(undefined); // undefined = lukket
   const [syncing, setSyncing] = useState<string | null>(null); // koblings-ID eller "all"
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
@@ -126,8 +101,8 @@ export function ChannelsClient({
   if (!overview) {
     return (
       <div>
-        <PageHeader title="Kanaler" />
-        <InlineError>Kunne ikke hente kalenderkoblingene. Last siden på nytt. Hvis det fortsetter, ta kontakt med oss.</InlineError>
+        <PageHeader title={t.title} translated />
+        <InlineError>{t.loadFailed}</InlineError>
       </div>
     );
   }
@@ -146,18 +121,18 @@ export function ChannelsClient({
     try {
       r = await syncNowAction(id);
     } catch {
-      r = { ok: false, error: "Fikk ikke kontakt med serveren. Sjekk nettet og prøv igjen." };
+      r = { ok: false, error: t.networkError };
     }
     setSyncing(null);
-    if (!r.ok) return setNotice({ ok: false, text: r.error });
-    const d = r.data;
-    const changes = [d.created && `${d.created} nye`, d.updated && `${d.updated} endret`, d.cancelled && `${d.cancelled} fjernet`].filter(Boolean).join(", ");
-    if (d.failed > 0) {
-      setNotice({ ok: false, text: `${d.failed} av ${d.connections} kalendere kunne ikke hentes${d.error ? `: ${d.error}` : "."}` });
-    } else if (d.connections === 0) {
-      setNotice({ ok: true, text: "Ingen kalendere å synke." });
+    if (!r.ok) return setNotice({ ok: false, text: err(r.error) });
+    const res = r.data;
+    const changes = t.changes(res.created, res.updated, res.cancelled);
+    if (res.failed > 0) {
+      setNotice({ ok: false, text: t.syncFailed(res.failed, res.connections, res.error ? err(res.error) : null) });
+    } else if (res.connections === 0) {
+      setNotice({ ok: true, text: t.syncNone });
     } else {
-      setNotice({ ok: true, text: `Synket ${d.connections} ${d.connections === 1 ? "kalender" : "kalendere"}. ${changes ? `Endringer: ${changes}.` : "Ingen endringer."}` });
+      setNotice({ ok: true, text: t.syncDone(res.connections, changes) });
     }
     router.refresh();
   }
@@ -170,12 +145,12 @@ export function ChannelsClient({
     try {
       r = await removeCalendarAction(remove.c.id);
     } catch {
-      r = { ok: false, error: "Fikk ikke kontakt med serveren. Prøv igjen." };
+      r = { ok: false, error: t.networkErrorShort };
     }
     setBusy(false);
-    if (!r.ok) return setDialogError(r.error);
+    if (!r.ok) return setDialogError(err(r.error));
     setRemove(null);
-    setNotice({ ok: true, text: `Kalenderen er fjernet.${r.data.removed ? ` ${r.data.removed} kommende opphold fra den er tatt ut av kalenderen din.` : ""}` });
+    setNotice({ ok: true, text: t.removedOk(r.data.removed) });
     router.refresh();
   }
 
@@ -187,48 +162,41 @@ export function ChannelsClient({
     try {
       r = await rotateExportTokenAction(rotate.propertyId);
     } catch {
-      r = { ok: false, error: "Fikk ikke kontakt med serveren. Prøv igjen." };
+      r = { ok: false, error: t.networkErrorShort };
     }
     setBusy(false);
-    if (!r.ok) return setDialogError(r.error);
+    if (!r.ok) return setDialogError(err(r.error));
     setRotate(null);
-    setNotice({ ok: true, text: "Ny adresse er laget. Husk å lime den inn hos kanalene, den gamle virker ikke lenger." });
+    setNotice({ ok: true, text: t.rotatedOk });
     router.refresh();
   }
 
   return (
     <div>
       <PageHeader
-        title="Kanaler"
+        title={t.title}
+        translated
         actions={
           <>
             {all.length > 0 && (
               <Button onClick={() => sync()} disabled={syncing !== null}>
                 {syncing === "all" ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                Synk alle nå
+                {t.syncAll}
               </Button>
             )}
             {canManage && overview.properties.length > 0 && (
               <Button variant="primary" onClick={() => setConnectFor(null)}>
                 <Plus className="h-4 w-4" />
-                Koble til kalender
+                {t.connect}
               </Button>
             )}
           </>
         }
       />
 
-      <p className="mb-4 max-w-3xl text-sm text-muted">
-        Kalenderkobling (iCal) synker bare hvilke datoer som er opptatt. Pris, gjestenavn og meldinger følger ikke med, og kanalene henter
-        kalenderen din med forsinkelse (ofte en til tre timer), så en dobbeltbooking kan fortsatt skje hvis to gjester bestiller tett på hverandre.
-      </p>
+      <p className="mb-4 max-w-3xl text-sm text-muted">{t.intro}</p>
 
-      {demo && (
-        <InlineNotice className="mb-4">
-          Demo: kalendere merket «Eksempel» er ikke ekte og hentes ikke fra Airbnb eller Booking.com. Du kan lime inn en ekte, offentlig
-          iCal-adresse for å prøve. Alt nullstilles når serveren startes på nytt.
-        </InlineNotice>
-      )}
+      {demo && <InlineNotice className="mb-4">{t.demoNotice}</InlineNotice>}
 
       {notice &&
         (notice.ok ? <InlineNotice className="mb-4">{notice.text}</InlineNotice> : <InlineError className="mb-4">{notice.text}</InlineError>)}
@@ -237,17 +205,14 @@ export function ChannelsClient({
         <div role="alert" className="mb-4 flex items-start gap-3 rounded-2xl bg-sol-50 p-4 text-sm ring-1 ring-sol-200">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-sol-600" />
           <div>
-            <p className="font-semibold text-ink">Kalenderne er ikke synket på over 30 minutter</p>
-            <p className="mt-0.5 text-muted">
-              Eldste kalender ble sist synket {ago(overview.oldestSyncAt, now)}. Vi har startet en synk nå. Hvis dette varselet står når du laster
-              siden på nytt om et par minutter, kjører ikke den automatiske synken. Trykk «Synk alle nå» og gi oss beskjed.
-            </p>
+            <p className="font-semibold text-ink">{t.staleTitle}</p>
+            <p className="mt-0.5 text-muted">{t.staleText(ago(t, overview.oldestSyncAt, now))}</p>
           </div>
         </div>
       )}
 
       {overview.conflicts.length > 0 && (
-        <section className="mb-6 space-y-3" aria-label="Dobbeltbookinger">
+        <section className="mb-6 space-y-3" aria-label={t.conflictsLabel}>
           {overview.conflicts.map((c) => (
             <ConflictCard key={c.id} c={c} />
           ))}
@@ -257,12 +222,12 @@ export function ChannelsClient({
       {icalConnections.length > 0 && overview.conflicts.length === 0 && failing.length === 0 && !overview.stale && (
         <p className="mb-4 flex items-center gap-2 text-sm text-muted">
           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-          Ingen overlapp funnet mellom kalenderne. Sist synket {ago(overview.oldestSyncAt, now)}.
+          {t.noOverlap(ago(t, overview.oldestSyncAt, now))}
         </p>
       )}
 
       {overview.properties.length === 0 && (
-        <Card className="p-6 text-sm text-muted">Legg til en eiendom først. Deretter kan du koble kalendere fra Airbnb, Booking.com og Vrbo til den.</Card>
+        <Card className="p-6 text-sm text-muted">{t.noProperties}</Card>
       )}
 
       <div className="space-y-4">
@@ -274,16 +239,14 @@ export function ChannelsClient({
                 canManage ? (
                   <Button size="sm" onClick={() => setConnectFor(p.propertyId)}>
                     <Plus className="h-3.5 w-3.5" />
-                    Koble til kalender
+                    {t.connect}
                   </Button>
                 ) : undefined
               }
             />
             <div className="px-5 pb-5">
               {p.connections.length === 0 ? (
-                <p className="text-sm text-muted">
-                  Ingen kalendere koblet til. Bookinger fra Airbnb, Booking.com og andre kanaler vises ikke her før du kobler til kalenderen deres.
-                </p>
+                <p className="text-sm text-muted">{t.noCalendars}</p>
               ) : (
                 <ul className="divide-y divide-sand-100">
                   {p.connections.map((c) => (
@@ -291,40 +254,38 @@ export function ChannelsClient({
                       <Icon channel={c.channel} />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-semibold">{c.channelLabel}</span>
-                          {c.demo && <Badge tone="neutral">Eksempel (demo)</Badge>}
-                          {c.provider === "channex" && <Badge tone="neutral">Direkte kobling</Badge>}
-                          {c.lastError ? <Badge tone="red">Feil</Badge> : c.lastSyncedAt ? <Badge tone="green">OK</Badge> : <Badge tone="amber">Ikke synket ennå</Badge>}
+                          <span className="text-sm font-semibold">{channelName(t, c.channel, c.channelLabel)}</span>
+                          {c.demo && <Badge tone="neutral">{t.badgeExample}</Badge>}
+                          {c.provider === "channex" && <Badge tone="neutral">{t.badgeDirect}</Badge>}
+                          {c.lastError ? <Badge tone="red">{t.badgeError}</Badge> : c.lastSyncedAt ? <Badge tone="green">{t.badgeOk}</Badge> : <Badge tone="amber">{t.badgeNotSynced}</Badge>}
                         </div>
                         {c.url && <p className="mt-0.5 truncate text-xs text-muted" title={c.url}>{c.url}</p>}
                         <p className="mt-1 text-xs text-muted">
-                          Sist synket {ago(c.lastSyncedAt, now)}
+                          {t.lastSynced(ago(t, c.lastSyncedAt, now))}
                           {c.provider === "ical" && (
                             <>
                               {" · "}
-                              {c.upcoming === 0
-                                ? "ingen kommende opphold"
-                                : `${c.reservations} kommende opphold${c.blocks ? ` og ${c.blocks} ${c.blocks === 1 ? "sperring" : "sperringer"}` : ""}`}
+                              {c.upcoming === 0 ? t.noUpcoming : t.upcoming(c.reservations, c.blocks)}
                             </>
                           )}
                         </p>
                         {c.lastError && (
                           <p className="mt-1.5 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs text-rose-700 ring-1 ring-rose-200">
-                            {c.lastError}
-                            {c.consecutiveFailures > 1 ? ` (${c.consecutiveFailures} forsøk på rad)` : ""}
-                            {c.lastAttemptAt ? ` Sist forsøkt ${ago(c.lastAttemptAt, now)}.` : ""} Så lenge feilen varer ser vi ikke nye bookinger fra denne kanalen.
+                            {err(c.lastError)}
+                            {c.consecutiveFailures > 1 ? t.attempts(c.consecutiveFailures) : ""}
+                            {c.lastAttemptAt ? t.lastAttempt(ago(t, c.lastAttemptAt, now)) : ""} {t.errorLasts}
                           </p>
                         )}
                       </div>
                       <div className="flex shrink-0 gap-2">
                         <Button size="sm" onClick={() => sync(c.id)} disabled={syncing !== null}>
                           {syncing === c.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-                          Synk nå
+                          {t.syncNow}
                         </Button>
                         {canManage && c.provider === "ical" && (
                           <Button size="sm" variant="ghost" onClick={() => { setDialogError(null); setRemove({ c, property: p.name }); }}>
                             <Trash2 className="h-3.5 w-3.5" />
-                            Fjern
+                            {t.remove}
                           </Button>
                         )}
                       </div>
@@ -334,11 +295,8 @@ export function ChannelsClient({
               )}
 
               <div className="mt-4 rounded-xl bg-sand-50 p-3.5">
-                <p className="text-xs font-semibold text-ink">Din kalender ut til kanalene</p>
-                <p className="mt-0.5 text-xs text-muted">
-                  Lim denne adressen inn hos Airbnb, Booking.com og andre kanaler. Da sperrer de datoene som er opptatt her, også direktebookinger
-                  og sperringer du legger inn selv. Uten dette går synken bare én vei.
-                </p>
+                <p className="text-xs font-semibold text-ink">{t.exportTitle}</p>
+                <p className="mt-0.5 text-xs text-muted">{t.exportText}</p>
                 {p.exportToken ? (
                   <>
                     <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -346,23 +304,23 @@ export function ChannelsClient({
                         readOnly
                         value={exportUrl(p.exportToken)}
                         onFocus={(e) => e.currentTarget.select()}
-                        aria-label={`Eksportadresse for ${p.name}`}
+                        aria-label={t.exportAria(p.name)}
                         className="h-8 min-w-0 flex-1 rounded-lg bg-white px-2.5 font-mono text-xs text-ink ring-1 ring-sand-300"
                       />
                       <CopyButton text={exportUrl(p.exportToken)} />
                       {canManage && (
                         <Button size="sm" variant="ghost" onClick={() => { setDialogError(null); setRotate(p); }}>
-                          Lag ny adresse
+                          {t.newAddress}
                         </Button>
                       )}
                     </div>
                     <p className="mt-1.5 text-[11px] text-muted">
-                      Adressen er hemmelig: alle som har den kan se hvilke datoer som er opptatt (ikke navn eller pris).
-                      {localOrigin ? " Du kjører lokalt nå, så kanalene når ikke denne adressen før appen ligger på nett." : ""}
+                      {t.exportSecret}
+                      {localOrigin ? t.exportLocal : ""}
                     </p>
                   </>
                 ) : (
-                  <p className="mt-2 text-xs text-muted">Bare eier og administrator kan se og kopiere adressen.</p>
+                  <p className="mt-2 text-xs text-muted">{t.exportNoAccess}</p>
                 )}
               </div>
             </div>
@@ -371,33 +329,32 @@ export function ChannelsClient({
       </div>
 
       {missingUnits.length > 0 && (
-        <p className="mt-3 text-xs text-muted">
-          Kan ikke kobles til ennå (mangler utleieenhet): {missingUnits.join(", ")}.
-        </p>
+        <p className="mt-3 text-xs text-muted">{t.missingUnits(missingUnits.join(", "))}</p>
       )}
 
       <div className="mt-6 grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
-          <CardHeader title="Synklogg" />
+          <CardHeader title={t.logTitle} />
           {overview.log.length === 0 ? (
-            <p className="px-5 pb-5 text-sm text-muted">Ingen endringer er registrert ennå. Loggen viser synker som ga endringer eller feil.</p>
+            <p className="px-5 pb-5 text-sm text-muted">{t.logEmpty}</p>
           ) : (
             <ul className="divide-y divide-sand-100 px-5 pb-3">
               {overview.log.map((l, i) => (
                 <li key={i} className="flex items-start gap-3 py-3 text-sm">
                   <Icon channel={l.channel ?? "other"} size={24} />
                   <span className="min-w-0 flex-1">
-                    <span className="font-medium">{l.channelLabel}</span>
+                    <span className="font-medium">{channelName(t, l.channel, l.channelLabel)}</span>
                     {l.propertyName ? <span className="text-muted"> · {l.propertyName}</span> : null}
                     <span className="block text-xs text-muted">
                       {l.ok
-                        ? [l.created && `${l.created} nye`, l.updated && `${l.updated} endret`, l.cancelled && `${l.cancelled} fjernet`].filter(Boolean).join(", ") ||
-                          (l.error ?? "Første synk, ingen opphold")
-                        : l.error}
+                        ? t.changes(l.created, l.updated, l.cancelled) || (l.error ? err(l.error) : t.logFirst)
+                        : l.error
+                          ? err(l.error)
+                          : null}
                     </span>
                   </span>
-                  {l.ok ? l.error ? <Badge tone="amber">Sjekk</Badge> : <Badge tone="green">OK</Badge> : <Badge tone="red">Feil</Badge>}
-                  <span className="w-24 shrink-0 text-right text-xs text-muted">{ago(l.at, now)}</span>
+                  {l.ok ? l.error ? <Badge tone="amber">{t.badgeCheck}</Badge> : <Badge tone="green">{t.badgeOk}</Badge> : <Badge tone="red">{t.badgeError}</Badge>}
+                  <span className="w-24 shrink-0 text-right text-xs text-muted">{ago(t, l.at, now)}</span>
                 </li>
               ))}
             </ul>
@@ -406,20 +363,15 @@ export function ChannelsClient({
 
         <Card className="p-5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-semibold">Direkte kanalkobling (Channex)</p>
-            {channexEnabled ? <Badge tone="green">Slått på</Badge> : <ComingSoon />}
+            <p className="text-sm font-semibold">{t.channexTitle}</p>
+            {channexEnabled ? <Badge tone="green">{t.channexOn}</Badge> : <ComingSoon />}
           </div>
           {channexEnabled ? (
             <p className="mt-2 text-xs text-muted">
-              Direkte kobling er slått på for denne installasjonen. {channexConnections.length === 0
-                ? "Ingen eiendommer er koblet ennå. Koblingen settes opp av oss sammen med deg."
-                : `${channexConnections.length} ${channexConnections.length === 1 ? "eiendom er" : "eiendommer er"} koblet. Bookinger, priser og tilgjengelighet går da direkte, uten forsinkelsen i iCal.`}
+              {t.channexEnabled} {channexConnections.length === 0 ? t.channexNone : t.channexCount(channexConnections.length)}
             </p>
           ) : (
-            <p className="mt-2 text-xs text-muted">
-              Direkte kobling mot Airbnb, Booking.com og Expedia med priser, gjestedata og oppdatering i løpet av sekunder er ikke tilgjengelig
-              ennå. Inntil videre brukes kalenderkobling (iCal) som beskrevet over.
-            </p>
+            <p className="mt-2 text-xs text-muted">{t.channexOff}</p>
           )}
         </Card>
       </div>
@@ -429,6 +381,7 @@ export function ChannelsClient({
           properties={overview.properties}
           initialProperty={connectFor}
           exportUrl={exportUrl}
+          localOrigin={localOrigin}
           onClose={() => setConnectFor(undefined)}
           onDone={() => router.refresh()}
         />
@@ -436,17 +389,9 @@ export function ChannelsClient({
 
       {remove && (
         <ConfirmDialog
-          title={`Fjerne kalenderen fra ${remove.c.channelLabel}?`}
-          text={
-            <>
-              {remove.property}: vi slutter å hente denne kalenderen.{" "}
-              {remove.c.upcoming > 0
-                ? `${remove.c.upcoming} kommende opphold og sperringer som kom fra den tas ut av kalenderen din, så datoene blir ledige hos deg.`
-                : "Den har ingen kommende opphold hos deg."}{" "}
-              Opphold som er over blir stående. Dine egne bookinger røres ikke.
-            </>
-          }
-          confirmLabel="Fjern kalender"
+          title={t.removeTitle(channelName(t, remove.c.channel, remove.c.channelLabel))}
+          text={t.removeText(remove.property, remove.c.upcoming)}
+          confirmLabel={t.removeConfirm}
           busy={busy}
           error={dialogError}
           onConfirm={confirmRemove}
@@ -456,14 +401,9 @@ export function ChannelsClient({
 
       {rotate && (
         <ConfirmDialog
-          title="Lage ny eksportadresse?"
-          text={
-            <>
-              Den gamle adressen for {rotate.name} slutter å virke med en gang. Kanaler som bruker den får ikke lenger oppdateringer før du har limt
-              inn den nye adressen hos dem.
-            </>
-          }
-          confirmLabel="Lag ny adresse"
+          title={t.rotateTitle}
+          text={t.rotateText(rotate.name)}
+          confirmLabel={t.newAddress}
           busy={busy}
           error={dialogError}
           onConfirm={confirmRotate}
@@ -475,6 +415,8 @@ export function ChannelsClient({
 }
 
 function ConflictCard({ c }: { c: ConflictView }) {
+  const { locale } = useAppT();
+  const t = channelsText[locale];
   const real = c.severity === "double_booking";
   return (
     <div role="alert" className="rounded-2xl bg-rose-50 p-4 ring-1 ring-rose-200">
@@ -482,24 +424,22 @@ function ConflictCard({ c }: { c: ConflictView }) {
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-rose-900">
-            {real ? "Mulig dobbeltbooking" : "Samme datoer i to kalendere"}: {c.propertyName}
+            {real ? t.conflict.double : t.conflict.echo}: {c.propertyName}
           </p>
           <p className="mt-0.5 text-sm text-rose-900">
-            Overlapp {fmtDate(c.overlapFrom)} til {fmtDate(c.overlapTo)} ({c.nights} {c.nights === 1 ? "natt" : "netter"}).
+            {t.conflict.overlap(fmtDate(c.overlapFrom, locale), fmtDate(c.overlapTo, locale), c.nights)}
           </p>
           <ul className="mt-2 space-y-1 text-sm text-ink">
             {[c.a, c.b].map((s) => (
               <li key={s.bookingId} className="flex flex-wrap items-center gap-2">
                 <Icon channel={s.imported ? s.channel : "other"} size={20} />
-                <span className="font-medium">{s.label}</span>
-                <span className="text-muted">
-                  {fmtDate(s.checkIn)} til {fmtDate(s.checkOut)}
-                </span>
+                <span className="font-medium">{conflictStayLabel(t, s)}</span>
+                <span className="text-muted">{t.conflict.range(fmtDate(s.checkIn, locale), fmtDate(s.checkOut, locale))}</span>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-sm text-rose-900">{c.advice}</p>
-          <p className="mt-1 text-xs text-rose-800/80">Varselet forsvinner av seg selv når et av oppholdene er flyttet eller avbestilt og kalenderne er synket.</p>
+          <p className="mt-2 text-sm text-rose-900">{conflictAdvice(t, c.adviceKeys)}</p>
+          <p className="mt-1 text-xs text-rose-800/80">{t.conflict.autoClear}</p>
         </div>
       </div>
     </div>
@@ -510,12 +450,15 @@ function ConnectModal({
   properties,
   initialProperty,
   exportUrl,
+  localOrigin,
   onClose,
   onDone,
 }: {
   properties: PropertyChannels[];
   initialProperty: string | null;
   exportUrl: (token: string) => string;
+  /** Kjører appen lokalt? Da når ikke kanalene eksportadressen, og det sier vi fra om. */
+  localOrigin: boolean;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -525,7 +468,10 @@ function ConnectModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ found: number; reservations: number; blocks: number; conflicts: number } | null>(null);
-  const info = CHANNELS.find((c) => c.id === channel)!;
+  const { locale } = useAppT();
+  const t = channelsText[locale];
+  const m = t.modal;
+  const info = t.channels[channel];
   const property = properties.find((p) => p.propertyId === propertyId);
   const input = "mt-1 h-10 w-full rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300";
 
@@ -537,27 +483,27 @@ function ConnectModal({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (!url.trim()) return setError("Lim inn iCal-adressen fra kanalen.");
+    if (!url.trim()) return setError(m.pasteUrl);
     setSaving(true);
     setError(null);
     let r: Awaited<ReturnType<typeof connectCalendarAction>>;
     try {
       r = await connectCalendarAction({ propertyId, channel, url });
     } catch {
-      r = { ok: false, error: "Fikk ikke kontakt med serveren. Sjekk nettet og prøv igjen." };
+      r = { ok: false, error: t.networkError };
     }
     setSaving(false);
-    if (!r.ok) return setError(r.error);
+    if (!r.ok) return setError(channelErrorText(locale, r.error));
     setResult(r.data);
     onDone();
   }
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-fjord-950/40 p-4" onClick={() => !saving && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="Koble til kalender" className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={m.title} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-sand-200 px-6 py-4">
-          <h2 className="font-display text-xl font-semibold">Koble til kalender</h2>
-          <button type="button" onClick={onClose} disabled={saving} className="rounded-lg p-1.5 text-muted hover:bg-sand-100" aria-label="Lukk">
+          <h2 className="font-display text-xl font-semibold">{m.title}</h2>
+          <button type="button" onClick={onClose} disabled={saving} className="rounded-lg p-1.5 text-muted hover:bg-sand-100" aria-label={m.close}>
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -568,39 +514,30 @@ function ConnectModal({
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
               <div className="text-sm">
                 <p className="font-semibold">
-                  {result.found === 0 ? "Kalenderen er koblet til. Den har ingen opphold akkurat nå." : `Fant ${result.found} opphold i kalenderen.`}
+                  {result.found === 0 ? m.connectedEmpty : m.found(result.found)}
                 </p>
                 {result.found > 0 && (
-                  <p className="mt-0.5 text-muted">
-                    {result.reservations} {result.reservations === 1 ? "booking" : "bookinger"}
-                    {result.blocks ? ` og ${result.blocks} ${result.blocks === 1 ? "sperring" : "sperringer"}` : ""}. De ligger nå i kalenderen din og
-                    oppdateres automatisk.
-                  </p>
+                  <p className="mt-0.5 text-muted">{m.foundDetail(result.reservations, result.blocks)}</p>
                 )}
               </div>
             </div>
             {result.conflicts > 0 && (
-              <InlineError>
-                {result.conflicts === 1 ? "Ett opphold overlapper" : `${result.conflicts} opphold overlapper`} med noe som allerede ligger i kalenderen din. Se
-                varselet øverst på siden.
-              </InlineError>
+              <InlineError>{m.conflicts(result.conflicts)}</InlineError>
             )}
             {property?.exportToken && (
               <div className="rounded-xl bg-sand-50 p-3.5 text-sm">
-                <p className="font-semibold">Neste steg: gi {info.name} din kalender</p>
-                <p className="mt-0.5 text-xs text-muted">
-                  For at {info.name} skal sperre datoer som er opptatt hos deg, limer du inn denne adressen hos dem under {info.importAt}. Menyene kan
-                  hete noe litt annet.
-                </p>
+                <p className="font-semibold">{m.nextStep(info.name)}</p>
+                <p className="mt-0.5 text-xs text-muted">{m.nextStepText(info.name, info.importAt)}</p>
                 <div className="mt-2 flex items-center gap-2">
-                  <input readOnly value={exportUrl(property.exportToken)} onFocus={(e) => e.currentTarget.select()} aria-label="Eksportadresse" className="h-8 min-w-0 flex-1 rounded-lg bg-white px-2.5 font-mono text-xs ring-1 ring-sand-300" />
+                  <input readOnly value={exportUrl(property.exportToken)} onFocus={(e) => e.currentTarget.select()} aria-label={t.exportAriaShort} className="h-8 min-w-0 flex-1 rounded-lg bg-white px-2.5 font-mono text-xs ring-1 ring-sand-300" />
                   <CopyButton text={exportUrl(property.exportToken)} />
                 </div>
+                {localOrigin && <p className="mt-1.5 text-[11px] text-muted">{t.exportLocal.trim()}</p>}
               </div>
             )}
             <div className="flex justify-end">
               <Button variant="primary" onClick={onClose}>
-                Ferdig
+                {m.done}
               </Button>
             </div>
           </div>
@@ -608,7 +545,7 @@ function ConnectModal({
           <form onSubmit={submit} className="space-y-4 p-6">
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-sm">
-                <span className="text-xs font-medium text-muted">Eiendom</span>
+                <span className="text-xs font-medium text-muted">{m.property}</span>
                 <select value={propertyId} onChange={(e) => setPropertyId(e.target.value)} className={input}>
                   {properties.map((p) => (
                     <option key={p.propertyId} value={p.propertyId}>
@@ -618,11 +555,11 @@ function ConnectModal({
                 </select>
               </label>
               <label className="block text-sm">
-                <span className="text-xs font-medium text-muted">Kanal</span>
+                <span className="text-xs font-medium text-muted">{m.channel}</span>
                 <select value={channel} onChange={(e) => setChannel(e.target.value as Channel)} className={input}>
-                  {CHANNELS.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
+                  {CHANNEL_IDS.map((id) => (
+                    <option key={id} value={id}>
+                      {t.channels[id].name}
                     </option>
                   ))}
                 </select>
@@ -630,17 +567,17 @@ function ConnectModal({
             </div>
 
             <div className="rounded-xl bg-sand-50 p-3.5">
-              <p className="text-xs font-semibold text-ink">Slik finner du adressen{channel === "other" ? "" : ` hos ${info.name}`}</p>
+              <p className="text-xs font-semibold text-ink">{m.howTo(channel === "other" ? null : info.name)}</p>
               <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-xs text-muted">
                 {info.steps.map((s) => (
                   <li key={s}>{s}</li>
                 ))}
               </ol>
-              {channel !== "other" && <p className="mt-1.5 text-[11px] text-muted">Menyene hos {info.name} endrer seg av og til. Let etter «eksporter kalender» eller «iCal».</p>}
+              {channel !== "other" && <p className="mt-1.5 text-[11px] text-muted">{m.menusChange(info.name)}</p>}
             </div>
 
             <label className="block text-sm">
-              <span className="text-xs font-medium text-muted">iCal-adresse fra kanalen</span>
+              <span className="text-xs font-medium text-muted">{m.urlLabel}</span>
               <input
                 autoFocus
                 type="url"
@@ -658,16 +595,16 @@ function ConnectModal({
 
             <div className="flex items-center justify-end gap-2">
               <Button type="button" onClick={onClose} disabled={saving}>
-                Avbryt
+                {m.cancel}
               </Button>
               <Button type="submit" variant="primary" disabled={saving || !propertyId}>
                 {saving ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Henter kalenderen …
+                    {m.fetching}
                   </>
                 ) : (
-                  "Koble til og hent"
+                  m.submit
                 )}
               </Button>
             </div>

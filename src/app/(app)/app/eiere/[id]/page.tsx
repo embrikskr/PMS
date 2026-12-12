@@ -4,15 +4,20 @@ import { OwnerDetail, type MonthSummary } from "@/components/accounting/OwnerVie
 import { loadAccounting } from "@/lib/accounting/source";
 import { monthKey, parseMonth, recentMonths } from "@/lib/accounting/period";
 import { computeOwnerStatement } from "@/lib/accounting/statement";
+import { monthLabel } from "@/lib/accounting/format";
+import { getLocale } from "@/i18n/server";
+import { ownersText } from "@/i18n/messages/app/owners";
 
-export const metadata: Metadata = { title: "Eier" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: ownersText[await getLocale()].ownerTitle };
+}
 
 const TABS = ["oppgjor", "avtale", "eiendommer", "portal"] as const;
 
 export default async function OwnerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ maaned?: string; fane?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const data = await loadAccounting();
+  const [data, locale] = await Promise.all([loadAccounting(), getLocale()]);
   const owner = data.owners.find((o) => o.id === id);
   if (!owner) notFound();
 
@@ -28,7 +33,7 @@ export default async function OwnerPage({ params, searchParams }: { params: Prom
     .map((p) => ({ p, st: compute(p) }))
     // Skjul tomme måneder bakover i tid (men vis alltid inneværende og forrige måned).
     .filter(({ p, st }, i) => i < 2 || monthKey(p) === monthKey(period) || st.totals.bookings > 0 || st.expenses.length > 0 || st.status !== "draft")
-    .map(({ p, st }) => ({ key: monthKey(p), label: p.label, payout: st.totals.payout, revenue: st.totals.revenue, bookings: st.totals.bookings, status: st.status }));
+    .map(({ p, st }) => ({ key: monthKey(p), label: monthLabel(p.from, locale), payout: st.totals.payout, revenue: st.totals.revenue, bookings: st.totals.bookings, status: st.status }));
 
   return (
     <OwnerDetail

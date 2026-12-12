@@ -4,8 +4,12 @@ import { dayLimitStatus, defaultDayLimit, rentedNightsInYear } from "@/lib/accou
 import { findMunicipality, isCalculated, MUNICIPALITY_LEVIES } from "@/lib/accounting/levy-registry";
 import { loadAccounting } from "@/lib/accounting/source";
 import { rateLabel, ruleForNight, rulesForProperty } from "@/lib/accounting/visitor-levy";
+import { getLocale } from "@/i18n/server";
+import { rulesText } from "@/i18n/messages/app/rules";
 
-export const metadata: Metadata = { title: "Regler og registrering" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: rulesText[await getLocale()].title };
+}
 
 /** Registreringsnummer, dagsteller og lokale overnattingsavgifter per eiendom. Ekte data fra datalaget. */
 export default async function RulesPage() {
@@ -30,9 +34,9 @@ export default async function RulesPage() {
       municipalitySuggested: Boolean(p.municipalitySuggested),
       registrationNumber: p.registrationNumber ?? "",
       levy: rule
-        ? { state: active ? "active" : "upcoming", name: rule.name, rate: rateLabel(rule), from: rule.validFrom, custom: rule.source === "custom", startConfirmed: rule.source === "custom" || Boolean(m?.startConfirmed) }
+        ? { state: active ? "active" : "upcoming", name: rule.name, rate: rateLabel(rule), rateKind: rule.kind, rateValue: rule.value, from: rule.validFrom, custom: rule.source === "custom", startConfirmed: rule.source === "custom" || Boolean(m?.startConfirmed) }
         : m && !isCalculated(m)
-          ? { state: "pending", name: m.name, rate: rateLabel({ kind: "percent", value: m.rate }), from: null, custom: false, startConfirmed: false, status: m.status }
+          ? { state: "pending", name: m.name, rate: rateLabel({ kind: "percent", value: m.rate }), rateKind: "percent", rateValue: m.rate, from: null, custom: false, startConfirmed: false, status: m.status }
           : null,
       day: dayLimitStatus(nights.get(p.id) ?? 0, limit),
     };

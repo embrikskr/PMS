@@ -270,3 +270,21 @@ describe("dynamiske variabler", () => {
     expect(calls).toEqual([true, false]);
   });
 });
+
+describe("tidssone for eiendommer", () => {
+  it("følger landet for Sverige, Danmark og Finland, ellers organisasjonen", async () => {
+    const { propertyTimezone, contextFromApp } = await import("./source");
+    expect(propertyTimezone("Finland")).toBe("Europe/Helsinki");
+    expect(propertyTimezone("Finland", "Europe/Oslo")).toBe("Europe/Helsinki");
+    expect(propertyTimezone("Sverige")).toBe("Europe/Stockholm");
+    expect(propertyTimezone("Danmark")).toBe("Europe/Copenhagen");
+    expect(propertyTimezone("Norge")).toBe("Europe/Oslo");
+    expect(propertyTimezone("Norge", "Europe/Helsinki")).toBe("Europe/Helsinki");
+    expect(propertyTimezone(undefined, "Europe/Stockholm")).toBe("Europe/Stockholm");
+    expect(propertyTimezone(null, " ")).toBe("Europe/Oslo");
+    type Data = Parameters<typeof contextFromApp>[0];
+    const data = { properties: [{ id: "p1", name: "Mökki", city: "Levi", region: "Lappi", country: "Finland" }], guests: [], bookings: [] } as unknown as Data;
+    const ctx = contextFromApp(data, { orgId: "o", orgName: "O", hostName: "H", timezone: "Europe/Oslo" });
+    expect(ctx.properties[0].timezone).toBe("Europe/Helsinki");
+  });
+});

@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getAutomationService } from "@/lib/automations/service";
+import { getLocale } from "@/i18n/server";
+import { automationsText } from "@/i18n/messages/app/automations";
 import { Builder } from "../Builder";
 
-export const metadata: Metadata = { title: "Rediger automatisering" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: automationsText[await getLocale()].titleEdit };
+}
 
 export default async function EditAutomationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

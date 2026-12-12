@@ -17,7 +17,8 @@ import * as source from "@/lib/ops/source";
 import { isoDay, zonedTime } from "@/lib/ops/time";
 import { appUrl } from "@/lib/payments/config";
 import { reportError } from "@/lib/observability";
-import { managerEmails, propertyPlace, taskNote } from "./extras";
+import { managerEmails, orgLocale, propertyPlace, taskNote } from "./extras";
+import { tasksText } from "@/i18n/messages/app/tasks";
 import { isStaffLang, type StaffKey, type StaffLang } from "./i18n";
 import { getStaffStore, hashToken, newId, type Cleaner, type IssueSeverity } from "./store";
 
@@ -316,11 +317,13 @@ async function alertManagers(s: StaffSession, t: Task, text: string) {
     const p = await source.getProperty(s.orgId, t.propertyId);
     const where = p ? p.nickname || p.name : "";
     const url = `${appUrl()}/app/oppgaver?vis=avvik`;
+    // Lederne får varselet på organisasjonens språk (vaskerens egen tekst oversettes ikke).
+    const m = tasksText[await orgLocale(s.orgId)].issueEmail;
     await sendEmail({
       to,
-      subject: `Avvik som haster: ${where}`,
-      text: `${s.name} har meldt et avvik som haster på ${where}:\n\n${text}\n\nSe avviket: ${url}`,
-      html: emailLayout(`<p>${escapeHtml(s.name)} har meldt et avvik som haster på ${escapeHtml(where)}:</p><p>${escapeHtml(text)}</p><p><a href="${url}">Se avviket</a></p>`, { title: "Avvik som haster" }),
+      subject: m.subject(where),
+      text: `${m.intro(s.name, where)}\n\n${text}\n\n${m.see}: ${url}`,
+      html: emailLayout(`<p>${escapeHtml(m.intro(s.name, where))}</p><p>${escapeHtml(text)}</p><p><a href="${url}">${escapeHtml(m.see)}</a></p>`, { title: m.title }),
       tag: "cleaner-issue",
     });
   } catch (err) {

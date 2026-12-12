@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { CheckCircle2, Clock } from "lucide-react";
 import { PriceBreakdown } from "@/components/payments/PriceBreakdown";
 import { getGuestLang } from "@/lib/guest-lang";
-import { isDemoMode } from "@/lib/payments/config";
+import { simulatedPaymentsAllowed } from "@/lib/payments/config";
 import { payT } from "@/lib/payments/i18n";
 import { describePolicy } from "@/lib/payments/policies";
 import { getCancellationPolicy } from "@/lib/payments/policy-store";
@@ -92,7 +92,7 @@ export default async function PayPage({ params, searchParams }: Params) {
               <>
                 {sp.avbrutt && <p className="mb-3 rounded-xl bg-sol-50 p-3 text-sm text-sol-600">{t.cancelledTryAgain}</p>}
                 <PayButtons paymentId={payment.id} options={options.map((o) => o.choice)} labels={{ card: t.payWithCard, notSetUp: t.notSetUp, error: t.somethingWrong }} />
-                {isDemoMode() && <p className="mt-3 text-center text-xs text-muted">{t.demoNote}</p>}
+                {simulatedPaymentsAllowed() && <p className="mt-3 text-center text-xs text-muted">{t.demoNote}</p>}
               </>
             )}
           </div>

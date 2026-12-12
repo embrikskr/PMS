@@ -3,6 +3,7 @@ import { MAX_DATA_URL } from "@/lib/site/config";
 import { DEMO_IMAGE_MAX_SIDE, IMAGE_MAX_SIDE, SITE_IMAGE_MAX_BYTES, fitWithin } from "@/lib/site/images";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
+/** `error` er en kode (nøklene i siteBuilderText.errors) som nettsidebyggeren oversetter med siteErrorText(). */
 export type UploadResult = { ok: true; url: string } | { ok: false; error: string };
 
 const toBlob = (canvas: HTMLCanvasElement, type: string, quality?: number) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
@@ -33,14 +34,14 @@ async function draw(file: File, max: number): Promise<HTMLCanvasElement> {
  * returneres en liten data-URL i stedet.
  */
 export async function uploadSiteImage(file: File, kind: "logo" | "photo"): Promise<UploadResult> {
-  if (!/^image\/(png|jpeg|webp|svg\+xml|gif|avif)$/.test(file.type)) return { ok: false, error: "Velg en bildefil (PNG, JPEG eller WebP)." };
-  if (file.size > 20 * 1024 * 1024) return { ok: false, error: "Bildet er for stort (maks 20 MB før nedskalering)." };
+  if (!/^image\/(png|jpeg|webp|svg\+xml|gif|avif)$/.test(file.type)) return { ok: false, error: "image_pick" };
+  if (file.size > 20 * 1024 * 1024) return { ok: false, error: "image_too_big_raw" };
   const demo = !isSupabaseConfigured;
   let canvas: HTMLCanvasElement;
   try {
     canvas = await draw(file, (demo ? DEMO_IMAGE_MAX_SIDE : IMAGE_MAX_SIDE)[kind]);
   } catch {
-    return { ok: false, error: "Kunne ikke lese bildet. Prøv en annen fil." };
+    return { ok: false, error: "image_unreadable" };
   }
 
   if (demo) {
@@ -49,7 +50,7 @@ export async function uploadSiteImage(file: File, kind: "logo" | "photo"): Promi
       const data = canvas.toDataURL(kind === "logo" ? "image/png" : "image/jpeg", q);
       if (data.length <= MAX_DATA_URL) return { ok: true, url: data };
     }
-    return { ok: false, error: "Bildet er for stort for demomodus. Prøv et mindre bilde, eller lim inn en bildeadresse." };
+    return { ok: false, error: "image_demo_too_big" };
   }
 
   let blob: Blob | null = null;
@@ -61,17 +62,17 @@ export async function uploadSiteImage(file: File, kind: "logo" | "photo"): Promi
       if (blob && blob.size <= SITE_IMAGE_MAX_BYTES) break;
     }
   }
-  if (!blob) return { ok: false, error: "Kunne ikke behandle bildet." };
-  if (blob.size > SITE_IMAGE_MAX_BYTES) return { ok: false, error: "Bildet er for stort også etter nedskalering (maks 2 MB)." };
+  if (!blob) return { ok: false, error: "image_process" };
+  if (blob.size > SITE_IMAGE_MAX_BYTES) return { ok: false, error: "image_too_big_scaled" };
 
   const body = new FormData();
   body.set("file", blob, "bilde");
   try {
     const res = await fetch("/app/nettside/upload", { method: "POST", body });
     const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-    if (!res.ok || !json.url) return { ok: false, error: json.error || "Kunne ikke laste opp bildet." };
+    if (!res.ok || !json.url) return { ok: false, error: json.error || "upload_failed" };
     return { ok: true, url: json.url };
   } catch {
-    return { ok: false, error: "Kunne ikke laste opp bildet. Sjekk nettforbindelsen." };
+    return { ok: false, error: "upload_network" };
   }
 }

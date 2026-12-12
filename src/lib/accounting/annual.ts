@@ -5,9 +5,9 @@
  * Periodisering: per natt. Et opphold over nyttår fordeles etter antall netter i hvert år.
  * Beløp er slik gjesten betalte dem (inkl. eventuell mva), i øre.
  */
-import { CATEGORY_LABEL } from "./accounts";
 import { csvAmount, toCsv, type CsvCell } from "./csv";
-import { CHANNEL_LABEL } from "./labels";
+import { channelLabel, financeText } from "@/i18n/messages/app/finance";
+import type { UiLocale } from "./format";
 import { nightsInPeriod } from "./period";
 import { isRevenueBooking } from "./statement";
 import type { AcctBooking, AcctExpense, AcctProperty, ChannelId, ExpenseCategory, Owner } from "./types";
@@ -146,22 +146,25 @@ export function computeAnnualReport(input: AnnualInput, year: number, opts: { ow
   };
 }
 
-export function annualReportCsv(report: AnnualReport, currency: string): string {
+/** CSV på leserens språk (kolonnetitler og merkelapper). Tallformatet er det samme på alle språk. */
+export function annualReportCsv(report: AnnualReport, currency: string, locale: UiLocale = "nb"): string {
+  const tx = financeText[locale];
+  const c = tx.csv;
   const rows: CsvCell[][] = [
-    [`Årsoppsummering korttidsutleie ${report.year}`],
-    [`Valuta: ${currency}. Beløp slik gjesten betalte dem. Opphold over nyttår er fordelt per natt.`],
+    [c.annualTitle(report.year)],
+    [c.annualNote(currency)],
     [],
-    ["Eier", "Eiendom", "Kanal", "Opphold", "Utleiedøgn", "Leieinntekt", "Vaskegebyr fra gjest", "Plattformgebyr", "Rengjøringskostnad", "Andre kostnader"],
+    [c.owner, c.property, c.channel, c.stays, c.rentedNights, c.rent, c.cleaningFeeGuest, c.platformFee, c.cleaningCost, c.otherCosts],
   ];
   for (const p of report.rows) {
-    for (const c of p.channels) rows.push([p.ownerName ?? "Egen", p.name, CHANNEL_LABEL[c.channel] ?? c.channel, c.bookings, c.nights, csvAmount(c.rent), csvAmount(c.cleaningFees), csvAmount(c.channelFees), "", ""]);
-    rows.push([p.ownerName ?? "Egen", p.name, "Sum", p.bookings, p.nights, csvAmount(p.rent), csvAmount(p.cleaningFees), csvAmount(p.channelFees), csvAmount(p.cleaningCosts), csvAmount(p.otherCosts)]);
+    for (const ch of p.channels) rows.push([p.ownerName ?? c.own, p.name, channelLabel(tx, ch.channel), ch.bookings, ch.nights, csvAmount(ch.rent), csvAmount(ch.cleaningFees), csvAmount(ch.channelFees), "", ""]);
+    rows.push([p.ownerName ?? c.own, p.name, c.sum, p.bookings, p.nights, csvAmount(p.rent), csvAmount(p.cleaningFees), csvAmount(p.channelFees), csvAmount(p.cleaningCosts), csvAmount(p.otherCosts)]);
   }
   const t = report.totals;
-  rows.push(["Totalt", "", "", t.bookings, t.nights, csvAmount(t.rent), csvAmount(t.cleaningFees), csvAmount(t.channelFees), csvAmount(t.cleaningCosts), csvAmount(t.otherCosts)]);
-  rows.push([], ["Kostnader per kategori"], ["Eier", "Eiendom", "Kategori", "Beløp"]);
+  rows.push([c.total, "", "", t.bookings, t.nights, csvAmount(t.rent), csvAmount(t.cleaningFees), csvAmount(t.channelFees), csvAmount(t.cleaningCosts), csvAmount(t.otherCosts)]);
+  rows.push([], [c.costsByCategory], [c.owner, c.property, c.category, c.amount]);
   for (const p of report.rows)
-    for (const [cat, amount] of Object.entries(p.costsByCategory)) rows.push([p.ownerName ?? "Egen", p.name, CATEGORY_LABEL[cat as ExpenseCategory] ?? cat, csvAmount(amount ?? 0)]);
-  if (report.unassignedCosts) rows.push(["", "Ikke knyttet til eiendom", "", csvAmount(report.unassignedCosts)]);
+    for (const [cat, amount] of Object.entries(p.costsByCategory)) rows.push([p.ownerName ?? c.own, p.name, tx.labels.category[cat as ExpenseCategory] ?? cat, csvAmount(amount ?? 0)]);
+  if (report.unassignedCosts) rows.push(["", c.unassigned, "", csvAmount(report.unassignedCosts)]);
   return toCsv(rows);
 }

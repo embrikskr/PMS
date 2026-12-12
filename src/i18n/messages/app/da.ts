@@ -248,7 +248,6 @@ export const appDa: AppMessages = {
       bookings: "bookinger",
     },
     occupancy: {
-      legend: "Grøn = booket · Gul = AI har prisforslag til hullet",
       gap: "Ledigt hul – se prisforslag",
       free: "Ledig",
     },

@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { systemCaller, type AiCaller } from "@/lib/ai/auth";
-import { AiQuotaError } from "@/lib/ai/client";
+import { AiErasedMessageError, AiQuotaError } from "@/lib/ai/client";
 import { TASKS } from "@/lib/ai/tasks";
 import { readDoorCode } from "@/lib/inbox/door-code";
 import { hasUnfilled } from "@/lib/inbox/quick-replies";
@@ -217,31 +217,38 @@ export async function replyToConversation(
     .map((m) => ({ fra: m.direction === "inbound" ? "gjest" : "vert", tekst: m.body.slice(0, 2000), tid: m.sent_at ?? m.created_at }));
 
   const g = guest.data;
-  const ai = await TASKS.reply.run(
-    {
-      guestName: g?.first_name ?? g?.full_name ?? null,
-      guestLanguage: g?.language ?? lastInbound.language ?? null,
-      propertyName: p?.name ?? null,
-      message: lastInbound.body,
-      history,
-      booking: b
-        ? {
-            status: b.status,
-            checkIn: b.check_in,
-            checkOut: b.check_out,
-            nights: b.nights,
-            channel: b.channel,
-            gjester: { voksne: b.adults, barn: b.children, dyr: b.pets },
-            ankomsttid: b.arrival_time,
-            notatFraGjest: b.guest_note,
-          }
-        : null,
-      propertyFacts: facts,
-      access,
-      hostName: org.data?.name ?? null,
-    },
-    { caller: opts.caller, signal: opts.signal },
-  );
+  let ai: Awaited<ReturnType<typeof TASKS.reply.run>>;
+  try {
+    ai = await TASKS.reply.run(
+      {
+        guestName: g?.first_name ?? g?.full_name ?? null,
+        guestLanguage: g?.language ?? lastInbound.language ?? null,
+        propertyName: p?.name ?? null,
+        message: lastInbound.body,
+        history,
+        booking: b
+          ? {
+              status: b.status,
+              checkIn: b.check_in,
+              checkOut: b.check_out,
+              nights: b.nights,
+              channel: b.channel,
+              gjester: { voksne: b.adults, barn: b.children, dyr: b.pets },
+              ankomsttid: b.arrival_time,
+              notatFraGjest: b.guest_note,
+            }
+          : null,
+        propertyFacts: facts,
+        access,
+        hostName: org.data?.name ?? null,
+      },
+      { caller: opts.caller, signal: opts.signal },
+    );
+  } catch (err) {
+    // Gjestens melding er slettet/anonymisert: det finnes ikke noe å svare på. Hopp stille over.
+    if (err instanceof AiErasedMessageError) return { action: "skipped", reason: "Meldingen er slettet" };
+    throw err;
+  }
   const data = ai.data as { language: string; needsHost: boolean; confidence: Confidence; topic?: string };
 
   let body = ai.text;
@@ -308,6 +315,39 @@ export async function replyToConversation(
     needsHost: data.needsHost,
     scheduledFor: scheduledFor?.toISOString(),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Rydding: gamle morgenbriefer
+// ---------------------------------------------------------------------------
+
+/** Morgenbriefer kan inneholde gjestenavn i fritekst, så de slettes etter 14 dager. */
+export const BRIEF_RETENTION_DAYS = 14;
+const BRIEF_PURGE_INTERVAL_MS = 60 * 60_000;
+const purgeState = globalThis as unknown as { __briefPurgedAt?: number };
+
+/** Dagen (YYYY-MM-DD, UTC) som er eldste brief vi beholder. Alt før den slettes. */
+export function briefCutoffDay(now: Date, days = BRIEF_RETENTION_DAYS): string {
+  return new Date(now.getTime() - days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * Sletter rader i ai_briefs som er eldre enn 14 dager, for alle organisasjoner. Kalles fra
+ * cron-kjøringen for AI-svar (hvert 2.–5. minutt), men gjør selve slettingen høyst én gang i timen.
+ * Kaster aldri: en feil her skal ikke stoppe resten av kjøringen. Returnerer antall slettet, eller null når den hoppet over.
+ */
+export async function purgeOldBriefs(admin: Db, opts: { now?: Date; force?: boolean } = {}): Promise<number | null> {
+  const now = opts.now ?? new Date();
+  if (!opts.force && purgeState.__briefPurgedAt && now.getTime() - purgeState.__briefPurgedAt < BRIEF_PURGE_INTERVAL_MS) return null;
+  try {
+    const { error, count } = await admin.from("ai_briefs").delete({ count: "exact" }).lt("day", briefCutoffDay(now));
+    if (error) throw new Error(error.message);
+    purgeState.__briefPurgedAt = now.getTime();
+    return count ?? 0;
+  } catch (err) {
+    void reportError(err, { area: "cron", job: "ai_briefs_purge" });
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------------------

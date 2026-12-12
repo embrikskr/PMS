@@ -12,7 +12,21 @@ function number(s: string): number | null {
   return NUM[s.toLowerCase()] ?? null;
 }
 
-export function draftFromText(text: string): AutomationInput {
+/** Hilsen, signatur og plassholder i meldingsutkastet (dashbordets språk). Standard er norsk. */
+export interface DraftWording {
+  placeholder: (topic: string) => string;
+  greeting: string;
+  signoff: string;
+}
+
+const NB_WORDING: DraftWording = {
+  placeholder: (topic) => `[Skriv ${topic || "meldingen"} her]`,
+  greeting: "Hei {{guest.first_name}}!",
+  signoff: "Hilsen {{host.name}}",
+};
+
+/** Regelbasert tolkning. Forstår norske formuleringer; andre språk gir et enkelt utkast verten må se over. */
+export function draftFromText(text: string, wording: DraftWording = NB_WORDING): AutomationInput {
   const t = text.toLowerCase();
   let trigger: Trigger = { type: "booking_created" };
   const rel = t.match(/(\d+|en|ett|én|to|tre|fire|fem|seks|sju|syv|åtte|ni|ti|fjorten)\s+(dag|dager|døgn|uke|uker)\s+(før|etter)\s+(innsjekk|ankomst|utsjekk|avreise)/);
@@ -73,7 +87,7 @@ export function draftFromText(text: string): AutomationInput {
       type: "send_message",
       medium: /sms/.test(t) ? "sms" : /e-post|epost|mail/.test(t) ? "email" : "channel",
       aiPersonalize: true,
-      body: `Hei {{guest.first_name}}!\n\n[Skriv ${topic || "meldingen"} her]\n\nHilsen {{host.name}}`,
+      body: `${wording.greeting}\n\n${wording.placeholder(topic)}\n\n${wording.signoff}`,
     });
   }
 
@@ -91,7 +105,7 @@ export function draftFromText(text: string): AutomationInput {
 
 /** Flatt skjema som er lett for modellen å fylle ut. */
 export const AiDraftSchema = z.object({
-  name: z.string().describe("Kort navn på norsk, maks 5 ord"),
+  name: z.string().describe("Kort navn, maks 5 ord, på språket systemmeldingen ber om"),
   triggerType: z.enum(["booking_created", "booking_cancelled", "inquiry_received", "message_received", "task_completed", "check_in", "check_out"]),
   offsetDays: z.number().int().describe("Kun for check_in/check_out: negativ = dager før, positiv = dager etter, 0 = samme dag"),
   at: z.string().nullable().describe("Klokkeslett HH:MM for check_in/check_out, eller null for inn-/utsjekktid"),

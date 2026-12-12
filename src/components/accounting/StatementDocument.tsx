@@ -1,14 +1,20 @@
-import { CATEGORY_LABEL } from "@/lib/accounting/accounts";
-import { nok2 as formatNok2, pctLabel } from "@/lib/accounting/format";
+import type { Locale } from "@/i18n/config";
+import { channelLabel, financeText } from "@/i18n/messages/app/finance";
+import { ownersText } from "@/i18n/messages/app/owners";
+import { currentLocale, dateLabel, monthLabel, nok2 as formatNok2, pctLabel as formatPct, shortDateLabel } from "@/lib/accounting/format";
 import type { Currency } from "@/lib/billing/money";
-import { CHANNEL_LABEL, COMMISSION_BASE_LABEL, STATUS_LABEL } from "@/lib/accounting/labels";
-import { formatIsoDate, shortDate } from "@/lib/accounting/period";
 import type { Owner, OwnerStatement } from "@/lib/accounting/types";
 
 /** Eieroppgjør som dokument. Brukes i dashboardet, i eierportalen og som utskrift/PDF. */
-export function StatementDocument({ statement: st, owner, orgName, orgNumber, currency }: { statement: OwnerStatement; owner: Owner; orgName: string; orgNumber?: string | null; currency?: Currency }) {
-  // Uten valuta brukes dashboardets (satt av AppI18n). Eierportal og utskrift sender den eksplisitt.
-  const nok2 = (minor: number) => formatNok2(minor, currency);
+export function StatementDocument({ statement: st, owner, orgName, orgNumber, currency, locale = currentLocale() }: { statement: OwnerStatement; owner: Owner; orgName: string; orgNumber?: string | null; currency?: Currency; locale?: Locale }) {
+  // Uten valuta og språk brukes dashboardets (satt av AppI18n). Eierportal og utskrift sender dem eksplisitt.
+  const nok2 = (minor: number) => formatNok2(minor, currency, locale);
+  const pctLabel = (n: number) => formatPct(n, locale);
+  const formatIsoDate = (iso: string) => dateLabel(iso, locale);
+  const shortDate = (iso: string) => shortDateLabel(iso, locale);
+  const o = ownersText[locale];
+  const d = o.doc;
+  const fin = financeText[locale];
   const t = st.totals;
   const a = owner.agreement;
   const fees = t.commission + t.commissionVat + t.monthlyFee + t.monthlyFeeVat;
@@ -16,62 +22,62 @@ export function StatementDocument({ statement: st, owner, orgName, orgNumber, cu
     <article className="statement-doc rounded-2xl border border-sand-200 bg-white p-6 text-sm sm:p-8 print:rounded-none print:border-0 print:p-0">
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-sand-200 pb-5">
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-muted">Eieroppgjør</p>
-          <h2 className="mt-1 font-display text-2xl font-semibold text-fjord-900">{st.period.label}</h2>
+          <p className="text-xs font-medium uppercase tracking-wider text-muted">{d.kicker}</p>
+          <h2 className="mt-1 font-display text-2xl font-semibold text-fjord-900">{monthLabel(st.period.from, locale)}</h2>
           <p className="mt-1 text-muted">
-            {formatIsoDate(st.period.from)} – {formatIsoDate(addDaysLocal(st.period.to, -1))} · {STATUS_LABEL[st.status]}
+            {formatIsoDate(st.period.from)} – {formatIsoDate(addDaysLocal(st.period.to, -1))} · {o.labels.status[st.status]}
           </p>
         </div>
         <div className="text-right">
           <p className="font-semibold">{orgName}</p>
-          {orgNumber && <p className="text-xs text-muted">Org.nr. {orgNumber}</p>}
+          {orgNumber && <p className="text-xs text-muted">{d.orgNo(orgNumber)}</p>}
           <p className="mt-3 font-semibold">{owner.name}</p>
-          {owner.orgNumber && <p className="text-xs text-muted">Org.nr. {owner.orgNumber}</p>}
+          {owner.orgNumber && <p className="text-xs text-muted">{d.orgNo(owner.orgNumber)}</p>}
           {owner.address && <p className="text-xs text-muted">{owner.address}</p>}
         </div>
       </header>
 
       <section className="grid gap-6 py-5 sm:grid-cols-[1fr_280px]">
         <dl className="space-y-1.5">
-          <Row label={`Leieinntekter (${t.bookings} bookinger, ${t.nights} netter)`} value={nok2(t.revenue)} />
-          {t.channelFees > 0 && <Row label="Kanalprovisjon" value={`−${nok2(t.channelFees)}`} />}
-          <Row label={`Forvaltningshonorar ${pctLabel(a.commissionPercent)} av ${COMMISSION_BASE_LABEL[a.commissionBase].toLowerCase()}`} value={`−${nok2(t.commission)}`} />
-          {t.commissionVat > 0 && <Row label="Mva på honorar" value={`−${nok2(t.commissionVat)}`} />}
-          {t.monthlyFee > 0 && <Row label="Fast månedshonorar inkl. mva" value={`−${nok2(t.monthlyFee + t.monthlyFeeVat)}`} />}
-          {t.expenses > 0 && <Row label={`Utlegg (${st.expenses.length})`} value={`−${nok2(t.expenses)}`} />}
+          <Row label={d.revenue(t.bookings, t.nights)} value={nok2(t.revenue)} />
+          {t.channelFees > 0 && <Row label={d.channelFee} value={`−${nok2(t.channelFees)}`} />}
+          <Row label={d.feeLine(pctLabel(a.commissionPercent), o.labels.commissionBase[a.commissionBase].toLowerCase())} value={`−${nok2(t.commission)}`} />
+          {t.commissionVat > 0 && <Row label={d.vatOnFee} value={`−${nok2(t.commissionVat)}`} />}
+          {t.monthlyFee > 0 && <Row label={d.monthlyFee} value={`−${nok2(t.monthlyFee + t.monthlyFeeVat)}`} />}
+          {t.expenses > 0 && <Row label={d.expenses(st.expenses.length)} value={`−${nok2(t.expenses)}`} />}
           <div className="flex justify-between border-t border-sand-200 pt-2 text-base font-semibold">
-            <dt>{t.payout >= 0 ? "Til utbetaling" : "Til gode forvalter"}</dt>
+            <dt>{t.payout >= 0 ? d.toPay : d.owedManager}</dt>
             <dd className="tabular-nums">{nok2(Math.abs(t.payout))}</dd>
           </div>
         </dl>
         <div className="rounded-xl bg-fjord-50 p-4">
-          <p className="text-xs text-fjord-700">Utbetales</p>
+          <p className="text-xs text-fjord-700">{d.paidOut}</p>
           <p className="mt-1 text-xl font-semibold text-fjord-900 tabular-nums">{nok2(Math.max(0, t.payout))}</p>
           <p className="mt-1 text-xs text-fjord-700">
             {formatIsoDate(st.payoutDate)}
-            {owner.bankAccount ? ` til konto ${owner.bankAccount}` : ""}
+            {owner.bankAccount ? ` ${d.toAccount(owner.bankAccount)}` : ""}
           </p>
-          <p className="mt-3 text-xs text-fjord-700">Honorar og gebyrer: {nok2(fees)}</p>
+          <p className="mt-3 text-xs text-fjord-700">{d.fees(nok2(fees))}</p>
         </div>
       </section>
 
       <section className="border-t border-sand-200 pt-5">
-        <h3 className="mb-2 font-semibold">Bookinger</h3>
+        <h3 className="mb-2 font-semibold">{d.bookings}</h3>
         {st.bookings.length === 0 ? (
-          <p className="text-muted">Ingen bookinger i perioden.</p>
+          <p className="text-muted">{d.noBookings}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-xs">
               <thead>
                 <tr className="border-b border-sand-200 text-left text-muted">
-                  <th className="py-2 pr-2 font-medium">Opphold</th>
-                  <th className="py-2 pr-2 font-medium">Gjest</th>
-                  <th className="py-2 pr-2 font-medium">Kanal</th>
-                  <th className="py-2 pr-2 text-right font-medium">Netter</th>
-                  <th className="py-2 pr-2 text-right font-medium">Leie</th>
-                  <th className="py-2 pr-2 text-right font-medium">Provisjon</th>
-                  <th className="py-2 pr-2 text-right font-medium">Honorar</th>
-                  <th className="py-2 text-right font-medium">Til eier</th>
+                  <th className="py-2 pr-2 font-medium">{d.stay}</th>
+                  <th className="py-2 pr-2 font-medium">{d.guest}</th>
+                  <th className="py-2 pr-2 font-medium">{d.channel}</th>
+                  <th className="py-2 pr-2 text-right font-medium">{d.nights}</th>
+                  <th className="py-2 pr-2 text-right font-medium">{d.rent}</th>
+                  <th className="py-2 pr-2 text-right font-medium">{d.commission}</th>
+                  <th className="py-2 pr-2 text-right font-medium">{d.fee}</th>
+                  <th className="py-2 text-right font-medium">{d.toOwner}</th>
                 </tr>
               </thead>
               <tbody>
@@ -84,7 +90,7 @@ export function StatementDocument({ statement: st, owner, orgName, orgNumber, cu
                       </span>
                     </td>
                     <td className="py-2 pr-2">{l.guestName}</td>
-                    <td className="py-2 pr-2">{CHANNEL_LABEL[l.channel] ?? l.channel}</td>
+                    <td className="py-2 pr-2">{channelLabel(fin, l.channel)}</td>
                     <td className="py-2 pr-2 text-right tabular-nums">{l.nights}</td>
                     <td className="py-2 pr-2 text-right tabular-nums">{nok2(l.revenue)}</td>
                     <td className="py-2 pr-2 text-right tabular-nums">{l.channelFee ? `−${nok2(l.channelFee)}` : "–"}</td>
@@ -100,16 +106,16 @@ export function StatementDocument({ statement: st, owner, orgName, orgNumber, cu
 
       {st.expenses.length > 0 && (
         <section className="border-t border-sand-200 pt-5 mt-5">
-          <h3 className="mb-2 font-semibold">Utlegg</h3>
+          <h3 className="mb-2 font-semibold">{d.expensesTitle}</h3>
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-sand-200 text-left text-muted">
-                <th className="py-2 pr-2 font-medium">Dato</th>
-                <th className="py-2 pr-2 font-medium">Eiendom</th>
-                <th className="py-2 pr-2 font-medium">Beskrivelse</th>
-                <th className="py-2 pr-2 text-right font-medium">Beløp</th>
-                <th className="py-2 pr-2 text-right font-medium">Påslag</th>
-                <th className="py-2 text-right font-medium">Sum</th>
+                <th className="py-2 pr-2 font-medium">{d.date}</th>
+                <th className="py-2 pr-2 font-medium">{d.property}</th>
+                <th className="py-2 pr-2 font-medium">{d.description}</th>
+                <th className="py-2 pr-2 text-right font-medium">{d.amount}</th>
+                <th className="py-2 pr-2 text-right font-medium">{d.markup}</th>
+                <th className="py-2 text-right font-medium">{d.sum}</th>
               </tr>
             </thead>
             <tbody>
@@ -118,7 +124,7 @@ export function StatementDocument({ statement: st, owner, orgName, orgNumber, cu
                   <td className="py-2 pr-2">{formatIsoDate(e.date)}</td>
                   <td className="py-2 pr-2">{e.propertyName}</td>
                   <td className="py-2 pr-2">
-                    {e.description} <span className="text-muted">· {CATEGORY_LABEL[e.category]}</span>
+                    {e.description} <span className="text-muted">· {fin.labels.category[e.category]}</span>
                   </td>
                   <td className="py-2 pr-2 text-right tabular-nums">{nok2(e.amount)}</td>
                   <td className="py-2 pr-2 text-right tabular-nums">{e.markup ? nok2(e.markup) : "–"}</td>
@@ -131,9 +137,7 @@ export function StatementDocument({ statement: st, owner, orgName, orgNumber, cu
       )}
 
       <footer className="mt-6 border-t border-sand-200 pt-4 text-[11px] leading-relaxed text-muted">
-        Inntekter tas med {a.recognition === "checkout" ? "når gjesten sjekker ut" : a.recognition === "checkin" ? "når gjesten sjekker inn" : "fordelt per natt"}. Vaskegebyr{" "}
-        {a.cleaningFeeTo === "manager" ? "beholdes av forvalter og dekker renhold" : "tilfaller eier"}. Kanalprovisjon {a.channelFeesBorneBy === "owner" ? "trekkes fra eiers inntekt" : "dekkes av forvalter"}.
-        {a.expenseMarkupPercent > 0 && ` Utlegg viderefaktureres med ${pctLabel(a.expenseMarkupPercent)} påslag.`} Besøksbidrag og mva som gjesten har betalt er holdt utenfor leieinntektene.
+        {d.footer({ recognition: a.recognition, cleaningToManager: a.cleaningFeeTo === "manager", channelFeesByOwner: a.channelFeesBorneBy === "owner", markup: a.expenseMarkupPercent > 0 ? pctLabel(a.expenseMarkupPercent) : null })}
       </footer>
     </article>
   );

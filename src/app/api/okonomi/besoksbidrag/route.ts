@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { financeAccess } from "@/lib/accounting/access";
 import { monthKey, parseMonth } from "@/lib/accounting/period";
 import { loadAccounting } from "@/lib/accounting/source";
+import { getLocale } from "@/i18n/server";
 import { computeLevyMonthReport, levyReportCsv } from "@/lib/accounting/visitor-levy";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
     period,
     { customRules: data.compliance.customRules, channelCollects: data.compliance.channelCollects, pricesIncludeVat: data.settings.pricesIncludeVat },
   );
-  return new NextResponse(levyReportCsv(report, data.settings.currency), {
+  return new NextResponse(levyReportCsv(report, data.settings.currency, await getLocale()), {
     headers: {
       "content-type": "text/csv; charset=utf-8",
       "content-disposition": `attachment; filename="besoksbidrag-${monthKey(period)}.csv"`,

@@ -1,4 +1,6 @@
 import clsx from "clsx";
+import type { Locale } from "@/i18n/config";
+import { paymentsText } from "@/i18n/messages/app/payments";
 
 /** Enkle merker for betalingsmåter. Bytt til offisielle logoer fra leverandørenes merkevaresider før lansering. */
 export function VippsMark({ className }: { className?: string }) {
@@ -38,10 +40,11 @@ export function CardMarks({ className }: { className?: string }) {
   );
 }
 
-export function ProviderMark({ provider }: { provider: string | null }) {
+export function ProviderMark({ provider, locale = "nb" }: { provider: string | null; locale?: Locale }) {
+  const t = paymentsText[locale];
   if (provider === "vipps") return <VippsMark className="!text-[10px]" />;
   if (provider === "swish") return <SwishMark className="!text-[10px]" />;
-  if (provider === "stripe") return <span className="text-xs font-medium text-ink">Kort</span>;
-  if (provider === "demo") return <span className="text-xs text-muted">Demo</span>;
+  if (provider === "stripe") return <span className="text-xs font-medium text-ink">{t.providerCard}</span>;
+  if (provider === "demo") return <span className="text-xs text-muted">{t.providerDemo}</span>;
   return <span className="text-xs text-muted">–</span>;
 }

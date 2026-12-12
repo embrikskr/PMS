@@ -3,23 +3,24 @@ import Link from "next/link";
 import { use } from "react";
 import { ArrowLeft, CalendarDays, Mail, MessageSquare, Phone, Plus, Star, UserX } from "lucide-react";
 import { Avatar, Badge, Button, Card, CardHeader, Empty } from "@/components/app/ui";
-import { ChannelIcon } from "@/components/app/ChannelIcon";
+import { ChannelIcon, useChannelName } from "@/components/app/ChannelIcon";
+import { useAppT } from "@/components/app/AppI18n";
+import { guestsText } from "@/i18n/messages/app/guests";
 import { ago, d, kr, range } from "@/lib/app/format";
-import { channelName } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
 import { activeStays, isAnonymized } from "@/lib/gdpr/export";
 import { canHandleGdpr, GuestPrivacy } from "../GuestPrivacy";
 
-const languages: Record<string, string> = { nb: "Norsk", en: "Engelsk", de: "Tysk", sv: "Svensk", da: "Dansk", fr: "Fransk", nl: "Nederlandsk" };
-
 export default function GuestProfile({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const t = guestsText[useAppT().locale].profile;
+  const channelName = useChannelName();
   const { guests, bookings, conversations, reviews, getProperty, today, mode, user } = useData();
   const g = guests.find((x) => x.id === id);
   if (!g)
     return (
       <Card>
-        <Empty icon={<UserX className="h-6 w-6" />} title="Fant ikke gjesten" text="Gjesten kan være slettet eller slått sammen med en annen profil." />
+        <Empty icon={<UserX className="h-6 w-6" />} title={t.notFoundTitle} text={t.notFoundText} />
       </Card>
     );
 
@@ -40,7 +41,7 @@ export default function GuestProfile({ params }: { params: Promise<{ id: string 
   return (
     <div className="space-y-6">
       <Link href={`/app/gjester?g=${g.id}`} className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
-        <ArrowLeft className="h-4 w-4" /> Alle gjester
+        <ArrowLeft className="h-4 w-4" /> {t.back}
       </Link>
 
       <Card className="p-6">
@@ -49,11 +50,11 @@ export default function GuestProfile({ params }: { params: Promise<{ id: string 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-display text-2xl font-semibold tracking-tight text-fjord-900">{g.name}</h1>
-              {g.stays > 2 && !anonymized && <Badge tone="green">Stamgjest</Badge>}
-              {anonymized && <Badge>Anonymisert</Badge>}
+              {g.stays > 2 && !anonymized && <Badge tone="green">{t.regular}</Badge>}
+              {anonymized && <Badge>{t.anonymized}</Badge>}
             </div>
             <p className="mt-1 text-sm text-muted">
-              {g.flag} {g.country} · snakker {languages[g.language] ?? g.language}
+              {g.flag} {g.country} · {t.speaks(t.languages[g.language] ?? g.language)}
             </p>
             <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
               {g.email && <span className="flex items-center gap-1.5"><Mail className="h-4 w-4 text-muted" />{g.email}</span>}
@@ -61,17 +62,17 @@ export default function GuestProfile({ params }: { params: Promise<{ id: string 
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href={convs[0] ? `/app/innboks?c=${convs[0].id}` : "/app/innboks"}><Button><MessageSquare className="h-4 w-4" />Send melding</Button></Link>
-            <Link href="/app/bookinger?ny=1"><Button variant="primary"><Plus className="h-4 w-4" />Ny booking</Button></Link>
+            <Link href={convs[0] ? `/app/innboks?c=${convs[0].id}` : "/app/innboks"}><Button><MessageSquare className="h-4 w-4" />{t.sendMessage}</Button></Link>
+            <Link href="/app/bookinger?ny=1"><Button variant="primary"><Plus className="h-4 w-4" />{t.newBooking}</Button></Link>
           </div>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
           {[
-            ["Opphold", String(stays.length)],
-            ["Netter", String(nights)],
-            ["Totalt brukt", kr(g.totalSpent)],
-            ["Favoritt", favorite],
-            ["Vertsvurdering", g.rating ? `${g.rating} / 5` : "–"],
+            [t.statStays, String(stays.length)],
+            [t.statNights, String(nights)],
+            [t.statSpent, kr(g.totalSpent)],
+            [t.statFavorite, favorite],
+            [t.statHostRating, g.rating ? `${g.rating} / 5` : "–"],
           ].map(([l, v]) => (
             <div key={l} className="rounded-xl bg-sand-50 p-3">
               <p className="text-[11px] text-muted">{l}</p>
@@ -84,7 +85,7 @@ export default function GuestProfile({ params }: { params: Promise<{ id: string 
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Opphold" subtitle={`${upcoming.length} kommende · ${stays.length - upcoming.length} tidligere`} icon={<CalendarDays className="h-4 w-4 text-fjord-500" />} />
+            <CardHeader title={t.staysTitle} subtitle={t.staysSub(upcoming.length, stays.length - upcoming.length)} icon={<CalendarDays className="h-4 w-4 text-fjord-500" />} />
             <ul className="divide-y divide-sand-100 border-t border-sand-200">
               {stays.map((b) => (
                 <li key={b.id}>
@@ -92,21 +93,21 @@ export default function GuestProfile({ params }: { params: Promise<{ id: string 
                     <ChannelIcon channel={b.channel} size={22} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{getProperty(b.propertyId).name}</p>
-                      <p className="text-xs text-muted">{range(b.checkIn, b.checkOut)} · {b.nights} netter · {channelName(b.channel)}</p>
+                      <p className="text-xs text-muted">{range(b.checkIn, b.checkOut)} · {t.nights(b.nights)} · {channelName(b.channel)}</p>
                     </div>
                     <Badge tone={b.status === "avbestilt" ? "red" : b.checkIn >= today ? "blue" : "neutral"}>
-                      {b.status === "avbestilt" ? "Avbestilt" : b.checkIn >= today ? "Kommende" : "Fullført"}
+                      {b.status === "avbestilt" ? t.cancelled : b.checkIn >= today ? t.upcoming : t.completed}
                     </Badge>
                     <span className="w-24 text-right font-medium tabular-nums">{kr(b.total)}</span>
                   </Link>
                 </li>
               ))}
-              {stays.length === 0 && <li className="px-5 py-6 text-center text-sm text-muted">Ingen opphold ennå.</li>}
+              {stays.length === 0 && <li className="px-5 py-6 text-center text-sm text-muted">{t.noStays}</li>}
             </ul>
           </Card>
 
           <Card>
-            <CardHeader title="Meldinger" subtitle={`${convs.length} samtaler`} icon={<MessageSquare className="h-4 w-4 text-fjord-500" />} />
+            <CardHeader title={t.messages} subtitle={t.conversations(convs.length)} icon={<MessageSquare className="h-4 w-4 text-fjord-500" />} />
             <ul className="divide-y divide-sand-100 border-t border-sand-200">
               {convs.map((c) => {
                 const last = c.messages[c.messages.length - 1];
@@ -115,7 +116,7 @@ export default function GuestProfile({ params }: { params: Promise<{ id: string 
                     <Link href={`/app/innboks?c=${c.id}`} className="flex items-center gap-3 px-5 py-3 text-sm hover:bg-sand-50">
                       <ChannelIcon channel={c.channel} size={20} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">{c.topic || "Samtale"}</p>
+                        <p className="truncate font-medium">{c.topic || t.conversation}</p>
                         <p className="truncate text-xs text-muted">{last ? (last.translated ?? last.text) : ""}</p>
                       </div>
                       <span className="text-[11px] text-muted" suppressHydrationWarning>{last ? ago(last.at) : ""}</span>
@@ -123,13 +124,13 @@ export default function GuestProfile({ params }: { params: Promise<{ id: string 
                   </li>
                 );
               })}
-              {convs.length === 0 && <li className="px-5 py-6 text-center text-sm text-muted">Ingen meldinger.</li>}
+              {convs.length === 0 && <li className="px-5 py-6 text-center text-sm text-muted">{t.noMessages}</li>}
             </ul>
           </Card>
 
           {revs.length > 0 && (
             <Card>
-              <CardHeader title="Anmeldelser fra gjesten" icon={<Star className="h-4 w-4 text-fjord-500" />} />
+              <CardHeader title={t.reviews} icon={<Star className="h-4 w-4 text-fjord-500" />} />
               <div className="space-y-3 px-5 pb-5">
                 {revs.map((r) => (
                   <div key={r.id} className="rounded-xl bg-sand-50 p-4 ring-1 ring-sand-200">
@@ -148,7 +149,7 @@ export default function GuestProfile({ params }: { params: Promise<{ id: string 
             <Card className="p-5">
               {g.tags.length > 0 && (
                 <>
-                  <p className="text-sm font-semibold">Merker</p>
+                  <p className="text-sm font-semibold">{t.tags}</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {g.tags.map((t) => <Badge key={t} tone="fjord">{t}</Badge>)}
                   </div>
@@ -156,7 +157,7 @@ export default function GuestProfile({ params }: { params: Promise<{ id: string 
               )}
               {channels.length > 0 && (
                 <>
-                  <p className={g.tags.length > 0 ? "mt-4 text-sm font-semibold" : "text-sm font-semibold"}>Kanaler</p>
+                  <p className={g.tags.length > 0 ? "mt-4 text-sm font-semibold" : "text-sm font-semibold"}>{t.channels}</p>
                   <div className="mt-2 flex gap-2">{channels.map((c) => <ChannelIcon key={c} channel={c} size={22} />)}</div>
                 </>
               )}

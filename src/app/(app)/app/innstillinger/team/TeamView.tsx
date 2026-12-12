@@ -10,7 +10,10 @@ import { Avatar, Badge, Button, Card, CardHeader, PageHeader } from "@/component
 import { ActionError, ConfirmDialog, InlineError, InlineNotice, useSave } from "@/components/app/ActionFeedback";
 import { useData } from "@/lib/app/store";
 import type { OrgRoleId } from "@/lib/app/types";
-import { INVITE_ROLES, isValidEmail, ROLE_LABEL, ROLE_ORDER, ROLE_TEXT } from "@/lib/data/team";
+import { INVITE_ROLES, isValidEmail, ROLE_ORDER } from "@/lib/data/team";
+import { useAppT } from "@/components/app/AppI18n";
+import { d } from "@/lib/app/format";
+import { settingsText, type SettingsText } from "@/i18n/messages/app/settings";
 import { inviteMemberAction, removeMemberAction, resendInvitationAction, revokeInvitationAction, updateMemberRoleAction, type InviteResult } from "../../actions";
 
 export interface InvitationRow {
@@ -21,16 +24,23 @@ export interface InvitationRow {
   expired: boolean;
 }
 
-const dateText = (iso: string) => new Date(iso).toLocaleDateString("nb-NO", { day: "numeric", month: "long" });
+const dateText = (iso: string) => d(new Date(iso), "d. MMMM");
 
-function sentText(r: InviteResult, email: string) {
-  if (r.emailSent && !r.demo) return `Invitasjonen er sendt til ${email}.`;
-  if (r.demo) return `Invitasjonen er laget. E-post er ikke satt opp her, så ingen e-post ble sendt. Del lenken selv: ${r.link}`;
-  return `Invitasjonen er laget, men e-posten kunne ikke sendes. Del lenken selv: ${r.link}`;
+function sentText(t: SettingsText["team"], r: InviteResult, email: string) {
+  if (r.emailSent && !r.demo) return t.sent(email);
+  if (r.demo) return t.sentDemo(r.link);
+  return t.sentFailed(r.link);
 }
+
+/** Tekstene for teamsiden på valgt språk. */
+const useT = () => settingsText[useAppT().locale];
 
 export function TeamView({ selfId, canManage, invitations }: { selfId: string; canManage: boolean; invitations: InvitationRow[] }) {
   const { team, user } = useData();
+  const all = useT();
+  const t = all.team;
+  const ROLE_LABEL = all.roleLabel;
+  const ROLE_TEXT = all.roleText;
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [remove, setRemove] = useState<{ id: string; name: string } | null>(null);
@@ -49,17 +59,17 @@ export function TeamView({ selfId, canManage, invitations }: { selfId: string; c
 
   return (
     <div>
-      <Link href="/app/innstillinger" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" />Innstillinger</Link>
-      <PageHeader title="Team og roller" actions={canManage ? <Button variant="primary" onClick={() => { setNotice(null); setOpen(true); }}><Plus className="h-4 w-4" />Inviter</Button> : undefined} />
+      <Link href="/app/innstillinger" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" />{t.back}</Link>
+      <PageHeader title={t.title} translated actions={canManage ? <Button variant="primary" onClick={() => { setNotice(null); setOpen(true); }}><Plus className="h-4 w-4" />{t.invite}</Button> : undefined} />
 
-      {!canManage && <InlineNotice className="mb-4">Bare eier og administrator kan invitere, endre roller og fjerne teammedlemmer.</InlineNotice>}
+      {!canManage && <InlineNotice className="mb-4">{t.adminOnly}</InlineNotice>}
       {notice && <InlineNotice className="mb-4 break-words">{notice}</InlineNotice>}
       <ActionError state={action} className="mb-4" />
 
       <div className="grid gap-6 xl:grid-cols-[1fr_400px]">
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Teammedlemmer" subtitle={`${team.length} ${team.length === 1 ? "person" : "personer"}`} />
+            <CardHeader title={t.members} subtitle={t.people(team.length)} />
             <ul className="divide-y divide-sand-100 border-t border-sand-200">
               {team.map((m) => {
                 const self = m.id === selfId;
@@ -70,7 +80,7 @@ export function TeamView({ selfId, canManage, invitations }: { selfId: string; c
                   <li key={m.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
                     <Avatar name={m.name} color={m.avatar} size={34} />
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium">{m.name}{self && <span className="text-muted"> (deg)</span>}</p>
+                      <p className="font-medium">{m.name}{self && <span className="text-muted">{t.you}</span>}</p>
                       <p className="truncate text-xs text-muted">{[m.email, m.phone].filter(Boolean).join(" · ")}</p>
                     </div>
                     {locked ? (
@@ -84,13 +94,13 @@ export function TeamView({ selfId, canManage, invitations }: { selfId: string; c
                           void act(m.id, () => action.run(() => updateMemberRoleAction(m.id, next)));
                         }}
                         className="h-8 rounded-lg bg-white px-2 text-sm ring-1 ring-sand-300 outline-none disabled:bg-sand-50"
-                        aria-label={`Rolle for ${m.name}`}
+                        aria-label={t.roleFor(m.name)}
                       >
                         {ROLE_ORDER.filter((r) => r !== "owner" || isOwner).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
                       </select>
                     )}
                     {canManage && !(role === "owner" && (!isOwner || owners <= 1)) && (
-                      <button onClick={() => { removal.reset(); setRemove({ id: m.id, name: m.name }); }} className="cursor-pointer rounded-lg p-1.5 text-muted hover:bg-sand-100 hover:text-rose-600" aria-label={`Fjern ${m.name}`}>
+                      <button onClick={() => { removal.reset(); setRemove({ id: m.id, name: m.name }); }} className="cursor-pointer rounded-lg p-1.5 text-muted hover:bg-sand-100 hover:text-rose-600" aria-label={t.remove(m.name)}>
                         <X className="h-4 w-4" />
                       </button>
                     )}
@@ -102,9 +112,9 @@ export function TeamView({ selfId, canManage, invitations }: { selfId: string; c
 
           {canManage && (
             <Card>
-              <CardHeader title="Ventende invitasjoner" />
+              <CardHeader title={t.pending} />
               {invitations.length === 0 ? (
-                <p className="px-5 pb-5 text-sm text-muted">Ingen ventende invitasjoner.</p>
+                <p className="px-5 pb-5 text-sm text-muted">{t.noPending}</p>
               ) : (
                 <ul className="divide-y divide-sand-100 border-t border-sand-200">
                   {invitations.map((i) => (
@@ -112,14 +122,14 @@ export function TeamView({ selfId, canManage, invitations }: { selfId: string; c
                       <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-sand-100 text-muted"><Mail className="h-4 w-4" /></span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-medium">{i.email}</p>
-                        <p className="text-xs text-muted">{ROLE_LABEL[i.roleId]} · {i.expired ? "Utløpt" : `Gjelder til ${dateText(i.expiresAt)}`}</p>
+                        <p className="text-xs text-muted">{ROLE_LABEL[i.roleId]} · {i.expired ? t.expired : t.validUntil(dateText(i.expiresAt))}</p>
                       </div>
-                      {i.expired && <Badge tone="amber">Utløpt</Badge>}
-                      <Button size="sm" disabled={busyId === i.id} onClick={() => act(i.id, async () => { const r = await action.run(() => resendInvitationAction(i.id)); if (r) setNotice(sentText(r, i.email)); })}>
-                        {busyId === i.id ? "Sender …" : "Send på nytt"}
+                      {i.expired && <Badge tone="amber">{t.expired}</Badge>}
+                      <Button size="sm" disabled={busyId === i.id} onClick={() => act(i.id, async () => { const r = await action.run(() => resendInvitationAction(i.id)); if (r) setNotice(sentText(t, r, i.email)); })}>
+                        {busyId === i.id ? t.sending : t.resend}
                       </Button>
-                      <Button size="sm" variant="ghost" disabled={busyId === i.id} onClick={() => act(i.id, async () => { if (await action.run(() => revokeInvitationAction(i.id))) setNotice(`Invitasjonen til ${i.email} er trukket tilbake.`); })}>
-                        Trekk tilbake
+                      <Button size="sm" variant="ghost" disabled={busyId === i.id} onClick={() => act(i.id, async () => { if (await action.run(() => revokeInvitationAction(i.id))) setNotice(t.revoked(i.email)); })}>
+                        {t.revoke}
                       </Button>
                     </li>
                   ))}
@@ -130,7 +140,7 @@ export function TeamView({ selfId, canManage, invitations }: { selfId: string; c
         </div>
 
         <Card>
-          <CardHeader title="Hva rollene ser" />
+          <CardHeader title={t.rolesSee} />
           <dl className="space-y-3 px-5 pb-5 text-sm">
             {ROLE_ORDER.map((r) => (
               <div key={r}>
@@ -139,16 +149,16 @@ export function TeamView({ selfId, canManage, invitations }: { selfId: string; c
               </div>
             ))}
           </dl>
-          <p className="border-t border-sand-200 px-5 py-3 text-xs text-muted">Eiere av utleieobjekter du forvalter for andre, legges inn under <Link href="/app/eiere" className="text-fjord-600 hover:underline">Eiere</Link>.</p>
+          <p className="border-t border-sand-200 px-5 py-3 text-xs text-muted">{t.ownersNoteBefore}<Link href="/app/eiere" className="text-fjord-600 hover:underline">{t.ownersNoteLink}</Link>{t.ownersNoteAfter}</p>
         </Card>
       </div>
 
       {open && <InviteDialog onClose={() => setOpen(false)} onDone={(text) => { setOpen(false); setNotice(text); }} />}
       {remove && (
         <ConfirmDialog
-          title={remove.id === selfId ? "Forlate teamet?" : `Fjerne ${remove.name}?`}
-          text={remove.id === selfId ? "Du mister tilgangen til denne organisasjonen." : `${remove.name} mister tilgangen til dashbordet med en gang.`}
-          confirmLabel={remove.id === selfId ? "Forlat" : "Fjern"}
+          title={remove.id === selfId ? t.leaveTitle : t.removeTitle(remove.name)}
+          text={remove.id === selfId ? t.leaveText : t.removeText(remove.name)}
+          confirmLabel={remove.id === selfId ? t.leaveCta : t.removeCta}
           busy={removal.status === "saving"}
           error={removal.error}
           onCancel={() => setRemove(null)}
@@ -157,7 +167,7 @@ export function TeamView({ selfId, canManage, invitations }: { selfId: string; c
             if (await removal.run(() => removeMemberAction(target.id))) {
               setRemove(null);
               if (target.id === selfId) window.location.href = "/app";
-              else setNotice(`${target.name} er fjernet fra teamet.`);
+              else setNotice(t.removed(target.name));
             }
           }}
         />
@@ -167,6 +177,10 @@ export function TeamView({ selfId, canManage, invitations }: { selfId: string; c
 }
 
 function InviteDialog({ onClose, onDone }: { onClose: () => void; onDone: (text: string) => void }) {
+  const all = useT();
+  const t = all.team;
+  const ROLE_LABEL = all.roleLabel;
+  const ROLE_TEXT = all.roleText;
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<OrgRoleId>("staff");
   const [localError, setLocalError] = useState<string | null>(null);
@@ -177,21 +191,21 @@ function InviteDialog({ onClose, onDone }: { onClose: () => void; onDone: (text:
       <form
         role="dialog"
         aria-modal="true"
-        aria-label="Inviter til teamet"
+        aria-label={t.dialogTitle}
         onSubmit={async (e) => {
           e.preventDefault();
           setLocalError(null);
-          if (!isValidEmail(email)) return setLocalError("Skriv inn en gyldig e-postadresse.");
+          if (!isValidEmail(email)) return setLocalError(t.errEmail);
           const r = await save.run(() => inviteMemberAction(email, role));
-          if (r) onDone(sentText(r, email.trim().toLowerCase()));
+          if (r) onDone(sentText(t, r, email.trim().toLowerCase()));
         }}
         className="fixed left-1/2 top-16 z-[70] max-h-[85vh] w-[min(92vw,440px)] -translate-x-1/2 overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
       >
-        <p className="font-display text-lg font-semibold">Inviter til teamet</p>
-        <label className="mt-4 block text-sm font-medium">E-post
+        <p className="font-display text-lg font-semibold">{t.dialogTitle}</p>
+        <label className="mt-4 block text-sm font-medium">{t.dialogEmail}
           <input type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 h-9 w-full rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300 outline-none focus:ring-fjord-400" />
         </label>
-        <p className="mt-4 text-sm font-medium">Rolle</p>
+        <p className="mt-4 text-sm font-medium">{t.dialogRole}</p>
         <div className="mt-1 space-y-1.5">
           {INVITE_ROLES.map((r) => (
             <label key={r} className="flex cursor-pointer items-start gap-2 rounded-xl p-2 ring-1 ring-sand-200 has-[:checked]:bg-fjord-50 has-[:checked]:ring-fjord-300">
@@ -200,12 +214,12 @@ function InviteDialog({ onClose, onDone }: { onClose: () => void; onDone: (text:
             </label>
           ))}
         </div>
-        <p className="mt-3 text-xs text-muted">Personen får en e-post med lenke som gjelder i 7 dager. Skal noen bli eier, endrer du rollen etter at de har blitt med.</p>
+        <p className="mt-3 text-xs text-muted">{t.dialogNote}</p>
         {localError && <InlineError className="mt-3">{localError}</InlineError>}
         <ActionError state={save} className="mt-3" />
         <div className="mt-6 flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>Avbryt</Button>
-          <Button type="submit" variant="primary" disabled={save.status === "saving"}><Mail className="h-4 w-4" />{save.status === "saving" ? "Sender …" : "Send invitasjon"}</Button>
+          <Button type="button" variant="ghost" onClick={onClose}>{t.cancel}</Button>
+          <Button type="submit" variant="primary" disabled={save.status === "saving"}><Mail className="h-4 w-4" />{save.status === "saving" ? t.sending : t.send}</Button>
         </div>
       </form>
     </>

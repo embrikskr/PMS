@@ -1,6 +1,9 @@
+"use client";
 import clsx from "clsx";
 import { brandPaths } from "./brandPaths";
 import type { ChannelId } from "@/lib/app/types";
+import { useI18n } from "@/i18n/client";
+import { shellText } from "@/i18n/messages/app/shell";
 
 const titles: Record<ChannelId, string> = {
   airbnb: "Airbnb",
@@ -8,7 +11,7 @@ const titles: Record<ChannelId, string> = {
   vrbo: "Vrbo",
   expedia: "Expedia",
   google: "Google",
-  direct: "Direktebooking",
+  direct: "",
 };
 
 /** Kanalikon i en liten hvit flis. Bruker Simple Icons-paths der de finnes. */
@@ -23,7 +26,9 @@ export function ChannelIcon({
   className?: string;
   bare?: boolean;
 }) {
-  const title = channel in titles ? titles[channel as ChannelId] : channel;
+  // Uten <I18nProvider> lenger opp gir useI18n norsk.
+  const direct = shellText[useI18n().locale].channelDirect;
+  const title = channel === "direct" ? direct : channel in titles ? titles[channel as ChannelId] : channel;
   let inner: React.ReactNode;
   if (channel === "vrbo") {
     inner = (
@@ -73,4 +78,10 @@ export function ChannelIcon({
       {svg}
     </span>
   );
+}
+
+/** Kanalnavn til visning på valgt språk («Direktebooking» oversettes, merkenavn står som de er). */
+export function useChannelName(): (channel: ChannelId) => string {
+  const direct = shellText[useI18n().locale].channelDirect;
+  return (channel) => (channel === "direct" ? direct : (titles[channel] ?? channel));
 }

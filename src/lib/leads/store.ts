@@ -1,11 +1,12 @@
 import "server-only";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createAdminClient } from "@/lib/supabase/server";
+import { serviceStoreMode } from "@/lib/payments/persistence";
 import type { LeadInput, LeadKind } from "./validate";
 
 /**
  * Lagring av henvendelser fra nettsiden. Supabase (tabellen `leads`, service_role) når det er satt opp,
- * ellers i minnet (demo/lokalt).
+ * ellers i minnet (demo/lokalt). Er Supabase satt opp, men SUPABASE_SERVICE_ROLE_KEY mangler i
+ * produksjon, kaster lagringen en tydelig feil (og varsler) i stedet for å miste henvendelser i minnet.
  */
 export interface Lead extends LeadInput {
   id: string;
@@ -33,9 +34,12 @@ interface LeadRow {
 const g = globalThis as unknown as { __leads?: Lead[] };
 const memory = (g.__leads ??= []);
 
-/** true når henvendelser lagres varig i databasen. */
+/**
+ * true når henvendelser lagres varig i databasen, false når de ligger i minnet (demo/lokalt).
+ * Kaster PersistenceConfigError når nøkkelen mangler i produksjon.
+ */
 export function leadsPersistent(): boolean {
-  return isSupabaseConfigured && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  return serviceStoreMode("site", "Henvendelser") === "live";
 }
 
 // Tabellen står ikke i de genererte typene ennå, derfor en løs klient.

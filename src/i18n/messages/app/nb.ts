@@ -208,7 +208,6 @@ export const appNb = {
       bookings: "bookinger",
     },
     occupancy: {
-      legend: "Grønt = booket · Gult = AI har prisforslag for hullet",
       gap: "Ledig hull – se prisforslag",
       free: "Ledig",
     },

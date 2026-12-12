@@ -8,6 +8,8 @@ import Link from "next/link";
 import { Check, ChevronRight } from "lucide-react";
 import { Card } from "@/components/app/ui";
 import { useData } from "@/lib/app/store";
+import { useAppT } from "@/components/app/AppI18n";
+import { propertiesText } from "@/i18n/messages/app/properties";
 
 export interface OnboardingStep {
   id: "property" | "calendar" | "payments" | "website";
@@ -20,27 +22,29 @@ export interface OnboardingStep {
 
 export function useOnboardingSteps(paymentsReady?: boolean): OnboardingStep[] {
   const { properties, org, mode } = useData();
+  const t = propertiesText[useAppT().locale].onboarding;
   const website = org.settings.website as { published?: unknown } | undefined;
   // Demo: nettsiden regnes som publisert til verten selv tar den ned (se site/config).
   const published = website ? Boolean(website.published) : mode === "demo";
   return [
-    { id: "property", title: "Legg til en eiendom", text: "Navn, adresse, pris og bilder.", href: "/app/eiendommer", done: properties.length > 0 },
-    { id: "calendar", title: "Koble kalenderen", text: "Hent bookinger fra Airbnb og Booking.com så du unngår dobbeltbooking.", href: "/app/kanaler", done: properties.some((p) => p.channels.some((c) => c !== "direct")) },
-    { id: "payments", title: "Sett opp betaling", text: "Ta imot kortbetaling for direktebookinger.", href: "/app/innstillinger/betaling", done: paymentsReady },
-    { id: "website", title: "Publiser nettsiden", text: "Din egen bookingside der gjester kan bestille direkte.", href: "/app/nettside", done: published },
+    { id: "property", ...t.property, href: "/app/eiendommer", done: properties.length > 0 },
+    { id: "calendar", ...t.calendar, href: "/app/kanaler", done: properties.some((p) => p.channels.some((c) => c !== "direct")) },
+    { id: "payments", ...t.payments, href: "/app/innstillinger/betaling", done: paymentsReady },
+    { id: "website", ...t.website, href: "/app/nettside", done: published },
   ];
 }
 
 export function OnboardingChecklist({ paymentsReady, onAddProperty, className }: { paymentsReady?: boolean; onAddProperty?: () => void; className?: string }) {
   const steps = useOnboardingSteps(paymentsReady);
+  const t = propertiesText[useAppT().locale].onboarding;
   if (steps.every((s) => s.done === true)) return null;
   const doneCount = steps.filter((s) => s.done).length;
   const row = "flex w-full items-center gap-3 rounded-xl p-3 text-left hover:bg-sand-50";
   return (
     <Card className={className}>
       <div className="flex items-baseline justify-between px-5 pt-4">
-        <h2 className="text-[15px] font-semibold">Kom i gang</h2>
-        <span className="text-xs text-muted">{doneCount} av {steps.length} gjort</span>
+        <h2 className="text-[15px] font-semibold">{t.title}</h2>
+        <span className="text-xs text-muted">{t.progress(doneCount, steps.length)}</span>
       </div>
       <ol className="p-2">
         {steps.map((s, i) => {

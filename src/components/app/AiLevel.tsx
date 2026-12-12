@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { updateOrgSettingsAction } from "@/app/(app)/app/actions";
 import { useData } from "@/lib/app/store";
+import { useAppT } from "./AppI18n";
+import { shellText } from "@/i18n/messages/app/shell";
 
 /**
  * AI-nivå. Det finnes bare to:
@@ -11,15 +13,19 @@ import { useData } from "@/lib/app/store";
  *   (wifi, parkering, inn-/utsjekk, veibeskrivelse) når svaret står i dataene dine.
  *   Alt annet venter på deg.
  */
-export const AI_LEVEL_TEXT = {
-  draft: "Los skriver forslag til svar. Ingenting sendes til gjesten før du trykker send.",
-  semi: "Los sender selv svar på enkle spørsmål om wifi, parkering, innsjekk, utsjekk og veibeskrivelse når svaret står i dataene dine. Alt annet blir forslag som venter på deg.",
-};
+/** Norsk forklaring. I komponenter: bruk useAiLevelText() som følger valgt språk. */
+export const AI_LEVEL_TEXT = { draft: shellText.nb.aiLevel.draftHint, semi: shellText.nb.aiLevel.semiHint };
+
+/** Forklaringen til de to nivåene på valgt språk. */
+export function useAiLevelText(): { draft: string; semi: string } {
+  const t = shellText[useAppT().locale].aiLevel;
+  return { draft: t.draftHint, semi: t.semiHint };
+}
 
 export function AiLevel({
   semi,
   onChange,
-  hints = AI_LEVEL_TEXT,
+  hints,
   size = "md",
   label,
   disabled,
@@ -31,12 +37,13 @@ export function AiLevel({
   label?: string;
   disabled?: boolean;
 }) {
+  const t = shellText[useAppT().locale].aiLevel;
   const opts = [
-    { semi: false, text: "Forslag", hint: hints.draft },
-    { semi: true, text: "Halvautomatisk", hint: hints.semi },
+    { semi: false, text: t.draft, hint: hints?.draft ?? t.draftHint },
+    { semi: true, text: t.semi, hint: hints?.semi ?? t.semiHint },
   ];
   return (
-    <div role="radiogroup" aria-label={label ?? "AI-nivå"} className="inline-flex rounded-lg bg-sand-100 p-0.5 ring-1 ring-sand-200">
+    <div role="radiogroup" aria-label={label ?? t.label} className="inline-flex rounded-lg bg-sand-100 p-0.5 ring-1 ring-sand-200">
       {opts.map((o) => (
         <button
           key={o.text}
@@ -66,6 +73,7 @@ export function AiLevel({
  */
 export function useAiLevel() {
   const { org, mode } = useData();
+  const saveError = shellText[useAppT().locale].aiLevel.saveError;
   const [semi, setSemiState] = useState(org.settings.ai_autopilot === true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -103,12 +111,12 @@ export function useAiLevel() {
           });
           if (!res.ok) {
             const j = await res.json().catch(() => null);
-            throw new Error(j?.error ?? "Kunne ikke lagre AI-nivået.");
+            throw new Error(j?.error ?? saveError);
           }
           current.current = (await res.json().catch(() => null))?.org ?? current.current;
         }
         const r = await updateOrgSettingsAction({ ai_autopilot: on });
-        if (mode !== "live" && !r.ok) throw new Error(r.error ?? "Kunne ikke lagre AI-nivået.");
+        if (mode !== "live" && !r.ok) throw new Error(r.error ?? saveError);
       } catch (e) {
         setSemiState(before);
         setError((e as Error).message);
@@ -116,7 +124,7 @@ export function useAiLevel() {
         setSaving(false);
       }
     },
-    [mode, semi],
+    [mode, semi, saveError],
   );
 
   return { semi, setSemi, error, saving };

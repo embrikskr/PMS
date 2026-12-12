@@ -125,10 +125,13 @@ export function PageHeader({
   title,
   subtitle,
   actions,
+  translated,
 }: {
   title: string;
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
+  /** Siden er helt oversatt: da vises ikke «delvis oversatt»-merket. */
+  translated?: boolean;
 }) {
   const { locale, a } = useAppT();
   const tr = (x: string) => a.pageText[x] ?? x;
@@ -138,7 +141,7 @@ export function PageHeader({
         <h1 className="font-display text-2xl sm:text-[28px] font-semibold tracking-tight text-fjord-900">{tr(title)}</h1>
         {/* Embrik 12.12: ingen beskrivende undertekster under sidetitler. Bare faktaelementer (f.eks. kontaktinfo) vises. */}
         {subtitle && typeof subtitle !== "string" && <div className="mt-1 text-sm text-muted">{subtitle}</div>}
-        {locale !== "nb" && <p className="mt-2 inline-block rounded-lg bg-sand-100 px-2 py-1 text-xs text-muted">{a.partial}</p>}
+        {locale !== "nb" && !translated && <p className="mt-2 inline-block rounded-lg bg-sand-100 px-2 py-1 text-xs text-muted">{a.partial}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
