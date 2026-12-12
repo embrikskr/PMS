@@ -1,0 +1,138 @@
+export type ChannelId = "airbnb" | "booking" | "vrbo" | "expedia" | "google" | "direct";
+
+export type PropertyType = "Hytte" | "Leilighet" | "Rorbu" | "Lodge" | "Hus";
+
+export interface Property {
+  id: string;
+  name: string;
+  nickname: string;
+  type: PropertyType;
+  city: string;
+  region: string;
+  country: "Norge" | "Sverige" | "Danmark";
+  bedrooms: number;
+  beds: number;
+  bathrooms: number;
+  maxGuests: number;
+  baseRate: number;
+  minRate: number;
+  cleaningFee: number;
+  images: string[];
+  channels: ChannelId[];
+  rating: number;
+  reviewCount: number;
+  status: "aktiv" | "pause" | "utkast";
+  owner: string;
+  cleaner: string;
+  amenities: string[];
+  checkInTime: string;
+  checkOutTime: string;
+  lockType: string;
+  description: string;
+}
+
+export type BookingStatus = "bekreftet" | "forespørsel" | "avbestilt" | "innsjekket" | "fullført";
+
+export interface Booking {
+  id: string;
+  code: string;
+  propertyId: string;
+  guestId: string;
+  channel: ChannelId;
+  checkIn: Date;
+  checkOut: Date;
+  nights: number;
+  adults: number;
+  children: number;
+  status: BookingStatus;
+  accommodation: number;
+  cleaningFee: number;
+  channelFee: number;
+  taxes: number;
+  total: number;
+  paid: number;
+  createdAt: Date;
+  notes?: string;
+}
+
+export interface Guest {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  country: string;
+  flag: string;
+  language: "nb" | "en" | "de" | "sv" | "da" | "fr" | "nl";
+  avatar: string;
+  stays: number;
+  totalSpent: number;
+  tags: string[];
+  rating?: number;
+}
+
+export interface Message {
+  id: string;
+  from: "guest" | "host" | "system" | "ai";
+  text: string;
+  at: Date;
+  translated?: string;
+}
+
+export interface Conversation {
+  id: string;
+  bookingId: string;
+  guestId: string;
+  channel: ChannelId;
+  unread: boolean;
+  priority: "høy" | "normal" | "lav";
+  topic: string;
+  messages: Message[];
+}
+
+export type TaskStatus = "todo" | "doing" | "done";
+export type TaskType = "Vask" | "Vedlikehold" | "Inspeksjon" | "Brøyting" | "Påfyll" | "Innsjekk";
+
+export interface Task {
+  id: string;
+  title: string;
+  type: TaskType;
+  propertyId: string;
+  bookingId?: string;
+  assignee: string;
+  due: Date;
+  status: TaskStatus;
+  priority: "høy" | "normal" | "lav";
+  checklist: { label: string; done: boolean }[];
+  autoCreated?: boolean;
+  cost?: number;
+}
+
+export interface Review {
+  id: string;
+  bookingId: string;
+  propertyId: string;
+  guestId: string;
+  channel: ChannelId;
+  rating: number;
+  text: string;
+  at: Date;
+  response?: string;
+  categories: { label: string; score: number }[];
+}
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  role: string;
+  avatar: string;
+  phone: string;
+}
+
+export interface Expense {
+  id: string;
+  date: Date;
+  propertyId: string;
+  category: string;
+  description: string;
+  amount: number;
+}

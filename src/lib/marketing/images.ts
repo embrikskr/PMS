@@ -1,0 +1,115 @@
+/**
+ * Midlertidige bilder fra Unsplash (Unsplash-lisensen: gratis til kommersiell bruk,
+ * kreditering ikke påkrevd, men vi viser den på /om-oss#bildekreditt).
+ * Byttes ut med egne bilder av kundehytter når vi har dem.
+ */
+export type Photo = { src: string; alt: string; credit: string; page: string };
+
+const u = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&q=75`;
+
+export const photos = {
+  fjordCabins: {
+    src: u("photo-1792273879698-35387f47a4da"),
+    alt: "Hytter på svaberg ved en norsk fjord",
+    credit: "snap wander",
+    page: "https://unsplash.com/photos/opqG0UkQT1I",
+  },
+  stiltHouse: {
+    src: u("photo-1780682736698-5fe4c023d506"),
+    alt: "Rødt hus på påler over en stille fjord med fjell",
+    credit: "Danny Rienecker",
+    page: "https://unsplash.com/photos/zFvY4nanaDI",
+  },
+  rorbuer: {
+    src: u("photo-1780558030135-967048764e01"),
+    alt: "Røde rorbuer som speiler seg i klart fjordvann",
+    credit: "Danny Rienecker",
+    page: "https://unsplash.com/photos/0ZFrZ7b6aMc",
+  },
+  lofotenCabin: {
+    src: u("photo-1780558030008-b733d02d71a8"),
+    alt: "Rød hytte ved en bekk i Lofoten",
+    credit: "Danny Rienecker",
+    page: "https://unsplash.com/photos/LFindq-KkDY",
+  },
+  auroraCabin: {
+    src: u("photo-1643874626341-86b9b950a675"),
+    alt: "Hytte i snø med nordlys på himmelen",
+    credit: "Hendrik Morkel",
+    page: "https://unsplash.com/photos/wKZWT6rHjYQ",
+  },
+  snowCabin: {
+    src: u("photo-1795113084265-d2657bee952c"),
+    alt: "Hytte med lys i vinduet i snøen",
+    credit: "Christoph Nolte",
+    page: "https://unsplash.com/photos/bOMXuzwj14M",
+  },
+  bedroom: {
+    src: u("photo-1724582586413-6b69e1c94a17"),
+    alt: "Lyst soverom med seng og bord",
+    credit: "Prydumano Design",
+    page: "https://unsplash.com/photos/qPHpk6G9nik",
+  },
+  armchair: {
+    src: u("photo-1779801833909-bf9824b14e86"),
+    alt: "Lenestol med pledd i sollys",
+    credit: "Tuaans",
+    page: "https://unsplash.com/photos/ikyvN2DS0fA",
+  },
+  hostLaptop: {
+    src: u("photo-1758874384232-cfa79a5babf1"),
+    alt: "Smilende kvinne som jobber på laptop ved et skrivebord",
+    credit: "Vitaly Gariev",
+    page: "https://unsplash.com/photos/s3hlZ-gdfdQ",
+  },
+  workspace: {
+    src: u("photo-1488751045188-3c55bbf9a3fa"),
+    alt: "Person som jobber på laptop i et arbeidsrom",
+    credit: "Andrew Neel",
+    page: "https://unsplash.com/photos/QLqNalPe0RA",
+  },
+  copenhagen: {
+    src: u("photo-1531041233226-c8a14aea8f71"),
+    alt: "Fargerike bygårder i København",
+    credit: "Anton Karatkevich",
+    page: "https://unsplash.com/photos/RaRnuPiLHmc",
+  },
+  fireplace: {
+    src: u("photo-1631684113153-15c584212053"),
+    alt: "Stue med peis ved siden av et stort vindu",
+    credit: "Hans",
+    page: "https://unsplash.com/photos/wD4lm_XTrpU",
+  },
+  modernLiving: {
+    src: u("photo-1755264785187-021213668e14"),
+    alt: "Moderne stue med hengende peis og store vinduer",
+    credit: "Clay Banks",
+    page: "https://unsplash.com/photos/CqAkN-dg_-s",
+  },
+  team: {
+    src: u("photo-1758518727477-3885839edee7"),
+    alt: "Fire smilende kolleger i et moderne kontor",
+    credit: "Vitaly Gariev",
+    page: "https://unsplash.com/photos/khxA-NYntQ4",
+  },
+  redHouse: {
+    src: u("photo-1707550283340-6f47c3343a13"),
+    alt: "Rødt hus med fjell i bakgrunnen",
+    credit: "Mylène Haudebourg",
+    page: "https://unsplash.com/photos/N9U7T3eDx8w",
+  },
+  bedLaptop: {
+    src: u("photo-1545239352-fe85b425f611"),
+    alt: "Person på senga med laptop og kaffekopp",
+    credit: "Sincerely Media",
+    page: "https://unsplash.com/photos/o5Key-1HzaY",
+  },
+  harbourHouses: {
+    src: u("photo-1776523787778-3c8e2cd8c3d5"),
+    alt: "Hvite hus med røde tak som speiler seg i vannet",
+    credit: "vatsa",
+    page: "https://unsplash.com/photos/y62W4seltl8",
+  },
+} satisfies Record<string, Photo>;
+
+export type PhotoKey = keyof typeof photos;

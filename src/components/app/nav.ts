@@ -1,0 +1,72 @@
+import {
+  LayoutDashboard,
+  CalendarDays,
+  BookOpenCheck,
+  MessagesSquare,
+  ClipboardCheck,
+  Home,
+  Users,
+  Star,
+  TrendingUp,
+  Wallet,
+  BarChart3,
+  Share2,
+  Globe,
+  Workflow,
+  Sparkles,
+  Settings,
+  CreditCard,
+  type LucideIcon,
+} from "lucide-react";
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  badge?: string;
+}
+
+export const navGroups: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Drift",
+    items: [
+      { href: "/app", label: "Oversikt", icon: LayoutDashboard },
+      { href: "/app/kalender", label: "Kalender", icon: CalendarDays },
+      { href: "/app/bookinger", label: "Bookinger", icon: BookOpenCheck },
+      { href: "/app/innboks", label: "Innboks", icon: MessagesSquare, badge: "5" },
+      { href: "/app/oppgaver", label: "Oppgaver", icon: ClipboardCheck },
+    ],
+  },
+  {
+    label: "Portefølje",
+    items: [
+      { href: "/app/eiendommer", label: "Eiendommer", icon: Home },
+      { href: "/app/gjester", label: "Gjester", icon: Users },
+      { href: "/app/anmeldelser", label: "Anmeldelser", icon: Star },
+    ],
+  },
+  {
+    label: "Inntekter",
+    items: [
+      { href: "/app/prising", label: "Smart prising", icon: TrendingUp },
+      { href: "/app/okonomi", label: "Økonomi", icon: Wallet },
+      { href: "/app/betalinger", label: "Betalinger", icon: CreditCard },
+      { href: "/app/innsikt", label: "Innsikt", icon: BarChart3 },
+    ],
+  },
+  {
+    label: "Distribusjon",
+    items: [
+      { href: "/app/kanaler", label: "Kanaler", icon: Share2 },
+      { href: "/app/direktebooking", label: "Direktebooking", icon: Globe },
+      { href: "/app/automatisering", label: "Automatisering", icon: Workflow },
+    ],
+  },
+];
+
+export const bottomNav: NavItem[] = [
+  { href: "/app/ai", label: "Fjordly AI", icon: Sparkles },
+  { href: "/app/innstillinger", label: "Innstillinger", icon: Settings },
+];
+
+export const allNav = [...navGroups.flatMap((g) => g.items), ...bottomNav];
