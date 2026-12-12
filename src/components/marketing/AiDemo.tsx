@@ -62,7 +62,7 @@ export function AiDemo() {
   }, [active, s.los.length]);
 
   return (
-    <div className="rounded-lg border border-white/10 bg-white/[0.03] p-1.5">
+    <div className="rounded-xl bg-fjord-900/60 p-2 ring-1 ring-white/10 backdrop-blur">
       <div className="flex flex-wrap gap-1 p-1">
         {scenarios.map((sc, i) => (
           <button
@@ -70,8 +70,8 @@ export function AiDemo() {
             type="button"
             onClick={() => setActive(i)}
             className={clsx(
-              "inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition",
-              i === active ? "bg-white text-fjord-900" : "text-fjord-300 hover:text-white",
+              "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition",
+              i === active ? "bg-white text-fjord-900" : "text-fjord-100 hover:bg-white/10",
             )}
           >
             <sc.icon className="h-4 w-4" aria-hidden />
@@ -79,17 +79,17 @@ export function AiDemo() {
           </button>
         ))}
       </div>
-      <div className="mt-1.5 min-h-[300px] rounded-md bg-sand-50 p-5 sm:p-6">
-        <p className="font-mono text-[11px] tracking-[0.04em] text-muted">{s.user.who}</p>
-        <p className="mt-1.5 max-w-[85%] rounded-lg rounded-tl-sm bg-white px-4 py-3 text-ink ring-1 ring-fjord-900/[0.07]">{s.user.text}</p>
+      <div className="mt-1 min-h-[300px] rounded-lg bg-white p-5 sm:p-6">
+        <p className="text-xs font-medium text-muted">{s.user.who}</p>
+        <p className="mt-1.5 max-w-[85%] rounded-2xl rounded-tl-sm bg-sand-100 px-4 py-3 text-ink">{s.user.text}</p>
         <div className="mt-5 flex justify-end">
           <div className="max-w-[90%]">
-            <p className="flex items-center justify-end gap-1.5 font-mono text-[11px] font-medium text-sol-500">
+            <p className="flex items-center justify-end gap-1.5 text-xs font-semibold text-nordlys">
               <Sparkles className="h-3.5 w-3.5" aria-hidden /> Los
             </p>
-            <p className="mt-1.5 rounded-lg rounded-tr-sm bg-fjord-900 px-4 py-3 leading-relaxed text-white" aria-live="polite">
+            <p className="mt-1.5 rounded-2xl rounded-tr-sm bg-fjord-800 px-4 py-3 leading-relaxed text-white" aria-live="polite">
               {s.los.slice(0, shown)}
-              {shown < s.los.length && <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-sol-400 align-middle" />}
+              {shown < s.los.length && <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-sol-300 align-middle" />}
             </p>
             <p className="mt-2 text-right text-xs text-muted">{s.note}</p>
           </div>

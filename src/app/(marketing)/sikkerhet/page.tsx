@@ -3,7 +3,7 @@ import { Database, KeyRound, Lock, ServerCog, ShieldCheck, UserCheck } from "luc
 import { Container, PageHero } from "@/components/marketing/ui";
 import { CtaBand } from "@/components/marketing/sections";
 
-export const metadata: Metadata = { title: "Sikkerhet og personvern", description: "Data lagret i EU, kryptering og GDPR. Slik beskytter Birchstay dine og gjestenes data." };
+export const metadata: Metadata = { title: "Sikkerhet og personvern", description: "Data lagret i EU, kryptering og GDPR. Slik beskytter Fjordly dine og gjestenes data." };
 
 export default function SecurityPage() {
   return (

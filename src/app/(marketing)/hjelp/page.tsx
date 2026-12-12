@@ -4,7 +4,7 @@ import { Search, BookOpen, MessageCircle } from "lucide-react";
 import { Container, Eyebrow } from "@/components/marketing/ui";
 import { helpTopics } from "@/lib/marketing/content";
 
-export const metadata: Metadata = { title: "Hjelpesenter", description: "Svar på spørsmål om Birchstay: kom i gang, kanaler, Los AI, betaling og mer." };
+export const metadata: Metadata = { title: "Hjelpesenter", description: "Svar på spørsmål om Fjordly: kom i gang, kanaler, Los AI, betaling og mer." };
 
 export default function HelpPage() {
   return (

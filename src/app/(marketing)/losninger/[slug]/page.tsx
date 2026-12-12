@@ -42,7 +42,7 @@ export default async function SolutionPage({ params }: Props) {
             </ul>
           </div>
           <div className="rounded-xl bg-fjord-800 p-8 text-white sm:p-10">
-            <p className="text-sm font-semibold uppercase tracking-wider text-sol-300">Med Birchstay</p>
+            <p className="text-sm font-semibold uppercase tracking-wider text-sol-300">Med Fjordly</p>
             <ul className="mt-6 space-y-6">
               {s.points.map((p) => (
                 <li key={p.title} className="flex items-start gap-3">

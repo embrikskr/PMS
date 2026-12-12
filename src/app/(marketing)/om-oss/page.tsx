@@ -4,7 +4,7 @@ import { Container, Photo, SectionHeading, PageHero, Button } from "@/components
 import { CtaBand } from "@/components/marketing/sections";
 import { photos } from "@/lib/marketing/images";
 
-export const metadata: Metadata = { title: "Om oss", description: "Birchstay er et nordisk selskap som lager utleiesystem for hytter og leiligheter." };
+export const metadata: Metadata = { title: "Om oss", description: "Fjordly er et nordisk selskap som lager utleiesystem for hytter og leiligheter." };
 
 export default function AboutPage() {
   return (
@@ -12,7 +12,7 @@ export default function AboutPage() {
       <PageHero
         eyebrow="Om oss"
         title="Vi lager verktøyet vi selv savnet."
-        text="Birchstay startet med en hytte, tre kanaler og et regneark som aldri stemte. Nå bygger vi utleiesystemet vi skulle ønske fantes: enkelt, nordisk og ærlig."
+        text="Fjordly startet med en hytte, tre kanaler og et regneark som aldri stemte. Nå bygger vi utleiesystemet vi skulle ønske fantes: enkelt, nordisk og ærlig."
         photo="redHouse"
       />
       <section className="py-20 sm:py-28">
@@ -27,7 +27,7 @@ export default function AboutPage() {
               Her leier vi ut hytter med vedovn og badstue, leiligheter i byen i fellesferien og rorbuer til turister som kommer for nordlyset. Vi
               betaler med Vipps og Swish, og vi vil at dataene våre skal bli i Europa.
             </p>
-            <p>Birchstay er bygget for akkurat det, med AI i bunnen fra første dag.</p>
+            <p>Fjordly er bygget for akkurat det, med AI i bunnen fra første dag.</p>
           </div>
         </Container>
       </section>

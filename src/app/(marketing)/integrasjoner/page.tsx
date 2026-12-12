@@ -6,7 +6,7 @@ import { CtaBand } from "@/components/marketing/sections";
 
 export const metadata: Metadata = {
   title: "Integrasjoner",
-  description: "Koble Birchstay til Airbnb, Booking.com, Vrbo, Vipps, Stripe, Fiken, smartlåser og mer.",
+  description: "Koble Fjordly til Airbnb, Booking.com, Vrbo, Vipps, Stripe, Fiken, smartlåser og mer.",
 };
 
 export default function IntegrationsPage() {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Container, PageHero } from "@/components/marketing/ui";
 import { LeadForm } from "@/components/marketing/LeadForm";
 
-export const metadata: Metadata = { title: "Kontakt oss", description: "Spørsmål om Birchstay? Skriv til oss, så svarer et menneske." };
+export const metadata: Metadata = { title: "Kontakt oss", description: "Spørsmål om Fjordly? Skriv til oss, så svarer et menneske." };
 
 export default function ContactPage() {
   return (
@@ -14,7 +14,7 @@ export default function ContactPage() {
         <Container className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
           <div className="space-y-4">
             {[
-              { icon: Mail, t: "E-post", d: "hei@birchstay.com", href: "mailto:hei@birchstay.com" },
+              { icon: Mail, t: "E-post", d: "hei@fjordly.no", href: "mailto:hei@fjordly.no" },
               { icon: MessageCircle, t: "Chat", d: "Nede i hjørnet når du er logget inn", href: "/logg-inn" },
               { icon: LifeBuoy, t: "Hjelpesenter", d: "Svar på det meste, døgnet rundt", href: "/hjelp" },
               { icon: MapPin, t: "Adresse", d: "Oslo, Norge", href: undefined },
@@ -43,7 +43,7 @@ export default function ContactPage() {
             fields={[
               { name: "navn", label: "Navn", required: true, half: true },
               { name: "epost", label: "E-post", type: "email", required: true, half: true },
-              { name: "emne", label: "Hva gjelder det?", type: "select", options: ["Spørsmål om Birchstay", "Support", "Salg og byrå", "API og integrasjoner", "Presse", "Annet"], required: true },
+              { name: "emne", label: "Hva gjelder det?", type: "select", options: ["Spørsmål om Fjordly", "Support", "Salg og byrå", "API og integrasjoner", "Presse", "Annet"], required: true },
               { name: "melding", label: "Melding", type: "textarea", required: true },
             ]}
           />

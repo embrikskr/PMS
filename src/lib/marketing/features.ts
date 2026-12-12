@@ -49,10 +49,10 @@ export const features: Feature[] = [
       { title: "Lås datoer på tvers", text: "En booking på én kanal stenger datoene på alle andre i løpet av sekunder, ikke timer." },
       { title: "Felles annonsetekst", text: "Skriv beskrivelsen én gang på norsk, og la Los oversette og tilpasse den til hver kanal." },
     ],
-    steps: ["Koble til kanalene dine", "Birchstay henter eksisterende bookinger", "Sett regler for pris og minimumsnetter", "Alt holdes i synk automatisk"],
+    steps: ["Koble til kanalene dine", "Fjordly henter eksisterende bookinger", "Sett regler for pris og minimumsnetter", "Alt holdes i synk automatisk"],
     faq: [
       { q: "Hva er forskjellen på iCal og API?", a: "iCal deler bare opptatt/ledig, og oppdateres hvert 5.–30. minutt. API-tilkobling sender priser, restriksjoner, gjestedata og meldinger begge veier i sanntid." },
-      { q: "Mister jeg anmeldelsene mine på Airbnb?", a: "Nei. Annonsene dine blir liggende som før. Birchstay kobler seg på de eksisterende annonsene." },
+      { q: "Mister jeg anmeldelsene mine på Airbnb?", a: "Nei. Annonsene dine blir liggende som før. Fjordly kobler seg på de eksisterende annonsene." },
     ],
   },
   {
@@ -116,7 +116,7 @@ export const features: Feature[] = [
       { title: "Nordiske sesonger", text: "Vinterferie, påske, fellesferie og jul vektes riktig for fjell, kyst og by." },
       { title: "Siste-liten og tidligbooking", text: "Senk prisen automatisk for ledige netter nær ankomst, eller belønn tidlige gjester." },
       { title: "Gulv og tak", text: "Sett minste- og høyestepris per enhet, så skjer det aldri noe du ikke vil." },
-      { title: "Koble PriceLabs om du vil", text: "Bruker du allerede et eksternt prisverktøy? Det fungerer fint sammen med Birchstay." },
+      { title: "Koble PriceLabs om du vil", text: "Bruker du allerede et eksternt prisverktøy? Det fungerer fint sammen med Fjordly." },
     ],
   },
   {

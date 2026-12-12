@@ -3,7 +3,7 @@ import { Brush, Calculator, Building2, Plug } from "lucide-react";
 import { Container, PageHero, SectionHeading } from "@/components/marketing/ui";
 import { LeadForm } from "@/components/marketing/LeadForm";
 
-export const metadata: Metadata = { title: "Partnere", description: "Bli partner med Birchstay: renhold, regnskap, byråer og teknologi." };
+export const metadata: Metadata = { title: "Partnere", description: "Bli partner med Fjordly: renhold, regnskap, byråer og teknologi." };
 
 export default function PartnersPage() {
   return (
@@ -15,7 +15,7 @@ export default function PartnersPage() {
             {[
               { icon: Brush, t: "Renholdsbyråer", d: "Få oppdrag rett i mobilen og bli anbefalt til utleiere i ditt område." },
               { icon: Calculator, t: "Regnskapsførere", d: "Gratis tilgang til kundenes rapporter og eksport til regnskapssystemet." },
-              { icon: Building2, t: "Eiendomsmeglere og byråer", d: "Anbefal Birchstay og få provisjon på hver kunde." },
+              { icon: Building2, t: "Eiendomsmeglere og byråer", d: "Anbefal Fjordly og få provisjon på hver kunde." },
               { icon: Plug, t: "Teknologipartnere", d: "Bygg en integrasjon og nå nordiske utleiere." },
             ].map(({ icon: Icon, t, d }) => (
               <div key={t} className="rounded-xl bg-white p-7 ring-1 ring-fjord-800/5">

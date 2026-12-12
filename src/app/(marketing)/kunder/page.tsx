@@ -3,15 +3,15 @@ import { Gift, MessagesSquare, Rocket, Users } from "lucide-react";
 import { Container, PageHero, SectionHeading } from "@/components/marketing/ui";
 import { LeadForm } from "@/components/marketing/LeadForm";
 
-export const metadata: Metadata = { title: "Pilotprogram", description: "Bli pilotkunde: bruk Birchstay gratis i seks måneder og form produktet sammen med oss." };
+export const metadata: Metadata = { title: "Pilotprogram", description: "Bli pilotkunde: bruk Fjordly gratis i seks måneder og form produktet sammen med oss." };
 
 export default function PilotPage() {
   return (
     <>
       <PageHero
         eyebrow="Pilotprogram"
-        title="Bli med fra start. Form Birchstay sammen med oss."
-        text="Vi søker 25 utleiere i Norden som vil bruke Birchstay gratis i seks måneder. Til gjengjeld ber vi om ærlige tilbakemeldinger, også de ubehagelige."
+        title="Bli med fra start. Form Fjordly sammen med oss."
+        text="Vi søker 25 utleiere i Norden som vil bruke Fjordly gratis i seks måneder. Til gjengjeld ber vi om ærlige tilbakemeldinger, også de ubehagelige."
         photo="lofotenCabin"
       />
       <section className="py-20 sm:py-28">
