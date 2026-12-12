@@ -278,6 +278,74 @@ export type Database = {
           },
         ]
       }
+      billing_offers: {
+        Row: {
+          id: string
+          organization_id: string
+          customer_name: string
+          plan: Database["public"]["Enums"]["subscription_plan"]
+          status: string
+          pricing: string
+          amount_minor: number
+          billing_interval: string
+          units: number
+          direct_booking_fee_bps: number | null
+          trial_days: number
+          note: string | null
+          valid_until: string | null
+          stripe_price_id: string | null
+          created_by: string | null
+          created_at: string
+          accepted_at: string | null
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          customer_name: string
+          plan: Database["public"]["Enums"]["subscription_plan"]
+          status?: string
+          pricing: string
+          amount_minor: number
+          billing_interval?: string
+          units: number
+          direct_booking_fee_bps?: number | null
+          trial_days?: number
+          note?: string | null
+          valid_until?: string | null
+          stripe_price_id?: string | null
+          created_by?: string | null
+          created_at?: string
+          accepted_at?: string | null
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          customer_name?: string
+          plan?: Database["public"]["Enums"]["subscription_plan"]
+          status?: string
+          pricing?: string
+          amount_minor?: number
+          billing_interval?: string
+          units?: number
+          direct_booking_fee_bps?: number | null
+          trial_days?: number
+          note?: string | null
+          valid_until?: string | null
+          stripe_price_id?: string | null
+          created_by?: string | null
+          created_at?: string
+          accepted_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "billing_offers_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       booking_conflicts: {
         Row: {
           id: string
@@ -1099,6 +1167,161 @@ export type Database = {
           },
         ]
       }
+      invoice_lines: {
+        Row: {
+          id: string
+          invoice_id: string
+          organization_id: string
+          position: number
+          description: string
+          quantity: number
+          unit_net_minor: number
+          net_minor: number
+          vat_rate: number
+          vat_minor: number
+          gross_minor: number
+        }
+        Insert: {
+          id?: string
+          invoice_id: string
+          organization_id: string
+          position: number
+          description: string
+          quantity?: number
+          unit_net_minor: number
+          net_minor: number
+          vat_rate: number
+          vat_minor: number
+          gross_minor: number
+        }
+        Update: {
+          id?: string
+          invoice_id?: string
+          organization_id?: string
+          position?: number
+          description?: string
+          quantity?: number
+          unit_net_minor?: number
+          net_minor?: number
+          vat_rate?: number
+          vat_minor?: number
+          gross_minor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_lines_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_lines_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoices: {
+        Row: {
+          id: string
+          organization_id: string
+          payment_id: string | null
+          booking_id: string | null
+          kind: Database["public"]["Enums"]["invoice_kind"]
+          credits_invoice_id: string | null
+          number: string
+          issue_date: string
+          due_date: string | null
+          currency: string
+          seller: Json
+          buyer: Json
+          net_minor: number
+          vat_minor: number
+          gross_minor: number
+          vat_by_rate: Json
+          vat_label: string
+          paid_minor: number
+          note: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          payment_id?: string | null
+          booking_id?: string | null
+          kind: Database["public"]["Enums"]["invoice_kind"]
+          credits_invoice_id?: string | null
+          number: string
+          issue_date?: string
+          due_date?: string | null
+          currency: string
+          seller: Json
+          buyer: Json
+          net_minor: number
+          vat_minor: number
+          gross_minor: number
+          vat_by_rate: Json
+          vat_label?: string
+          paid_minor?: number
+          note?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          payment_id?: string | null
+          booking_id?: string | null
+          kind?: Database["public"]["Enums"]["invoice_kind"]
+          credits_invoice_id?: string | null
+          number?: string
+          issue_date?: string
+          due_date?: string | null
+          currency?: string
+          seller?: Json
+          buyer?: Json
+          net_minor?: number
+          vat_minor?: number
+          gross_minor?: number
+          vat_by_rate?: Json
+          vat_label?: string
+          paid_minor?: number
+          note?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_credits_invoice_id_fkey"
+            columns: ["credits_invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       message_templates: {
         Row: {
           id: string
@@ -1537,6 +1760,213 @@ export type Database = {
           },
         ]
       }
+      payment_accounts: {
+        Row: {
+          organization_id: string
+          legal_name: string | null
+          bank_account: string | null
+          prices_include_vat: boolean
+          stripe_account_id: string | null
+          stripe_charges_enabled: boolean
+          vipps_msn: string | null
+          invoice_prefix: string
+          next_invoice_number: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          organization_id: string
+          legal_name?: string | null
+          bank_account?: string | null
+          prices_include_vat?: boolean
+          stripe_account_id?: string | null
+          stripe_charges_enabled?: boolean
+          vipps_msn?: string | null
+          invoice_prefix?: string
+          next_invoice_number?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          organization_id?: string
+          legal_name?: string | null
+          bank_account?: string | null
+          prices_include_vat?: boolean
+          stripe_account_id?: string | null
+          stripe_charges_enabled?: boolean
+          vipps_msn?: string | null
+          invoice_prefix?: string
+          next_invoice_number?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_accounts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_events: {
+        Row: {
+          id: string
+          organization_id: string | null
+          payment_id: string | null
+          provider: Database["public"]["Enums"]["payment_provider"]
+          type: string
+          external_id: string
+          payload: Json
+          received_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id?: string | null
+          payment_id?: string | null
+          provider: Database["public"]["Enums"]["payment_provider"]
+          type: string
+          external_id: string
+          payload: Json
+          received_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string | null
+          payment_id?: string | null
+          provider?: Database["public"]["Enums"]["payment_provider"]
+          type?: string
+          external_id?: string
+          payload?: Json
+          received_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_events_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          id: string
+          organization_id: string
+          booking_id: string | null
+          property_id: string | null
+          provider: Database["public"]["Enums"]["payment_provider"] | null
+          status: Database["public"]["Enums"]["payment_status"]
+          currency: string
+          amount_minor: number
+          authorized_minor: number
+          captured_minor: number
+          refunded_minor: number
+          application_fee_minor: number
+          description: string
+          guest_name: string
+          guest_email: string | null
+          guest_phone: string | null
+          stay: Json
+          quote: Json
+          provider_reference: string | null
+          provider_payment_id: string | null
+          redirect_url: string | null
+          expires_at: string | null
+          paid_at: string | null
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          booking_id?: string | null
+          property_id?: string | null
+          provider?: Database["public"]["Enums"]["payment_provider"] | null
+          status?: Database["public"]["Enums"]["payment_status"]
+          currency: string
+          amount_minor: number
+          authorized_minor?: number
+          captured_minor?: number
+          refunded_minor?: number
+          application_fee_minor?: number
+          description: string
+          guest_name: string
+          guest_email?: string | null
+          guest_phone?: string | null
+          stay: Json
+          quote: Json
+          provider_reference?: string | null
+          provider_payment_id?: string | null
+          redirect_url?: string | null
+          expires_at?: string | null
+          paid_at?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          booking_id?: string | null
+          property_id?: string | null
+          provider?: Database["public"]["Enums"]["payment_provider"] | null
+          status?: Database["public"]["Enums"]["payment_status"]
+          currency?: string
+          amount_minor?: number
+          authorized_minor?: number
+          captured_minor?: number
+          refunded_minor?: number
+          application_fee_minor?: number
+          description?: string
+          guest_name?: string
+          guest_email?: string | null
+          guest_phone?: string | null
+          stay?: Json
+          quote?: Json
+          provider_reference?: string | null
+          provider_payment_id?: string | null
+          redirect_url?: string | null
+          expires_at?: string | null
+          paid_at?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           id: string
@@ -1794,6 +2224,53 @@ export type Database = {
           },
         ]
       }
+      quote_requests: {
+        Row: {
+          id: string
+          organization_id: string
+          units: number
+          contact_name: string
+          email: string
+          phone: string | null
+          message: string | null
+          status: string
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          units: number
+          contact_name: string
+          email: string
+          phone?: string | null
+          message?: string | null
+          status?: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          units?: number
+          contact_name?: string
+          email?: string
+          phone?: string | null
+          message?: string | null
+          status?: string
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rate_plans: {
         Row: {
           id: string
@@ -1853,6 +2330,67 @@ export type Database = {
             columns: ["unit_id"]
             isOneToOne: false
             referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      refunds: {
+        Row: {
+          id: string
+          organization_id: string
+          payment_id: string
+          amount_minor: number
+          reason: string
+          status: string
+          provider_refund_id: string | null
+          credit_note_id: string | null
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          payment_id: string
+          amount_minor: number
+          reason: string
+          status?: string
+          provider_refund_id?: string | null
+          credit_note_id?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          payment_id?: string
+          amount_minor?: number
+          reason?: string
+          status?: string
+          provider_refund_id?: string | null
+          credit_note_id?: string | null
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "refunds_credit_note_id_fkey"
+            columns: ["credit_note_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "refunds_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "refunds_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
             referencedColumns: ["id"]
           },
         ]
@@ -1948,6 +2486,72 @@ export type Database = {
             columns: ["property_id"]
             isOneToOne: false
             referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscriptions: {
+        Row: {
+          organization_id: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          plan: Database["public"]["Enums"]["subscription_plan"]
+          billing_interval: string
+          status: Database["public"]["Enums"]["subscription_status"]
+          units: number
+          current_period_end: string | null
+          cancel_at_period_end: boolean
+          trial_ends_at: string | null
+          offer_id: string | null
+          direct_booking_fee_bps: number | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          organization_id: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          plan?: Database["public"]["Enums"]["subscription_plan"]
+          billing_interval?: string
+          status?: Database["public"]["Enums"]["subscription_status"]
+          units?: number
+          current_period_end?: string | null
+          cancel_at_period_end?: boolean
+          trial_ends_at?: string | null
+          offer_id?: string | null
+          direct_booking_fee_bps?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          organization_id?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          plan?: Database["public"]["Enums"]["subscription_plan"]
+          billing_interval?: string
+          status?: Database["public"]["Enums"]["subscription_status"]
+          units?: number
+          current_period_end?: string | null
+          cancel_at_period_end?: boolean
+          trial_ends_at?: string | null
+          offer_id?: string | null
+          direct_booking_fee_bps?: number | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "billing_offers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -2325,6 +2929,7 @@ export type Database = {
       get_published_guidebook: { Args: { token: string }; Returns: Json }
       has_org_role: { Args: { org: string; roles: Database["public"]["Enums"]["org_role"][] }; Returns: boolean }
       is_org_member: { Args: { org: string }; Returns: boolean }
+      next_invoice_number: { Args: { org: string; kind: Database["public"]["Enums"]["invoice_kind"] }; Returns: string }
       slugify: { Args: { input: string }; Returns: string }
       unit_is_available: { Args: { p_unit: string; p_check_in: string; p_check_out: string; p_ignore_booking?: string }; Returns: boolean }
       user_org_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
@@ -2337,14 +2942,18 @@ export type Database = {
       channel_id: "airbnb" | "booking" | "vrbo" | "expedia" | "google" | "direct" | "other"
       conversation_status: "open" | "pending" | "closed"
       expense_category: "cleaning" | "maintenance" | "supplies" | "utilities" | "commission" | "tax" | "insurance" | "software" | "other"
+      invoice_kind: "invoice" | "receipt" | "credit_note"
       message_direction: "inbound" | "outbound"
       message_medium: "channel" | "email" | "sms" | "whatsapp" | "internal"
       message_sender: "guest" | "user" | "ai" | "system"
       message_status: "draft" | "scheduled" | "queued" | "sent" | "delivered" | "read" | "failed"
       org_role: "owner" | "admin" | "manager" | "staff" | "cleaner"
+      payment_provider: "stripe" | "vipps" | "swish" | "demo" | "manual"
+      payment_status: "requires_payment" | "pending" | "authorized" | "paid" | "partially_refunded" | "refunded" | "cancelled" | "failed" | "expired"
       property_status: "draft" | "active" | "inactive" | "archived"
       property_type: "cabin" | "apartment" | "house" | "room" | "villa" | "studio" | "other"
       subscription_plan: "trial" | "starter" | "pro" | "business"
+      subscription_status: "trialing" | "active" | "past_due" | "canceled" | "incomplete" | "incomplete_expired" | "unpaid" | "paused"
       task_priority: "low" | "normal" | "high" | "urgent"
       task_status: "todo" | "in_progress" | "done" | "cancelled"
       task_type: "cleaning" | "maintenance" | "inspection" | "check_in" | "check_out" | "laundry" | "restock" | "other"
