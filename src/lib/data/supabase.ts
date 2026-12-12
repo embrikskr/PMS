@@ -1054,6 +1054,17 @@ export class SupabasePublicRepo implements PublicRepo {
     return r ? mapOrg(r) : null;
   }
 
+  async getOrgByDomain(host: string) {
+    if (!host) return null;
+    const { data } = await this.admin
+      .from("organizations")
+      .select("*")
+      .eq("settings->website->published->>customDomain", host.toLowerCase())
+      .limit(1)
+      .maybeSingle();
+    return data ? mapOrg(data) : null;
+  }
+
   async getPublicListings(slug: string): Promise<PublicListing[]> {
     const org = await this.orgRow(slug);
     if (!org) return [];

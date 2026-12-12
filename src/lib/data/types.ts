@@ -236,6 +236,8 @@ export interface PublicListing {
 export interface PublicRepo {
   mode: DataMode;
   getOrg(orgSlug: string): Promise<OrgInfo | null>;
+  /** Organisasjonen som har publisert nettsiden sin på dette egne domenet (settings.website.published.customDomain). */
+  getOrgByDomain(host: string): Promise<OrgInfo | null>;
   getPublicListings(orgSlug: string): Promise<PublicListing[]>;
   getPublicListing(orgSlug: string, propertyId: string): Promise<PublicListing | null>;
   busyNights(propertyId: string, from: Date, to: Date): Promise<string[]>;

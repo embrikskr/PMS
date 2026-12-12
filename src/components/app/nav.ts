@@ -25,6 +25,7 @@ import {
   Plug,
   Scale,
   FilePen,
+  LayoutTemplate,
   type LucideIcon,
 } from "lucide-react";
 
@@ -74,6 +75,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
     label: "Distribusjon",
     items: [
       { href: "/app/kanaler", label: "Kanaler", icon: Share2 },
+      { href: "/app/nettside", label: "Nettside", icon: LayoutTemplate },
       { href: "/app/direktebooking", label: "Direktebooking", icon: Globe },
       { href: "/app/automatisering", label: "Automatisering", icon: Workflow },
       { href: "/app/guidebok", label: "Gjesteguide", icon: BookOpen },

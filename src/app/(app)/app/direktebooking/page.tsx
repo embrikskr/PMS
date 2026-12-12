@@ -1,30 +1,31 @@
 "use client";
-import { useState } from "react";
-import { Copy, ExternalLink, Globe, Palette, Percent, Star, Tag, Code2 } from "lucide-react";
+import Link from "next/link";
+import { Copy, ExternalLink, Globe, LayoutTemplate, Palette, Percent, Star, Tag, Code2 } from "lucide-react";
 import { Badge, Button, Card, CardHeader, PageHeader, Photo, Toggle } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
 import { kr } from "@/lib/app/format";
 import { img } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
+import { SITES_DOMAIN } from "@/lib/site/config";
 
-const accents = ["#0f3d3e", "#7c5cff", "#b2701f", "#1A4FA3", "#be123c"];
 
 export default function DirectBookingPage() {
   const { properties, org } = useData();
-  const [accent, setAccent] = useState(accents[0]);
-  const [title, setTitle] = useState("Nordic Hosts");
+  const site = (org.settings?.website as { published?: { name?: string; primary?: string } } | undefined)?.published;
+  const accent = site?.primary ?? "#0f3d3e";
+  const title = site?.name ?? org.name;
   return (
     <div>
       <PageHeader
         title="Direktebooking"
         subtitle="Din egen bookingside uten provisjon. Gjestene betaler med Vipps, kort eller faktura."
-        actions={<><a href={`/book/${org.slug}`} target="_blank" rel="noreferrer"><Button><ExternalLink className="h-4 w-4" />Åpne siden</Button></a><Button variant="primary">Publiser endringer</Button></>}
+        actions={<><a href={`/s/${org.slug}`} target="_blank" rel="noreferrer"><Button><ExternalLink className="h-4 w-4" />Åpne siden</Button></a><Link href="/app/nettside"><Button variant="primary"><LayoutTemplate className="h-4 w-4" />Rediger nettsiden</Button></Link></>}
       />
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <Card className="overflow-hidden">
           <div className="flex items-center gap-2 border-b border-sand-200 bg-sand-50 px-4 py-2">
             <span className="h-2.5 w-2.5 rounded-full bg-rose-300" /><span className="h-2.5 w-2.5 rounded-full bg-sol-300" /><span className="h-2.5 w-2.5 rounded-full bg-emerald-300" />
-            <span className="ml-3 flex-1 rounded-md bg-white px-3 py-1 text-xs text-muted ring-1 ring-sand-200">{`fjordly.no/book/${org.slug}`}</span>
+            <span className="ml-3 flex-1 rounded-md bg-white px-3 py-1 text-xs text-muted ring-1 ring-sand-200">{`${org.slug}.${SITES_DOMAIN}`}</span>
           </div>
           <div className="relative h-64">
             <Photo src={img("1506974210756-8e1b8985d348", 1600)} alt="" className="absolute inset-0 h-full w-full" />
@@ -55,13 +56,10 @@ export default function DirectBookingPage() {
         </Card>
 
         <div className="space-y-6">
-          <Card>
-            <CardHeader title="Utseende" icon={<Palette className="h-4 w-4 text-fjord-500" />} />
-            <div className="space-y-4 px-5 pb-5">
-              <label className="block"><span className="text-xs font-medium text-muted">Navn på siden</span><input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 h-10 w-full rounded-xl px-3 text-sm ring-1 ring-sand-300" /></label>
-              <div><span className="text-xs font-medium text-muted">Aksentfarge</span><div className="mt-1 flex gap-2">{accents.map((a) => <button key={a} onClick={() => setAccent(a)} className="h-8 w-8 rounded-full ring-2 ring-offset-2 cursor-pointer" style={{ background: a, ["--tw-ring-color" as string]: accent === a ? a : "transparent" }} aria-label={a} />)}</div></div>
-              <label className="block"><span className="text-xs font-medium text-muted">Eget domene</span><div className="mt-1 flex items-center gap-2"><Globe className="h-4 w-4 text-muted" /><input defaultValue="book.nordichosts.no" className="h-10 flex-1 rounded-xl px-3 text-sm ring-1 ring-sand-300" /></div></label>
-            </div>
+          <Card className="p-5">
+            <p className="flex items-center gap-2 text-sm font-semibold"><Palette className="h-4 w-4 text-fjord-500" />Nettside</p>
+            <p className="mt-1 text-xs text-muted">Mal, farger, logo, tekster og eget domene styrer du i nettsidebyggeren.</p>
+            <Link href="/app/nettside" className="mt-3 inline-flex"><Button size="sm"><Globe className="h-3.5 w-3.5" />Åpne nettsidebyggeren</Button></Link>
           </Card>
           <Card>
             <CardHeader title="Betaling" />

@@ -6,7 +6,7 @@
  */
 import { useCallback, useState } from "react";
 
-export type AiTask = "reply" | "summary" | "pricing" | "listing" | "review" | "brief" | "chat" | "translate";
+export type AiTask = "reply" | "summary" | "pricing" | "listing" | "website" | "review" | "brief" | "chat" | "translate";
 
 export interface AiResult {
   text: string;
@@ -122,6 +122,21 @@ function demo(task: AiTask, i: Input): Omit<AiResult, "source"> {
       return {
         text: `${p.name} – ${(p.amenities ?? []).slice(0, 3).join(", ").toLowerCase()}\n\n${p.description} Her våkner du til stillhet og natur, men har likevel alt du trenger: ${(p.amenities ?? []).join(", ").toLowerCase()}. Plass til ${p.maxGuests} gjester fordelt på ${p.bedrooms} soverom.\n\nSelvinnsjekk med ${String(p.lockType ?? "kodelås").toLowerCase()}, og du får personlige tips om området fra oss før ankomst.`,
       };
+    }
+    case "website": {
+      const units: { city?: string; type?: string }[] = i.units ?? [];
+      const cities = [...new Set(units.map((u) => u.city).filter(Boolean))] as string[];
+      const where = cities.length > 3 ? "Norden" : cities.length > 2 ? `${cities.slice(0, -1).join(", ")} og ${cities.at(-1)}` : cities.join(" og ") || "Norden";
+      const list = cities.length > 3 ? `${cities.slice(0, 3).join(", ")} og flere steder` : where;
+      const name = i.business?.name ?? "oss";
+      const data = {
+        heroTitle: cities.length === 1 ? `Bo godt i ${cities[0]}` : `Steder å bo i ${where}`,
+        heroSubtitle: `${units.length} steder i ${list}. Book direkte hos ${name}, så får du beste pris og svar fra en ekte vert.`,
+        highlights: ["Beste pris når du booker her", "Betal trygt med Vipps eller kort", "Personlig svar fra verten"],
+        aboutText: `Vi i ${name} leier ut ${units.length} steder i ${list}. Vi kjenner hvert sted godt, og vi passer på at alt er rent og klart når du kommer.\n\nBooker du direkte hos oss, betaler du ingen gebyrer til mellomledd. Har du spørsmål før eller under oppholdet, svarer vi selv.`,
+        seoDescription: `Book overnatting i ${where} direkte hos ${name}. Beste pris, trygg betaling og personlig service.`.slice(0, 155),
+      };
+      return { text: i.field === "aboutText" ? data.aboutText : data.heroSubtitle, data };
     }
     case "review": {
       const r = Number(i.rating ?? 5);

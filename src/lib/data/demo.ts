@@ -452,7 +452,11 @@ export class DemoPublicRepo implements PublicRepo {
   mode = "demo" as const;
   private repo = new DemoRepo();
   async getOrg(slug: string) {
-    return slug === "nordichosts" ? { id: "demo", name: "Nordic Hosts AS", slug: "nordichosts", currency: "NOK", settings: {} } : null;
+    return slug === "nordichosts" ? { id: "demo", name: "Nordic Hosts AS", slug: "nordichosts", currency: "NOK", settings: clone(state().settings) } : null;
+  }
+  async getOrgByDomain(host: string) {
+    const site = state().settings.website as { published?: { customDomain?: string } } | undefined;
+    return host && site?.published?.customDomain === host.toLowerCase() ? this.getOrg("nordichosts") : null;
   }
   async getPublicListings(slug: string) {
     if (slug !== "nordichosts") return [];
