@@ -20,8 +20,10 @@ export default async function Home() {
     <>
       {/* HERO */}
       <section className="relative isolate overflow-hidden bg-fjord-950">
-        <Photo name="modernLiving" rounded={false} priority sizes="100vw" className="absolute inset-0 -z-20 !bg-fjord-950" />
-        <div className="absolute inset-0 -z-10 bg-fjord-950/70" aria-hidden />
+        <div className="absolute inset-0 -z-20">
+          <Photo name="modernLiving" rounded={false} priority sizes="100vw" className="h-full w-full !bg-fjord-950" />
+        </div>
+        <div className="absolute inset-0 -z-10 bg-fjord-950/55" aria-hidden />
         <Container className="pt-20 pb-40 sm:pt-28 sm:pb-48">
           <div className="max-w-3xl">
             <p className="text-sm font-medium text-sol-300">{h.eyebrow}</p>
