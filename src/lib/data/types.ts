@@ -102,7 +102,7 @@ export interface CreateBookingInput {
   channel?: ChannelId;
   /** manual = lagt inn i dashboardet, website = direktebooking */
   source?: "manual" | "website" | "api";
-  /** Standard "bekreftet". Bruk "forespørsel" for bookinger som venter på betaling. */
+  /** Standard "bekreftet". "forespørsel" lagres som DB-status pending og holder datoene til den bekreftes eller avbestilles. */
   status?: BookingStatus;
   /** Overstyr beløp; ellers brukes quote(). */
   amounts?: Partial<Pick<Booking, "accommodation" | "cleaningFee" | "taxes" | "total" | "paid" | "channelFee">>;

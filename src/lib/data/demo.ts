@@ -165,6 +165,7 @@ function doCreateBooking(input: CreateBookingInput) {
     kind,
     source: input.source ?? "manual",
     currency: q.currency,
+    hold: input.status === "forespørsel",
   };
   s.bookings.push(b);
   s.bookings.sort((a, c) => +a.checkIn - +c.checkIn);
@@ -215,6 +216,7 @@ function doUpdateBooking(bookingId: string, patch: BookingPatch): Booking {
   if (patch.notes !== undefined) b.notes = patch.notes;
   if (patch.status) {
     b.status = patch.status;
+    b.hold = patch.status === "forespørsel" ? b.hold : false;
     if (patch.status === "bekreftet") cleaningTaskFor(b);
     if (patch.status === "avbestilt") s.tasks = s.tasks.filter((t) => !(t.bookingId === b.id && t.autoCreated && t.status === "todo"));
   }

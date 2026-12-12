@@ -15,7 +15,8 @@ export function priceFor(p: Property, night: Date, calendar: CalendarMap, base: 
   return Math.max(0, Math.round(o?.price ?? base(p, night)));
 }
 
-const blocking = (b: Booking) => b.status !== "avbestilt" && b.status !== "forespørsel";
+/** Avbestilte og rene forespørsler holder ikke plass. En forespørsel med hold (venter på betaling) gjør det. */
+const blocking = (b: Booking) => b.status !== "avbestilt" && (b.status !== "forespørsel" || !!b.hold);
 
 export function overlaps(b: Booking, checkIn: Date, checkOut: Date) {
   return b.checkIn < checkOut && b.checkOut > checkIn;

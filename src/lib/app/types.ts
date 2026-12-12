@@ -68,6 +68,8 @@ export interface Booking {
   kind?: "reservation" | "block" | "owner_stay";
   source?: "manual" | "ical" | "channex" | "api" | "website";
   currency?: string;
+  /** Forespørsel som holder datoene (venter på betaling). DB: status pending. */
+  hold?: boolean;
 }
 
 export interface Guest {
