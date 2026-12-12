@@ -1,22 +1,19 @@
 import type { Metadata } from "next";
-import { Inter, Fraunces } from "next/font/google";
+import { Geist, Geist_Mono, Schibsted_Grotesk } from "next/font/google";
+import { BRAND } from "@/lib/brand";
 import "./globals.css";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  axes: ["SOFT", "opsz"],
-});
+const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const schibsted = Schibsted_Grotesk({ variable: "--font-schibsted", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://fjordly.no"),
+  metadataBase: new URL(`https://${BRAND.domain}`),
   title: {
-    default: "Fjordly – utleiesystem for hytter og leiligheter i Norden",
-    template: "%s · Fjordly",
+    default: `${BRAND.name} – utleiesystem for hytter og leiligheter i Norden`,
+    template: `%s · ${BRAND.name}`,
   },
-  description:
-    "Fjordly samler bookinger fra Airbnb, Booking.com og Vrbo, automatiserer gjestekommunikasjon med AI og tar betalt med Vipps. Laget for nordiske utleiere.",
+  description: `${BRAND.name} samler bookinger fra Airbnb, Booking.com og Vrbo, svarer gjestene med AI og tar betalt med Vipps. Laget for nordiske utleiere.`,
 };
 
 export default function RootLayout({
@@ -24,7 +21,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="nb">
-      <body className={`${inter.variable} ${fraunces.variable} font-sans antialiased`}>
+      <body className={`${geist.variable} ${geistMono.variable} ${schibsted.variable} font-sans antialiased`}>
         {children}
       </body>
     </html>

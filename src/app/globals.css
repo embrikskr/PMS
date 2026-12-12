@@ -1,42 +1,44 @@
 @import "tailwindcss";
 
 /*
-  Fjordly – delte merkevaretokens (brukes av både nettsiden og dashboardet).
-  fjord = dyp skog-/fjordgrønn, sol = varm aksent, sand = lys bakgrunn, ink = tekst.
+  Delte merkevaretokens (brukes av både nettsiden og dashboardet).
+  Navnene er historiske: fjord = hovedfarge (grønnsvart blekk), sol = aksent (tyttebærrød),
+  sand = papir (lys bakgrunn), ink = tekst.
 */
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 @theme {
-  --color-fjord-50: #eef6f5;
-  --color-fjord-100: #d5e9e7;
-  --color-fjord-200: #a9d2ce;
-  --color-fjord-300: #74b3ad;
-  --color-fjord-400: #3f8f89;
-  --color-fjord-500: #23716c;
-  --color-fjord-600: #175a57;
-  --color-fjord-700: #124a48;
-  --color-fjord-800: #0f3d3e;
-  --color-fjord-900: #0b2c2d;
-  --color-fjord-950: #061a1b;
+  --color-fjord-50: #f2f4f1;
+  --color-fjord-100: #e2e6e1;
+  --color-fjord-200: #c5ccc4;
+  --color-fjord-300: #9ea89e;
+  --color-fjord-400: #737e74;
+  --color-fjord-500: #545f56;
+  --color-fjord-600: #3e4841;
+  --color-fjord-700: #2d3630;
+  --color-fjord-800: #1e2521;
+  --color-fjord-900: #151a17;
+  --color-fjord-950: #0c0f0d;
 
-  --color-sol-50: #fdf8ec;
-  --color-sol-100: #faedc9;
-  --color-sol-200: #f5d98f;
-  --color-sol-300: #efc362;
-  --color-sol-400: #e8b04b;
-  --color-sol-500: #d4912a;
-  --color-sol-600: #b2701f;
+  --color-sol-50: #fdf1ed;
+  --color-sol-100: #fbdcd3;
+  --color-sol-200: #f6b5a4;
+  --color-sol-300: #ee8a71;
+  --color-sol-400: #e2634a;
+  --color-sol-500: #cc4a30;
+  --color-sol-600: #a93923;
 
-  --color-sand-50: #fcfbf8;
-  --color-sand-100: #f7f4ee;
-  --color-sand-200: #ede7db;
-  --color-sand-300: #ddd3c1;
+  --color-sand-50: #f8f7f3;
+  --color-sand-100: #f0eee7;
+  --color-sand-200: #e4e0d5;
+  --color-sand-300: #d2ccbd;
 
-  --color-ink: #12201f;
-  --color-muted: #5b6b69;
+  --color-ink: #151a17;
+  --color-muted: #5d6660;
 
   --color-nordlys: #7c5cff;
 }
@@ -54,11 +56,7 @@ body {
   background: var(--color-sol-200);
 }
 
-/* Høydekurver – dekorativ bakgrunn for nettsiden */
-.topo-lines {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600' viewBox='0 0 600 600'%3E%3Cg fill='none' stroke='%230f3d3e' stroke-opacity='0.07' stroke-width='1.2'%3E%3Cpath d='M-20 120 C 80 60 180 180 300 110 S 520 40 640 120'/%3E%3Cpath d='M-20 170 C 90 110 190 230 310 160 S 520 90 640 170'/%3E%3Cpath d='M-20 220 C 100 160 200 280 320 210 S 520 140 640 220'/%3E%3Cpath d='M-20 330 C 70 280 210 390 300 320 S 500 250 640 330'/%3E%3Cpath d='M-20 380 C 80 330 220 440 310 370 S 500 300 640 380'/%3E%3Cpath d='M-20 490 C 120 430 220 540 340 480 S 540 420 640 490'/%3E%3Cpath d='M-20 540 C 130 480 230 590 350 530 S 540 470 640 540'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 600px 600px;
-}
+.topo-lines { display: none; }
 
 @keyframes rise-in {
   from { opacity: 0; transform: translateY(8px); }
@@ -77,4 +75,12 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee, .animate-rise-in { animation: none; }
+}
+
+/* Fint rutenett av hårlinjer, brukt bak produktbilder på nettsiden */
+.hairline-grid {
+  background-image:
+    linear-gradient(to right, rgb(21 26 23 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(21 26 23 / 0.06) 1px, transparent 1px);
+  background-size: 48px 48px;
 }

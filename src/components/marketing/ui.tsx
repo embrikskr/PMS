@@ -22,12 +22,12 @@ export function Button({ href, children, variant = "primary", size = "md", class
     <Link
       href={href}
       className={clsx(
-        "group inline-flex items-center justify-center gap-2 rounded-lg font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sol-400",
-        size === "lg" ? "px-6 py-3.5 text-base" : "px-4.5 py-2.5 text-sm",
-        variant === "primary" && "bg-fjord-800 text-white shadow-sm hover:bg-fjord-700",
-        variant === "secondary" && "border border-fjord-800/15 bg-white text-fjord-800 hover:border-fjord-800/30 hover:bg-sand-100",
-        variant === "ghost" && "text-fjord-800 hover:bg-fjord-50",
-        variant === "light" && "bg-sol-400 text-fjord-950 hover:bg-sol-300",
+        "group inline-flex items-center justify-center gap-2 rounded-md font-medium tracking-[-0.01em] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sol-400",
+        size === "lg" ? "h-12 px-5 text-[15px]" : "h-10 px-4 text-sm",
+        variant === "primary" && "bg-fjord-900 text-white hover:bg-fjord-700",
+        variant === "secondary" && "border border-fjord-900/15 bg-transparent text-fjord-900 hover:border-fjord-900/40",
+        variant === "ghost" && "px-2 text-fjord-900 underline decoration-fjord-900/25 underline-offset-4 hover:decoration-fjord-900",
+        variant === "light" && "bg-sand-50 text-fjord-950 hover:bg-white",
         className,
       )}
     >
@@ -39,7 +39,7 @@ export function Button({ href, children, variant = "primary", size = "md", class
 
 export function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <p className={clsx("text-sm font-semibold text-fjord-500", className)}>{children}</p>
+    <p className={clsx("font-mono text-[12px] font-medium tracking-[0.08em] text-fjord-500 uppercase", className)}>{children}</p>
   );
 }
 
@@ -60,17 +60,17 @@ export function SectionHeading({
 }) {
   return (
     <div className={clsx("max-w-3xl", align === "center" && "mx-auto text-center", className)}>
-      {eyebrow && <Eyebrow className={clsx(tone === "light" && "text-sol-300")}>{eyebrow}</Eyebrow>}
+      {eyebrow && <Eyebrow className={clsx(tone === "light" && "text-fjord-300")}>{eyebrow}</Eyebrow>}
       <h2
         className={clsx(
-          "mt-4 font-display text-3xl font-semibold leading-[1.1] tracking-tight text-balance sm:text-5xl",
+          "mt-4 font-display text-3xl leading-[1.04] font-semibold tracking-[-0.035em] text-balance sm:text-[3.25rem]",
           tone === "dark" ? "text-fjord-900" : "text-white",
         )}
       >
         {title}
       </h2>
       {text && (
-        <p className={clsx("mt-5 text-lg leading-relaxed text-pretty", tone === "dark" ? "text-muted" : "text-fjord-100")}>{text}</p>
+        <p className={clsx("mt-5 text-lg leading-relaxed text-pretty", tone === "dark" ? "text-muted" : "text-fjord-200")}>{text}</p>
       )}
     </div>
   );
@@ -91,7 +91,7 @@ export function Photo({
 }) {
   const p = photos[name];
   return (
-    <div className={clsx("relative overflow-hidden bg-fjord-100", rounded && "rounded-xl", className)}>
+    <div className={clsx("relative overflow-hidden bg-fjord-100", rounded && "rounded-md", className)}>
       <Image src={p.src} alt={p.alt} fill sizes={sizes} priority={priority} className="object-cover" />
     </div>
   );
@@ -111,18 +111,17 @@ export function PageHero({
   photo?: PhotoKey;
 }) {
   return (
-    <section className="relative overflow-hidden border-b border-fjord-800/5 bg-sand-100">
-      <div className="topo-lines pointer-events-none absolute inset-0 opacity-60" aria-hidden />
-      <Container className={clsx("relative grid gap-12 py-16 sm:py-24", photo && "lg:grid-cols-[1.1fr_0.9fr] lg:items-center")}>
-        <div className={clsx(!photo && "mx-auto max-w-3xl text-center")}>
+    <section className="relative overflow-hidden border-b border-fjord-900/10">
+      <Container className={clsx("relative grid gap-12 pt-16 pb-16 sm:pt-24 sm:pb-20", photo && "lg:grid-cols-[1.1fr_0.9fr] lg:items-end")}>
+        <div className={clsx(!photo && "max-w-4xl")}>
           <Eyebrow>{eyebrow}</Eyebrow>
-          <h1 className="mt-5 font-display text-4xl font-semibold leading-[1.05] tracking-tight text-balance text-fjord-900 sm:text-6xl">
+          <h1 className="mt-5 font-display text-4xl leading-[1.0] font-semibold tracking-[-0.04em] text-balance text-fjord-900 sm:text-[4.25rem]">
             {title}
           </h1>
-          {text && <p className="mt-6 text-lg leading-relaxed text-pretty text-muted sm:text-xl">{text}</p>}
-          {children && <div className={clsx("mt-8 flex flex-wrap gap-3", !photo && "justify-center")}>{children}</div>}
+          {text && <p className="mt-6 max-w-2xl text-lg leading-relaxed text-pretty text-muted">{text}</p>}
+          {children && <div className="mt-8 flex flex-wrap items-center gap-3">{children}</div>}
         </div>
-        {photo && <Photo name={photo} priority className="aspect-[4/3] shadow-2xl shadow-fjord-900/15" />}
+        {photo && <Photo name={photo} priority className="aspect-[4/3]" />}
       </Container>
     </section>
   );

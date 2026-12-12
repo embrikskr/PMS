@@ -6,7 +6,7 @@ import { CtaBand, Faq } from "@/components/marketing/sections";
 
 export const metadata: Metadata = {
   title: "Los – AI for utleiere",
-  description: "Los svarer gjester, foreslår priser, skriver annonser og holder oversikt over driften. AI bygget inn i hele Fjordly.",
+  description: "Los svarer gjester, foreslår priser, skriver annonser og holder oversikt over driften. AI bygget inn i hele Birchstay.",
 };
 
 const levels = [
@@ -37,7 +37,7 @@ export default function AiPage() {
               Los svarer gjestene mens du sover.
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-relaxed text-fjord-100">
-              Los er assistenten i Fjordly. Den leser husreglene og gjesteguiden din, svarer på det den vet, og spør deg om resten. Den
+              Los er assistenten i Birchstay. Den leser husreglene og gjesteguiden din, svarer på det den vet, og spør deg om resten. Den
               hjelper også med priser og annonsetekster.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">

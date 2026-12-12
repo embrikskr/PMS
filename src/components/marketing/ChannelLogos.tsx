@@ -36,7 +36,7 @@ export function ChannelStrip({ className, mono }: { className?: string; mono?: b
     <ul className={clsx("flex flex-wrap items-center justify-center gap-x-10 gap-y-6", className)}>
       {items.map((it) =>
         "icon" in it ? (
-          <li key={it.label} className="flex items-center gap-2.5 text-lg font-semibold text-fjord-900/80">
+          <li key={it.label} className="flex items-center gap-2.5 text-base font-semibold text-fjord-900/70">
             <BrandIcon name={it.icon} mono={mono} className="h-7 w-7" />
             <span>{it.label}</span>
           </li>
@@ -62,10 +62,10 @@ export function ChannelDot({ channel, className }: { channel: "airbnb" | "bookin
   return (
     <span
       className={clsx(base, "text-[9px] font-bold text-white", className)}
-      style={{ background: channel === "vrbo" ? "#245ABC" : "#0f3d3e" }}
+      style={{ background: channel === "vrbo" ? "#245ABC" : "#cc4a30" }}
       aria-label={channel === "vrbo" ? "Vrbo" : "Direkte"}
     >
-      {channel === "vrbo" ? "V" : "F"}
+      {channel === "vrbo" ? "V" : "D"}
     </span>
   );
 }

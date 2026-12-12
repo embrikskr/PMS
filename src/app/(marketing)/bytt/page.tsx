@@ -3,13 +3,13 @@ import { ArrowRightLeft, CalendarCheck, FileSpreadsheet, HeartHandshake } from "
 import { Button, Container, PageHero, SectionHeading } from "@/components/marketing/ui";
 import { CtaBand, Faq } from "@/components/marketing/sections";
 
-export const metadata: Metadata = { title: "Bytt til Fjordly", description: "Flytt fra et annet utleiesystem eller fra regneark. Vi gjør jobben, gratis." };
+export const metadata: Metadata = { title: "Bytt til Birchstay", description: "Flytt fra et annet utleiesystem eller fra regneark. Vi gjør jobben, gratis." };
 
 export default function SwitchPage() {
   return (
     <>
       <PageHero
-        eyebrow="Bytt til Fjordly"
+        eyebrow="Bytt til Birchstay"
         title="Vi flytter dataene for deg."
         text="Kommer du fra et annet utleiesystem, rene kanalkalendere eller et regneark? Vi flytter enheter, bookinger og gjester for deg, uten at en eneste booking forsvinner."
         photo="harbourHouses"
