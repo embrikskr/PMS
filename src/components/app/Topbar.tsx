@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Bell, Menu, Plus, Search, Sparkles, CalendarPlus, MessageSquareWarning, Star, CreditCard } from "lucide-react";
+import { Bell, Menu, Search, Sparkles, CalendarPlus, MessageSquareWarning, Star, CreditCard } from "lucide-react";
 import { Avatar, Button } from "./ui";
 import { CommandPalette } from "./CommandPalette";
 import { useAiDrawer } from "./AiDrawer";
@@ -56,11 +56,6 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         <Button variant="ai" onClick={() => ai.open()} aria-label={a.shell.askAi} className="px-2.5 sm:px-3.5">
           <Sparkles className="h-4 w-4" /> <span className="hidden sm:inline">{a.shell.askAi}</span>
         </Button>
-        <Link href="/app/bookinger?ny=1" className="hidden md:block">
-          <Button variant="primary">
-            <Plus className="h-4 w-4" /> {a.shell.newBooking}
-          </Button>
-        </Link>
         <div className="relative">
           <button onClick={() => setBell((b) => !b)} className="relative rounded-xl p-2 text-muted hover:bg-sand-100 cursor-pointer" aria-label={a.shell.notifications}>
             <Bell className="h-5 w-5" />
