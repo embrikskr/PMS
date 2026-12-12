@@ -125,7 +125,7 @@ export default function AgreementsPage() {
       ) : (
         <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
           <Card>
-            <CardHeader title="Signering" subtitle="Gjesten signerer med BankID eller med navn og e-post i gjesteportalen" />
+            <CardHeader title="Signering" subtitle="Gjesten signerer med navn og e-post i gjesteportalen" />
             <ul className="divide-y divide-sand-100 border-t border-sand-200">
               {list.filter((b) => b.checkOut >= today).map((b) => {
                 const st = signStatus(b.id, b.nights);

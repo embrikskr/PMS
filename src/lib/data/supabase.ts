@@ -908,7 +908,7 @@ export class SupabaseRepo implements Repo {
       row.completed_at = patch.status === "done" ? new Date().toISOString() : null;
       row.completed_by = patch.status === "done" ? (this.user?.id ?? null) : null;
     }
-    if (patch.assignee !== undefined) row.assignee_name = patch.assignee;
+    if (patch.assignee !== undefined) row.assignee_name = patch.assignee && patch.assignee !== "Ikke tildelt" ? patch.assignee : null;
     if (patch.due) row.due_at = toDay(patch.due).toISOString();
     if (patch.priority) row.priority = PRIORITY_DB[patch.priority];
     if (patch.checklist) row.checklist = patch.checklist;

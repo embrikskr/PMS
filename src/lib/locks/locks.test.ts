@@ -172,7 +172,24 @@ describe("tjenesten (demo)", () => {
 });
 
 describe("melding med dørkode", () => {
+  it("sender koden rett ut når ID-sjekk er slått av", async () => {
+    const { features } = await import("@/lib/features");
+    features.idCheck = false;
+    const { doorCodeText } = await import("./message");
+    const { updateIdSettings } = await import("@/lib/identity/service");
+    resetLockStore();
+    const lockProps = new Set((await getLockStore().listLocks(DEMO_ORG_ID)).map((l) => l.propertyId));
+    const b = (await listBookings(DEMO_ORG_ID)).find((x) => x.status === "bekreftet" && lockProps.has(x.propertyId) && x.checkIn > new Date())!;
+    await updateIdSettings(DEMO_ORG_ID, { requireBeforeCode: true });
+    const r = await doorCodeText(DEMO_ORG_ID, b.id);
+    await updateIdSettings(DEMO_ORG_ID, { requireBeforeCode: false });
+    expect(r.withheld).toBe(false);
+    expect(r.text).toMatch(/\d{6}/);
+  });
+
   it("holder igjen koden til gjesten har bekreftet ID når det kreves", async () => {
+    const { features } = await import("@/lib/features");
+    features.idCheck = true; // ID-sjekk er av som standard (Embrik 12.12), men logikken skal fortsatt virke.
     const { doorCodeText } = await import("./message");
     const { updateIdSettings } = await import("@/lib/identity/service");
     resetLockStore();

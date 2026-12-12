@@ -2,6 +2,7 @@
  * Variabler som hentes ved sending, fra lås-, ID- og tilleggsmodulene:
  * {{property.door_code}}, {{guest.verification_url}}, {{booking.addon_url}}.
  */
+import { features } from "@/lib/features";
 import { addonShopLink } from "@/lib/cabin/service";
 import { requestVerification, verificationLink } from "@/lib/identity/service";
 import { doorCodeText } from "@/lib/locks/message";
@@ -23,7 +24,9 @@ export async function resolveDynamicVariables(orgId: string, keys: string[], run
           out[key] = r.text || undefined; // tom = ingen kode ennå → meldingen blir utkast
         }
       } else if (key === "guest.verification_url") {
-        out[key] = opts.dryRun ? "[lenke til ID-sjekk]" : verificationLink(await requestVerification(orgId, b.id));
+        // ID-sjekk er slått av: lenken blir tom i stedet for å stoppe meldingen.
+        if (!features.idCheck) out[key] = "";
+        else out[key] = opts.dryRun ? "[lenke til ID-sjekk]" : verificationLink(await requestVerification(orgId, b.id));
       } else if (key === "booking.addon_url") {
         out[key] = addonShopLink(orgId, b.id, new Date(`${b.checkOut}T12:00:00Z`));
       }

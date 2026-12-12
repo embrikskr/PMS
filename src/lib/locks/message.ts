@@ -5,12 +5,13 @@
 import { getIdentityStore } from "@/lib/identity/store";
 import { isBookingVerified, requestVerification, verificationLink } from "@/lib/identity/service";
 import { formatLocal } from "@/lib/ops/time";
+import { features } from "@/lib/features";
 import { doorCodeForBooking } from "./service";
 
 export async function doorCodeText(orgId: string, bookingId: string, opts: { markSent?: boolean; language?: "nb" | "en" } = {}): Promise<{ text: string; withheld: boolean }> {
   const en = opts.language === "en";
-  const settings = await getIdentityStore().getSettings(orgId);
-  if (settings.requireBeforeCode && !(await isBookingVerified(orgId, bookingId))) {
+  const settings = features.idCheck ? await getIdentityStore().getSettings(orgId) : null;
+  if (settings?.requireBeforeCode && !(await isBookingVerified(orgId, bookingId))) {
     const v = await requestVerification(orgId, bookingId);
     return {
       withheld: true,

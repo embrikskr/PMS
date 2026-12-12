@@ -165,7 +165,7 @@ function RefundDialog({ payment, onClose }: { payment: Payment; onClose: () => v
       <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
         <h3 className="font-display text-lg font-semibold text-fjord-900">Refunder {payment.guest.name}</h3>
         <p className="mt-1 text-sm text-muted">
-          Pengene sendes tilbake til {payment.provider === "vipps" ? "Vipps MobilePay" : "kortet"}. Det lages en kreditnota med riktig mva automatisk.
+          Pengene sendes tilbake til {payment.provider === "vipps" ? "Vipps MobilePay" : payment.provider === "swish" ? "Swish" : "kortet"}. Det lages en kreditnota med riktig mva automatisk.
         </p>
         <label className="mt-4 block text-sm font-medium">
           Beløp ({payment.currency})

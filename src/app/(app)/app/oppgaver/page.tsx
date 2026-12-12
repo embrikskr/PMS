@@ -9,6 +9,8 @@ import type { Task, TaskStatus, TaskType } from "@/lib/app/types";
 import { img } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
 import { createTaskAction, updateTaskAction } from "../actions";
+import { useAppT } from "@/components/app/AppI18n";
+import { TaskSchedule, UNASSIGNED } from "@/components/app/tasks/TaskSchedule";
 
 const cols: { id: TaskStatus; label: string }[] = [
   { id: "todo", label: "Å gjøre" },
@@ -31,10 +33,23 @@ export default function TasksPage() {
   const [items, setItems] = useState<Task[]>(seed);
   const [creating, setCreating] = useState(false);
   useEffect(() => setItems(seed), [seed]);
-  const [view, setView] = useState<"tavle" | "vaskeplan">("tavle");
+  const [view, setView] = useState<"kalender" | "tavle" | "vaskeplan">("kalender");
   const [who, setWho] = useState("alle");
+  const [type, setType] = useState<TaskType | "alle">("alle");
+  const { a } = useAppT();
+  const tx = a.tasks;
 
-  const filtered = items.filter((t) => who === "alle" || t.assignee === who);
+  /** Oppdaterer lokalt med en gang og lagrer i bakgrunnen; ruller tilbake ved feil. */
+  const update = (id: string, patch: Partial<Pick<Task, "status" | "assignee" | "due" | "checklist">>) => {
+    const before = items.find((x) => x.id === id);
+    if (!before) return;
+    setItems((list) => list.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+    void updateTaskAction(id, patch).then((r) => {
+      if (!r.ok) setItems((list) => list.map((x) => (x.id === id ? before : x)));
+    });
+  };
+
+  const filtered = items.filter((t) => (who === "alle" || t.assignee === who) && (type === "alle" || t.type === type));
   const assignees = Array.from(new Set(items.map((t) => t.assignee)));
 
   const move = (id: string, dir: 1 | -1) => {
@@ -43,10 +58,7 @@ export default function TasksPage() {
     const i = cols.findIndex((c) => c.id === t.status);
     const next = cols[Math.max(0, Math.min(2, i + dir))].id;
     if (next === t.status) return;
-    setItems((list) => list.map((x) => (x.id === id ? { ...x, status: next } : x)));
-    void updateTaskAction(id, { status: next }).then((r) => {
-      if (!r.ok) setItems((list) => list.map((x) => (x.id === id ? { ...x, status: t.status } : x)));
-    });
+    update(id, { status: next });
   };
 
   return (
@@ -56,17 +68,25 @@ export default function TasksPage() {
         subtitle="Vask opprettes automatisk ved hver utsjekk og sendes til renholderens mobil."
         actions={
           <>
-            <Tabs value={view} onChange={setView} tabs={[{ id: "tavle", label: "Tavle" }, { id: "vaskeplan", label: "Vaskeplan" }]} />
-            <select value={who} onChange={(e) => setWho(e.target.value)} className="h-9 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300">
-              <option value="alle">Alle personer</option>
-              {assignees.map((a) => <option key={a}>{a}</option>)}
-            </select>
-            <Button variant="primary" onClick={() => setCreating(true)}><Plus className="h-4 w-4" />Ny oppgave</Button>
+            <Tabs value={view} onChange={setView} tabs={[{ id: "kalender", label: tx.views.calendar }, { id: "tavle", label: tx.views.board }, { id: "vaskeplan", label: tx.views.plan }]} />
+            {view !== "vaskeplan" && (
+              <select value={type} onChange={(e) => setType(e.target.value as TaskType | "alle")} className="h-9 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300">
+                <option value="alle">{tx.allTypes}</option>
+                {TASK_TYPES.map((ty) => <option key={ty} value={ty}>{tx.types[ty] ?? ty}</option>)}
+              </select>
+            )}
+            {view === "tavle" && (
+              <select value={who} onChange={(e) => setWho(e.target.value)} className="h-9 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300">
+                <option value="alle">{tx.allPeople}</option>
+                {assignees.map((n) => <option key={n} value={n}>{n === UNASSIGNED ? tx.unassigned : n}</option>)}
+              </select>
+            )}
+            <Button variant="primary" onClick={() => setCreating(true)}><Plus className="h-4 w-4" />{tx.newTask}</Button>
           </>
         }
       />
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {view !== "kalender" && <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="p-4"><p className="text-xs text-muted">Åpne oppgaver</p><p className="mt-1 text-2xl font-semibold">{items.filter((t) => t.status !== "done").length}</p></Card>
         <Card className="p-4"><p className="text-xs text-muted">Vask neste 7 dager</p><p className="mt-1 text-2xl font-semibold">{items.filter((t) => t.type === "Vask" && t.status !== "done").length}</p></Card>
         <Card className="p-4"><p className="text-xs text-muted">Tette bytter (ut og inn samme dag)</p><p className="mt-1 text-2xl font-semibold text-rose-600">{items.filter((t) => t.type === "Vask" && t.priority === "høy" && t.status !== "done").length}</p></Card>
@@ -74,11 +94,13 @@ export default function TasksPage() {
           <Smartphone className="h-8 w-8 text-sol-300" />
           <div className="text-sm"><p className="font-semibold">Renholder-appen</p><p className="text-xs text-fjord-100/70">Sjekklister, bilder og timer – uten innlogging</p></div>
         </Card>
-      </div>
+      </div>}
 
       {creating && <NewTask onClose={() => setCreating(false)} />}
 
-      {view === "tavle" ? (
+      {view === "kalender" ? (
+        <TaskSchedule items={items} onUpdate={update} typeFilter={type} />
+      ) : view === "tavle" ? (
         <div className="grid gap-4 lg:grid-cols-3">
           {cols.map((col) => {
             const list = filtered.filter((t) => t.status === col.id).sort((a, b) => +a.due - +b.due);

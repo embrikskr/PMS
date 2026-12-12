@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
+import { features } from "@/lib/features";
 import { Copy, ExternalLink, Globe, LayoutTemplate, Palette, Percent, Star, Tag, Code2 } from "lucide-react";
 import { Badge, Button, Card, CardHeader, PageHeader, Photo, Toggle } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
@@ -64,6 +66,7 @@ export default function DirectBookingPage() {
           <Card>
             <CardHeader title="Betaling" />
             <ul className="space-y-3 px-5 pb-5 text-sm">
+              {features.vipps && <li className="flex items-center gap-3"><ChannelIcon channel="vipps" size={28} /><span className="flex-1">Vipps MobilePay</span><Toggle on label="Vipps" /></li>}
               <li className="flex items-center gap-3"><ChannelIcon channel="stripe" size={28} /><span className="flex-1">Kort (Stripe)</span><Toggle on label="Kort" /></li>
               <li className="flex items-center gap-3"><span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#ffb3c7] text-[10px] font-bold">K.</span><span className="flex-1">Klarna – del opp betalingen</span><Toggle on={false} label="Klarna" /></li>
               <li className="flex items-center gap-3"><span className="flex h-7 w-7 items-center justify-center rounded-md bg-sand-100 text-[10px] font-bold">30%</span><span className="flex-1">Depositum ved booking</span><Badge tone="fjord">30 %</Badge></li>
