@@ -55,7 +55,7 @@ export const en: Messages = {
   features: {
     kanalstyring: { name: "Channel manager", tagline: "One calendar. Every channel. Zero double bookings.", summary: "Connect Airbnb, Booking.com, Vrbo, Expedia and your own website. Rates, availability and bookings sync automatically." },
     kalender: { name: "Multi-calendar", tagline: "The whole season for every unit, on one screen.", summary: "See all your units on one timeline. Drag to move stays, block dates and see cleaning in the same place." },
-    innboks: { name: "Unified inbox", tagline: "Every guest message in one place, whatever the channel.", summary: "Airbnb messages, Booking.com chat, email, SMS and WhatsApp in one inbox, with Los suggesting replies in the guest's own language." },
+    innboks: { name: "Unified inbox", tagline: "Every guest message in one place, whatever the channel.", summary: "Messages from Airbnb, Booking.com, Vrbo and direct-booking guests in one inbox, with Los suggesting replies in the guest's own language." },
     ai: { name: "Los – the AI assistant", tagline: "An assistant that knows your properties as well as you do.", summary: "Los answers guests, suggests prices, writes listing copy and summarises operations. You approve, or let it answer simple questions itself." },
     "dynamisk-prising": { name: "Dynamic pricing", tagline: "The right price every night, without spreadsheets.", summary: "Price suggestions based on season, weekends, local events and demand in the area, with rules you control." },
     direktebooking: { name: "Direct booking", tagline: "Your own booking site. Low fee.", summary: "Get a good-looking website with booking and payment on your own domain, without paying commission to Airbnb or Booking.com." },

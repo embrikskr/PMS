@@ -55,7 +55,7 @@ export const sv: Messages = {
   features: {
     kanalstyring: { name: "Kanalhantering", tagline: "En kalender. Alla kanaler. Noll dubbelbokningar.", summary: "Koppla Airbnb, Booking.com, Vrbo, Expedia och din egen webbplats. Priser, tillgänglighet och bokningar synkas automatiskt." },
     kalender: { name: "Multikalender", tagline: "Hela säsongen för alla enheter, på en skärm.", summary: "Se alla dina enheter på en tidslinje. Dra för att flytta vistelser, blockera datum och se städningen på samma ställe." },
-    innboks: { name: "Gemensam inkorg", tagline: "Alla gästmeddelanden samlade, oavsett kanal.", summary: "Airbnb-meddelanden, Booking.com-chatt, e-post, sms och WhatsApp i en inkorg, där Los föreslår svar på gästens eget språk." },
+    innboks: { name: "Gemensam inkorg", tagline: "Alla gästmeddelanden samlade, oavsett kanal.", summary: "Meddelanden från Airbnb, Booking.com, Vrbo och gäster som bokat direkt, samlade i en inkorg, där Los föreslår svar på gästens eget språk." },
     ai: { name: "Los – AI-assistenten", tagline: "En assistent som känner dina boenden lika väl som du.", summary: "Los svarar gäster, föreslår priser, skriver annonstexter och sammanfattar driften. Du godkänner, eller låter den svara själv på enkla frågor." },
     "dynamisk-prising": { name: "Dynamisk prissättning", tagline: "Rätt pris varje natt, utan kalkylblad.", summary: "Prisförslag baserade på säsong, helger, lokala evenemang och efterfrågan i området, med regler du själv styr." },
     direktebooking: { name: "Direktbokning", tagline: "Din egen bokningssida. Låg avgift.", summary: "Få en snygg webbplats med bokning och betalning på din egen domän, utan att betala provision till Airbnb eller Booking.com." },

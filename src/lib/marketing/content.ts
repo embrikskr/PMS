@@ -108,8 +108,6 @@ export const integrations: Integration[] = [
   { name: "Swish", category: "Betaling", color: "#1E8A3C", text: "Svenske gjester betaler med Swish.", status: "Kommer snart" },
   { name: "Stripe", category: "Betaling", icon: "stripe", text: "Kortbetaling, depositum og utbetalinger.", status: "Tilgjengelig" },
   { name: "Klarna", category: "Betaling", icon: "klarna", text: "Del opp betalingen for lengre opphold.", status: "Kommer snart" },
-  { name: "WhatsApp", category: "Kommunikasjon", icon: "whatsapp", text: "Meldinger med gjester i felles innboks.", status: "Kommer snart" },
-  { name: "Gmail", category: "Kommunikasjon", icon: "gmail", text: "E-post fra gjester rett i innboksen.", status: "Tilgjengelig" },
   { name: "Google Kalender", category: "Kommunikasjon", icon: "googlecalendar", text: "Se bookinger og oppgaver i kalenderen din.", status: "Tilgjengelig" },
   { name: "Fiken", category: "Regnskap", color: "#2F6F5E", text: "Bilag og salg rett inn i Fiken.", status: "Kommer snart" },
   { name: "Tripletex", category: "Regnskap", color: "#0060AF", text: "Eksport av inntekter og oppgjør.", status: "Kommer snart" },

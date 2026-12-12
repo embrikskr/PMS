@@ -221,7 +221,7 @@ export default async function Home() {
             text={h.intText}
           />
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-            {(["airbnb", "booking", "expedia", "google", "tripadvisor", "stripe", "klarna", "whatsapp", "gmail", "zapier", "xero", "googlecalendar"] as const).map((k) => (
+            {(["airbnb", "booking", "expedia", "google", "tripadvisor", "stripe", "klarna", "hotels", "yale", "zapier", "xero", "googlecalendar"] as const).map((k) => (
               <div key={k} className="flex aspect-square items-center justify-center rounded-lg bg-white ring-1 ring-fjord-800/5">
                 <BrandIcon name={k} className="h-9 w-9" />
               </div>

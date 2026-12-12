@@ -77,7 +77,7 @@ export const features: Feature[] = [
     name: "Felles innboks",
     tagline: "Alle gjestemeldinger samlet, uansett kanal.",
     summary:
-      "Airbnb-meldinger, Booking.com-chat, e-post, SMS og WhatsApp i én innboks, med Los som foreslår svar på gjestens eget språk.",
+      "Meldinger fra Airbnb, Booking.com, Vrbo og gjester som har booket direkte, samlet i én innboks. Los foreslår svar på gjestens eget språk.",
     photo: "bedLaptop",
     group: "gjester",
     highlights: [

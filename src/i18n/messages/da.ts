@@ -55,7 +55,7 @@ export const da: Messages = {
   features: {
     kanalstyring: { name: "Kanalstyring", tagline: "Én kalender. Alle kanaler. Nul dobbeltbookinger.", summary: "Forbind Airbnb, Booking.com, Vrbo, Expedia og din egen hjemmeside. Priser, tilgængelighed og bookinger synkroniseres automatisk." },
     kalender: { name: "Multikalender", tagline: "Hele sæsonen for alle enheder på én skærm.", summary: "Se alle dine enheder på én tidslinje. Træk for at flytte ophold, bloker datoer og se rengøringen samme sted." },
-    innboks: { name: "Fælles indbakke", tagline: "Alle gæstebeskeder samlet, uanset kanal.", summary: "Airbnb-beskeder, Booking.com-chat, e-mail, sms og WhatsApp i én indbakke, hvor Los foreslår svar på gæstens eget sprog." },
+    innboks: { name: "Fælles indbakke", tagline: "Alle gæstebeskeder samlet, uanset kanal.", summary: "Beskeder fra Airbnb, Booking.com, Vrbo og gæster, der har booket direkte, samlet i én indbakke, hvor Los foreslår svar på gæstens eget sprog." },
     ai: { name: "Los – AI-assistenten", tagline: "En assistent, der kender dine boliger lige så godt som dig.", summary: "Los svarer gæster, foreslår priser, skriver annoncetekster og opsummerer driften. Du godkender, eller lader den svare selv på enkle spørgsmål." },
     "dynamisk-prising": { name: "Dynamisk prissætning", tagline: "Den rigtige pris hver nat, uden regneark.", summary: "Prisforslag baseret på sæson, weekender, lokale begivenheder og efterspørgsel i området, med regler du selv styrer." },
     direktebooking: { name: "Direkte booking", tagline: "Din egen bookingside. Lavt gebyr.", summary: "Få en flot hjemmeside med booking og betaling på dit eget domæne, uden at betale provision til Airbnb eller Booking.com." },
