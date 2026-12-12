@@ -1,5 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { createChannelService, runScheduledSync } from "@/lib/channels/service";
+import { pollChannexMessages } from "@/lib/inbox/service";
+import { createInboxDeps } from "@/lib/inbox/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,7 +26,10 @@ async function handle(req: Request) {
     return Response.json({ error: "Ikke autorisert" }, { status: 401 });
   }
   const results = await runScheduledSync(svc);
+  // Reserve for tapte webhooks: hent nye meldinger fra Channex.
+  const messages = await pollChannexMessages(createInboxDeps()).catch((err: Error) => ({ error: err.message }));
   return Response.json({
+    messages,
     connections: results.length,
     failed: results.filter((r) => !r.ok).length,
     created: results.reduce((n, r) => n + r.created, 0),
