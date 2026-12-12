@@ -207,17 +207,6 @@ export const posts: Post[] = [
 
 export const getPost = (slug: string) => posts.find((p) => p.slug === slug);
 
-/* ---------- Hjelpesenter ---------- */
-
-export const helpTopics = [
-  { title: "Kom i gang", text: "Opprett konto, legg inn første enhet og koble kanaler.", articles: ["Opprett konto og første enhet", "Koble Airbnb med iCal", "Inviter teamet ditt"] },
-  { title: "Kanaler og kalender", text: "Synkronisering, blokkeringer og minimumsnetter.", articles: ["Hvor ofte synkroniseres iCal?", "Bytt fra iCal til API", "Blokker datoer for eier"] },
-  { title: "Los og meldinger", text: "Automatiske meldinger og AI-svar.", articles: ["Velg hvor mye Los skal gjøre selv", "Lag en velkomstmelding", "Oversettelse av meldinger"] },
-  { title: "Betaling", text: "Vipps, kort, depositum og utbetalinger.", articles: ["Aktiver Vipps MobilePay", "Depositum ved ankomst", "Når kommer utbetalingen?"] },
-  { title: "Renhold og drift", text: "Oppgaver, sjekklister og smartlåser.", articles: ["Automatisk vask etter utsjekk", "Gi vaskebyrået tilgang", "Lag en sjekkliste"] },
-  { title: "Konto og personvern", text: "Abonnement, faktura og GDPR.", articles: ["Endre abonnement", "Last ned faktura", "Slett gjestedata"] },
-];
-
 /* ---------- Felles FAQ ---------- */
 
 export const faqs = [

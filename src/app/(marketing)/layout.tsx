@@ -1,15 +1,20 @@
 import { Header } from "@/components/marketing/Header";
 import { Footer } from "@/components/marketing/Footer";
+import { LanguageNotice } from "@/components/marketing/LanguageNotice";
+import { I18nProvider } from "@/i18n/client";
+import { getI18n } from "@/i18n/server";
 
-export default function MarketingLayout({ children }: { children: React.ReactNode }) {
+export default async function MarketingLayout({ children }: { children: React.ReactNode }) {
+  const { locale, t } = await getI18n();
   return (
-    <>
+    <I18nProvider locale={locale}>
       <a href="#innhold" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:bg-white focus:px-4 focus:py-2">
-        Hopp til innhold
+        {t.common.skipToContent}
       </a>
       <Header />
+      <LanguageNotice />
       <main id="innhold">{children}</main>
       <Footer />
-    </>
+    </I18nProvider>
   );
 }

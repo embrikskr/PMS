@@ -3,37 +3,19 @@
 import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { MessageCircle, Sparkles, TrendingUp, BarChart3 } from "lucide-react";
+import { useI18n } from "@/i18n/client";
 
-const scenarios = [
-  {
-    key: "gjest",
-    label: "Svar til gjest",
-    icon: MessageCircle,
-    user: { who: "Gjest via Booking.com, på tysk", text: "Hallo! Wo können wir in der Nähe der Wohnung parken?" },
-    los: "Hallo Anna! Am einfachsten ist das Parkhaus Vulkan, zwei Minuten zu Fuß, ca. 250 kr pro Tag. Den Weg und den Türcode schicke ich euch am Anreisetag. Gute Reise!",
-    note: "Hentet fra gjesteguiden: «Badstue» · oversatt fra norsk",
-  },
-  {
-    key: "pris",
-    label: "Prisforslag",
-    icon: TrendingUp,
-    user: { who: "Deg", text: "Hva bør jeg ta for Bryggen 12 i juli?" },
-    los: "Lignende leiligheter i Bergen sentrum er 94 % booket for juli, og snittprisen har steget 11 % siden i fjor. Jeg foreslår 2 450 kr per natt (nå 1 950), med minimum 2 netter. Skal jeg oppdatere alle kanaler?",
-    note: "Basert på 38 sammenlignbare enheter · du godkjenner før endring",
-  },
-  {
-    key: "drift",
-    label: "Spør om driften",
-    icon: BarChart3,
-    user: { who: "Deg", text: "Hvem vasker før helgen, og mangler noe?" },
-    los: "Fredag: Bjørkelia (Kari, kl. 11–14) og Løkka 3B (Renholdsbyrået, kl. 12). Lørdag: Sjøbua (Ahmed, kl. 10). Kari meldte at det er lite oppvaskmiddel i Bjørkelia. Jeg har lagt det til i innkjøpslista.",
-    note: "Fra oppgaver og renholdsrapporter denne uka",
-  },
+const meta = [
+  { key: "gjest", icon: MessageCircle },
+  { key: "pris", icon: TrendingUp },
+  { key: "drift", icon: BarChart3 },
 ];
 
 export function AiDemo() {
   const [active, setActive] = useState(0);
   const [shown, setShown] = useState(0);
+  const { t } = useI18n();
+  const scenarios = t.aiDemo.scenarios.map((sc, i) => ({ ...sc, ...meta[i], user: { who: sc.who, text: sc.text } }));
   const s = scenarios[active];
 
   useEffect(() => {
@@ -59,7 +41,7 @@ export function AiDemo() {
       clearTimeout(start);
       if (t) clearInterval(t);
     };
-  }, [active, s.los.length]);
+  }, [active, s.los]);
 
   return (
     <div className="rounded-lg bg-fjord-900 p-2 ring-1 ring-white/10">

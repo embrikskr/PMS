@@ -1,14 +1,11 @@
 import { Plus } from "lucide-react";
 import { Button, Container, SectionHeading } from "./ui";
-import { faqs as defaultFaqs } from "@/lib/marketing/content";
+import { getI18n } from "@/i18n/server";
 
-export function CtaBand({
-  title = "Klar for en roligere sesong?",
-  text = "Opprett konto på et par minutter. Vi hjelper deg med oppsettet hvis du vil.",
-}: {
-  title?: string;
-  text?: string;
-}) {
+export async function CtaBand({ title, text }: { title?: string; text?: string }) {
+  const { t } = await getI18n();
+  title ??= t.cta.title;
+  text ??= t.cta.text;
   return (
     <section className="px-5 py-20 sm:px-8">
       <div className="relative mx-auto max-w-7xl overflow-hidden rounded-lg bg-fjord-800 px-6 py-16 text-center sm:px-16 sm:py-20">
@@ -17,10 +14,10 @@ export function CtaBand({
           <p className="mx-auto mt-5 max-w-xl text-lg text-fjord-100">{text}</p>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             <Button href="/registrer" variant="light" size="lg" arrow>
-              Kom i gang
+              {t.common.getStarted}
             </Button>
             <Button href="/demo" variant="secondary" size="lg" className="!border-white/20 !bg-white/5 !text-white hover:!bg-white/10">
-              Bestill demo
+              {t.common.bookDemo}
             </Button>
           </div>
         </div>
@@ -29,11 +26,14 @@ export function CtaBand({
   );
 }
 
-export function Faq({ items = defaultFaqs, title = "Ofte stilte spørsmål" }: { items?: { q: string; a: string }[]; title?: string }) {
+export async function Faq({ items, title }: { items?: { q: string; a: string }[]; title?: string }) {
+  const { t } = await getI18n();
+  items ??= t.faq.items;
+  title ??= t.faq.title;
   return (
     <section className="py-20 sm:py-28">
       <Container className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
-        <SectionHeading eyebrow="FAQ" title={title} text="Finner du ikke svaret? Skriv til oss, så svarer et menneske, vanligvis innen en time på hverdager." />
+        <SectionHeading eyebrow={t.faq.eyebrow} title={title} text={t.faq.text} />
         <div className="divide-y divide-fjord-800/10 border-y border-fjord-800/10">
           {items.map((f) => (
             <details key={f.q} className="group py-5">

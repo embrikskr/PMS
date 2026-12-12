@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Inter, Fraunces } from "next/font/google";
 import "./globals.css";
+import { htmlLang } from "@/i18n/config";
+import { getLocale } from "@/i18n/server";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const fraunces = Fraunces({
@@ -19,11 +21,11 @@ export const metadata: Metadata = {
     "Fjordly samler bookinger fra Airbnb, Booking.com og Vrbo, automatiserer gjestekommunikasjon med AI og tar betalt med Vipps. Laget for nordiske utleiere.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="nb">
+    <html lang={htmlLang[await getLocale()]}>
       <body className={`${inter.variable} ${fraunces.variable} font-sans antialiased`}>
         {children}
       </body>
