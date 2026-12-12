@@ -8,6 +8,7 @@ import type { Property } from "@/lib/app/types";
 import { toMinor } from "@/lib/billing/money";
 import type { Country } from "@/lib/billing/tax";
 import { DEMO_ORG_ID } from "@/lib/payments/store";
+import { municipalityFromCity } from "./municipality";
 import { addDaysIso, eachNight } from "./dates";
 import type { BookingRepo, BookingSite, CreateDirectBookingInput, DirectBookingRef, Listing } from "./types";
 
@@ -15,15 +16,6 @@ export const DEMO_SITE_SLUG = "nordichosts";
 
 const COUNTRY: Record<Property["country"], Country> = { Norge: "NO", Sverige: "SE", Danmark: "DK" };
 /** Kommunenummer for demo-eiendommene (besøksbidrag gjelder Tromsø). */
-const MUNICIPALITY: Record<string, string> = {
-  Tromsø: "5501",
-  Reine: "1874",
-  Balestrand: "4645",
-  Bergen: "4601",
-  Oslo: "0301",
-  Trysil: "3421",
-  Øyer: "3440",
-};
 
 interface Held extends DirectBookingRef {
   listingId: string;
@@ -58,7 +50,7 @@ function toListing(p: Property): Listing {
     region: p.region,
     country,
     currency: country === "SE" ? "SEK" : country === "DK" ? "DKK" : "NOK",
-    municipalityCode: MUNICIPALITY[p.city] ?? null,
+    municipalityCode: municipalityFromCity(p.city),
     images: p.images.map((id) => img(id, 1600)),
     description: p.description,
     amenities: p.amenities,

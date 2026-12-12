@@ -5,6 +5,8 @@
  */
 import { toMinor, toMajor, type Currency } from "@/lib/billing/money";
 import type { Country } from "@/lib/billing/tax";
+import { DEMO_ORG_ID } from "@/lib/payments/store";
+import { municipalityFromCity } from "./municipality";
 import { addDaysIso, todayIso } from "./dates";
 import type { BookingRepo, BookingSite, Listing } from "./types";
 
@@ -81,7 +83,7 @@ export function createDataBookingRepo(repo: PublicRepoLike): BookingRepo {
       region: p.region,
       country,
       currency: CURRENCY[country],
-      municipalityCode: p.municipalityCode ?? null,
+      municipalityCode: p.municipalityCode ?? municipalityFromCity(p.city),
       images: p.images.map(image),
       description: p.description,
       amenities: p.amenities ?? [],
@@ -105,7 +107,7 @@ export function createDataBookingRepo(repo: PublicRepoLike): BookingRepo {
     const listings = await Promise.all((await repo.getPublicListings(slug)).map((l) => toListing(l.property)));
     const s = org.settings as Record<string, string | undefined>;
     return {
-      organizationId: org.id,
+      organizationId: org.id === "demo" ? DEMO_ORG_ID : org.id,
       slug: org.slug,
       name: s.booking_title ?? org.name,
       tagline: s.booking_tagline ?? "Book direkte og få beste pris.",
