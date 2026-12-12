@@ -20,15 +20,16 @@ export default async function DemoPage({
   const { via } = await searchParams;
   const p = await getPaymentStore().getPayment(id);
   if (!p) notFound();
-  const vipps = via !== "stripe";
+  const swish = via === "swish";
+  const vipps = via !== "stripe" && !swish;
   return (
     <div className="mx-auto max-w-sm">
-      <div className={`rounded-3xl p-6 text-white shadow-xl ${vipps ? "bg-[#ff5b24]" : "bg-[#0f3d3e]"}`}>
-        <p className="text-xs uppercase tracking-wider opacity-80">Demo · {vipps ? "Vipps MobilePay" : "Kortbetaling"}</p>
+      <div className={`rounded-3xl p-6 text-white shadow-xl ${swish ? "bg-[#1f8a5b]" : vipps ? "bg-[#ff5b24]" : "bg-[#0f3d3e]"}`}>
+        <p className="text-xs uppercase tracking-wider opacity-80">Demo · {swish ? "Swish" : vipps ? "Vipps MobilePay" : "Kortbetaling"}</p>
         <p className="mt-6 text-sm opacity-90">{p.description}</p>
         <p className="mt-1 text-4xl font-semibold tabular-nums">{formatMoney(p.amount, p.currency, { decimals: true })}</p>
         <p className="mt-6 text-xs opacity-80">
-          Dette er en simulert betaling fordi ingen Vipps- eller Stripe-nøkler er satt. Ingen penger trekkes.
+          Dette er en simulert betaling fordi ingen Vipps-, Swish- eller Stripe-nøkler er satt. Ingen penger trekkes.
         </p>
       </div>
       <DemoApprove paymentId={p.id} vipps={vipps} />

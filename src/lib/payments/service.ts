@@ -5,7 +5,7 @@ import { buildCreditNote, buildInvoiceFromPayment } from "@/lib/billing/invoice"
 import { getPlan } from "@/lib/billing/plans";
 import { quoteStay } from "@/lib/billing/tax";
 import { isDemoMode } from "./config";
-import { PROVIDERS, checkoutOptions, type ProviderSnapshot } from "./providers";
+import { PROVIDERS, checkoutOptions, type CheckoutChoice, type ProviderSnapshot } from "./providers";
 import { getPaymentStore, newId } from "./store";
 import type { CreatePaymentRequestInput, Invoice, Payment, ProviderId } from "./types";
 
@@ -79,7 +79,7 @@ export async function createPaymentRequest(input: CreatePaymentRequestInput): Pr
   return store.savePayment(payment);
 }
 
-export async function startCheckout(paymentId: string, choice: "vipps" | "stripe"): Promise<{ redirectUrl: string }> {
+export async function startCheckout(paymentId: string, choice: CheckoutChoice): Promise<{ redirectUrl: string }> {
   const store = getPaymentStore();
   const payment = await store.getPayment(paymentId);
   if (!payment) throw new PaymentError("Fant ikke betalingen", 404);

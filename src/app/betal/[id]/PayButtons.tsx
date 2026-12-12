@@ -1,13 +1,15 @@
 "use client";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { CardMarks, VippsMark } from "@/components/payments/marks";
+import { CardMarks, SwishMark, VippsMark } from "@/components/payments/marks";
 
-export function PayButtons({ paymentId, options }: { paymentId: string; options: ("vipps" | "stripe")[] }) {
+type Choice = "vipps" | "stripe" | "swish";
+
+export function PayButtons({ paymentId, options }: { paymentId: string; options: Choice[] }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function pay(method: "vipps" | "stripe") {
+  async function pay(method: Choice) {
     setBusy(method);
     setError(null);
     try {
@@ -31,6 +33,15 @@ export function PayButtons({ paymentId, options }: { paymentId: string; options:
 
   return (
     <div className="space-y-3">
+      {options.includes("swish") && (
+        <button
+          onClick={() => pay("swish")}
+          disabled={busy !== null}
+          className="flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#1f8a5b] font-semibold text-white shadow-sm transition hover:brightness-105 disabled:opacity-60"
+        >
+          {busy === "swish" ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Betala med <span className="font-bold">Swish</span></>}
+        </button>
+      )}
       {options.includes("vipps") && (
         <button
           onClick={() => pay("vipps")}
@@ -50,6 +61,7 @@ export function PayButtons({ paymentId, options }: { paymentId: string; options:
         </button>
       )}
       <div className="flex items-center justify-center gap-3 pt-1">
+        {options.includes("swish") && <SwishMark />}
         {options.includes("vipps") && <VippsMark />}
         {options.includes("stripe") && <CardMarks />}
       </div>

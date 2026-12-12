@@ -12,6 +12,17 @@ export function VippsMark({ className }: { className?: string }) {
   );
 }
 
+export function SwishMark({ className }: { className?: string }) {
+  return (
+    <span
+      className={clsx("inline-flex items-center rounded-md bg-[#1f8a5b] px-2 py-1 text-[11px] font-bold leading-none tracking-tight text-white", className)}
+      aria-label="Swish"
+    >
+      Swish
+    </span>
+  );
+}
+
 export function CardMarks({ className }: { className?: string }) {
   return (
     <span className={clsx("inline-flex items-center gap-1", className)} aria-label="Visa, Mastercard, Apple Pay, Google Pay">
@@ -29,6 +40,7 @@ export function CardMarks({ className }: { className?: string }) {
 
 export function ProviderMark({ provider }: { provider: string | null }) {
   if (provider === "vipps") return <VippsMark className="!text-[10px]" />;
+  if (provider === "swish") return <SwishMark className="!text-[10px]" />;
   if (provider === "stripe") return <span className="text-xs font-medium text-ink">Kort</span>;
   if (provider === "demo") return <span className="text-xs text-muted">Demo</span>;
   return <span className="text-xs text-muted">–</span>;

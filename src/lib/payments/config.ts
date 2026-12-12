@@ -2,6 +2,8 @@
  * Konfigurasjon fra miljøvariabler. Ingen nøkler i koden. Mangler nøklene, kjører
  * leverandøren i demomodus slik at hele flyten kan testes lokalt uten kontoer.
  */
+import { swishConfig } from "./swish";
+
 export function appUrl(): string {
   return (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
 }
@@ -37,5 +39,5 @@ export function vippsConfig() {
 }
 
 export function isDemoMode(): boolean {
-  return !stripeConfig().enabled && !vippsConfig().enabled;
+  return !stripeConfig().enabled && !vippsConfig().enabled && !swishConfig().enabled;
 }

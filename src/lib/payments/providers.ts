@@ -5,6 +5,7 @@
 import type Stripe from "stripe";
 import { appUrl, stripeConfig, vippsConfig } from "./config";
 import { getStripe, stripeCurrency } from "./stripe";
+import { SwishClient, swishConfig, swishInstructionId, type SwishPaymentRequest } from "./swish";
 import { VippsClient, vippsReference, type VippsPayment } from "./vipps";
 import type { Payment, PaymentAccount, PaymentStatus, ProviderId } from "./types";
 
@@ -213,6 +214,65 @@ export const stripeProvider: PaymentProvider = {
 };
 
 // ---------------------------------------------------------------------------
+// Swish (Sverige, kun SEK). Ingen reservasjon: PAID betyr at pengene er trukket.
+// ---------------------------------------------------------------------------
+
+function swishAlias(account: PaymentAccount): string {
+  return account.swishPayeeAlias || swishConfig().defaultPayeeAlias;
+}
+
+export function snapshotFromSwish(s: Pick<SwishPaymentRequest, "status">, amount: number, refunded: number): ProviderSnapshot {
+  const status: PaymentStatus =
+    s.status === "PAID" ? (refunded > 0 ? (refunded >= amount ? "refunded" : "partially_refunded") : "paid") : s.status === "CREATED" ? "pending" : s.status === "ERROR" ? "failed" : "cancelled";
+  const paid = s.status === "PAID";
+  return { status, authorizedAmount: paid ? amount : 0, capturedAmount: paid ? amount : 0, refundedAmount: refunded };
+}
+
+export const swishProvider: PaymentProvider = {
+  id: "swish",
+  label: "Swish",
+  available: (account) => swishConfig().enabled && Boolean(swishAlias(account)),
+  async start(payment, account) {
+    const instructionId = swishInstructionId();
+    const res = await new SwishClient().createPaymentRequest({
+      instructionId,
+      payeeAlias: swishAlias(account),
+      amount: payment.amount,
+      message: payment.stay.propertyName,
+      payeePaymentReference: payment.id.replace(/-/g, "").slice(0, 32),
+      callbackUrl: `${appUrl()}/api/webhooks/swish`,
+    });
+    const q = new URLSearchParams({ ref: instructionId, ...(res.token ? { token: res.token } : {}) });
+    return { providerReference: instructionId, redirectUrl: `${appUrl()}/betal/${payment.id}/swish?${q}` };
+  },
+  async fetch(payment) {
+    const s = await new SwishClient().getPaymentRequest(payment.providerReference!);
+    return snapshotFromSwish(s, payment.amount, payment.refundedAmount);
+  },
+  async capture(payment) {
+    // Swish har ingen reservasjon; fetch gir allerede "paid".
+    return snapshotFromSwish({ status: "PAID" }, payment.amount, payment.refundedAmount);
+  },
+  async refund(payment, account, amount) {
+    const client = new SwishClient();
+    const original = await client.getPaymentRequest(payment.providerReference!);
+    if (!original.paymentReference) throw new Error("Swish-betalingen mangler betalingsreferanse");
+    const instructionId = swishInstructionId();
+    await client.refund({
+      instructionId,
+      originalPaymentReference: original.paymentReference,
+      payerAlias: swishAlias(account),
+      amount,
+      callbackUrl: `${appUrl()}/api/webhooks/swish`,
+    });
+    return { providerRefundId: instructionId };
+  },
+  async cancel(payment) {
+    if (payment.providerReference) await new SwishClient().cancelPaymentRequest(payment.providerReference);
+  },
+};
+
+// ---------------------------------------------------------------------------
 // Demo: lokal simulering når ingen nøkler er satt
 // ---------------------------------------------------------------------------
 
@@ -243,6 +303,7 @@ export const demoProvider: PaymentProvider = {
 export const PROVIDERS: Record<ProviderId, PaymentProvider> = {
   vipps: vippsProvider,
   stripe: stripeProvider,
+  swish: swishProvider,
   demo: demoProvider,
 };
 
@@ -250,10 +311,15 @@ export const PROVIDERS: Record<ProviderId, PaymentProvider> = {
  * Hvilke betalingsvalg gjesten ser. I demomodus vises Vipps og kort likevel, men begge går
  * til den simulerte betalingssiden.
  */
-export function checkoutOptions(account: PaymentAccount, currency: string): { choice: "vipps" | "stripe"; provider: ProviderId; label: string }[] {
-  const demo = !stripeConfig().enabled && !vippsConfig().enabled;
-  const opts: { choice: "vipps" | "stripe"; provider: ProviderId; label: string }[] = [];
-  // Vipps MobilePay: NOK, DKK og EUR. Sverige får Swish senere.
+export type CheckoutChoice = "vipps" | "stripe" | "swish";
+
+export function checkoutOptions(account: PaymentAccount, currency: string): { choice: CheckoutChoice; provider: ProviderId; label: string }[] {
+  const demo = !stripeConfig().enabled && !vippsConfig().enabled && !swishConfig().enabled;
+  const opts: { choice: CheckoutChoice; provider: ProviderId; label: string }[] = [];
+  // Swish: bare SEK. Vises først for svenske gjester.
+  if (currency === "SEK" && (demo || swishProvider.available(account)))
+    opts.push({ choice: "swish", provider: demo ? "demo" : "swish", label: "Swish" });
+  // Vipps MobilePay: NOK, DKK og EUR.
   if (currency !== "SEK" && (demo || vippsProvider.available(account)))
     opts.push({ choice: "vipps", provider: demo ? "demo" : "vipps", label: "Vipps MobilePay" });
   if (demo || stripeProvider.available(account))

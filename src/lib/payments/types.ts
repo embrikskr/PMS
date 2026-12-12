@@ -1,7 +1,7 @@
 import type { Currency } from "@/lib/billing/money";
 import type { Country, StayLineInput, StayQuote } from "@/lib/billing/tax";
 
-export type ProviderId = "stripe" | "vipps" | "demo";
+export type ProviderId = "stripe" | "vipps" | "swish" | "demo";
 
 export type PaymentStatus =
   | "requires_payment" // opprettet, gjesten har ikke betalt
@@ -102,6 +102,8 @@ export interface PaymentAccount {
   stripeChargesEnabled: boolean;
   /** Vipps MobilePay salgsenhet (Merchant Serial Number). Fjordly bruker partnernøkler. */
   vippsMsn: string | null;
+  /** Swish-nummer (123...) for svenske utleiere. Mangler det, brukes SWISH_PAYEE_ALIAS. */
+  swishPayeeAlias?: string | null;
   /** Kontonummer for faktura (vises kun på faktura, aldri brukt til trekk). */
   bankAccount: string | null;
   invoicePrefix: string;

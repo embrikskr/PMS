@@ -16,6 +16,9 @@ import {
   Sparkles,
   Settings,
   CreditCard,
+  KeyRound,
+  MountainSnow,
+  Fingerprint,
   type LucideIcon,
 } from "lucide-react";
 
@@ -35,6 +38,9 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
       { href: "/app/bookinger", label: "Bookinger", icon: BookOpenCheck },
       { href: "/app/innboks", label: "Innboks", icon: MessagesSquare, badge: "5" },
       { href: "/app/oppgaver", label: "Oppgaver", icon: ClipboardCheck },
+      { href: "/app/hytte", label: "Hyttedrift", icon: MountainSnow },
+      { href: "/app/smartlas", label: "Smartlås", icon: KeyRound },
+      { href: "/app/id-verifisering", label: "ID-sjekk", icon: Fingerprint },
     ],
   },
   {
