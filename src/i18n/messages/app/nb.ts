@@ -151,7 +151,7 @@ export const appNb = {
       directText: "Gi tidligere gjester 10 % rabatt på egen bookingside. Du sparer rundt 15 % i provisjon per booking.",
       directCta: "Sett opp rabatt",
       upsellTitle: "Selg tidlig innsjekk og sen utsjekk",
-      upsellText: "Gjester spør ofte om dette. Legg det i gjesteguiden med fast pris, så betaler de med Vipps.",
+      upsellText: "Gjester spør ofte om dette. Legg det i gjesteguiden med fast pris, så betaler de med kort.",
       upsellCta: "Legg til tillegg",
       cleanTitle: "Lag vaskeoppgave automatisk ved utsjekk",
       cleanText: "Renholderen får beskjed med en gang en booking er bekreftet, og du slipper å huske det.",
@@ -198,7 +198,7 @@ export const appNb = {
       steps: [
         ["Legg til eiendommen din", "Navn, sted, pris og vask. Tar ett minutt.", "Legg til eiendom"],
         ["Koble Airbnb og Booking.com", "Importer kalenderen så dobbeltbookinger stoppes.", "Koble kanaler"],
-        ["Skru på direktebooking", "Egen bookingside med Vipps og kort, uten provisjon.", "Sett opp"],
+        ["Skru på direktebooking", "Egen bookingside med kortbetaling, uten provisjon.", "Sett opp"],
         ["Lag automatiske meldinger", "Velkomst, dørkode og takk for besøket sendes av seg selv.", "Se maler"],
       ] as [string, string, string][],
     },

@@ -1,3 +1,4 @@
+import { features } from "@/lib/features";
 /**
  * Variabler i meldingsmaler: {{guest.first_name}}, {{property.wifi_password}} osv.
  * Ukjente variabler blir stående synlige ({{…}}) slik at feil oppdages i forhåndsvisning.
@@ -37,7 +38,7 @@ export const VARIABLES: VariableDef[] = [
   { key: "property.parking", label: "Parkering", group: "Eiendom", example: "Gratis parkering ved hytta." },
   { key: "property.guidebook_url", label: "Lenke til gjesteguide", group: "Eiendom", example: "https://fjordly.no/guide/abc123" },
   { key: "booking.addon_url", label: "Lenke til tilleggsbutikk", group: "Booking", example: "https://fjordly.no/tillegg/abc123" },
-  { key: "guest.verification_url", label: "Lenke til ID-sjekk (BankID)", group: "Gjest", example: "https://fjordly.no/id/abc123" },
+  ...(features.idCheck ? ([{ key: "guest.verification_url", label: "Lenke til ID-sjekk (BankID)", group: "Gjest", example: "https://fjordly.no/id/abc123" }] as VariableDef[]) : []),
   { key: "host.name", label: "Vertens navn", group: "Vert", example: "Embrik" },
   { key: "host.company", label: "Firmanavn", group: "Vert", example: "Fjordly Utleie" },
 ];

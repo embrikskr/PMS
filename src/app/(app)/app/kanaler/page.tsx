@@ -13,7 +13,7 @@ const channels: { id: ChannelId; desc: string; mode: string; markup: string }[] 
   { id: "vrbo", desc: "Familier og større grupper, mye fra USA og Tyskland", mode: "iCal", markup: "+8 %" },
   { id: "expedia", desc: "Pakkereiser og hotellgjester", mode: "API via Channex", markup: "+18 %" },
   { id: "google", desc: "Gratis visning i Google Søk og Maps", mode: "Direktekobling", markup: "0 %" },
-  { id: "direct", desc: "Din egen bookingside med Vipps og kort", mode: "Innebygd", markup: "−5 %" },
+  { id: "direct", desc: "Din egen bookingside med kortbetaling", mode: "Innebygd", markup: "−5 %" },
 ];
 
 const more = ["Agoda", "Trip.com", "Hotels.com", "Holidu", "HomeToGo", "Tripadvisor", "Finn.no reise", "Novasol"];

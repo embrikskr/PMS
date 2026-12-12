@@ -35,7 +35,7 @@ export default async function PaymentsPage() {
     <div className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
       <PageTitle
         title="Betalinger"
-        subtitle="Direktebookinger betalt med Vipps MobilePay og kort, med mva og besøksbidrag beregnet automatisk."
+        subtitle="Direktebookinger betalt med kort, med mva og besøksbidrag beregnet automatisk."
         actions={
           <>
             <Link href="/app/innstillinger/betaling" className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-white px-3.5 text-sm font-medium ring-1 ring-sand-300 hover:bg-sand-100">
@@ -49,8 +49,8 @@ export default async function PaymentsPage() {
       {(setupMissing || isDemoMode()) && (
         <div className="mb-6 rounded-2xl border border-sol-200 bg-sol-50 p-4 text-sm text-sol-600">
           {isDemoMode()
-            ? "Demomodus: ingen Stripe- eller Vipps-nøkler er satt, så betalinger simuleres. Legg inn testnøkler i .env.local for å prøve ekte testbetalinger."
-            : "Koble til Vipps MobilePay eller Stripe under Oppsett for å ta imot betaling."}
+            ? "Demomodus: ingen Stripe-nøkler er satt, så betalinger simuleres. Legg inn testnøkler i .env.local for å prøve ekte testbetalinger."
+            : "Koble til Stripe under Oppsett for å ta imot kortbetaling."}
         </div>
       )}
 

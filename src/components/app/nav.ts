@@ -27,6 +27,7 @@ import {
   FilePen,
   type LucideIcon,
 } from "lucide-react";
+import { features } from "@/lib/features";
 
 export interface NavItem {
   href: string;
@@ -46,7 +47,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
       { href: "/app/oppgaver", label: "Oppgaver", icon: ClipboardCheck },
       { href: "/app/hytte", label: "Hyttedrift", icon: MountainSnow },
       { href: "/app/smartlas", label: "Smartlås", icon: KeyRound },
-      { href: "/app/id-verifisering", label: "ID-sjekk", icon: Fingerprint },
+      ...(features.idCheck ? [{ href: "/app/id-verifisering", label: "ID-sjekk", icon: Fingerprint }] : []),
       { href: "/app/avtaler", label: "Avtaler og depositum", icon: FilePen },
     ],
   },

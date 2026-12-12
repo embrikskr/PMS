@@ -181,7 +181,7 @@ export function BookingDetail({ id }: { id: string }) {
               </div>
               <div className="mt-1.5 h-2 rounded-full bg-sand-200"><div className="h-2 rounded-full bg-emerald-500" style={{ width: `${(b.paid / b.total) * 100}%` }} /></div>
               {b.paid < b.total && (
-                <Button className="mt-3 w-full" variant="secondary"><ChannelIcon channel="vipps" size={16} bare /> Send Vipps-forespørsel</Button>
+                <Button className="mt-3 w-full" variant="secondary"><CreditCard className="h-4 w-4" /> Send betalingslenke</Button>
               )}
             </div>
           </Card>
@@ -285,7 +285,7 @@ function BookingActions({ id }: { id: string }) {
   const perNight = b.nights ? b.accommodation / b.nights : 0;
   const newTotal = Math.round(perNight * newNights) + (b.cleaningFee ?? 0);
   const diff = newTotal - b.total;
-  const cancelText = `Hei ${first}! Bookingen din på ${p.name} (${d(b.checkIn, "d. MMM")}–${d(b.checkOut, "d. MMM")}) er avbestilt.${refundAmount > 0 ? ` Du får ${kr(refundAmount)} tilbake på samme betalingsmåte i løpet av 5–10 dager.` : ""}`;
+  const cancelText = `Hei ${first}! Bookingen din på ${p.name} (${d(b.checkIn, "d. MMM")}–${d(b.checkOut, "d. MMM")}) er avbestilt.${refundAmount > 0 ? ` Du får ${kr(refundAmount)} tilbake på kortet i løpet av 5–10 dager.` : ""}`;
   const changeText = `Hei ${first}! Oppholdet ditt på ${p.name} er flyttet til ${checkIn.split("-").reverse().slice(0, 2).join(".")}–${checkOut.split("-").reverse().slice(0, 2).join(".")}.${diff > 0 ? ` Ny pris er ${kr(newTotal)}, og du får en betalingslenke for mellomlegget på ${kr(diff)}.` : diff < 0 ? ` Ny pris er ${kr(newTotal)}, og vi refunderer ${kr(-diff)}.` : ""}`;
 
   async function notifyGuest(text: string) {
@@ -407,7 +407,7 @@ function BookingActions({ id }: { id: string }) {
                     <span className="text-xs font-medium text-muted">Refunder til gjesten</span>
                     <div className="mt-1 flex items-center gap-2">
                       <input type="number" min={0} max={b.paid} value={refundAmount} onChange={(e) => setRefundAmount(Math.max(0, Math.min(b.paid, Number(e.target.value) || 0)))} className="h-10 w-40 rounded-xl bg-white px-3 ring-1 ring-sand-300" />
-                      <span className="text-xs text-muted">kr, tilbake til kortet eller Vipps</span>
+                      <span className="text-xs text-muted">kr, tilbake til kortet</span>
                     </div>
                   </label>
                   <label className="block"><span className="text-xs font-medium text-muted">Årsak (intern, valgfritt)</span><input value={reason} onChange={(e) => setReason(e.target.value)} className={input} /></label>

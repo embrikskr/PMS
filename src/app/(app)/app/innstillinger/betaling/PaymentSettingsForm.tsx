@@ -1,5 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
+import { features } from "@/lib/features";
 import { useState } from "react";
 import { CheckCircle2, CreditCard, Landmark, Receipt } from "lucide-react";
 import { Btn, Field, Panel, Pill, inputClass } from "@/components/payments/ui";
@@ -72,10 +73,11 @@ export function PaymentSettingsForm({
     <form onSubmit={save} className="space-y-6">
       {env.demo && (
         <div className="rounded-2xl border border-sol-200 bg-sol-50 p-4 text-sm text-sol-600">
-          Demomodus. Legg inn STRIPE_SECRET_KEY (testnøkkel) og VIPPS_*-nøkler fra Vipps MobilePay sitt testmiljø i .env.local for ekte testbetalinger.
+          Demomodus. Legg inn STRIPE_SECRET_KEY (testnøkkel) i .env.local for ekte testbetalinger.
         </div>
       )}
 
+      {features.vipps && (
       <Panel className="p-6">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 font-semibold"><VippsMark /> Vipps MobilePay</h2>
@@ -93,6 +95,7 @@ export function PaymentSettingsForm({
         {!env.vipps && !env.demo && <p className="mt-2 text-xs text-rose-600">Vipps-nøkler mangler på serveren.</p>}
         {env.vipps && <p className="mt-2 text-xs text-muted">Miljø: {env.vippsEnv === "production" ? "produksjon" : "test"}</p>}
       </Panel>
+      )}
 
       <Panel className="p-6">
         <div className="flex items-center justify-between">

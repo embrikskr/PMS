@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { features } from "@/lib/features";
 import { useMemo, useState } from "react";
 import { Bell, Check, Code2, Search } from "lucide-react";
 import clsx from "clsx";
@@ -17,7 +18,9 @@ interface Integration {
   color: string;
 }
 
-const ALL: Integration[] = [
+const HIDDEN = new Set([...(features.vipps ? [] : ["vipps", "swish"]), ...(features.idCheck ? [] : ["bankid"])]);
+
+const ALL_RAW: Integration[] = [
   { id: "ical", name: "iCal-kalendere", category: "Kanaler", text: "Synk bookinger med Airbnb, Booking.com, Vrbo og FINN via kalenderlenke.", status: "connected", href: "/app/kanaler", color: "#23716c" },
   { id: "channex", name: "Channex", category: "Kanaler", text: "Direkte API mot Airbnb, Booking.com og Expedia: priser, tilgjengelighet og meldinger.", status: "available", href: "/app/kanaler", color: "#1f6feb" },
   { id: "gvr", name: "Google Vacation Rentals", category: "Kanaler", text: "Vis eiendommene dine i Google-søk med lenke til din egen bookingside.", status: "planned", color: "#4285f4" },
@@ -42,6 +45,7 @@ const ALL: Integration[] = [
   { id: "zapier", name: "Zapier og Make", category: "Utviklere", text: "Koble til over 6 000 apper uten kode.", status: "planned", color: "#ff4f00" },
   { id: "api", name: "API og webhooks", category: "Utviklere", text: "Full REST-API for bookinger, kalender, priser og gjester.", status: "available", href: "/app/innstillinger", color: "#0b2c2d" },
 ];
+const ALL = ALL_RAW.filter((x) => !HIDDEN.has(x.id));
 
 const STATUS: Record<Status, { label: string; tone: "green" | "blue" | "neutral" }> = {
   connected: { label: "Koblet til", tone: "green" },

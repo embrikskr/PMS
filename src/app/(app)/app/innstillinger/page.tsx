@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { features } from "@/lib/features";
 import { useRouter } from "next/navigation";
 import { useAppT } from "@/components/app/AppI18n";
 import { saveLocale } from "@/i18n/client";
@@ -82,7 +83,7 @@ export default function SettingsPage() {
               <CardHeader title="Betalingsløsninger" subtitle="Penger går rett til din konto. Fjordly tar ingen andel." action={<Link href="/app/innstillinger/betaling"><Button size="sm">Administrer</Button></Link>} />
               <ul className="divide-y divide-sand-100 px-5 pb-3">
                 {[
-                  { i: <ChannelIcon channel="vipps" size={36} />, t: "Vipps MobilePay", s: "Tilkoblet · Nordic Hosts AS", on: true },
+                  ...(features.vipps ? [{ i: <ChannelIcon channel="vipps" size={36} />, t: "Vipps MobilePay", s: "Tilkoblet · Nordic Hosts AS", on: true }] : []),
                   { i: <ChannelIcon channel="stripe" size={36} />, t: "Stripe (kort, Apple Pay, Google Pay)", s: "Tilkoblet · utbetaling hver 2. dag", on: true },
                   { i: <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#ffb3c7] text-xs font-bold">K.</span>, t: "Klarna", s: "Ikke tilkoblet", on: false },
                 ].map((x) => (

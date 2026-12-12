@@ -85,7 +85,7 @@ export const appSv: AppMessages = {
     "Alle anmeldelser fra alle kanaler, med AI-svar på sekunder": "Alla omdömen från alla kanaler, med AI-svar på sekunder",
     Bookinger: "Bokningar",
     Direktebooking: "Direktbokning",
-    "Din egen bookingside uten provisjon. Gjestene betaler med Vipps, kort eller faktura.": "Din egen bokningssida utan provision. Gästerna betalar med Swish, kort eller faktura.",
+    "Din egen bookingside uten provisjon. Gjestene betaler med kort.": "Din egen bokningssida utan provision. Gästerna betalar med kort.",
     Integrasjoner: "Integrationer",
     "Koble Fjordly til betaling, regnskap, låser og verktøyene du allerede bruker.": "Koppla Fjordly till betalning, bokföring, lås och verktygen du redan använder.",
     Gjester: "Gäster",
@@ -238,7 +238,7 @@ export const appSv: AppMessages = {
       steps: [
         ["Lägg till ditt boende", "Namn, plats, pris och städning. Tar en minut.", "Lägg till boende"],
         ["Koppla Airbnb och Booking.com", "Importera kalendern så stoppas dubbelbokningar.", "Koppla kanaler"],
-        ["Slå på direktbokning", "Egen bokningssida med Swish och kort, utan provision.", "Ställ in"],
+        ["Slå på direktbokning", "Egen bokningssida med kortbetalning, utan provision.", "Ställ in"],
         ["Skapa automatiska meddelanden", "Välkomst, dörrkod och tack för besöket skickas av sig själva.", "Se mallar"],
       ],
     },
