@@ -19,9 +19,9 @@ export default function Home() {
       <section className="relative overflow-hidden">
         <Container className="relative grid items-center gap-14 pt-12 pb-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16 lg:pt-16 lg:pb-12">
           <div>
-            <p className="text-sm font-medium text-fjord-600">Utleiesystem for hytter og leiligheter i Norden</p>
+            <p className="text-sm font-medium text-fjord-600">Utleiesystem for korttidsutleie i Norden</p>
             <h1 className="mt-5 font-display text-5xl leading-[1.02] font-semibold tracking-tight text-balance text-fjord-900 sm:text-6xl">
-              Hytta leies ut. Telefonen kan ligge.
+              Utleien går av seg selv. Telefonen kan ligge.
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-relaxed text-pretty text-muted sm:text-xl">
               Fjordly samler bookingene fra Airbnb, Booking.com og Vrbo i én kalender, svarer gjestene for deg og tar betalt med Vipps.
@@ -54,11 +54,11 @@ export default function Home() {
       <section className="py-24 sm:py-32">
         <Container className="grid items-center gap-16 lg:grid-cols-2">
           <div className="grid grid-cols-6 grid-rows-6 gap-3 sm:gap-4" style={{ aspectRatio: "1 / 1" }}>
-            <Photo name="stiltHouse" className="col-span-4 row-span-4" sizes="(min-width:1024px) 33vw, 66vw" />
+            <Photo name="copenhagen" className="col-span-4 row-span-4" sizes="(min-width:1024px) 33vw, 66vw" />
             <Photo name="bedroom" className="col-span-2 row-span-3" sizes="20vw" />
             <Photo name="armchair" className="col-span-2 row-span-3" sizes="20vw" />
-            <Photo name="snowCabin" className="col-span-3 row-span-2" sizes="30vw" />
-            <Photo name="copenhagen" className="col-span-1 row-span-2" sizes="15vw" />
+            <Photo name="modernLiving" className="col-span-3 row-span-2" sizes="30vw" />
+            <Photo name="snowCabin" className="col-span-1 row-span-2" sizes="15vw" />
           </div>
           <div>
             <SectionHeading
@@ -147,11 +147,11 @@ export default function Home() {
       {/* NORDISK */}
       <section className="py-24 sm:py-32">
         <Container className="grid items-center gap-14 lg:grid-cols-2">
-          <Photo name="snowCabin" className="aspect-[4/5] lg:order-2" />
+          <Photo name="harbourHouses" className="aspect-[4/5] lg:order-2" />
           <div>
             <SectionHeading
               eyebrow="Laget for Norden"
-              title="Vinterferie, Vipps og vedovn."
+              title="Vipps, ferieuker og fire språk."
               text="De store utleiesystemene er laget for det amerikanske markedet. Fjordly er laget for hvordan vi leier ut her."
             />
             <dl className="mt-10 space-y-7">
@@ -162,7 +162,7 @@ export default function Home() {
                     <Wordmark name="Vipps" color="#FF5B24" /> · <Wordmark name="MobilePay" color="#5A78FF" /> · <Wordmark name="Swish" color="#1E8A3C" />
                   </span>
                 </dt>
-                <dd className="mt-1 leading-relaxed text-muted">For direktebookinger, depositum og tillegg som sengetøy og ved.</dd>
+                <dd className="mt-1 leading-relaxed text-muted">For direktebookinger, depositum og tillegg som sengetøy og sen utsjekk.</dd>
               </div>
               <div>
                 <dt className="font-semibold text-fjord-900">Norsk, svensk, dansk og finsk</dt>
@@ -180,7 +180,7 @@ export default function Home() {
       {/* LØSNINGER */}
       <section className="bg-sand-100 py-24 sm:py-32">
         <Container>
-          <SectionHeading eyebrow="Hvem bruker Fjordly" title="Fra én hytte til hundre enheter." />
+          <SectionHeading eyebrow="Hvem bruker Fjordly" title="Fra én leilighet til hundre enheter." />
           <div className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             {solutions.map((s) => (
               <Link key={s.slug} href={`/losninger/${s.slug}`} className="group overflow-hidden rounded-lg bg-white ring-1 ring-fjord-800/5">
@@ -228,7 +228,7 @@ export default function Home() {
 
       {/* BILDE-BÅND MED SITAT (pilotprogram) */}
       <section className="relative isolate overflow-hidden">
-        <Photo name="auroraCabin" rounded={false} className="absolute inset-0 -z-10" sizes="100vw" />
+        <Photo name="harbourHouses" rounded={false} className="absolute inset-0 -z-10" sizes="100vw" />
         <div className="absolute inset-0 -z-10 bg-fjord-950/70" aria-hidden />
         <Container className="py-28 sm:py-36">
           <div className="max-w-2xl text-white">

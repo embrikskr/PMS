@@ -4,7 +4,7 @@ import { Container, Photo, SectionHeading, PageHero, Button } from "@/components
 import { CtaBand } from "@/components/marketing/sections";
 import { photos } from "@/lib/marketing/images";
 
-export const metadata: Metadata = { title: "Om oss", description: "Fjordly er et nordisk selskap som lager utleiesystem for hytter og leiligheter." };
+export const metadata: Metadata = { title: "Om oss", description: "Fjordly er et nordisk selskap som lager utleiesystem for korttidsutleie." };
 
 export default function AboutPage() {
   return (

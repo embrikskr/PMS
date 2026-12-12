@@ -12,10 +12,10 @@ const chColor: Record<Ch, string> = {
 };
 
 const units: { name: string; place: string; stays: { start: number; len: number; guest: string; ch: Ch }[] }[] = [
-  { name: "Bjørkelia", place: "Hemsedal", stays: [{ start: 0, len: 3, guest: "Lena M.", ch: "airbnb" }, { start: 4, len: 5, guest: "Familien Berg", ch: "direct" }, { start: 10, len: 3, guest: "J. Weber", ch: "booking" }] },
+  { name: "Løkka 3B", place: "Oslo", stays: [{ start: 0, len: 3, guest: "Lena M.", ch: "airbnb" }, { start: 4, len: 5, guest: "Familien Berg", ch: "direct" }, { start: 10, len: 3, guest: "J. Weber", ch: "booking" }] },
   { name: "Sjøbua", place: "Lofoten", stays: [{ start: 1, len: 4, guest: "S. Laurent", ch: "booking" }, { start: 6, len: 2, guest: "Ola N.", ch: "vrbo" }, { start: 9, len: 4, guest: "Kim T.", ch: "airbnb" }] },
-  { name: "Løkka 3B", place: "Oslo", stays: [{ start: 0, len: 2, guest: "A. Rossi", ch: "airbnb" }, { start: 2, len: 2, guest: "M. Kowalski", ch: "booking" }, { start: 5, len: 3, guest: "Emma L.", ch: "airbnb" }, { start: 9, len: 2, guest: "Erik S.", ch: "direct" }] },
-  { name: "Fjelltoppen", place: "Trysil", stays: [{ start: 2, len: 6, guest: "Vinterferie: Hansen", ch: "vrbo" }, { start: 11, len: 2, guest: "P. Nilsson", ch: "booking" }] },
+  { name: "Bryggen 12", place: "Bergen", stays: [{ start: 0, len: 2, guest: "A. Rossi", ch: "airbnb" }, { start: 2, len: 2, guest: "M. Kowalski", ch: "booking" }, { start: 5, len: 3, guest: "Emma L.", ch: "airbnb" }, { start: 9, len: 2, guest: "Erik S.", ch: "direct" }] },
+  { name: "Vasastan 7", place: "Stockholm", stays: [{ start: 2, len: 6, guest: "Familien Hansen", ch: "vrbo" }, { start: 11, len: 2, guest: "P. Nilsson", ch: "booking" }] },
 ];
 
 const days = ["Ma 15", "Ti 16", "On 17", "To 18", "Fr 19", "Lø 20", "Sø 21", "Ma 22", "Ti 23", "On 24", "To 25", "Fr 26", "Lø 27"];
@@ -110,7 +110,7 @@ export function ProductMock({ className }: { className?: string }) {
         </div>
         <p className="mt-2 rounded-lg bg-sand-100 p-2.5 text-xs text-ink">«Kan vi sjekke inn tidligere på fredag?» – J. Weber</p>
         <p className="mt-2 text-xs leading-relaxed text-ink">
-          Hei Jonas! Ja, Bjørkelia er klar fra kl. 13. Koden til døra kommer på SMS samme morgen. God tur!
+          Hei Jonas! Ja, leiligheten er klar fra kl. 13. Koden til døra kommer på SMS samme morgen. God tur!
         </p>
         <div className="mt-3 flex gap-2">
           <span className="rounded-lg bg-fjord-800 px-3 py-1 text-[11px] font-medium text-white">Send</span>

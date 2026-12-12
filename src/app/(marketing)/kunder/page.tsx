@@ -43,7 +43,7 @@ export default function PilotPage() {
               { name: "navn", label: "Navn", required: true, half: true },
               { name: "epost", label: "E-post", type: "email", required: true, half: true },
               { name: "enheter", label: "Antall enheter", type: "number", required: true, half: true },
-              { name: "type", label: "Type utleie", type: "select", options: ["Hytter", "Byleiligheter", "Begge deler", "Byrå for andre eiere"], required: true, half: true },
+              { name: "type", label: "Type utleie", type: "select", options: ["Leiligheter", "Feriehus og hytter", "Begge deler", "Byrå for andre eiere"], required: true, half: true },
               { name: "kanaler", label: "Hvilke kanaler bruker du?", required: true },
               { name: "hvorfor", label: "Hva er det mest slitsomme med utleie i dag?", type: "textarea" },
             ]}

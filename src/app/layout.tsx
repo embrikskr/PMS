@@ -12,7 +12,7 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   metadataBase: new URL("https://fjordly.no"),
   title: {
-    default: "Fjordly – utleiesystem for hytter og leiligheter i Norden",
+    default: "Fjordly – utleiesystem for korttidsutleie i Norden",
     template: "%s · Fjordly",
   },
   description:

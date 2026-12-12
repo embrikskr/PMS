@@ -53,7 +53,7 @@ export function Footer() {
           <div>
             <Logo tone="light" />
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-fjord-200">
-              Utleiesystemet for hytter og leiligheter i Norden. Kanaler, gjester, renhold og betaling, samlet på ett sted.
+              Utleiesystemet for korttidsutleie i Norden: leiligheter, feriehus og hytter. Kanaler, gjester, renhold og betaling, samlet på ett sted.
             </p>
             <p className="mt-6 text-sm text-fjord-300">Laget i Norge · Data lagret i EU</p>
             <div className="mt-6 flex gap-3">
