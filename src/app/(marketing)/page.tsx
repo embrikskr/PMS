@@ -19,9 +19,9 @@ export default function Home() {
       <section className="relative overflow-hidden">
         <Container className="relative grid items-center gap-14 pt-12 pb-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16 lg:pt-16 lg:pb-12">
           <div>
-            <p className="text-sm font-medium text-fjord-600">Utleiesystem for korttidsutleie i Norden</p>
+            <p className="text-sm font-medium text-fjord-600">PMS for korttidsutleie av leiligheter, feriehus og hytter</p>
             <h1 className="mt-5 font-display text-5xl leading-[1.02] font-semibold tracking-tight text-balance text-fjord-900 sm:text-6xl">
-              Utleien går av seg selv. Telefonen kan ligge.
+              Utleiesystemet laget for Norden.
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-relaxed text-pretty text-muted sm:text-xl">
               Fjordly samler bookingene fra Airbnb, Booking.com og Vrbo i én kalender, svarer gjestene for deg og tar betalt med Vipps.
