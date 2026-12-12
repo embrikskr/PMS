@@ -82,7 +82,7 @@ export function defaultSiteConfig(org: { name: string }, heroImage = ""): SiteCo
     heroTitle: "Book direkte hos oss",
     heroSubtitle: "Beste pris og personlig service når du bestiller rett fra verten.",
     heroImage,
-    highlights: ["Beste pris direkte", "Trygg betaling med Vipps og kort", "Svar fra en ekte vert"],
+    highlights: ["Beste pris direkte", "Trygg betaling med kort", "Svar fra en ekte vert"],
     aboutTitle: "Om oss",
     aboutText: "",
     aboutImage: "",

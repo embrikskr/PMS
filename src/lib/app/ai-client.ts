@@ -132,7 +132,7 @@ function demo(task: AiTask, i: Input): Omit<AiResult, "source"> {
       const data = {
         heroTitle: cities.length === 1 ? `Bo godt i ${cities[0]}` : `Steder å bo i ${where}`,
         heroSubtitle: `${units.length} steder i ${list}. Book direkte hos ${name}, så får du beste pris og svar fra en ekte vert.`,
-        highlights: ["Beste pris når du booker her", "Betal trygt med Vipps eller kort", "Personlig svar fra verten"],
+        highlights: ["Beste pris når du booker her", "Trygg betaling med kort", "Personlig svar fra verten"],
         aboutText: `Vi i ${name} leier ut ${units.length} steder i ${list}. Vi kjenner hvert sted godt, og vi passer på at alt er rent og klart når du kommer.\n\nBooker du direkte hos oss, betaler du ingen gebyrer til mellomledd. Har du spørsmål før eller under oppholdet, svarer vi selv.`,
         seoDescription: `Book overnatting i ${where} direkte hos ${name}. Beste pris, trygg betaling og personlig service.`.slice(0, 155),
       };

@@ -83,7 +83,7 @@ const nb = {
   dnsMissing: "Fant ingen DNS-post ennå.",
   desktop: "PC",
   mobile: "Mobil",
-  payNote: "Gjestene betaler med Vipps, kort eller Swish, og pengene går rett til deg.",
+  payNote: "Gjestene betaler med kort, og pengene går rett til deg.",
 };
 
 export type SiteBuilderText = typeof nb;
@@ -171,7 +171,7 @@ const sv: SiteBuilderText = {
   dnsMissing: "Hittade ingen DNS-post ännu.",
   desktop: "Dator",
   mobile: "Mobil",
-  payNote: "Gästerna betalar med Swish, kort eller Vipps MobilePay, och pengarna går direkt till dig.",
+  payNote: "Gästerna betalar med kort, och pengarna går direkt till dig.",
 };
 
 const da: SiteBuilderText = {
@@ -256,7 +256,7 @@ const da: SiteBuilderText = {
   dnsMissing: "Fandt ingen DNS-post endnu.",
   desktop: "Computer",
   mobile: "Mobil",
-  payNote: "Gæsterne betaler med MobilePay eller kort, og pengene går direkte til dig.",
+  payNote: "Gæsterne betaler med kort, og pengene går direkte til dig.",
 };
 
 const fi: SiteBuilderText = {
@@ -342,7 +342,7 @@ const fi: SiteBuilderText = {
   dnsMissing: "DNS-tietuetta ei vielä löytynyt.",
   desktop: "Tietokone",
   mobile: "Mobiili",
-  payNote: "Vieraat maksavat MobilePaylla tai kortilla, ja rahat tulevat suoraan sinulle.",
+  payNote: "Vieraat maksavat kortilla, ja rahat tulevat suoraan sinulle.",
 };
 
 const en: SiteBuilderText = {
@@ -427,7 +427,7 @@ const en: SiteBuilderText = {
   dnsMissing: "No DNS record found yet.",
   desktop: "Desktop",
   mobile: "Mobile",
-  payNote: "Guests pay by Vipps MobilePay, card or Swish, and the money goes straight to you.",
+  payNote: "Guests pay by card, and the money goes straight to you.",
 };
 
 export const siteBuilderText: Record<Locale, SiteBuilderText> = { nb, sv, da, fi, en };

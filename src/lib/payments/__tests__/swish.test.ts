@@ -33,7 +33,10 @@ describe("Swish", () => {
   });
   it("viser Swish (og ikke Vipps) for SEK i demo", () => {
     const acc = { organizationId: "o" } as PaymentAccount;
+    expect(checkoutOptions(acc, "SEK").map((o) => o.choice)).toEqual(["stripe"]);
+    process.env.ENABLE_WALLET_PAYMENTS = "1";
     expect(checkoutOptions(acc, "SEK").map((o) => o.choice)).toEqual(["swish", "stripe"]);
     expect(checkoutOptions(acc, "NOK").map((o) => o.choice)).toEqual(["vipps", "stripe"]);
+    delete process.env.ENABLE_WALLET_PAYMENTS;
   });
 });
