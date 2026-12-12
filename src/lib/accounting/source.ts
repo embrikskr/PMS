@@ -2,7 +2,8 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
-import { bookings as demoBookings, expenses as demoAppExpenses, getGuest, properties as demoProperties, img } from "@/lib/app/data";
+import { expenses as demoAppExpenses, properties as demoProperties, img } from "@/lib/app/data";
+import { getRepo } from "@/lib/data";
 import type { Booking as AppBooking, Property as AppProperty } from "@/lib/app/types";
 import { toMinor } from "@/lib/billing/money";
 import type { Country } from "@/lib/billing/tax";
@@ -53,7 +54,8 @@ const STATUS: Record<string, AcctBookingStatus> = {
 
 function fromAppProperty(p: AppProperty, ownerOverride?: Record<string, string | null>): AcctProperty {
   const m = DEMO_MUNICIPALITIES[p.city];
-  const ownerId = ownerOverride && p.id in ownerOverride ? ownerOverride[p.id] : p.owner === "Egen" ? null : DEMO_OWNER_BY_NAME[p.owner] ?? null;
+  const ownerId =
+    ownerOverride && p.id in ownerOverride ? ownerOverride[p.id] : p.ownerId ? p.ownerId : p.owner === "Egen" ? null : DEMO_OWNER_BY_NAME[p.owner] ?? null;
   return {
     id: p.id,
     name: p.name,
@@ -66,18 +68,19 @@ function fromAppProperty(p: AppProperty, ownerOverride?: Record<string, string |
   };
 }
 
-function fromAppBooking(b: AppBooking): AcctBooking {
+function fromAppBooking(b: AppBooking, guestName: (id: string) => string | undefined): AcctBooking {
+  const kind = (b as AppBooking & { kind?: AcctBooking["kind"] }).kind ?? "reservation";
   return {
     id: b.id,
     code: b.code,
     propertyId: b.propertyId,
-    guestName: getGuest(b.guestId)?.name ?? "Gjest",
+    guestName: guestName(b.guestId) ?? "Gjest",
     channel: b.channel,
     checkIn: isoDay(b.checkIn),
     checkOut: isoDay(b.checkOut),
     nights: b.nights,
     status: STATUS[b.status] ?? "confirmed",
-    kind: "reservation",
+    kind,
     accommodation: toMinor(b.accommodation),
     cleaningFee: toMinor(b.cleaningFee),
     extraFees: 0,
@@ -286,15 +289,22 @@ async function loadLive(): Promise<LoadedAccounting> {
 
 export async function loadAccounting(): Promise<LoadedAccounting> {
   if (isSupabaseConfigured) return loadLive();
+  // Demo: eiendommer, gjester og bookinger fra det felles datalaget (så nye bookinger fra dashboardet
+  // kommer med i oppgjøret). Eiere, avtaler, oppgjørsstatus og utgifter ligger i regnskapets egen demotilstand.
+  // Live-modus spør Supabase direkte (over), fordi regnskapet trenger felt datalaget ikke eksponerer
+  // (municipality_code, kind, extra_fees, discount_amount).
   const s = demoState();
+  const repo = await getRepo();
+  const [props, bookings, guests] = await Promise.all([repo.listProperties(), repo.listBookings(), repo.listGuests()]);
+  const guestNames = new Map(guests.map((g2) => [g2.id, g2.name]));
   return {
     mode: "demo",
     today: isoDay(new Date()),
     statementStatus: { ...s.statementStatus },
     settings: s.settings,
     owners: s.owners.map((o) => ({ ...o, agreement: { ...o.agreement } })),
-    properties: demoProperties.map((p) => fromAppProperty(p, s.propertyOwner)),
-    bookings: demoBookings.map(fromAppBooking),
+    properties: props.map((p) => fromAppProperty(p, s.propertyOwner)),
+    bookings: bookings.map((b) => fromAppBooking(b, (id) => guestNames.get(id))),
     expenses: [...s.expenses],
   };
 }
