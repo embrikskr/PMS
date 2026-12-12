@@ -295,7 +295,7 @@ function GuideTab({ id }: { id: string }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
       <Card>
-        <CardHeader title="Digital gjesteguide" subtitle="Sendes automatisk 3 dager før ankomst, oversatt til gjestens språk" icon={<BookOpen className="h-4 w-4 text-fjord-500" />} />
+        <CardHeader title="Digital gjesteguide" subtitle="Sendes automatisk 3 dager før ankomst, oversatt til gjestens språk" icon={<BookOpen className="h-4 w-4 text-fjord-500" />} action={<Link href={`/app/guidebok/${id}`} className="text-xs font-medium text-fjord-600 hover:underline">Rediger guiden →</Link>} />
         <div className="grid gap-3 px-5 pb-5 md:grid-cols-2">
           {sections.map((s) => (
             <div key={s.t} className="rounded-2xl bg-sand-50 p-4 ring-1 ring-sand-200">
