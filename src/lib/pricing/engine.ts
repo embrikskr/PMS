@@ -130,7 +130,13 @@ export function priceNights(input: EngineInput): PricedNight[] {
       if ((input.defaultMinStay ?? 1) > gapLen) minStay = gapLen;
     }
 
+    const current = Number(input.currentPrices[date] ?? input.basePrice);
     let price = round(input.basePrice * multiplier);
+    const step = rules.maxChangePct / 100;
+    if (current > 0 && Math.abs(price - current) > current * step) {
+      price = round(price > current ? current * (1 + step) : current * (1 - step));
+      reasons.push(`Begrenset til ±${rules.maxChangePct} % fra nåpris`);
+    }
     if (price < lo) {
       price = round(lo);
       reasons.push("Begrenset av minstepris");
@@ -139,9 +145,8 @@ export function priceNights(input: EngineInput): PricedNight[] {
       reasons.push("Begrenset av makspris");
     }
 
-    const current = input.currentPrices[date] ?? input.basePrice;
     if (!reasons.length) reasons.push("Grunnpris");
-    out.push({ date, currentPrice: Number(current), price, minStay, reasons });
+    out.push({ date, currentPrice: current, price, minStay, reasons });
   }
   return out;
 }

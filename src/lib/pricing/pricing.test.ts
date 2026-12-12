@@ -87,3 +87,18 @@ describe("prismotor", () => {
     expect(cabin.price).toBeGreaterThan(city.price);
   });
 });
+
+describe("maks endring", () => {
+  it("begrenser hopp fra nåpris", () => {
+    const out = priceNights({
+      today: "2026-03-02",
+      days: 1,
+      basePrice: 1000,
+      currentPrices: { "2026-03-02": 2000 },
+      bookedNights: new Set(),
+      rules: PricingRules.parse({ lastMinute: { days: 0, discountPct: 0 }, maxChangePct: 30 }),
+    });
+    expect(out[0].price).toBe(1400);
+    expect(out[0].reasons.join()).toContain("±30 %");
+  });
+});

@@ -37,18 +37,20 @@ export const PricingRules = z.object({
   holidays: z.partialRecord(z.enum(HolidayKeys), pct(-80, 300)).default({}),
   lastMinute: z
     .object({ days: z.number().int().min(0).max(60), discountPct: pct(0, 80) })
-    .default({ days: 7, discountPct: 12 }),
+    .default({ days: 7, discountPct: 10 }),
   farOut: z
     .object({ days: z.number().int().min(30).max(540), upliftPct: pct(0, 100) })
     .default({ days: 150, upliftPct: 5 }),
   occupancy: z
     .object({ targetPct: pct(10, 100), maxAdjustPct: pct(0, 50), windowDays: z.number().int().min(7).max(90) })
-    .default({ targetPct: 70, maxAdjustPct: 15, windowDays: 30 }),
+    .default({ targetPct: 65, maxAdjustPct: 10, windowDays: 30 }),
   orphanGaps: z
     .object({ enabled: z.boolean(), maxGapNights: z.number().int().min(1).max(5), discountPct: pct(0, 60) })
     .default({ enabled: true, maxGapNights: 2, discountPct: 10 }),
   /** Avrunding, f.eks. 10 = nærmeste tikrone. */
   roundTo: z.number().int().min(1).max(1000).default(10),
+  /** Maks endring fra nåværende pris per natt, så prisene ikke hopper for mye på én gang. */
+  maxChangePct: pct(5, 100).default(30),
   /** AI kan justere regelprisen med maks så mange prosent. */
   aiMaxAdjustPct: pct(0, 50).default(20),
 });
