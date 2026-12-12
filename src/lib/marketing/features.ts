@@ -29,7 +29,7 @@ export type Feature = {
 
 export const featureGroups = {
   gjester: { name: "Gjester og bookinger", text: "Alt fra første forespørsel til anmeldelsen etter utsjekk." },
-  drift: { name: "Drift og distribusjon", text: "Kanaler, kalender og folka som holder hyttene i stand." },
+  drift: { name: "Drift og distribusjon", text: "Kanaler, kalender og folka som holder enhetene i stand." },
   okonomi: { name: "Økonomi og innsikt", text: "Pris, betaling, eiere og tallene du trenger." },
 } as const;
 
@@ -61,12 +61,12 @@ export const features: Feature[] = [
     name: "Multikalender",
     tagline: "Hele sesongen for alle enhetene, på én skjerm.",
     summary:
-      "Se alle hytter og leiligheter i én tidslinje. Dra for å flytte opphold, blokker datoer og se renholdet på samme sted.",
+      "Se alle enhetene dine i én tidslinje. Dra for å flytte opphold, blokker datoer og se renholdet på samme sted.",
     photo: "snowCabin",
     group: "drift",
     highlights: [
       { title: "Tidslinje for alle enheter", text: "Rader per enhet, farger per kanal. Du ser hull i belegget før de koster deg penger." },
-      { title: "Dra og slipp", text: "Flytt et opphold til en annen hytte med musa. Gjest og kanal oppdateres automatisk." },
+      { title: "Dra og slipp", text: "Flytt et opphold til en annen enhet med musa. Gjest og kanal oppdateres automatisk." },
       { title: "Ferier og høytider", text: "Norske, svenske og danske helligdager, vinterferie og påske er lagt inn, slik at du kan prise riktig." },
       { title: "Eierblokkeringer", text: "Eiere kan blokkere egne uker i eierportalen uten å ringe deg." },
     ],
@@ -91,7 +91,7 @@ export const features: Feature[] = [
     slug: "ai",
     icon: "ai",
     name: "Los – AI-assistenten",
-    tagline: "En los som kjenner hyttene dine like godt som deg.",
+    tagline: "En los som kjenner utleiestedene dine like godt som deg.",
     summary:
       "Los svarer gjester, foreslår priser, skriver annonsetekster og oppsummerer driften. Du godkjenner, eller lar den kjøre selv.",
     photo: "auroraCabin",
@@ -99,7 +99,7 @@ export const features: Feature[] = [
     highlights: [
       { title: "Svarer med dine fakta", text: "Los leser husreglene, gjesteguiden og tidligere svar, og finner ikke på ting den ikke vet." },
       { title: "Du bestemmer nivået", text: "Forslag du godkjenner, automatisk svar på enkle spørsmål, eller full autopilot om natta." },
-      { title: "Spør om driften", text: "«Hvor mye tjente Bjørkelia i juli?» eller «Hvem vasker før helgen?» Los svarer fra dataene dine." },
+      { title: "Spør om driften", text: "«Hvor mye tjente Løkka 3B i juli?» eller «Hvem vasker før helgen?» Los svarer fra dataene dine." },
       { title: "Personvern først", text: "Data behandles i EU, og gjesteopplysninger brukes aldri til å trene modeller." },
     ],
   },
@@ -178,7 +178,7 @@ export const features: Feature[] = [
     group: "okonomi",
     highlights: [
       { title: "Nøkkeltall i sanntid", text: "Belegg, snittpris (ADR), RevPAR og inntekt per kanal." },
-      { title: "Sammenlign perioder", text: "Denne vinteren mot forrige, eller én hytte mot en annen." },
+      { title: "Sammenlign perioder", text: "Denne vinteren mot forrige, eller én enhet mot en annen." },
       { title: "Skattegrunnlag", text: "Årsoversikt som gjør utleieinntekten enklere å føre i skattemeldingen." },
       { title: "Eksport", text: "CSV og PDF når regnskapsføreren spør." },
     ],
@@ -189,12 +189,12 @@ export const features: Feature[] = [
     name: "Eierportal",
     tagline: "For deg som leier ut på vegne av andre.",
     summary:
-      "Gi hytteeiere innsyn i bookinger, inntekter og oppgjør, uten å gi bort nøklene til hele systemet.",
+      "Gi eierne innsyn i bookinger, inntekter og oppgjør, uten å gi bort nøklene til hele systemet.",
     photo: "redHouse",
     group: "okonomi",
     highlights: [
       { title: "Månedlige oppgjør", text: "Provisjon, kostnader og utbetaling regnes ut automatisk." },
-      { title: "Eiere ser sin egen hytte", text: "Kalender, inntekter og anmeldelser for kun deres enheter." },
+      { title: "Eiere ser bare sitt", text: "Kalender, inntekter og anmeldelser for kun deres enheter." },
       { title: "Eierbookinger", text: "Eiere blokkerer egne uker selv, med regler du bestemmer." },
       { title: "Profesjonelt preg", text: "Din logo og dine farger i portalen." },
     ],

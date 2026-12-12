@@ -24,7 +24,7 @@ export function IntegrationGrid() {
               key={c}
               type="button"
               onClick={() => setCat(c)}
-              className={clsx("rounded-full px-4 py-2 text-sm font-medium", c === cat ? "bg-fjord-800 text-white" : "bg-white text-fjord-800 ring-1 ring-fjord-800/10 hover:ring-fjord-800/25")}
+              className={clsx("rounded-md px-3.5 py-2 text-sm font-medium", c === cat ? "bg-fjord-800 text-white" : "bg-white text-fjord-800 ring-1 ring-fjord-800/10 hover:ring-fjord-800/25")}
             >
               {c}
             </button>
@@ -53,8 +53,8 @@ export function IntegrationGrid() {
 
 function Card({ i }: { i: Integration }) {
   return (
-    <div className="flex gap-4 rounded-xl bg-white p-6 ring-1 ring-fjord-800/5">
-      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-sand-100">
+    <div className="flex gap-4 rounded-lg bg-white p-6 ring-1 ring-fjord-800/5">
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-sand-100">
         {i.icon ? (
           <BrandIcon name={i.icon} className="h-8 w-8" />
         ) : (
@@ -66,7 +66,7 @@ function Card({ i }: { i: Integration }) {
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-semibold text-fjord-900">{i.name}</p>
-          <span className={clsx("rounded-full px-2 py-0.5 text-[11px] font-medium", i.status === "Tilgjengelig" ? "bg-fjord-50 text-fjord-700" : "bg-sol-50 text-sol-600")}>
+          <span className={clsx("rounded px-1.5 py-0.5 text-[11px] font-medium", i.status === "Tilgjengelig" ? "bg-fjord-50 text-fjord-700" : "bg-sol-50 text-sol-600")}>
             {i.status}
           </span>
         </div>

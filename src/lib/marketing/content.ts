@@ -17,22 +17,6 @@ export type Solution = {
 
 export const solutions: Solution[] = [
   {
-    slug: "hytteutleie",
-    name: "Hytteutleie",
-    short: "For deg som leier ut én eller flere hytter på fjellet eller ved sjøen.",
-    title: "Hytteutleie uten helgearbeid",
-    intro:
-      "Hytta skal være et sted å slappe av, også for deg. Fjordly tar seg av meldinger, kalender og vask, så du slipper å svare på spørsmål om vedovnen en lørdag kveld.",
-    photo: "snowCabin",
-    pains: ["Dobbeltbookinger i vinterferien", "Gjester som spør om det samme hver uke", "Vaskeplan på lapper og SMS"],
-    points: [
-      { title: "Hytte-spesifikke tillegg", text: "Sengetøy, vedsekk, sen utsjekk og vaskeleie som tillegg i bookingen." },
-      { title: "Sesongpriser som passer fjellet", text: "Vinterferie, påske og høstferie vektes for hver region." },
-      { title: "Gjesteguide for hytteliv", text: "Hvordan badstua fyres, hvor vannet stenges og hvilke løyper som er kjørt." },
-    ],
-    features: ["kanalstyring", "gjesteguide", "renhold-og-oppgaver", "dynamisk-prising"],
-  },
-  {
     slug: "leiligheter",
     name: "Byleiligheter",
     short: "For korttidsutleie av leiligheter i Oslo, Bergen, Stockholm og København.",
@@ -47,6 +31,22 @@ export const solutions: Solution[] = [
       { title: "Teller utleiedager", text: "Hold oversikt over antall netter per år per enhet." },
     ],
     features: ["innboks", "ai", "smartlas", "rapporter"],
+  },
+  {
+    slug: "hytteutleie",
+    name: "Feriehus og hytter",
+    short: "For feriehus, hytter og rorbuer på fjellet eller ved sjøen.",
+    title: "Hytteutleie uten helgearbeid",
+    intro:
+      "Hytta skal være et sted å slappe av, også for deg. Fjordly tar seg av meldinger, kalender og vask, så du slipper å svare på spørsmål om vedovnen en lørdag kveld.",
+    photo: "snowCabin",
+    pains: ["Dobbeltbookinger i vinterferien", "Gjester som spør om det samme hver uke", "Vaskeplan på lapper og SMS"],
+    points: [
+      { title: "Hytte-spesifikke tillegg", text: "Sengetøy, vedsekk, sen utsjekk og vaskeleie som tillegg i bookingen." },
+      { title: "Sesongpriser som passer fjellet", text: "Vinterferie, påske og høstferie vektes for hver region." },
+      { title: "Gjesteguide for hytteliv", text: "Hvordan badstua fyres, hvor vannet stenges og hvilke løyper som er kjørt." },
+    ],
+    features: ["kanalstyring", "gjesteguide", "renhold-og-oppgaver", "dynamisk-prising"],
   },
   {
     slug: "utleiebyraer",
@@ -207,24 +207,13 @@ export const posts: Post[] = [
 
 export const getPost = (slug: string) => posts.find((p) => p.slug === slug);
 
-/* ---------- Hjelpesenter ---------- */
-
-export const helpTopics = [
-  { title: "Kom i gang", text: "Opprett konto, legg inn første enhet og koble kanaler.", articles: ["Opprett konto og første enhet", "Koble Airbnb med iCal", "Inviter teamet ditt"] },
-  { title: "Kanaler og kalender", text: "Synkronisering, blokkeringer og minimumsnetter.", articles: ["Hvor ofte synkroniseres iCal?", "Bytt fra iCal til API", "Blokker datoer for eier"] },
-  { title: "Los og meldinger", text: "Automatiske meldinger og AI-svar.", articles: ["Velg hvor mye Los skal gjøre selv", "Lag en velkomstmelding", "Oversettelse av meldinger"] },
-  { title: "Betaling", text: "Vipps, kort, depositum og utbetalinger.", articles: ["Aktiver Vipps MobilePay", "Depositum ved ankomst", "Når kommer utbetalingen?"] },
-  { title: "Renhold og drift", text: "Oppgaver, sjekklister og smartlåser.", articles: ["Automatisk vask etter utsjekk", "Gi vaskebyrået tilgang", "Lag en sjekkliste"] },
-  { title: "Konto og personvern", text: "Abonnement, faktura og GDPR.", articles: ["Endre abonnement", "Last ned faktura", "Slett gjestedata"] },
-];
-
 /* ---------- Felles FAQ ---------- */
 
 export const faqs = [
   { q: "Hvor lang tid tar det å komme i gang?", a: "De fleste er i gang samme dag. Med iCal kobler du kanalene på noen minutter, og vi hjelper deg med å flytte over eksisterende bookinger." },
   { q: "Må jeg binde meg?", a: "Nei. Du betaler månedlig og kan si opp når du vil. Velger du årlig betaling, får du to måneder gratis." },
   { q: "Hvor lagres dataene?", a: "Alle data lagres i EU. Vi følger GDPR, og gjesteopplysninger brukes aldri til å trene AI-modeller." },
-  { q: "Fungerer det for bare én hytte?", a: "Ja. Fjordly passer for alt fra én hytte til flere hundre enheter, og med 1–3 enheter ser du prisen rett på prissiden." },
+  { q: "Fungerer det for bare én enhet?", a: "Ja. Fjordly passer for alt fra én leilighet til flere hundre enheter, og med 1–3 enheter ser du prisen rett på prissiden." },
   { q: "Hvilke språk støttes?", a: "Fjordly er på norsk, svensk, dansk, finsk og engelsk. Los kan kommunisere med gjester på over 30 språk." },
   { q: "Kan jeg bytte fra et annet system?", a: "Ja. Vi importerer enheter, fremtidige bookinger og gjester, og hjelper deg gratis med flyttingen." },
 ];

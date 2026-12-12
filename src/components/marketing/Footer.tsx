@@ -3,49 +3,57 @@ import { Logo } from "@/components/brand/Logo";
 import { features } from "@/lib/marketing/features";
 import { solutions } from "@/lib/marketing/content";
 import { BrandIcon } from "./ChannelLogos";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { getI18n } from "@/i18n/server";
+import type { Messages } from "@/i18n/messages";
 
-const groups = [
-  {
-    title: "Plattform",
-    links: [
-      { href: "/funksjoner", name: "Alle funksjoner" },
-      ...features.slice(0, 7).map((f) => ({ href: `/funksjoner/${f.slug}`, name: f.name })),
-    ],
-  },
-  {
-    title: "Løsninger",
-    links: [
-      ...solutions.map((s) => ({ href: `/losninger/${s.slug}`, name: s.name })),
-      { href: "/integrasjoner", name: "Integrasjoner" },
-      { href: "/priser", name: "Priser" },
-      { href: "/bytt", name: "Bytt til Fjordly" },
-    ],
-  },
-  {
-    title: "Ressurser",
-    links: [
-      { href: "/blogg", name: "Blogg" },
-      { href: "/hjelp", name: "Hjelpesenter" },
-      { href: "/kunder", name: "Pilotprogram" },
-      { href: "/partnere", name: "Partnere" },
-      { href: "/demo", name: "Bestill demo" },
-    ],
-  },
-  {
-    title: "Selskapet",
-    links: [
-      { href: "/om-oss", name: "Om oss" },
-      { href: "/karriere", name: "Karriere" },
-      { href: "/kontakt", name: "Kontakt" },
-      { href: "/sikkerhet", name: "Sikkerhet" },
-      { href: "/personvern", name: "Personvern" },
-      { href: "/vilkar", name: "Vilkår" },
-      { href: "/informasjonskapsler", name: "Informasjonskapsler" },
-    ],
-  },
-];
+function footerGroups(t: Messages) {
+  const n = t.nav;
+  return [
+    {
+      title: t.common.platform,
+      links: [
+        { href: "/funksjoner", name: t.common.allFeatures },
+        ...features.slice(0, 7).map((f) => ({ href: `/funksjoner/${f.slug}`, name: t.features[f.slug]?.name ?? f.name })),
+      ],
+    },
+    {
+      title: t.common.solutions,
+      links: [
+        ...solutions.map((s) => ({ href: `/losninger/${s.slug}`, name: t.solutions[s.slug]?.name ?? s.name })),
+        { href: "/integrasjoner", name: t.common.integrations },
+        { href: "/priser", name: t.common.pricing },
+        { href: "/bytt", name: n.switch },
+      ],
+    },
+    {
+      title: t.common.resources,
+      links: [
+        { href: "/blogg", name: n.blog },
+        { href: "/hjelp", name: n.help },
+        { href: "/kunder", name: n.pilot },
+        { href: "/partnere", name: n.partners },
+        { href: "/demo", name: t.common.bookDemo },
+      ],
+    },
+    {
+      title: t.common.company,
+      links: [
+        { href: "/om-oss", name: n.about },
+        { href: "/karriere", name: n.careers },
+        { href: "/kontakt", name: n.contact },
+        { href: "/sikkerhet", name: n.securityShort },
+        { href: "/personvern", name: n.privacy },
+        { href: "/vilkar", name: n.terms },
+        { href: "/informasjonskapsler", name: n.cookies },
+      ],
+    },
+  ];
+}
 
-export function Footer() {
+export async function Footer() {
+  const { t } = await getI18n();
+  const groups = footerGroups(t);
   return (
     <footer className="bg-fjord-950 text-fjord-100">
       <div className="mx-auto max-w-7xl px-5 pt-16 pb-10 sm:px-8">
@@ -53,9 +61,9 @@ export function Footer() {
           <div>
             <Logo tone="light" />
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-fjord-200">
-              Utleiesystemet for hytter og leiligheter i Norden. Kanaler, gjester, renhold og betaling, samlet på ett sted.
+              {t.footer.about}
             </p>
-            <p className="mt-6 text-sm text-fjord-300">Laget i Norge · Data lagret i EU</p>
+            <p className="mt-6 text-sm text-fjord-300">{t.footer.madeIn}</p>
             <div className="mt-6 flex gap-3">
               <a href="https://www.instagram.com" className="rounded-full bg-white/5 p-2.5 hover:bg-white/10" aria-label="Instagram">
                 <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4ZM17.3 5.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4ZM12 2c-2.7 0-3 0-4.1.1C4.3 2.2 2.2 4.3 2.1 7.9 2 9 2 9.3 2 12s0 3 .1 4.1c.1 3.6 2.2 5.7 5.8 5.8 1.1.1 1.4.1 4.1.1s3 0 4.1-.1c3.6-.1 5.7-2.2 5.8-5.8.1-1.1.1-1.4.1-4.1s0-3-.1-4.1c-.1-3.6-2.2-5.7-5.8-5.8C15 2 14.7 2 12 2Z"/></svg>
@@ -86,8 +94,8 @@ export function Footer() {
           </div>
         </div>
         <div className="mt-14 flex flex-col gap-4 border-t border-white/10 pt-8 text-xs text-fjord-300 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Fjordly. Alle rettigheter forbeholdt.</p>
-          <p>Norsk · Svenska · Dansk · Suomi · English</p>
+          <p>© {new Date().getFullYear()} Fjordly. {t.footer.rights}</p>
+          <LanguageSwitcher tone="light" />
         </div>
       </div>
     </footer>

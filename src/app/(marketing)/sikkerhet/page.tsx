@@ -19,7 +19,7 @@ export default function SecurityPage() {
             { icon: ShieldCheck, t: "GDPR", d: "Databehandleravtale, innsyn, sletting og eksport av gjestedata." },
             { icon: ServerCog, t: "Sikkerhetskopier", d: "Daglige sikkerhetskopier med mulighet for gjenoppretting." },
           ].map(({ icon: Icon, t, d }) => (
-            <div key={t} className="rounded-xl bg-white p-7 ring-1 ring-fjord-800/5">
+            <div key={t} className="rounded-lg bg-white p-7 ring-1 ring-fjord-800/5">
               <Icon className="h-7 w-7 text-fjord-600" aria-hidden />
               <h2 className="mt-5 text-lg font-semibold text-fjord-900">{t}</h2>
               <p className="mt-1 text-sm leading-relaxed text-muted">{d}</p>

@@ -21,7 +21,7 @@ export default function ContactPage() {
             ].map(({ icon: Icon, t, d, href }) => {
               const inner = (
                 <>
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-fjord-50 text-fjord-700">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-fjord-50 text-fjord-700">
                     <Icon className="h-5 w-5" aria-hidden />
                   </span>
                   <span>
@@ -31,9 +31,9 @@ export default function ContactPage() {
                 </>
               );
               return href ? (
-                <Link key={t} href={href} className="flex items-center gap-4 rounded-2xl bg-white p-5 ring-1 ring-fjord-800/5 hover:ring-fjord-800/20">{inner}</Link>
+                <Link key={t} href={href} className="flex items-center gap-4 rounded-lg bg-white p-5 ring-1 ring-fjord-800/5 hover:ring-fjord-800/20">{inner}</Link>
               ) : (
-                <div key={t} className="flex items-center gap-4 rounded-2xl bg-white p-5 ring-1 ring-fjord-800/5">{inner}</div>
+                <div key={t} className="flex items-center gap-4 rounded-lg bg-white p-5 ring-1 ring-fjord-800/5">{inner}</div>
               );
             })}
           </div>
