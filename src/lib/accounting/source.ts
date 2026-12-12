@@ -117,7 +117,7 @@ function demoState(): DemoState {
         propertyId: e.propertyId,
         category,
         description: e.description,
-        vendor: e.description.split(" – ")[0],
+        vendor: e.description.includes(" – ") ? e.description.split(" – ")[0] : undefined,
         amount,
         vatAmount,
         // Renhold dekkes av vaskegebyret forvalter beholder; øvrige utlegg på eiers eiendom viderefaktureres.
@@ -134,18 +134,11 @@ function demoState(): DemoState {
       settings: DEMO_SETTINGS,
       seq: 100,
     };
-    // Tidligere måneder er allerede sendt og betalt.
+    // Forrige måneds oppgjør er allerede sendt til eierne som har portal, så portalen har noe å vise.
     const s = g.__fjordlyAccounting;
     const [y, m] = today.split("-").map(Number);
-    for (let back = 2; back <= 4; back++) {
-      let mm = m - back;
-      let yy = y;
-      while (mm <= 0) {
-        mm += 12;
-        yy -= 1;
-      }
-      for (const o of s.owners) s.statementStatus[`${o.id}:${yy}-${String(mm).padStart(2, "0")}-01`] = "paid";
-    }
+    const prev = m === 1 ? `${y - 1}-12-01` : `${y}-${String(m - 1).padStart(2, "0")}-01`;
+    for (const o of s.owners) if (o.portalAccess) s.statementStatus[`${o.id}:${prev}`] = "sent";
   }
   return g.__fjordlyAccounting;
 }

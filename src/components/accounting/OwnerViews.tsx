@@ -323,7 +323,7 @@ export function OwnerDetail({
         <Stat label={`Til utbetaling ${statement.period.label.toLowerCase()}`} value={nok(statement.totals.payout)} hint={STATUS_LABEL[statement.status]} />
         <Stat label="Leieinntekter i perioden" value={nok(statement.totals.revenue)} hint={`${statement.totals.bookings} bookinger · ${statement.totals.nights} netter`} />
         <Stat label="Honorar i perioden" value={nok(statement.totals.commission + statement.totals.monthlyFee)} hint="ekskl. mva" />
-        <Stat label={`Utbetalt ${monthKey.slice(0, 4)}`} value={nok(ytd)} hint="inkl. denne perioden" />
+        <Stat label={`Til eier i ${monthKey.slice(0, 4)}`} value={nok(ytd)} hint="sum av viste perioder" />
       </div>
 
       {tab === "oppgjor" && <StatementPanel owner={owner} statement={statement} months={months} monthKey={monthKey} orgName={orgName} orgNumber={orgNumber} mode={mode} />}

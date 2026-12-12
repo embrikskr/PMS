@@ -114,7 +114,7 @@ export const DEMO_OWNER_BY_NAME: Record<string, string> = {
 };
 
 export const DEMO_SETTINGS: AccountingSettings = {
-  orgName: "Fjordly Demo AS",
+  orgName: "Nordic Hosts AS",
   orgNumber: "999 888 777",
   country: "NO",
   vatRegistered: true,
@@ -140,8 +140,9 @@ export function demoHistoricExpenses(today: string, propertyIds: string[]): Acct
   const out: AcctExpense[] = [];
   const vat = (amount: number) => Math.round(amount - amount / 1.25);
   let n = 0;
-  for (let back = 1; back <= 3; back++) {
-    const monthStart = addDays(today, -30 * back);
+  // Demo-bookingene starter fire uker tilbake, så utgiftene holdes innenfor samme vindu.
+  for (let back = 1; back <= 1; back++) {
+    const monthStart = addDays(today, -27);
     propertyIds.forEach((pid, i) => {
       const strom = 180_000 + ((i * 37_000 + back * 21_000) % 260_000);
       out.push({ id: `dx${++n}`, date: addDays(monthStart, 3 + i), propertyId: pid, category: "utilities", description: "Strøm og nettleie", vendor: "Tibber", amount: strom, vatAmount: vat(strom), billableToOwner: true, hasReceipt: true });

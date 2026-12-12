@@ -24,10 +24,11 @@ export default async function OwnerPage({ params, searchParams }: { params: Prom
   const recent = recentMonths(data.today, 12);
   const period = parseMonth(sp.maaned, monthKey(recent[1]));
   const statement = compute(period);
-  const months: MonthSummary[] = recent.map((p) => {
-    const st = compute(p);
-    return { key: monthKey(p), label: p.label, payout: st.totals.payout, revenue: st.totals.revenue, bookings: st.totals.bookings, status: st.status };
-  });
+  const months: MonthSummary[] = recent
+    .map((p) => ({ p, st: compute(p) }))
+    // Skjul tomme måneder bakover i tid (men vis alltid inneværende og forrige måned).
+    .filter(({ p, st }, i) => i < 2 || monthKey(p) === monthKey(period) || st.totals.bookings > 0 || st.expenses.length > 0 || st.status !== "draft")
+    .map(({ p, st }) => ({ key: monthKey(p), label: p.label, payout: st.totals.payout, revenue: st.totals.revenue, bookings: st.totals.bookings, status: st.status }));
 
   return (
     <OwnerDetail
