@@ -9,21 +9,26 @@ describe("autopilot-regler", () => {
   const base = { settings: auto, conversationAutopilot: false, bookingStatus: "confirmed", autoRepliesToday: 0, now, timeZone: "Europe/Oslo" };
 
   it("sender når sikkerheten er høy", () => {
-    expect(decide({ ...base, ai: { needsHost: false, confidence: "high" } }).action).toBe("send");
+    expect(decide({ ...base, ai: { needsHost: false, confidence: "high", topic: "wifi" } }).action).toBe("send");
   });
   it("lager utkast når verten må se på det", () => {
     expect(decide({ ...base, ai: { needsHost: true, confidence: "high" } }).action).toBe("draft");
     expect(decide({ ...base, ai: { needsHost: false, confidence: "medium" } }).action).toBe("draft");
   });
   it("utkast-modus sender aldri", () => {
-    expect(decide({ ...base, settings: { ...auto, mode: "draft" }, ai: { needsHost: false, confidence: "high" } }).action).toBe("draft");
+    expect(decide({ ...base, settings: { ...auto, mode: "draft" }, ai: { needsHost: false, confidence: "high", topic: "parking" } }).action).toBe("draft");
   });
   it("samtale-bryter slår på autosending", () => {
-    const d = decide({ ...base, settings: { ...auto, mode: "off" }, conversationAutopilot: true, ai: { needsHost: false, confidence: "high" } });
+    const d = decide({ ...base, settings: { ...auto, mode: "off" }, conversationAutopilot: true, ai: { needsHost: false, confidence: "high", topic: "parking" } });
     expect(d.action).toBe("send");
   });
+  it("halvautomatisk svarer bare på enkle spørsmål", () => {
+    expect(decide({ ...base, ai: { needsHost: false, confidence: "high", topic: "other" } }).action).toBe("draft");
+    expect(decide({ ...base, ai: { needsHost: false, confidence: "high" } }).action).toBe("draft");
+    expect(decide({ ...base, ai: { needsHost: false, confidence: "high", topic: "checkin" } }).action).toBe("send");
+  });
   it("respekterer daglig grense", () => {
-    expect(decide({ ...base, autoRepliesToday: 6, ai: { needsHost: false, confidence: "high" } }).action).toBe("draft");
+    expect(decide({ ...base, autoRepliesToday: 6, ai: { needsHost: false, confidence: "high", topic: "parking" } }).action).toBe("draft");
   });
   it("utsetter i stille timer", () => {
     const night = new Date("2026-06-10T22:30:00Z"); // 00:30 i Oslo
@@ -32,7 +37,7 @@ describe("autopilot-regler", () => {
       ...base,
       now: night,
       settings: { ...auto, quietHoursStart: "23:00", quietHoursEnd: "07:00" },
-      ai: { needsHost: false, confidence: "high" },
+      ai: { needsHost: false, confidence: "high", topic: "parking" },
     });
     expect(d.action).toBe("send");
     if (d.action === "send") expect(d.scheduledFor.toISOString()).toBe("2026-06-11T05:00:00.000Z");

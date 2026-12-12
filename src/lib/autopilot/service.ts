@@ -229,7 +229,7 @@ export async function replyToConversation(
     },
     { caller: opts.caller, signal: opts.signal },
   );
-  const data = ai.data as { language: string; needsHost: boolean; confidence: Confidence };
+  const data = ai.data as { language: string; needsHost: boolean; confidence: Confidence; topic?: string };
 
   let body = ai.text;
   if (settings.signature) body = `${body}\n\n${settings.signature}`;
@@ -251,7 +251,7 @@ export async function replyToConversation(
     const decision = decide({
       settings,
       conversationAutopilot: Boolean(c.ai_autopilot),
-      ai: { needsHost: data.needsHost, confidence: data.confidence },
+      ai: { needsHost: data.needsHost, confidence: data.confidence, topic: data.topic },
       bookingStatus: b?.status ?? null,
       autoRepliesToday: count.count ?? 0,
       now,

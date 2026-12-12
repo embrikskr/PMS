@@ -1,9 +1,21 @@
 /**
- * Rene beslutningsregler for autopiloten (ingen database), så de kan testes.
+ * Rene beslutningsregler for AI-svar (ingen database), så de kan testes.
+ *
+ * To nivåer (Embrik, des. 2026 – full autopilot er fjernet):
+ * - "Forslag" (mode off/draft): AI lager bare utkast, verten sender.
+ * - "Halvautomatisk" (mode "auto" i databasen): AI svarer selv bare på enkle
+ *   spørsmål (wifi, parkering, inn-/utsjekk, veibeskrivelse). Alt annet blir utkast.
  */
 import type { AutopilotSettings } from "./settings";
 
 export type Confidence = "high" | "medium" | "low";
+
+export const SIMPLE_TOPICS = ["wifi", "parking", "checkin", "checkout", "directions"] as const;
+export type Topic = (typeof SIMPLE_TOPICS)[number] | "other";
+
+export function isSimpleTopic(topic: string | null | undefined): boolean {
+  return (SIMPLE_TOPICS as readonly string[]).includes(topic ?? "");
+}
 
 export type Decision =
   | { action: "draft"; reason: string }
@@ -33,9 +45,9 @@ export function nextAllowedTime(from: Date, timeZone: string, start?: string | n
 
 export function decide(opts: {
   settings: AutopilotSettings;
-  /** Samtalen har autopilot slått på manuelt (conversations.ai_autopilot). */
+  /** Samtalen har halvautomatisk slått på manuelt (conversations.ai_autopilot). */
   conversationAutopilot: boolean;
-  ai: { needsHost: boolean; confidence: Confidence };
+  ai: { needsHost: boolean; confidence: Confidence; topic?: string | null };
   bookingStatus: string | null;
   autoRepliesToday: number;
   now: Date;
@@ -43,7 +55,8 @@ export function decide(opts: {
 }): Decision {
   const { settings, ai } = opts;
   const mode = opts.conversationAutopilot ? "auto" : settings.mode;
-  if (mode !== "auto") return { action: "draft", reason: "Autopilot står på utkast" };
+  if (mode !== "auto") return { action: "draft", reason: "Står på forslag" };
+  if (!isSimpleTopic(ai.topic)) return { action: "draft", reason: "Ikke et enkelt spørsmål, verten svarer" };
   if (ai.needsHost) return { action: "draft", reason: "Trenger vertens vurdering" };
   if (RANK[ai.confidence] < RANK[settings.minConfidence]) return { action: "draft", reason: "For lav sikkerhet til å sende automatisk" };
   if (opts.bookingStatus === "cancelled" || opts.bookingStatus === "no_show") {

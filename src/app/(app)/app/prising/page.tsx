@@ -4,7 +4,9 @@ import { addDays } from "date-fns";
 import clsx from "clsx";
 import { CalendarHeart, Check, Sparkles, TrendingDown, TrendingUp, Zap } from "lucide-react";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
-import { Badge, Button, Card, CardHeader, PageHeader, Photo, Toggle } from "@/components/app/ui";
+import { Badge, Button, Card, CardHeader, PageHeader, Photo } from "@/components/app/ui";
+import { AiLevel } from "@/components/app/AiLevel";
+import { isSmallChange } from "@/lib/pricing/settings";
 import { d, kr } from "@/lib/app/format";
 import { useAi } from "@/lib/app/ai-client";
 import { img } from "@/lib/app/data";
@@ -92,7 +94,7 @@ export default function PricingPage() {
     setAutoState((s) => {
       const next = fn(s);
       void updateOrgSettingsAction({ pricing_autopilot: next });
-      // Server-side autopilot (daglig cron). Feiler stille i demomodus.
+      // Halvautomatisk på serveren (daglig cron, bare små endringer). Feiler stille i demomodus.
       for (const id of Object.keys(next)) if (next[id] !== s[id]) void savePricingMode(id, next[id]).catch(() => {});
       return next;
     });
@@ -155,7 +157,7 @@ export default function PricingPage() {
         <Card className="p-4"><p className="text-xs text-muted">Ekstra inntekt fra AI (30 d)</p><p className="mt-1 text-2xl font-semibold text-emerald-600">+{kr(38_400)}</p></Card>
         <Card className="p-4"><p className="text-xs text-muted">Prisendringer synket i dag</p><p className="mt-1 text-2xl font-semibold">126</p></Card>
         <Card className="p-4"><p className="text-xs text-muted">Belegg neste 30 d</p><p className="mt-1 text-2xl font-semibold">{Math.round(occupancy(today, 30))} %</p></Card>
-        <Card className="p-4"><p className="text-xs text-muted">Eiendommer på autopilot</p><p className="mt-1 text-2xl font-semibold">{Object.values(auto).filter(Boolean).length}/{properties.length}</p></Card>
+        <Card className="p-4"><p className="text-xs text-muted">Eiendommer på halvautomatisk</p><p className="mt-1 text-2xl font-semibold">{Object.values(auto).filter(Boolean).length}/{properties.length}</p></Card>
       </div>
 
       <Card className="mb-6 overflow-hidden">
@@ -165,7 +167,7 @@ export default function PricingPage() {
             <thead>
               <tr className="border-y border-sand-200 bg-sand-50 text-muted">
                 <th className="px-4 py-2 text-left font-medium">Eiendom</th>
-                <th className="px-2 py-2 font-medium">Autopilot</th>
+                <th className="px-2 py-2 font-medium" title="Forslag: du godkjenner alle priser. Halvautomatisk: små endringer (inntil 10 %) brukes selv, større venter på deg.">AI-nivå</th>
                 {days.map((day) => <th key={+day} className="px-1 py-2 font-medium"><div className="capitalize">{d(day, "EEE")}</div><div>{day.getDate()}</div></th>)}
                 <th className="px-3 py-2" />
               </tr>
@@ -179,7 +181,18 @@ export default function PricingPage() {
                       <span className="font-medium text-sm">{x.nickname}</span>
                     </button>
                   </td>
-                  <td className="px-2 text-center"><Toggle on={auto[x.id]} onChange={(v) => setAuto((s) => ({ ...s, [x.id]: v }))} label="Autopilot" /></td>
+                  <td className="px-2 text-center">
+                    <AiLevel
+                      size="sm"
+                      semi={!!auto[x.id]}
+                      onChange={(v) => setAuto((s) => ({ ...s, [x.id]: v }))}
+                      label={`AI-nivå for ${x.nickname}`}
+                      hints={{
+                        draft: "Du godkjenner alle prisendringer selv.",
+                        semi: "Endringer på inntil 10 % brukes automatisk. Større endringer venter på deg.",
+                      }}
+                    />
+                  </td>
                   {days.map((day) => {
                     const r = recommend(data, x.id, day, server);
                     const diff = (r.rec - r.base) / r.base;
@@ -192,7 +205,7 @@ export default function PricingPage() {
                           )}
                           title={r.booked ? "Booket" : [`Nå ${kr(r.base)}`, ...(r.reasons ?? [])].join("\n")}
                         >
-                          <div className="font-semibold">{(applied[x.id] || auto[x.id]) && !r.booked ? r.rec.toLocaleString("nb-NO") : r.base.toLocaleString("nb-NO")}</div>
+                          <div className="font-semibold">{(applied[x.id] || (auto[x.id] && isSmallChange(r.base, r.rec))) && !r.booked ? r.rec.toLocaleString("nb-NO") : r.base.toLocaleString("nb-NO")}</div>
                           {!r.booked && Math.abs(diff) > 0.03 && (
                             <div className="text-[9px]">{diff > 0 ? "▲" : "▼"} {Math.round(Math.abs(diff) * 100)} %</div>
                           )}
@@ -201,7 +214,7 @@ export default function PricingPage() {
                     );
                   })}
                   <td className="px-3">
-                    {applied[x.id] || auto[x.id] ? <Badge tone="green"><Check className="h-3 w-3" />Aktiv</Badge> : <Button size="sm" disabled={!!busy} onClick={() => apply([x.id])}>{busy === x.id ? "…" : "Bruk"}</Button>}
+                    {applied[x.id] ? <Badge tone="green"><Check className="h-3 w-3" />Aktiv</Badge> : <Button size="sm" disabled={!!busy} onClick={() => apply([x.id])}>{busy === x.id ? "…" : "Bruk"}</Button>}
                   </td>
                 </tr>
               ))}

@@ -6,7 +6,7 @@ import { isAiConfigured } from "@/lib/ai/client";
 import { aiAdjustPrices } from "./ai";
 import { addDaysISO, toISO, type ISODate } from "./dates";
 import { occupancy, priceNights, type PricedNight } from "./engine";
-import { DEFAULT_SETTINGS, PricingSettingsInput, parseRules, type PricingSettings } from "./settings";
+import { DEFAULT_SETTINGS, PricingSettingsInput, isSmallChange, parseRules, type PricingSettings } from "./settings";
 
 /** Supabase-klient uten tabelltyper: nye tabeller (pricing_settings m.fl.) er ikke i de genererte typene ennå. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -378,7 +378,11 @@ async function pushToChannels(unitId: string) {
   }
 }
 
-/** Cron: kjør og bruk priser for alle enheter med modus "auto". Krever admin-klient. */
+/**
+ * Cron: kjør prising for alle enheter med modus "auto" (vises som «Halvautomatisk»).
+ * Bare forslag innenfor ±10 % av dagens pris brukes; resten blir stående som forslag.
+ * Krever admin-klient.
+ */
 export async function runAutoPricing(admin: Db, now = new Date()) {
   const { data, error } = await admin.from("pricing_settings").select("unit_id, organization_id").eq("mode", "auto");
   if (error) throw new PricingError(error.message, 500);
@@ -386,7 +390,9 @@ export async function runAutoPricing(admin: Db, now = new Date()) {
   for (const row of data ?? []) {
     try {
       await runPricing(admin, { orgId: row.organization_id, unitId: row.unit_id, caller: systemCaller(admin, row.organization_id), now });
-      const res = await applySuggestions(admin, { orgId: row.organization_id, unitId: row.unit_id, dates: "all" });
+      const pending = await listSuggestions(admin, row.organization_id, row.unit_id);
+      const small = pending.filter((s) => isSmallChange(s.currentPrice, s.suggestedPrice)).map((s) => s.date);
+      const res = small.length ? await applySuggestions(admin, { orgId: row.organization_id, unitId: row.unit_id, dates: small }) : { applied: 0 };
       results.push({ unitId: row.unit_id, ok: true, applied: res.applied });
     } catch (err) {
       results.push({ unitId: row.unit_id, ok: false, error: (err as Error).message });

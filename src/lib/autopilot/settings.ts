@@ -7,6 +7,7 @@ const time = z
   .optional();
 
 export const AutopilotSettingsInput = z.object({
+  /** off/draft = «Forslag», auto = «Halvautomatisk» (bare enkle spørsmål sendes selv). */
   mode: z.enum(["off", "draft", "auto"]).default("off"),
   minConfidence: z.enum(["high", "medium"]).default("high"),
   replyDelayMinutes: z.number().int().min(0).max(240).default(2),

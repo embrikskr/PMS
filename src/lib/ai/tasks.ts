@@ -32,6 +32,9 @@ const ReplyOutput = z.object({
     .boolean()
     .describe("Sann hvis verten må sjekke noe før svaret sendes (manglende fakta, klage, refusjon, unntak, skade, sikkerhet)."),
   confidence: z.enum(["high", "medium", "low"]),
+  topic: z
+    .enum(["wifi", "parking", "checkin", "checkout", "directions", "other"])
+    .describe("Hva gjesten spør om. Bruk 'other' hvis meldingen handler om noe annet eller flere ting."),
   reason: z.string().describe("Kort intern begrunnelse på norsk for verten, maks én setning."),
 });
 
@@ -61,6 +64,7 @@ Oppgave: skriv et svarforslag fra verten til gjesten.
 - Svar på det gjesten faktisk spør om, med fakta fra booking og eiendomsfakta. Bruk gjestens fornavn.
 - Hvis svaret krever noe som ikke står i dataene, skriv et høflig svar som sier at verten kommer tilbake med svar, og sett needsHost=true.
 - Klager, skader, sikkerhet, refusjon og unntak fra regler: sett alltid needsHost=true.
+- Sett topic til hva gjesten spør om (wifi, parkering, innsjekk, utsjekk, veibeskrivelse), ellers other.
 - Maks ca. 120 ord.`,
       messages: [
         {
@@ -81,7 +85,7 @@ Oppgave: skriv et svarforslag fra verten til gjesten.
     });
     return {
       text: out.reply,
-      data: { language: out.language, needsHost: out.needsHost, confidence: out.confidence, reason: out.reason },
+      data: { language: out.language, needsHost: out.needsHost, confidence: out.confidence, topic: out.topic, reason: out.reason },
     };
   },
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDaysISO, easterSunday, isoWeek } from "./dates";
 import { findGaps, priceNights } from "./engine";
 import { holidaysOn } from "./holidays";
-import { PricingRules } from "./settings";
+import { PricingRules, isSmallChange } from "./settings";
 
 const rules = (over: Record<string, unknown> = {}) => PricingRules.parse(over);
 
@@ -100,5 +100,14 @@ describe("maks endring", () => {
     });
     expect(out[0].price).toBe(1400);
     expect(out[0].reasons.join()).toContain("±30 %");
+  });
+});
+
+describe("halvautomatisk prising", () => {
+  it("bruker bare små endringer selv", () => {
+    expect(isSmallChange(1000, 1080)).toBe(true);
+    expect(isSmallChange(1000, 900)).toBe(true);
+    expect(isSmallChange(1000, 1150)).toBe(false);
+    expect(isSmallChange(null, 1000)).toBe(false);
   });
 });

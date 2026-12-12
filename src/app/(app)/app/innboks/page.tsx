@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Avatar, Badge, Button, Card, Empty, PageHeader, Photo, Tabs, Toggle } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
+import { AiLevel } from "@/components/app/AiLevel";
 import { ago, d, kr, range } from "@/lib/app/format";
 import { detectLanguage, useAi } from "@/lib/app/ai-client";
 import type { Conversation, Message } from "@/lib/app/types";
@@ -46,12 +47,13 @@ function Inbox() {
   const [filter, setFilter] = useState<"alle" | "ulest" | "haster">("alle");
   const [q, setQ] = useState("");
   const [mobileThread, setMobileThread] = useState(!!params.get("c"));
-  const [autopilot, setAutopilotState] = useState(org.settings.ai_autopilot === true);
+  // To nivåer: Forslag (utkast) eller Halvautomatisk (AI svarer selv på enkle spørsmål). Ingen full autopilot.
+  const [semi, setSemiState] = useState(org.settings.ai_autopilot === true);
 
-  async function setAutopilot(on: boolean) {
-    setAutopilotState(on);
-    // AI-tråden eier /api/autopilot/settings; faller tilbake til org-innstillingen.
-    const res = await fetch("/api/autopilot/settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: on ? "auto" : "off" }) }).catch(() => null);
+  async function setSemi(on: boolean) {
+    setSemiState(on);
+    // "auto" i backend betyr halvautomatisk: bare wifi, parkering, inn-/utsjekk og veibeskrivelse sendes selv.
+    const res = await fetch("/api/autopilot/settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: on ? "auto" : "draft" }) }).catch(() => null);
     if (!res?.ok) await updateOrgSettingsAction({ ai_autopilot: on });
   }
 
@@ -113,11 +115,23 @@ function Inbox() {
           <div className="space-y-3 border-b border-sand-200 p-4">
             <div className="flex items-center justify-between">
               <h1 className="font-display text-xl font-semibold text-fjord-900">Innboks</h1>
-              <label className="flex items-center gap-2 text-[11px] font-medium text-muted" title="AI svarer selv på enkle spørsmål">
-                <Bot className="h-3.5 w-3.5 text-nordlys" />Autopilot
-                <Toggle on={autopilot} onChange={setAutopilot} label="Autopilot" />
-              </label>
+              <Bot className="h-4 w-4 text-nordlys" aria-hidden />
             </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-muted">AI-svar</span>
+              <AiLevel
+                semi={semi}
+                onChange={setSemi}
+                label="AI-svar"
+                hints={{
+                  draft: "AI skriver forslag til svar. Du leser og sender selv.",
+                  semi: "AI svarer selv på enkle spørsmål som wifi, parkering og innsjekk. Alt annet venter på deg.",
+                }}
+              />
+            </div>
+            {semi && (
+              <p className="-mt-1 text-[11px] leading-snug text-muted">Svarer selv på wifi, parkering, inn- og utsjekk og veibeskrivelse. Alt annet blir forslag til deg.</p>
+            )}
             <div className="flex h-9 items-center gap-2 rounded-xl bg-sand-50 px-3 ring-1 ring-sand-200">
               <Search className="h-4 w-4 text-muted" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Søk i samtaler" className="w-full bg-transparent text-sm outline-none" />
