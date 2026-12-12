@@ -4,7 +4,7 @@ import { Container, Photo, SectionHeading, PageHero, Button } from "@/components
 import { CtaBand } from "@/components/marketing/sections";
 import { photos } from "@/lib/marketing/images";
 
-export const metadata: Metadata = { title: "Om oss", description: "Birchstay er et nordisk selskap som lager utleiesystem for hytter og leiligheter." };
+export const metadata: Metadata = { title: "Om oss", description: "Fjordly er et nordisk selskap som lager utleiesystem for hytter og leiligheter." };
 
 export default function AboutPage() {
   return (
@@ -12,7 +12,7 @@ export default function AboutPage() {
       <PageHero
         eyebrow="Om oss"
         title="Vi lager verktøyet vi selv savnet."
-        text="Birchstay startet med en hytte, tre kanaler og et regneark som aldri stemte. Nå bygger vi utleiesystemet vi skulle ønske fantes: enkelt, nordisk og ærlig."
+        text="Fjordly startet med en hytte, tre kanaler og et regneark som aldri stemte. Nå bygger vi utleiesystemet vi skulle ønske fantes: enkelt, nordisk og ærlig."
         photo="redHouse"
       />
       <section className="py-20 sm:py-28">
@@ -27,7 +27,7 @@ export default function AboutPage() {
               Her leier vi ut hytter med vedovn og badstue, leiligheter i byen i fellesferien og rorbuer til turister som kommer for nordlyset. Vi
               betaler med Vipps og Swish, og vi vil at dataene våre skal bli i Europa.
             </p>
-            <p>Birchstay er bygget for akkurat det, med AI i bunnen fra første dag.</p>
+            <p>Fjordly er bygget for akkurat det, med AI i bunnen fra første dag.</p>
           </div>
         </Container>
       </section>
@@ -41,7 +41,7 @@ export default function AboutPage() {
               { icon: ShieldCheck, t: "Ærlig og trygt", d: "Ingen skjulte gebyrer. Data i EU. Klar tale om hva AI gjør." },
               { icon: Compass, t: "Nordisk i hjertet", d: "Bygget her, for her, med folk som selv leier ut." },
             ].map(({ icon: Icon, t, d }) => (
-              <div key={t} className="rounded-xl bg-white p-7 ring-1 ring-fjord-800/5">
+              <div key={t} className="rounded-lg bg-white p-7 ring-1 ring-fjord-800/5">
                 <Icon className="h-7 w-7 text-sol-500" aria-hidden />
                 <h3 className="mt-5 font-display text-xl font-semibold text-fjord-900">{t}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{d}</p>

@@ -26,7 +26,7 @@ export default async function PostPage({ params }: Props) {
         <Container className="max-w-3xl">
           <Link href="/blogg" className="text-sm font-medium text-fjord-600 hover:underline">← Alle artikler</Link>
           <p className="mt-8 text-xs font-semibold tracking-wide text-fjord-500 uppercase">{p.category} · {p.readMinutes} min lesing</p>
-          <h1 className="mt-3 font-display text-4xl leading-tight font-semibold tracking-tight text-balance text-fjord-900 sm:text-5xl">{p.title}</h1>
+          <h1 className="mt-3 font-display text-4xl leading-tight font-semibold tracking-[-0.035em] text-balance text-fjord-900 sm:text-5xl">{p.title}</h1>
           <p className="mt-5 text-xl leading-relaxed text-muted">{p.excerpt}</p>
           <p className="mt-6 text-sm text-muted">
             {p.author} · {new Date(p.date).toLocaleDateString("nb-NO", { day: "numeric", month: "long", year: "numeric" })}
@@ -51,7 +51,7 @@ export default async function PostPage({ params }: Props) {
           <p className="font-display text-2xl font-semibold text-fjord-900">Les også</p>
           <div className="mt-6 grid gap-6 sm:grid-cols-2">
             {more.map((m) => (
-              <Link key={m.slug} href={`/blogg/${m.slug}`} className="group flex gap-4 rounded-2xl bg-white p-4 ring-1 ring-fjord-800/5">
+              <Link key={m.slug} href={`/blogg/${m.slug}`} className="group flex gap-4 rounded-lg bg-white p-4 ring-1 ring-fjord-800/5">
                 <Photo name={m.photo} className="aspect-square w-24 shrink-0" rounded sizes="96px" />
                 <div>
                   <p className="text-xs font-semibold text-fjord-500 uppercase">{m.category}</p>

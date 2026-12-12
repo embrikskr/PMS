@@ -3,15 +3,15 @@ import { Gift, MessagesSquare, Rocket, Users } from "lucide-react";
 import { Container, PageHero, SectionHeading } from "@/components/marketing/ui";
 import { LeadForm } from "@/components/marketing/LeadForm";
 
-export const metadata: Metadata = { title: "Pilotprogram", description: "Bli pilotkunde: bruk Birchstay gratis i seks måneder og form produktet sammen med oss." };
+export const metadata: Metadata = { title: "Pilotprogram", description: "Bli pilotkunde: bruk Fjordly gratis i seks måneder og form produktet sammen med oss." };
 
 export default function PilotPage() {
   return (
     <>
       <PageHero
         eyebrow="Pilotprogram"
-        title="Bli med fra start. Form Birchstay sammen med oss."
-        text="Vi søker 25 utleiere i Norden som vil bruke Birchstay gratis i seks måneder. Til gjengjeld ber vi om ærlige tilbakemeldinger, også de ubehagelige."
+        title="Bli med fra start. Form Fjordly sammen med oss."
+        text="Vi søker 25 utleiere i Norden som vil bruke Fjordly gratis i seks måneder. Til gjengjeld ber vi om ærlige tilbakemeldinger, også de ubehagelige."
         photo="lofotenCabin"
       />
       <section className="py-20 sm:py-28">
@@ -24,7 +24,7 @@ export default function PilotPage() {
               { icon: Rocket, t: "Først ut", d: "Nye funksjoner, som Los autopilot, før alle andre." },
               { icon: MessagesSquare, t: "Du påvirker", d: "Ønsker fra pilotkunder går først i køen." },
             ].map(({ icon: Icon, t, d }) => (
-              <div key={t} className="rounded-xl bg-white p-7 ring-1 ring-fjord-800/5">
+              <div key={t} className="rounded-lg bg-white p-7 ring-1 ring-fjord-800/5">
                 <Icon className="h-7 w-7 text-sol-500" aria-hidden />
                 <h3 className="mt-5 font-display text-xl font-semibold text-fjord-900">{t}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{d}</p>

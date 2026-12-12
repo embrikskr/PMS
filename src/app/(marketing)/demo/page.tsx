@@ -3,7 +3,7 @@ import { Check } from "lucide-react";
 import { Container, Eyebrow, Photo } from "@/components/marketing/ui";
 import { LeadForm } from "@/components/marketing/LeadForm";
 
-export const metadata: Metadata = { title: "Bestill demo", description: "Se Birchstay i en personlig demo på 30 minutter, tilpasset din utleie." };
+export const metadata: Metadata = { title: "Bestill demo", description: "Se Fjordly i en personlig demo på 30 minutter, tilpasset din utleie." };
 
 export default function DemoPage() {
   return (
@@ -12,9 +12,9 @@ export default function DemoPage() {
       <Container className="relative grid gap-14 py-16 sm:py-24 lg:grid-cols-2">
         <div>
           <Eyebrow>Demo</Eyebrow>
-          <h1 className="mt-5 font-display text-4xl leading-[1.05] font-semibold tracking-tight text-fjord-900 sm:text-6xl">30 minutter. Din utleie. Ingen salgsmanus.</h1>
+          <h1 className="mt-5 font-display text-4xl leading-[1.05] font-semibold tracking-[-0.035em] text-fjord-900 sm:text-6xl">30 minutter. Din utleie. Ingen salgsmanus.</h1>
           <p className="mt-6 text-lg leading-relaxed text-muted">
-            Vi viser Birchstay med eksempler som ligner dine egne enheter, og svarer ærlig på om vi passer for deg.
+            Vi viser Fjordly med eksempler som ligner dine egne enheter, og svarer ærlig på om vi passer for deg.
           </p>
           <ul className="mt-8 space-y-3">
             {["Gjennomgang av kalender, innboks og Los", "Plan for å flytte fra dagens system", "Prisforslag for din portefølje"].map((t) => (

@@ -31,22 +31,22 @@ export default async function SolutionPage({ params }: Props) {
 
       <section className="py-20 sm:py-28">
         <Container className="grid gap-12 lg:grid-cols-2">
-          <div className="rounded-xl bg-white p-8 ring-1 ring-fjord-800/5 sm:p-10">
+          <div className="rounded-lg bg-white p-8 ring-1 ring-fjord-800/5 sm:p-10">
             <p className="text-sm font-semibold uppercase tracking-wider text-muted">Kjenner du deg igjen?</p>
             <ul className="mt-6 space-y-4">
               {s.pains.map((p) => (
                 <li key={p} className="flex items-start gap-3 text-lg text-fjord-900">
-                  <X className="mt-1 h-5 w-5 shrink-0 rounded-full bg-red-50 p-0.5 text-red-500" aria-hidden /> {p}
+                  <X className="mt-1 h-5 w-5 shrink-0 rounded-sm bg-sol-50 p-0.5 text-sol-600" aria-hidden /> {p}
                 </li>
               ))}
             </ul>
           </div>
-          <div className="rounded-xl bg-fjord-800 p-8 text-white sm:p-10">
-            <p className="text-sm font-semibold uppercase tracking-wider text-sol-300">Med Birchstay</p>
+          <div className="rounded-lg bg-fjord-800 p-8 text-white sm:p-10">
+            <p className="font-mono text-[12px] tracking-[0.08em] uppercase text-fjord-400">Med Fjordly</p>
             <ul className="mt-6 space-y-6">
               {s.points.map((p) => (
                 <li key={p.title} className="flex items-start gap-3">
-                  <Check className="mt-1 h-5 w-5 shrink-0 rounded-full bg-sol-400 p-0.5 text-fjord-950" aria-hidden />
+                  <Check className="mt-1 h-5 w-5 shrink-0 rounded-sm bg-fjord-900 p-0.5 text-white" aria-hidden />
                   <div>
                     <p className="text-lg font-semibold">{p.title}</p>
                     <p className="mt-1 text-fjord-100">{p.text}</p>
@@ -65,7 +65,7 @@ export default async function SolutionPage({ params }: Props) {
             {s.features.map((slug) => {
               const f = getFeature(slug)!;
               return (
-                <Link key={slug} href={`/funksjoner/${slug}`} className="overflow-hidden rounded-xl bg-white ring-1 ring-fjord-800/5 hover:shadow-lg">
+                <Link key={slug} href={`/funksjoner/${slug}`} className="overflow-hidden rounded-lg bg-white ring-1 ring-fjord-800/5 hover:ring-fjord-900/20">
                   <Photo name={f.photo} rounded={false} className="aspect-[4/3]" sizes="25vw" />
                   <div className="p-6">
                     <FeatureIcon name={f.icon} className="h-5 w-5 text-fjord-600" />
@@ -86,7 +86,7 @@ export default async function SolutionPage({ params }: Props) {
             {solutions
               .filter((o) => o.slug !== s.slug)
               .map((o) => (
-                <Link key={o.slug} href={`/losninger/${o.slug}`} className="rounded-full border border-fjord-800/15 bg-white px-5 py-2.5 font-medium text-fjord-800 hover:border-fjord-800/30">
+                <Link key={o.slug} href={`/losninger/${o.slug}`} className="rounded-md border border-fjord-800/15 bg-white px-5 py-2.5 font-medium text-fjord-800 hover:border-fjord-800/30">
                   {o.name}
                 </Link>
               ))}

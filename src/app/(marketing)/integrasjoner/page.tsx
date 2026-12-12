@@ -6,7 +6,7 @@ import { CtaBand } from "@/components/marketing/sections";
 
 export const metadata: Metadata = {
   title: "Integrasjoner",
-  description: "Koble Birchstay til Airbnb, Booking.com, Vrbo, Vipps, Stripe, Fiken, smartlåser og mer.",
+  description: "Koble Fjordly til Airbnb, Booking.com, Vrbo, Vipps, Stripe, Fiken, smartlåser og mer.",
 };
 
 export default function IntegrationsPage() {
@@ -30,7 +30,7 @@ export default function IntegrationsPage() {
             title="Et åpent API, fra dag én."
             text="Hent enheter, bookinger og gjester, og få varsler med webhooks når noe endres. REST, JSON og god dokumentasjon."
           />
-          <div className="rounded-xl bg-black/30 p-6 font-mono text-sm leading-relaxed ring-1 ring-white/10">
+          <div className="rounded-lg bg-black/30 p-6 font-mono text-sm leading-relaxed ring-1 ring-white/10">
             <div className="mb-4 flex gap-3 text-fjord-200">
               <Code2 className="h-5 w-5" aria-hidden /> <Webhook className="h-5 w-5" aria-hidden />
             </div>
