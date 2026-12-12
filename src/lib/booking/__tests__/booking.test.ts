@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { getBookingRepo } from "../index";
-import { DEMO_SITE_SLUG, _demoHeld } from "../demo-repo";
+import { DEMO_SITE_SLUG } from "../demo-repo";
+import { getPublicRepo } from "@/lib/data";
 import { addDaysIso, todayIso } from "../dates";
 import { quoteDirect, reserve } from "../service";
 import { completeDemoPayment, startCheckout, cancelPayment } from "@/lib/payments/service";
@@ -61,7 +62,11 @@ describe("direktebooking", () => {
     expect(payment.bookingId).toBeTruthy();
     await startCheckout(payment.id, "vipps");
     await completeDemoPayment(payment.id, true);
-    expect(_demoHeld().get(payment.bookingId!)?.status).toBe("confirmed");
+    const booking = await getPublicRepo().getBookingByCode(res.bookingCode);
+    expect(booking?.status).toBe("bekreftet");
+    expect(booking?.paid).toBeGreaterThan(0);
+    // Fortsatt opptatt etter bekreftelse
+    expect((await quoteDirect(DEMO_SITE_SLUG, "p1", a, b, 2)).available).toBe(false);
   });
 
   it("frigir datoene når verten avbryter betalingen", async () => {

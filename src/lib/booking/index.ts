@@ -1,12 +1,13 @@
-import { demoBookingRepo } from "./demo-repo";
+import { getPublicRepo } from "@/lib/data";
+import { createDataBookingRepo } from "./data-repo";
 import type { BookingRepo } from "./types";
 
 /**
- * Datakilden for direktebooking. I dag demo-adapteren; når det felles datalaget (getRepo) er på
- * plass, lages en adapter mot det her, uten at sidene endres.
+ * Datakilden for direktebooking: det felles datalaget (getPublicRepo). Uten Supabase gir det
+ * demodataene, de samme som dashboardet viser, så bookinger fra /book dukker opp i /app.
  */
 export function getBookingRepo(): BookingRepo {
-  return demoBookingRepo;
+  return createDataBookingRepo(getPublicRepo());
 }
 
 export * from "./types";
