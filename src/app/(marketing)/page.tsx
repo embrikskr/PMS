@@ -16,50 +16,31 @@ export default function Home() {
   return (
     <>
       {/* HERO */}
-      <section className="relative">
-        <div className="topo-lines pointer-events-none absolute inset-0" aria-hidden />
-        <Container className="relative grid items-end gap-12 pt-12 pb-16 lg:grid-cols-[1fr_0.85fr] lg:pt-16">
-          <div className="pb-4">
-            <p className="text-sm font-medium text-fjord-600">Utleiesystem for hytter og leiligheter i Norden</p>
-            <h1 className="mt-5 font-display text-5xl leading-[1.02] font-semibold tracking-tight text-balance text-fjord-900 sm:text-7xl">
-              Hytta leies ut. Telefonen kan ligge.
-            </h1>
-            <p className="mt-7 max-w-xl text-lg leading-relaxed text-pretty text-muted sm:text-xl">
-              Fjordly samler bookingene fra Airbnb, Booking.com og Vrbo i én kalender, svarer gjestene for deg og tar betalt med Vipps.
-            </p>
-            <div className="mt-9 flex flex-wrap items-center gap-3">
-              <Button href="/registrer" size="lg" arrow>
-                Prøv gratis i 30 dager
-              </Button>
-              <Button href="/demo" size="lg" variant="ghost">
-                eller book en demo
-              </Button>
-            </div>
-            <p className="mt-6 text-sm text-muted">Du trenger ikke betalingskort for å prøve.</p>
+      <section className="relative overflow-hidden">
+        <Container className="relative pt-14 text-center sm:pt-20">
+          <p className="text-sm font-medium text-fjord-600">Utleiesystem for hytter og leiligheter i Norden</p>
+          <h1 className="mx-auto mt-5 max-w-4xl font-display text-5xl leading-[1.02] font-semibold tracking-tight text-balance text-fjord-900 sm:text-7xl">
+            Hytta leies ut. Telefonen kan ligge.
+          </h1>
+          <p className="mx-auto mt-7 max-w-2xl text-lg leading-relaxed text-pretty text-muted sm:text-xl">
+            Fjordly samler bookingene fra Airbnb, Booking.com og Vrbo i én kalender, svarer gjestene for deg og tar betalt med Vipps.
+          </p>
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
+            <Button href="/registrer" size="lg" arrow>
+              Prøv gratis i 30 dager
+            </Button>
+            <Button href="/demo" size="lg" variant="ghost">
+              eller book en demo
+            </Button>
           </div>
-          <div className="relative">
-            <Photo name="fjordCabins" priority className="aspect-[4/5] sm:aspect-[5/4] lg:aspect-[4/5]" sizes="(min-width:1024px) 40vw, 100vw" />
-            <p className="absolute bottom-3 left-3 rounded-md bg-black/40 px-2 py-1 text-[11px] text-white/90">
-              Utleiehytter ved fjorden
-            </p>
-          </div>
+          <p className="mt-5 text-sm text-muted">Du trenger ikke betalingskort for å prøve.</p>
         </Container>
-      </section>
-
-      {/* PRODUKT */}
-      <section className="relative bg-fjord-900 pt-20 pb-28 sm:pt-24">
-        <Container className="grid gap-12 lg:grid-cols-[0.7fr_1.3fr] lg:items-center">
-          <div className="text-white">
-            <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Hele sesongen på én skjerm.</h2>
-            <p className="mt-4 leading-relaxed text-fjord-100">
-              Alle enhetene i én tidslinje, med fargekode for hver kanal. Ser du et hull i februar, ser du det samtidig som prisforslaget.
-            </p>
-            <Link href="/funksjoner/kalender" className="mt-6 inline-flex items-center gap-1 text-sm font-semibold text-sol-300 hover:underline">
-              Om kalenderen <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
-          </div>
-          <ProductMock className="pb-16 sm:pb-20" />
-        </Container>
+        <div className="relative mt-14 sm:mt-16">
+          <div className="absolute inset-x-0 top-1/3 bottom-0 bg-fjord-900" aria-hidden />
+          <Container className="relative pb-12 text-left sm:pb-32">
+            <ProductMock />
+          </Container>
+        </div>
       </section>
 
       {/* KANALER */}
