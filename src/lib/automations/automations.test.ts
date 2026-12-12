@@ -226,3 +226,19 @@ describe("minnelagring", () => {
     }
   });
 });
+
+describe("vanlige ord", async () => {
+  const { draftFromText } = await import("./natural");
+  it("forstår tid før innsjekk og SMS", () => {
+    const d = draftFromText("Send SMS med veibeskrivelse 2 dager før innsjekk kl 14");
+    expect(d.trigger).toEqual({ type: "check_in", offsetDays: -2, at: "14:00" });
+    expect(d.actions[0]).toMatchObject({ type: "send_message", medium: "sms" });
+  });
+  it("forstår varsel og vaskeoppgave", () => {
+    expect(draftFromText("Varsle meg når vasken er ferdig").actions[0].type).toBe("notify");
+    const v = draftFromText("Lag vaskeoppgave dagen etter utsjekk for bookinger på minst 7 netter");
+    expect(v.trigger).toMatchObject({ type: "check_out", offsetDays: 1 });
+    expect(v.actions[0]).toMatchObject({ type: "create_task", taskType: "cleaning" });
+    expect(v.conditions).toEqual([{ field: "nights", op: "gte", value: 7 }]);
+  });
+});
