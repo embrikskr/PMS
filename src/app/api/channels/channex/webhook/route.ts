@@ -1,4 +1,6 @@
 import { createChannelService, handleChannexWebhook } from "@/lib/channels/service";
+import { syncChannexThread } from "@/lib/inbox/service";
+import { createInboxDeps } from "@/lib/inbox/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +16,8 @@ export async function POST(req: Request) {
   } catch {
     return Response.json({ error: "Ugyldig JSON" }, { status: 400 });
   }
-  const out = await handleChannexWebhook(createChannelService(), req.headers.get("x-fjordly-secret"), body);
+  const out = await handleChannexWebhook(createChannelService(), req.headers.get("x-fjordly-secret"), body, {
+    onMessage: (threadId, propertyId) => syncChannexThread(createInboxDeps(), threadId, propertyId),
+  });
   return Response.json(out.body, { status: out.status });
 }

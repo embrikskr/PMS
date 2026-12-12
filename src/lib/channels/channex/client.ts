@@ -96,6 +96,32 @@ export class ChannexClient {
     await this.request("POST", `/booking_revisions/${encodeURIComponent(id)}/ack`);
   }
 
+  /** Meldingstråder (Airbnb, Booking.com, Expedia) for en eiendom, nyeste først. */
+  async listMessageThreads(opts: { propertyId?: string; page?: number } = {}): Promise<ChannexListResponse> {
+    const params = new URLSearchParams();
+    if (opts.propertyId) params.set("filter[property_id]", opts.propertyId);
+    if (opts.page) params.set("pagination[page]", String(opts.page));
+    const qs = params.toString();
+    return (await this.request("GET", `/message_threads${qs ? `?${qs}` : ""}`)) as ChannexListResponse;
+  }
+
+  async getMessageThread(id: string): Promise<{ data: ChannexResource }> {
+    return (await this.request("GET", `/message_threads/${encodeURIComponent(id)}`)) as { data: ChannexResource };
+  }
+
+  async listThreadMessages(threadId: string): Promise<ChannexListResponse> {
+    return (await this.request(
+      "GET",
+      `/message_threads/${encodeURIComponent(threadId)}/messages`,
+    )) as ChannexListResponse;
+  }
+
+  async sendThreadMessage(threadId: string, text: string): Promise<{ data: ChannexResource }> {
+    return (await this.request("POST", `/message_threads/${encodeURIComponent(threadId)}/messages`, {
+      message: { message: text },
+    })) as { data: ChannexResource };
+  }
+
   private async postAri(path: string, values: Record<string, unknown>[]): Promise<AriResult> {
     let accepted = 0;
     const warnings: string[] = [];
