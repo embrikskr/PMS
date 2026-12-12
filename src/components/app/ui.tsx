@@ -3,6 +3,7 @@ import clsx from "clsx";
 import { useEffect, useRef, useState } from "react";
 import { ImageOff } from "lucide-react";
 import { initials } from "@/lib/app/format";
+import { useAppT } from "./AppI18n";
 
 export function Card({ className, children, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return (
@@ -128,11 +129,14 @@ export function PageHeader({
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
 }) {
+  const { locale, a } = useAppT();
+  const tr = (x: React.ReactNode) => (typeof x === "string" ? (a.pageText[x] ?? x) : x);
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="font-display text-2xl sm:text-[28px] font-semibold tracking-tight text-fjord-900">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        <h1 className="font-display text-2xl sm:text-[28px] font-semibold tracking-tight text-fjord-900">{tr(title)}</h1>
+        {subtitle && <p className="mt-1 text-sm text-muted">{tr(subtitle)}</p>}
+        {locale !== "nb" && <p className="mt-2 inline-block rounded-lg bg-sand-100 px-2 py-1 text-xs text-muted">{a.partial}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>

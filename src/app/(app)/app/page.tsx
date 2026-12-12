@@ -40,11 +40,14 @@ import { useAiDrawer } from "@/components/app/AiDrawer";
 import { channelColor, channelName, img } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
 import { NewPropertyModal } from "@/components/app/NewPropertyModal";
+import { useAppT } from "@/components/app/AppI18n";
+
+type O = ReturnType<typeof useAppT>["a"]["overview"];
 import type { Booking } from "@/lib/app/types";
 
-function greeting() {
+function greeting(o: O) {
   const h = new Date().getHours();
-  return h < 10 ? "God morgen" : h < 17 ? "God dag" : "God kveld";
+  return h < 10 ? o.greeting.morning : h < 17 ? o.greeting.day : o.greeting.evening;
 }
 
 /* ---------- Lagring av oppsett (per nettleser) ---------- */
@@ -84,6 +87,7 @@ const DEFAULT_LAYOUT: { order: SectionId[]; hidden: SectionId[] } = {
 type Period = "today" | "tomorrow" | "week";
 
 export default function Overview() {
+  const o = useAppT().a.overview;
   const { user, properties } = useData();
   const [layout, setLayout] = useStored("app.dash.layout.v1", DEFAULT_LAYOUT);
   const [customizing, setCustomizing] = useState(false);
@@ -100,7 +104,7 @@ export default function Overview() {
       <Attention />
 
       {visible.map((id) => (
-        <section key={id} aria-label={SECTIONS[id]}>
+        <section key={id} aria-label={o.sections[id]}>
           {id === "ops" && <DailyOps />}
           {id === "kpis" && <Kpis />}
           {id === "work" && <Work />}
@@ -129,6 +133,7 @@ interface AttentionItem {
 }
 
 function useAttention(): AttentionItem[] {
+  const o = useAppT().a.overview;
   const { activeBookings, conversations, tasks, reviews, today, getProperty, guestFor, departuresOn, arrivalsOn } = useData();
   return useMemo(() => {
     const items: AttentionItem[] = [];
@@ -145,10 +150,10 @@ function useAttention(): AttentionItem[] {
         id: "unpaid",
         urgent: differenceInCalendarDays(first.checkIn, today) <= 2,
         icon: <CreditCard className="h-4 w-4" />,
-        title: `${unpaid.length} ${unpaid.length === 1 ? "booking mangler" : "bookinger mangler"} betaling`,
-        detail: `${kr(sum)} utestående · første ankomst ${d(first.checkIn, "EEEE d. MMM")} (${guestFor(first).name})`,
+        title: o.attention.unpaid(unpaid.length),
+        detail: o.attention.unpaidDetail(kr(sum), d(first.checkIn, "EEEE d. MMM"), guestFor(first).name),
         href: "/app/betalinger",
-        cta: "Se betalinger",
+        cta: o.attention.seePayments,
       });
     }
 
@@ -158,13 +163,13 @@ function useAttention(): AttentionItem[] {
         id: "requests",
         urgent: true,
         icon: <Inbox className="h-4 w-4" />,
-        title: `${requests.length} ${requests.length === 1 ? "bookingforespørsel venter" : "bookingforespørsler venter"} på svar`,
+        title: o.attention.requests(requests.length),
         detail: requests
           .slice(0, 2)
           .map((b) => `${guestFor(b).name}, ${getProperty(b.propertyId).nickname}`)
           .join(" · "),
         href: "/app/bookinger",
-        cta: "Svar",
+        cta: o.attention.reply,
       });
 
     const urgentMsgs = conversations.filter((c) => c.unread && c.priority === "høy");
@@ -173,10 +178,10 @@ function useAttention(): AttentionItem[] {
         id: "urgent-msgs",
         urgent: true,
         icon: <MessageSquare className="h-4 w-4" />,
-        title: `${urgentMsgs.length} ${urgentMsgs.length === 1 ? "gjest trenger" : "gjester trenger"} svar raskt`,
-        detail: urgentMsgs.map((c) => c.topic).filter(Boolean).slice(0, 2).join(" · ") || "Merket som haster",
+        title: o.attention.urgent(urgentMsgs.length),
+        detail: urgentMsgs.map((c) => c.topic).filter(Boolean).slice(0, 2).join(" · ") || o.attention.urgentFallback,
         href: `/app/innboks?c=${urgentMsgs[0].id}`,
-        cta: "Åpne innboks",
+        cta: o.attention.openInbox,
       });
 
     // Bytter samme dag (i dag og i morgen) uten vask planlagt.
@@ -185,7 +190,7 @@ function useAttention(): AttentionItem[] {
       for (const dep of departuresOn(day)) {
         const sameDay = arrivalsOn(day).some((a) => a.propertyId === dep.propertyId);
         const clean = tasks.some((t) => t.type === "Vask" && t.propertyId === dep.propertyId && differenceInCalendarDays(t.due, day) === 0);
-        if (sameDay && !clean) turnoverNoClean.push(`${getProperty(dep.propertyId).nickname} ${differenceInCalendarDays(day, today) === 0 ? "i dag" : "i morgen"}`);
+        if (sameDay && !clean) turnoverNoClean.push(`${getProperty(dep.propertyId).nickname} ${differenceInCalendarDays(day, today) === 0 ? o.attention.today : o.attention.tomorrow}`);
       }
     }
     if (turnoverNoClean.length)
@@ -193,10 +198,10 @@ function useAttention(): AttentionItem[] {
         id: "turnover",
         urgent: true,
         icon: <Repeat className="h-4 w-4" />,
-        title: `Bytte uten vask planlagt`,
+        title: o.attention.turnover,
         detail: turnoverNoClean.join(" · "),
         href: "/app/oppgaver",
-        cta: "Planlegg vask",
+        cta: o.attention.planCleaning,
       });
 
     const late = tasks.filter((t) => t.status !== "done" && differenceInCalendarDays(t.due, today) < 0);
@@ -205,10 +210,10 @@ function useAttention(): AttentionItem[] {
         id: "late-tasks",
         urgent: false,
         icon: <Clock className="h-4 w-4" />,
-        title: `${late.length} ${late.length === 1 ? "oppgave er" : "oppgaver er"} forsinket`,
+        title: o.attention.late(late.length),
         detail: late.slice(0, 2).map((t) => `${t.title} (${t.assignee})`).join(" · "),
         href: "/app/oppgaver",
-        cta: "Se oppgaver",
+        cta: o.attention.seeTasks,
       });
 
     const unanswered = reviews.filter((r) => !r.response && differenceInCalendarDays(today, r.at) <= 14);
@@ -217,32 +222,33 @@ function useAttention(): AttentionItem[] {
         id: "reviews",
         urgent: false,
         icon: <Star className="h-4 w-4" />,
-        title: `${unanswered.length} ${unanswered.length === 1 ? "ny anmeldelse" : "nye anmeldelser"} uten svar`,
-        detail: "Svar innen 14 dager, ellers låses de hos Airbnb",
+        title: o.attention.reviews(unanswered.length),
+        detail: o.attention.reviewsDetail,
         href: "/app/anmeldelser",
-        cta: "Svar",
+        cta: o.attention.reply,
       });
 
     return items.sort((a, b) => Number(b.urgent) - Number(a.urgent));
-  }, [activeBookings, conversations, tasks, reviews, today, getProperty, guestFor, departuresOn, arrivalsOn]);
+  }, [activeBookings, conversations, tasks, reviews, today, getProperty, guestFor, departuresOn, arrivalsOn, o]);
 }
 
 function Attention() {
+  const o = useAppT().a.overview;
   const items = useAttention();
   return (
     <Card>
       <CardHeader
         title={
           <span className="flex items-center gap-2">
-            Trenger oppmerksomhet
+            {o.attention.title}
             {items.length > 0 && <span className="rounded-full bg-rose-500 px-1.5 text-[11px] font-semibold tabular-nums text-white">{items.length}</span>}
           </span>
         }
-        subtitle="Forsvinner av seg selv når de er løst"
+        subtitle={o.attention.subtitle}
       />
       {items.length === 0 ? (
         <div className="flex items-center gap-3 border-t border-sand-200 px-5 py-6 text-sm text-muted">
-          <Check className="h-4 w-4 text-emerald-700" /> Alt er i orden. Ingenting venter på deg nå.
+          <Check className="h-4 w-4 text-emerald-700" /> {o.attention.allGood}
         </div>
       ) : (
         <ul className="divide-y divide-sand-200 border-t border-sand-200">
@@ -274,6 +280,7 @@ function Attention() {
 }
 
 function Hero({ onCustomize }: { onCustomize: () => void }) {
+  const o = useAppT().a.overview;
   const { user, arrivalsOn, departuresOn, staysOn, conversations, tasks, today, kpis, gaps } = useData();
   const brief = useAi("brief");
   const arrivals = arrivalsOn(today);
@@ -304,19 +311,19 @@ function Hero({ onCustomize }: { onCustomize: () => void }) {
         onClick={onCustomize}
         className="absolute right-4 top-4 z-10 flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white/85 ring-1 ring-white/15 backdrop-blur hover:bg-white/15 cursor-pointer"
       >
-        <SlidersHorizontal className="h-3.5 w-3.5" /> Tilpass
+        <SlidersHorizontal className="h-3.5 w-3.5" /> {o.customize}
       </button>
       <div className="relative grid gap-6 p-6 lg:grid-cols-[1.4fr_1fr] lg:p-8">
         <div>
           <p className="text-sm text-fjord-200">{d(today, "EEEE d. MMMM")}</p>
           <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
-            {greeting()}
+            {greeting(o)}
             {user.name ? `, ${user.name.split(" ")[0]}` : ""}
           </h1>
           <div className="mt-5 max-w-xl rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur">
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#cfc4ff]">
-              <Sparkles className="h-3.5 w-3.5" /> Dagens brief fra Fjordly AI
-              <button onClick={() => brief.run(input)} className="ml-auto rounded-md p-1 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Oppdater">
+              <Sparkles className="h-3.5 w-3.5" /> {o.brief}
+              <button onClick={() => brief.run(input)} className="ml-auto rounded-md p-1 text-white/60 hover:bg-white/10 hover:text-white" aria-label={o.refresh}>
                 <RefreshCw className={clsx("h-3.5 w-3.5", brief.loading && "animate-spin")} />
               </button>
             </div>
@@ -331,29 +338,29 @@ function Hero({ onCustomize }: { onCustomize: () => void }) {
             )}
             <div className="mt-3 flex flex-wrap gap-2">
               <Link href="/app/innboks">
-                <Button size="sm" className="bg-white text-fjord-900 ring-0 hover:bg-sand-100">Svar på {input.unread} meldinger</Button>
+                <Button size="sm" className="bg-white text-fjord-900 ring-0 hover:bg-sand-100">{o.replyTo(input.unread)}</Button>
               </Link>
               <Link href="/app/prising">
-                <Button size="sm" variant="ghost" className="text-white hover:bg-white/10 hover:text-white">Se prisforslag</Button>
+                <Button size="sm" variant="ghost" className="text-white hover:bg-white/10 hover:text-white">{o.seePricing}</Button>
               </Link>
             </div>
           </div>
         </div>
         <div className="grid grid-cols-3 gap-3 self-end">
           {[
-            { label: "Innsjekk", value: arrivals.length, icon: <LogIn className="h-4 w-4" /> },
-            { label: "Utsjekk", value: departures.length, icon: <LogOut className="h-4 w-4" /> },
-            { label: "Gjester inne", value: inHouse.length, icon: <BedDouble className="h-4 w-4" /> },
+            { label: o.checkInsToday, value: arrivals.length, icon: <LogIn className="h-4 w-4" /> },
+            { label: o.checkOutsToday, value: departures.length, icon: <LogOut className="h-4 w-4" /> },
+            { label: o.inHouseToday, value: inHouse.length, icon: <BedDouble className="h-4 w-4" /> },
           ].map((x) => (
             <div key={x.label} className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur">
               <div className="text-fjord-200">{x.icon}</div>
               <div className="mt-2 text-3xl font-semibold tabular-nums">{x.value}</div>
-              <div className="text-xs text-fjord-100/80">{x.label} i dag</div>
+              <div className="text-xs text-fjord-100/80">{x.label}</div>
             </div>
           ))}
           <div className="col-span-3 flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-3 text-sm ring-1 ring-white/15 backdrop-blur">
             <Snowflake className="h-4 w-4 text-sky-200" />
-            <span className="text-white/85">Trysil: −9° og 25 cm nysnø i natt · Tromsø: nordlysindeks 5/9</span>
+            <span className="text-white/85">{o.weather}</span>
           </div>
         </div>
       </div>
@@ -366,6 +373,7 @@ function Hero({ onCustomize }: { onCustomize: () => void }) {
 type OpsKey = "in" | "out" | "turn" | "stay";
 
 function DailyOps() {
+  const o = useAppT().a.overview;
   const { activeBookings, today, tasks, conversations, getProperty, guestFor } = useData();
   const [period, setPeriod] = useState<Period>("today");
   const [tab, setTab] = useState<OpsKey>("in");
@@ -389,37 +397,37 @@ function DailyOps() {
   const unpaid = (b: Booking) => b.paid < b.total;
   const unreadFor = (b: Booking) => conversations.some((c) => c.bookingId === b.id && c.unread);
 
-  const tiles: { key: OpsKey; label: string; icon: React.ReactNode; list: Booking[]; notes: string[] }[] = [
+  const tiles: { key: OpsKey; label: string; icon: React.ReactNode; list: Booking[]; notes: { text: string; warn?: boolean }[] }[] = [
     {
       key: "in",
-      label: "Innsjekk",
+      label: o.ops.in,
       icon: <LogIn className="h-4 w-4" />,
       list: arrivals,
       notes: [
-        count(arrivals.filter(unpaid).length, "mangler betaling"),
-        count(arrivals.filter((b) => guestFor(b).stays > 1).length, "stamgjest", "stamgjester"),
+        { text: n(arrivals.filter(unpaid).length, o.ops.unpaid), warn: true },
+        { text: n(arrivals.filter((b) => guestFor(b).stays > 1).length, o.ops.regulars) },
       ],
     },
     {
       key: "out",
-      label: "Utsjekk",
+      label: o.ops.out,
       icon: <LogOut className="h-4 w-4" />,
       list: departures,
-      notes: [count(departures.filter((b) => !hasClean(b)).length, "uten vask planlagt")],
+      notes: [{ text: n(departures.filter((b) => !hasClean(b)).length, o.ops.noCleaning), warn: true }],
     },
     {
       key: "turn",
-      label: "Bytter",
+      label: o.ops.turn,
       icon: <Repeat className="h-4 w-4" />,
       list: turnovers,
-      notes: [turnovers.length ? "Ut og inn samme dag" : "", count(turnovers.filter((b) => !hasClean(b)).length, "mangler vask")],
+      notes: [{ text: turnovers.length ? o.ops.sameDay : "" }, { text: n(turnovers.filter((b) => !hasClean(b)).length, o.ops.missingCleaning), warn: true }],
     },
     {
       key: "stay",
-      label: "Bor inne",
+      label: o.ops.stay,
       icon: <BedDouble className="h-4 w-4" />,
       list: staying,
-      notes: [count(staying.filter(unreadFor).length, "med ulest melding", "med uleste meldinger")],
+      notes: [{ text: n(staying.filter(unreadFor).length, o.ops.unread) }],
     },
   ];
   const current = tiles.find((t) => t.key === tab)!;
@@ -427,16 +435,16 @@ function DailyOps() {
   return (
     <Card>
       <CardHeader
-        title={SECTIONS.ops}
-        subtitle="Hvem kommer, hvem drar og hva som må gjøres"
+        title={o.sections.ops}
+        subtitle={o.ops.subtitle}
         action={
           <Tabs
             value={period}
             onChange={setPeriod}
             tabs={[
-              { id: "today", label: "I dag" },
-              { id: "tomorrow", label: "I morgen" },
-              { id: "week", label: "7 dager" },
+              { id: "today", label: o.ops.today },
+              { id: "tomorrow", label: o.ops.tomorrow },
+              { id: "week", label: o.ops.week },
             ]}
           />
         }
@@ -462,9 +470,9 @@ function DailyOps() {
             </div>
             <div className="mt-1.5 text-3xl leading-none font-semibold tabular-nums text-ink">{t.list.length}</div>
             <div className="mt-2 min-h-[16px] space-y-0.5">
-              {t.notes.filter(Boolean).map((n) => (
-                <p key={n} className={clsx("text-[11px]", /mangler|uten/.test(n) ? "text-sol-600" : "text-muted")}>
-                  {n}
+              {t.notes.filter((x) => x.text).map((x) => (
+                <p key={x.text} className={clsx("text-[11px]", x.warn ? "text-sol-600" : "text-muted")}>
+                  {x.text}
                 </p>
               ))}
             </div>
@@ -472,7 +480,7 @@ function DailyOps() {
         ))}
       </div>
       {current.list.length === 0 ? (
-        <p className="px-5 py-8 text-center text-sm text-muted">Ingen {current.label.toLowerCase()} {period === "today" ? "i dag" : period === "tomorrow" ? "i morgen" : "de neste 7 dagene"}.</p>
+        <p className="px-5 py-8 text-center text-sm text-muted">{o.ops.empty(current.label, period === "today" ? o.ops.whenToday : period === "tomorrow" ? o.ops.whenTomorrow : o.ops.whenWeek)}</p>
       ) : (
         <ul className="divide-y divide-sand-200">
           {current.list.map((b) => {
@@ -481,10 +489,10 @@ function DailyOps() {
             const day = tab === "in" ? b.checkIn : tab === "stay" ? b.checkOut : b.checkOut;
             const time = tab === "in" ? p.checkInTime : p.checkOutTime;
             const flags: { label: string; warn?: boolean }[] = [];
-            if (unpaid(b)) flags.push({ label: `Mangler ${kr(b.total - b.paid)}`, warn: true });
-            if (tab !== "in" && !hasClean(b)) flags.push({ label: "Ingen vask", warn: true });
-            if (tab === "in" && g.stays > 1) flags.push({ label: "Stamgjest" });
-            if (unreadFor(b)) flags.push({ label: "Ulest melding" });
+            if (unpaid(b)) flags.push({ label: o.ops.flagMissing(kr(b.total - b.paid)), warn: true });
+            if (tab !== "in" && !hasClean(b)) flags.push({ label: o.ops.flagNoCleaning, warn: true });
+            if (tab === "in" && g.stays > 1) flags.push({ label: o.ops.flagRegular });
+            if (unreadFor(b)) flags.push({ label: o.ops.flagUnread });
             return (
               <li key={b.id}>
                 <Link href={`/app/bookinger/${b.id}`} className="flex items-center gap-4 px-5 py-2.5 hover:bg-sand-50">
@@ -494,7 +502,7 @@ function DailyOps() {
                       {g.flag} {g.name}
                     </p>
                     <p className="truncate text-xs text-muted">
-                      {p.nickname} · {b.nights} {b.nights === 1 ? "natt" : "netter"} · {b.adults + b.children} gjester
+                      {p.nickname} · {o.ops.nights(b.nights)} · {o.ops.guests(b.adults + b.children)}
                     </p>
                   </div>
                   <div className="hidden flex-wrap justify-end gap-1 md:flex">
@@ -506,7 +514,7 @@ function DailyOps() {
                   </div>
                   <ChannelIcon channel={b.channel} size={20} />
                   <span className="w-20 shrink-0 text-right text-xs font-medium text-muted">
-                    {tab === "stay" ? `ut ${d(day, "d. MMM")}` : period === "week" ? `${d(day, "EEE d.")} ${time}` : time}
+                    {tab === "stay" ? o.ops.outOn(d(day, "d. MMM")) : period === "week" ? `${d(day, "EEE d.")} ${time}` : time}
                   </span>
                 </Link>
               </li>
@@ -518,21 +526,22 @@ function DailyOps() {
   );
 }
 
-function count(n: number, one: string, many = one) {
-  return n ? `${n} ${n === 1 ? one : many}` : "";
+function n(count: number, f: (n: number) => string) {
+  return count ? f(count) : "";
 }
 
 /* ---------- Nøkkeltall ---------- */
 
 function Kpis() {
+  const o = useAppT().a.overview;
   const { kpis } = useData();
   const k = useMemo(() => kpis(), [kpis]);
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <Stat label="Inntekt denne måneden" value={kr(k.revenue)} delta={k.revenueDelta} hint="mot i fjor" icon={<Wallet className="h-4 w-4" />} />
-      <Stat label="Belegg neste 30 dager" value={`${Math.round(k.occ30)} %`} delta={4.2} hint="mot i fjor" icon={<Percent className="h-4 w-4" />} />
-      <Stat label="Snittpris per natt (ADR)" value={kr(k.adr)} delta={6.1} hint="mot i fjor" icon={<TrendingUp className="h-4 w-4" />} />
-      <Stat label="RevPAR" value={kr(k.revpar)} delta={9.3} hint={`${k.upcoming} kommende bookinger`} icon={<CalendarCheck className="h-4 w-4" />} />
+      <Stat label={o.kpis.revenue} value={kr(k.revenue)} delta={k.revenueDelta} hint={o.kpis.vsLastYear} icon={<Wallet className="h-4 w-4" />} />
+      <Stat label={o.kpis.occupancy} value={`${Math.round(k.occ30)} %`} delta={4.2} hint={o.kpis.vsLastYear} icon={<Percent className="h-4 w-4" />} />
+      <Stat label={o.kpis.adr} value={kr(k.adr)} delta={6.1} hint={o.kpis.vsLastYear} icon={<TrendingUp className="h-4 w-4" />} />
+      <Stat label={o.kpis.revpar} value={kr(k.revpar)} delta={9.3} hint={o.kpis.upcoming(k.upcoming)} icon={<CalendarCheck className="h-4 w-4" />} />
     </div>
   );
 }
@@ -540,6 +549,7 @@ function Kpis() {
 /* ---------- Innboks og oppgaver ---------- */
 
 function Work() {
+  const o = useAppT().a.overview;
   const { conversations, getGuest, tasks, today, getProperty, activeBookings, guestFor } = useData();
   const unread = conversations.filter((c) => c.unread);
   const requests = activeBookings.filter((b) => b.status === "forespørsel");
@@ -548,18 +558,18 @@ function Work() {
     <div className="grid gap-6 xl:grid-cols-2">
       <Card>
         <CardHeader
-          title="Venter på svar"
-          subtitle={`${unread.length} uleste · AI har utkast klare`}
-          action={<HeaderLink href="/app/innboks">Innboks</HeaderLink>}
+          title={o.work.waiting}
+          subtitle={o.work.waitingSub(unread.length)}
+          action={<HeaderLink href="/app/innboks">{o.work.inbox}</HeaderLink>}
         />
         {requests.length > 0 && (
           <div className="mx-5 mb-2 flex items-center gap-3 rounded-xl bg-sol-50 px-3 py-2 text-xs text-sol-600 ring-1 ring-sol-200">
             <AlertCircle className="h-3.5 w-3.5" />
             <span className="flex-1">
-              {requests.length} {requests.length === 1 ? "forespørsel" : "forespørsler"} fra {requests.map((b) => guestFor(b).name.split(" ")[0]).join(", ")}
+              {o.work.requests(requests.length, requests.map((b) => guestFor(b).name.split(" ")[0]).join(", "))}
             </span>
             <Link href="/app/bookinger" className="font-medium underline underline-offset-2">
-              Svar
+              {o.work.reply}
             </Link>
           </div>
         )}
@@ -577,7 +587,7 @@ function Work() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <p className="truncate text-sm font-medium">{g.name}</p>
-                      {c.priority === "høy" && <Badge tone="amber">Haster</Badge>}
+                      {c.priority === "høy" && <Badge tone="amber">{o.work.urgent}</Badge>}
                       <span className="ml-auto shrink-0 text-[11px] text-muted" suppressHydrationWarning>
                         {last ? ago(last.at) : ""}
                       </span>
@@ -588,11 +598,11 @@ function Work() {
               </li>
             );
           })}
-          {unread.length === 0 && <li className="px-5 py-6 text-center text-sm text-muted">Innboksen er tom.</li>}
+          {unread.length === 0 && <li className="px-5 py-6 text-center text-sm text-muted">{o.work.emptyInbox}</li>}
         </ul>
       </Card>
       <Card>
-        <CardHeader title="Oppgaver i dag" subtitle={`${todaysTasks.length} åpne`} action={<HeaderLink href="/app/oppgaver">Alle oppgaver</HeaderLink>} />
+        <CardHeader title={o.work.tasksToday} subtitle={o.work.open(todaysTasks.length)} action={<HeaderLink href="/app/oppgaver">{o.work.allTasks}</HeaderLink>} />
         <ul className="divide-y divide-sand-200 border-t border-sand-200">
           {todaysTasks.slice(0, 6).map((t) => {
             const late = differenceInCalendarDays(t.due, today) < 0;
@@ -605,11 +615,11 @@ function Work() {
                     {getProperty(t.propertyId).nickname} · {t.assignee}
                   </p>
                 </div>
-                {late ? <Badge tone="amber">Forsinket</Badge> : <Badge tone={t.status === "doing" ? "fjord" : "neutral"}>{t.status === "doing" ? "Pågår" : t.type}</Badge>}
+                {late ? <Badge tone="amber">{o.work.late}</Badge> : <Badge tone={t.status === "doing" ? "fjord" : "neutral"}>{t.status === "doing" ? o.work.doing : t.type}</Badge>}
               </li>
             );
           })}
-          {todaysTasks.length === 0 && <li className="px-5 py-6 text-center text-sm text-muted">Alt er gjort for i dag.</li>}
+          {todaysTasks.length === 0 && <li className="px-5 py-6 text-center text-sm text-muted">{o.work.allDone}</li>}
         </ul>
       </Card>
     </div>
@@ -627,6 +637,7 @@ function HeaderLink({ href, children }: { href: string; children: React.ReactNod
 /* ---------- Muligheter (som Hospitables «Opportunity Center») ---------- */
 
 function Opportunities() {
+  const o = useAppT().a.overview;
   const { gaps, getProperty, channelMix, today } = useData();
   const [dismissed, setDismissed] = useStored<Record<string, number>>("app.dash.dismissed.v1", {});
   const holes = gaps(21);
@@ -637,65 +648,67 @@ function Opportunities() {
   const all = [
     holes.length > 0 && {
       id: "gaps",
-      title: `Fyll ${holes.length} ledige hull`,
-      text: `${holes
-        .slice(0, 2)
-        .map((h) => `${getProperty(h.propertyId).nickname} ${d(h.start)} (${h.nights} ${h.nights === 1 ? "natt" : "netter"})`)
-        .join(", ")}. AI foreslår 15 % lavere pris på korte hull.`,
+      title: o.opp.gapsTitle(holes.length),
+      text: o.opp.gapsText(
+        holes
+          .slice(0, 2)
+          .map((h) => `${getProperty(h.propertyId).nickname} ${d(h.start)} (${o.ops.nights(h.nights)})`)
+          .join(", "),
+      ),
       href: "/app/prising",
-      cta: "Se prisforslag",
+      cta: o.opp.gapsCta,
     },
     directShare < 30 && {
       id: "direct",
-      title: `Bare ${directShare} % kommer direkte`,
-      text: "Gi tidligere gjester 10 % rabatt på egen bookingside. Du sparer rundt 15 % i provisjon per booking.",
+      title: o.opp.directTitle(directShare),
+      text: o.opp.directText,
       href: "/app/direktebooking",
-      cta: "Sett opp rabatt",
+      cta: o.opp.directCta,
     },
     {
       id: "upsell",
-      title: "Selg tidlig innsjekk og sen utsjekk",
-      text: "Gjester spør ofte om dette. Legg det i gjesteguiden med fast pris, så betaler de med Vipps.",
+      title: o.opp.upsellTitle,
+      text: o.opp.upsellText,
       href: "/app/guidebok",
-      cta: "Legg til tillegg",
+      cta: o.opp.upsellCta,
     },
     {
       id: "auto-clean",
-      title: "Lag vaskeoppgave automatisk ved utsjekk",
-      text: "Renholderen får beskjed med en gang en booking er bekreftet, og du slipper å huske det.",
+      title: o.opp.cleanTitle,
+      text: o.opp.cleanText,
       href: "/app/automatisering",
-      cta: "Slå på",
+      cta: o.opp.cleanCta,
     },
   ].filter(Boolean) as { id: string; title: string; text: string; href: string; cta: string }[];
 
   // Utsatte forslag kommer tilbake etter 7 dager.
   const now = +today;
-  const shown = all.filter((o) => !dismissed[o.id] || dismissed[o.id] < now);
+  const shown = all.filter((x) => !dismissed[x.id] || dismissed[x.id] < now);
   if (!shown.length) return null;
 
   return (
     <div>
       <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">{SECTIONS.opportunities}</h2>
-        <p className="text-xs text-muted">Ikke noe som haster, men det kan gi mer inntekt</p>
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">{o.sections.opportunities}</h2>
+        <p className="text-xs text-muted">{o.opp.hint}</p>
       </div>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {shown.map((o) => (
-          <Card key={o.id} className="flex flex-col p-4">
+        {shown.map((x) => (
+          <Card key={x.id} className="flex flex-col p-4">
             <div className="flex items-start gap-2">
-              <p className="flex-1 text-sm font-semibold text-ink">{o.title}</p>
+              <p className="flex-1 text-sm font-semibold text-ink">{x.title}</p>
               <button
-                onClick={() => setDismissed({ ...dismissed, [o.id]: +addDays(today, 7) })}
+                onClick={() => setDismissed({ ...dismissed, [x.id]: +addDays(today, 7) })}
                 className="-mr-1 -mt-1 rounded p-1 text-fjord-300 hover:bg-sand-100 hover:text-fjord-700 cursor-pointer"
-                aria-label="Skjul i en uke"
-                title="Skjul i en uke"
+                aria-label={o.opp.hide}
+                title={o.opp.hide}
               >
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
-            <p className="mt-1.5 flex-1 text-xs leading-relaxed text-muted">{o.text}</p>
-            <Link href={o.href} className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-fjord-600 hover:underline">
-              {o.cta} <ArrowRight className="h-3 w-3" />
+            <p className="mt-1.5 flex-1 text-xs leading-relaxed text-muted">{x.text}</p>
+            <Link href={x.href} className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-fjord-600 hover:underline">
+              {x.cta} <ArrowRight className="h-3 w-3" />
             </Link>
           </Card>
         ))}
@@ -707,6 +720,7 @@ function Opportunities() {
 /* ---------- Inntekter og kanaler ---------- */
 
 function Revenue() {
+  const o = useAppT().a.overview;
   const { monthlyRevenue, channelMix } = useData();
   const chart = monthlyRevenue.map((m) => ({ name: d(m.month, "MMM"), revenue: m.revenue, lastYear: m.lastYear }));
   const mix = channelMix();
@@ -714,12 +728,12 @@ function Revenue() {
       <div className="grid gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader
-            title="Inntekter siste 12 måneder"
-            subtitle="Overnatting, ekskl. rengjøring og avgifter"
+            title={o.revenue.title}
+            subtitle={o.revenue.subtitle}
             action={
               <div className="flex items-center gap-3 text-xs text-muted">
-                <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-fjord-500" />I år</span>
-                <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-sand-300" />I fjor</span>
+                <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-fjord-500" />{o.revenue.thisYear}</span>
+                <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-sand-300" />{o.revenue.lastYear}</span>
               </div>
             }
           />
@@ -736,15 +750,15 @@ function Revenue() {
                 <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#5b6b69" }} />
                 <YAxis tickLine={false} axisLine={false} width={48} tick={{ fontSize: 11, fill: "#5b6b69" }} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
                 <Tooltip formatter={(v) => kr(Number(v))} contentStyle={{ borderRadius: 12, border: "1px solid #ede7db", fontSize: 12 }} />
-                <Area type="monotone" dataKey="lastYear" name="I fjor" stroke="#ddd3c1" strokeWidth={2} fill="transparent" />
-                <Area type="monotone" dataKey="revenue" name="I år" stroke="#23716c" strokeWidth={2.5} fill="url(#rev)" />
+                <Area type="monotone" dataKey="lastYear" name={o.revenue.lastYear} stroke="#ddd3c1" strokeWidth={2} fill="transparent" />
+                <Area type="monotone" dataKey="revenue" name={o.revenue.thisYear} stroke="#23716c" strokeWidth={2.5} fill="url(#rev)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
         </Card>
 
         <Card>
-          <CardHeader title="Kanalmiks" subtitle="Andel av bookinginntekt, ±60 dager" />
+          <CardHeader title={o.revenue.mix} subtitle={o.revenue.mixSub} />
           <div className="flex items-center gap-4 px-5 pb-5">
             <div className="relative h-36 w-36 shrink-0">
               <ResponsiveContainer width="100%" height="100%">
@@ -758,7 +772,7 @@ function Revenue() {
               </ResponsiveContainer>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-lg font-semibold">{mix.reduce((s, m) => s + m.count, 0)}</span>
-                <span className="text-[10px] text-muted">bookinger</span>
+                <span className="text-[10px] text-muted">{o.revenue.bookings}</span>
               </div>
             </div>
             <ul className="flex-1 space-y-2">
@@ -775,7 +789,7 @@ function Revenue() {
             </ul>
           </div>
           <div className="mx-5 mb-5 rounded-xl bg-fjord-50 p-3 text-xs text-fjord-800">
-            <b>Tips:</b> Direktebookinger sparer deg i snitt 15 % i provisjon. Slå på «Velkommen tilbake»-rabatt for stamgjester.
+            <b>{o.revenue.tipLabel}</b> {o.revenue.tip}
           </div>
         </Card>
       </div>
@@ -785,11 +799,12 @@ function Revenue() {
 /* ---------- Belegg neste 14 dager ---------- */
 
 function Occupancy() {
+  const o = useAppT().a.overview;
   const { properties, today, staysOn, gaps, guestFor, occupancy } = useData();
   const holes = gaps(21);
   return (
         <Card>
-          <CardHeader title="Belegg neste 14 dager" subtitle="Grønt = booket · Gult = AI har prisforslag for hullet" />
+          <CardHeader title={o.sections.occupancy} subtitle={o.occupancy.legend} />
           <div className="overflow-x-auto px-5 pb-5">
             <table className="w-full min-w-[640px] text-xs">
               <thead>
@@ -819,7 +834,7 @@ function Occupancy() {
                       return (
                         <td key={+day} className="p-0.5">
                           <div
-                            title={b ? `${guestFor(b).name} · ${channelName(b.channel)}` : gap ? "Ledig hull – se prisforslag" : "Ledig"}
+                            title={b ? `${guestFor(b).name} · ${channelName(b.channel)}` : gap ? o.occupancy.gap : o.occupancy.free}
                             className={clsx("h-6 rounded-md", b ? "bg-fjord-400" : gap ? "bg-sol-300" : "bg-sand-100")}
                             style={b ? { background: channelColor[b.channel], opacity: 0.85 } : undefined}
                           />
@@ -839,14 +854,15 @@ function Occupancy() {
 /* ---------- Anmeldelser ---------- */
 
 function Reviews() {
+  const o = useAppT().a.overview;
   const { reviews, getGuest, getProperty } = useData();
   const ai = useAiDrawer();
   return (
       <Card>
         <CardHeader
-          title="Siste anmeldelser"
-          subtitle="Snitt 4,9 · 1 222 anmeldelser totalt"
-          action={<Link href="/app/anmeldelser" className="flex items-center text-xs font-medium text-fjord-600 hover:underline">Alle <ChevronRight className="h-3 w-3" /></Link>}
+          title={o.sections.reviews}
+          subtitle={o.reviews.subtitle}
+          action={<Link href="/app/anmeldelser" className="flex items-center text-xs font-medium text-fjord-600 hover:underline">{o.reviews.all} <ChevronRight className="h-3 w-3" /></Link>}
         />
         <div className="grid gap-3 px-5 pb-5 md:grid-cols-3">
           {reviews.slice(0, 3).map((r) => {
@@ -864,8 +880,8 @@ function Reviews() {
                 <p className="mt-2 text-sol-500">{"★".repeat(r.rating)}<span className="text-sand-300">{"★".repeat(5 - r.rating)}</span></p>
                 <p className="mt-1 line-clamp-3 text-sm text-ink/80">{r.text}</p>
                 {!r.response && (
-                  <button onClick={() => ai.open(`Skriv et svar på anmeldelsen fra ${g.name}`)} className="mt-2 flex items-center gap-1 text-xs font-medium text-nordlys hover:underline">
-                    <Sparkles className="h-3 w-3" /> Svar med AI
+                  <button onClick={() => ai.open(o.reviews.prompt(g.name))} className="mt-2 flex items-center gap-1 text-xs font-medium text-nordlys hover:underline">
+                    <Sparkles className="h-3 w-3" /> {o.reviews.replyAi}
                   </button>
                 )}
               </div>
@@ -887,6 +903,7 @@ function Customize({
   onChange: (l: { order: SectionId[]; hidden: SectionId[] }) => void;
   onClose: () => void;
 }) {
+  const o = useAppT().a.overview;
   const move = (i: number, dir: -1 | 1) => {
     const order = [...layout.order];
     const j = i + dir;
@@ -900,34 +917,34 @@ function Customize({
   return (
     <>
       <div className="fixed inset-0 z-[60] bg-fjord-950/20" onClick={onClose} />
-      <aside className="fixed inset-y-0 right-0 z-[70] flex w-full max-w-sm flex-col border-l border-sand-200 bg-white" role="dialog" aria-label="Tilpass oversikten">
+      <aside className="fixed inset-y-0 right-0 z-[70] flex w-full max-w-sm flex-col border-l border-sand-200 bg-white" role="dialog" aria-label={o.panel.title}>
         <div className="flex items-center justify-between border-b border-sand-200 px-5 py-4">
           <div>
-            <p className="font-semibold">Tilpass oversikten</p>
-            <p className="text-xs text-muted">Lagres automatisk i denne nettleseren</p>
+            <p className="font-semibold">{o.panel.title}</p>
+            <p className="text-xs text-muted">{o.panel.saved}</p>
           </div>
-          <button onClick={onClose} className="rounded-xl p-1.5 text-muted hover:bg-sand-100 cursor-pointer" aria-label="Lukk">
+          <button onClick={onClose} className="rounded-xl p-1.5 text-muted hover:bg-sand-100 cursor-pointer" aria-label={o.panel.close}>
             <X className="h-4 w-4" />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto p-5">
           <div className="mb-2 flex items-center gap-3 rounded-xl bg-sand-50 px-3 py-2.5 text-sm text-muted ring-1 ring-sand-200">
-            <span className="flex-1">Velkomst og Trenger oppmerksomhet</span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.08em]">Låst øverst</span>
+            <span className="flex-1">{o.panel.locked}</span>
+            <span className="font-mono text-[10px] uppercase tracking-[0.08em]">{o.panel.lockedTag}</span>
           </div>
           <ul className="space-y-1.5">
             {layout.order.map((id, i) => {
               const hidden = layout.hidden.includes(id);
               return (
                 <li key={id} className={clsx("flex items-center gap-2 rounded-xl px-3 py-2 ring-1 ring-sand-200", hidden && "bg-sand-50")}>
-                  <span className={clsx("flex-1 text-sm", hidden ? "text-muted line-through decoration-fjord-900/20" : "text-ink")}>{SECTIONS[id]}</span>
-                  <button onClick={() => move(i, -1)} disabled={i === 0} className="rounded p-1 text-fjord-500 hover:bg-sand-100 disabled:opacity-30 cursor-pointer" aria-label={`Flytt ${SECTIONS[id]} opp`}>
+                  <span className={clsx("flex-1 text-sm", hidden ? "text-muted line-through decoration-fjord-900/20" : "text-ink")}>{o.sections[id]}</span>
+                  <button onClick={() => move(i, -1)} disabled={i === 0} className="rounded p-1 text-fjord-500 hover:bg-sand-100 disabled:opacity-30 cursor-pointer" aria-label={o.panel.up(o.sections[id])}>
                     <ArrowUp className="h-3.5 w-3.5" />
                   </button>
-                  <button onClick={() => move(i, 1)} disabled={i === layout.order.length - 1} className="rounded p-1 text-fjord-500 hover:bg-sand-100 disabled:opacity-30 cursor-pointer" aria-label={`Flytt ${SECTIONS[id]} ned`}>
+                  <button onClick={() => move(i, 1)} disabled={i === layout.order.length - 1} className="rounded p-1 text-fjord-500 hover:bg-sand-100 disabled:opacity-30 cursor-pointer" aria-label={o.panel.down(o.sections[id])}>
                     <ArrowDown className="h-3.5 w-3.5" />
                   </button>
-                  <button onClick={() => toggle(id)} className="rounded p-1 text-fjord-500 hover:bg-sand-100 cursor-pointer" aria-label={hidden ? `Vis ${SECTIONS[id]}` : `Skjul ${SECTIONS[id]}`}>
+                  <button onClick={() => toggle(id)} className="rounded p-1 text-fjord-500 hover:bg-sand-100 cursor-pointer" aria-label={hidden ? o.panel.show(o.sections[id]) : o.panel.hide(o.sections[id])}>
                     {hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                   </button>
                 </li>
@@ -937,10 +954,10 @@ function Customize({
         </div>
         <div className="flex justify-between border-t border-sand-200 px-5 py-3">
           <Button variant="ghost" size="sm" onClick={() => onChange(DEFAULT_LAYOUT)}>
-            Tilbakestill
+            {o.panel.reset}
           </Button>
           <Button variant="primary" size="sm" onClick={onClose}>
-            Ferdig
+            {o.panel.done}
           </Button>
         </div>
       </aside>
@@ -949,18 +966,20 @@ function Customize({
 }
 
 function Onboarding({ name }: { name: string }) {
+  const o = useAppT().a.overview;
   const [adding, setAdding] = useState(false);
-  const steps = [
-    { title: "Legg til eiendommen din", text: "Navn, sted, pris og vask. Tar ett minutt.", action: () => setAdding(true), cta: "Legg til eiendom" },
-    { title: "Koble Airbnb og Booking.com", text: "Importer kalenderen så dobbeltbookinger stoppes.", href: "/app/kanaler", cta: "Koble kanaler" },
-    { title: "Skru på direktebooking", text: "Egen bookingside med Vipps og kort, uten provisjon.", href: "/app/direktebooking", cta: "Sett opp" },
-    { title: "Lag automatiske meldinger", text: "Velkomst, dørkode og takk for besøket sendes av seg selv.", href: "/app/automatisering", cta: "Se maler" },
+  const links: { href?: string; action?: () => void }[] = [
+    { action: () => setAdding(true) },
+    { href: "/app/kanaler" },
+    { href: "/app/direktebooking" },
+    { href: "/app/automatisering" },
   ];
+  const steps = o.onboarding.steps.map(([title, text, cta], i) => ({ title, text, cta, ...links[i] }));
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-fjord-900">Velkommen{name ? `, ${name.split(" ")[0]}` : ""} 👋</h1>
-        <p className="mt-1 text-muted">Fire steg, så er du i gang med Fjordly.</p>
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-fjord-900">{o.onboarding.welcome}{name ? `, ${name.split(" ")[0]}` : ""} 👋</h1>
+        <p className="mt-1 text-muted">{o.onboarding.intro}</p>
       </div>
       <ol className="space-y-3">
         {steps.map((s, i) => (

@@ -1,5 +1,15 @@
-import { format, formatDistanceToNowStrict } from "date-fns";
-import { nb } from "date-fns/locale";
+import { format, formatDistanceToNowStrict, type Locale as DateLocale } from "date-fns";
+import { da, enGB, fi, nb as nbLocale, sv } from "date-fns/locale";
+
+/**
+ * Språk for datoer i dashboardet. Settes av <AppI18n> ut fra språkvalget (src/i18n).
+ * Beløp formateres fortsatt i NOK med norsk tallformat.
+ */
+const dateLocales: Record<string, DateLocale> = { nb: nbLocale, sv, da, fi, en: enGB };
+let nb: DateLocale = nbLocale;
+export function setDateLocale(locale: string) {
+  nb = dateLocales[locale] ?? nbLocale;
+}
 
 export const kr = (n: number) =>
   new Intl.NumberFormat("nb-NO", { style: "currency", currency: "NOK", maximumFractionDigits: 0 }).format(n);

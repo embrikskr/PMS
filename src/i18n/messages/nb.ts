@@ -2,6 +2,7 @@
  * Norsk (bokmål). Dette er fasiten: de andre språkfilene må ha de samme nøklene.
  * Funksjons- og løsningsnavn hentes fra innholdsfilene, så de bare står ett sted på norsk.
  */
+import { appNb } from "./app/nb";
 import { features, featureGroups } from "@/lib/marketing/features";
 import { solutions, faqs } from "@/lib/marketing/content";
 
@@ -237,6 +238,7 @@ export const nb = {
       { q: "Hva skjer hvis jeg får flere enheter?", a: "Da tar vi kontakt og lager et tilbud på Proff. Du kan fortsette som før mens vi finner ut av det." },
     ],
   },
+  app: appNb,
 };
 
 export type Messages = typeof nb;

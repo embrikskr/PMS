@@ -7,12 +7,14 @@ import { navGroups, bottomNav, type NavItem } from "./nav";
 import { ChevronsUpDown, X } from "lucide-react";
 import { initials } from "@/lib/app/format";
 import { useData } from "@/lib/app/store";
+import { useAppT } from "./AppI18n";
 
 function Item({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
   const path = usePathname();
   const active = item.href === "/app" ? path === "/app" : path.startsWith(item.href);
   const Icon = item.icon;
   const ai = item.href === "/app/ai";
+  const { a } = useAppT();
   return (
     <Link
       href={item.href}
@@ -23,15 +25,16 @@ function Item({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) 
       )}
     >
       <Icon className={clsx("h-4 w-4 shrink-0", ai ? "text-[#b8a6ff]" : active ? "text-sol-300" : "text-fjord-300/70 group-hover:text-fjord-200")} />
-      <span className="flex-1 truncate">{item.label}</span>
+      <span className="flex-1 truncate">{a.nav[item.href] ?? item.label}</span>
       {item.badge && <span className="rounded-full bg-sol-400 px-1.5 text-[10px] font-semibold text-fjord-950">{item.badge}</span>}
-      {ai && <span className="rounded-full bg-[#7c5cff]/30 px-1.5 text-[10px] font-semibold text-[#d8ceff]">Ny</span>}
+      {ai && <span className="rounded-full bg-[#7c5cff]/30 px-1.5 text-[10px] font-semibold text-[#d8ceff]">{a.shell.new}</span>}
     </Link>
   );
 }
 
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { org, properties, mode } = useData();
+  const { a } = useAppT();
   return (
     <>
       <div
@@ -49,7 +52,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
             <LogoMark className="h-7 w-7 ring-1 ring-white/10 rounded-[9px]" />
             <span className="font-display text-lg font-semibold tracking-tight">Fjordly</span>
           </Link>
-          <button className="lg:hidden text-fjord-200" onClick={onClose} aria-label="Lukk meny">
+          <button className="lg:hidden text-fjord-200" onClick={onClose} aria-label={a.shell.closeMenu}>
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -58,7 +61,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sol-400 text-xs font-bold text-fjord-950">{initials(org.name)}</span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-semibold">{org.name}</span>
-            <span className="block text-[11px] text-fjord-200/70">{properties.length} {properties.length === 1 ? "eiendom" : "eiendommer"}{mode === "demo" ? " · Demodata" : ""}</span>
+            <span className="block text-[11px] text-fjord-200/70">{a.shell.properties(properties.length)}{mode === "demo" ? ` · ${a.shell.demo}` : ""}</span>
           </span>
           <ChevronsUpDown className="h-4 w-4 text-fjord-200/60" />
         </button>
@@ -66,7 +69,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
         <nav className="flex-1 space-y-4 overflow-y-auto px-3 pb-4">
           {navGroups.map((g) => (
             <div key={g.label}>
-              <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-fjord-300/50">{g.label}</div>
+              <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-fjord-300/50">{a.groups[g.label] ?? g.label}</div>
               <div className="space-y-0.5">
                 {g.items.map((i) => (
                   <Item key={i.href} item={i} onNavigate={onClose} />
@@ -81,8 +84,8 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
             <Item key={i.href} item={i} onNavigate={onClose} />
           ))}
           <div className="mt-3 rounded-xl bg-[linear-gradient(135deg,rgba(124,92,255,0.35),rgba(35,113,108,0.35))] p-3 ring-1 ring-white/10">
-            <p className="text-xs font-semibold">AI har spart deg 14 t</p>
-            <p className="mt-0.5 text-[11px] text-fjord-100/70">denne måneden på 212 gjestesvar og 38 prisjusteringer.</p>
+            <p className="text-xs font-semibold">{a.shell.aiSavedTitle}</p>
+            <p className="mt-0.5 text-[11px] text-fjord-100/70">{a.shell.aiSavedText}</p>
           </div>
         </div>
       </aside>

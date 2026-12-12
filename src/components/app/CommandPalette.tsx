@@ -7,6 +7,7 @@ import { allNav } from "./nav";
 import { useData } from "@/lib/app/store";
 import { range } from "@/lib/app/format";
 import { useAiDrawer } from "./AiDrawer";
+import { useAppT } from "./AppI18n";
 
 type Hit = { id: string; label: string; sub?: string; href?: string; icon: React.ReactNode; ai?: string };
 
@@ -16,12 +17,13 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const router = useRouter();
   const ai = useAiDrawer();
   const { properties, bookings, guests, guestFor, getProperty } = useData();
+  const { a } = useAppT();
 
   const hits = useMemo<Hit[]>(() => {
     const s = q.trim().toLowerCase();
     const pages: Hit[] = allNav
-      .filter((n) => !s || n.label.toLowerCase().includes(s))
-      .map((n) => ({ id: n.href, label: n.label, sub: "Side", href: n.href, icon: <n.icon className="h-4 w-4" /> }));
+      .filter((n) => !s || (a.nav[n.href] ?? n.label).toLowerCase().includes(s))
+      .map((n) => ({ id: n.href, label: a.nav[n.href] ?? n.label, sub: "Side", href: n.href, icon: <n.icon className="h-4 w-4" /> }));
     if (!s) return pages.slice(0, 8);
     const props: Hit[] = properties
       .filter((p) => (p.name + p.city).toLowerCase().includes(s))
@@ -47,7 +49,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       ...gs,
       { id: "ai", label: `Spør Fjordly AI: «${q}»`, sub: "AI", icon: <Sparkles className="h-4 w-4 text-nordlys" />, ai: q },
     ];
-  }, [q, properties, bookings, guests, guestFor, getProperty]);
+  }, [q, properties, bookings, guests, guestFor, getProperty, a]);
 
   useEffect(() => {
     setSel(0);

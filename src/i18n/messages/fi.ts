@@ -1,4 +1,5 @@
 import type { Messages } from "./nb";
+import { appFi } from "./app/fi";
 
 export const fi: Messages = {
   common: {
@@ -251,4 +252,5 @@ export const fi: Messages = {
       { q: "Mitä tapahtuu, jos kohteita tulee lisää?", a: "Otamme yhteyttä ja teemme tarjouksen Pro-paketista. Voit jatkaa kuten ennenkin, kun selvitämme asian." },
     ],
   },
+  app: appFi,
 };

@@ -1,4 +1,5 @@
 import type { Messages } from "./nb";
+import { appSv } from "./app/sv";
 
 export const sv: Messages = {
   common: {
@@ -251,4 +252,5 @@ export const sv: Messages = {
       { q: "Vad händer om jag får fler enheter?", a: "Då hör vi av oss och tar fram en offert på Proff. Du kan fortsätta som vanligt medan vi löser det." },
     ],
   },
+  app: appSv,
 };

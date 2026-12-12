@@ -1,5 +1,9 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAppT } from "@/components/app/AppI18n";
+import { saveLocale } from "@/i18n/client";
+import { locales, localeNames, type Locale } from "@/i18n/config";
 import { useState } from "react";
 import clsx from "clsx";
 import { Building2, Users, CreditCard, Bell, Languages, KeyRound, Receipt, Plus, Copy, Eye } from "lucide-react";
@@ -107,7 +111,7 @@ export default function SettingsPage() {
             <Card>
               <CardHeader title="Språk og region" />
               <div className="grid gap-4 px-5 pb-5 sm:grid-cols-2">
-                <label className="block"><span className="text-xs font-medium text-muted">Språk i dashboardet</span><select className="mt-1 h-10 w-full rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300"><option>Norsk (bokmål)</option><option>Nynorsk</option><option>Svenska</option><option>Dansk</option><option>Suomi</option><option>English</option></select></label>
+                <DashboardLanguage />
                 <label className="block"><span className="text-xs font-medium text-muted">Valuta</span><select className="mt-1 h-10 w-full rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300"><option>NOK – norske kroner</option><option>SEK</option><option>DKK</option><option>EUR</option></select></label>
                 <label className="block"><span className="text-xs font-medium text-muted">Tidssone</span><select className="mt-1 h-10 w-full rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300"><option>Europe/Oslo</option><option>Europe/Stockholm</option><option>Europe/Copenhagen</option></select></label>
                 <label className="block"><span className="text-xs font-medium text-muted">Gjestemeldinger</span><select className="mt-1 h-10 w-full rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300"><option>Automatisk på gjestens språk</option><option>Alltid engelsk</option></select></label>
@@ -149,5 +153,29 @@ export default function SettingsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+function DashboardLanguage() {
+  const { locale } = useAppT();
+  const router = useRouter();
+  return (
+    <label className="block">
+      <span className="text-xs font-medium text-muted">Språk i dashboardet</span>
+      <select
+        value={locale}
+        onChange={(e) => {
+          saveLocale(e.target.value as Locale);
+          router.refresh();
+        }}
+        className="mt-1 h-10 w-full rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300"
+      >
+        {locales.map((l) => (
+          <option key={l} value={l}>
+            {localeNames[l]}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }
