@@ -1,0 +1,396 @@
+import "server-only";
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { systemCaller, type AiCaller } from "@/lib/ai/auth";
+import { isAiConfigured } from "@/lib/ai/client";
+import { aiAdjustPrices } from "./ai";
+import { addDaysISO, toISO, type ISODate } from "./dates";
+import { occupancy, priceNights, type PricedNight } from "./engine";
+import { DEFAULT_SETTINGS, PricingSettingsInput, parseRules, type PricingSettings } from "./settings";
+
+/** Supabase-klient uten tabelltyper: nye tabeller (pricing_settings m.fl.) er ikke i de genererte typene ennå. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Db = SupabaseClient<any, any, any>;
+
+export class PricingError extends Error {
+  constructor(message: string, public status = 400) {
+    super(message);
+  }
+}
+
+const ACTIVE_BOOKING = ["pending", "confirmed", "checked_in", "checked_out"];
+
+type UnitContext = {
+  unit: { id: string; name: string; property_id: string };
+  property: {
+    id: string;
+    name: string;
+    type: string | null;
+    city: string | null;
+    region: string | null;
+    country: string | null;
+    currency: string;
+    base_price: number | null;
+    min_nights: number;
+    max_guests: number | null;
+    bedrooms: number | null;
+    amenities: string[] | null;
+  };
+  ratePlan: { id: string; base_price: number | null; min_stay: number | null } | null;
+};
+
+function must<T>(res: { data: T | null; error: { message: string } | null }, what: string): NonNullable<T> {
+  if (res.error) throw new PricingError(`${what}: ${res.error.message}`, 500);
+  if (res.data == null) throw new PricingError(`${what} finnes ikke`, 404);
+  return res.data as NonNullable<T>;
+}
+
+/** Finn enheten (direkte, eller eiendommens første aktive enhet). */
+export async function resolveUnitId(db: Db, orgId: string, ref: { unitId?: string | null; propertyId?: string | null }) {
+  if (ref.unitId) return ref.unitId;
+  if (!ref.propertyId) throw new PricingError("unitId eller propertyId mangler");
+  const res = await db
+    .from("units")
+    .select("id")
+    .eq("organization_id", orgId)
+    .eq("property_id", ref.propertyId)
+    .eq("is_active", true)
+    .order("position")
+    .limit(1)
+    .maybeSingle();
+  return must(res, "Enhet").id as string;
+}
+
+async function loadUnit(db: Db, orgId: string, unitId: string): Promise<UnitContext> {
+  const unit = must(
+    await db.from("units").select("id, name, property_id").eq("organization_id", orgId).eq("id", unitId).maybeSingle(),
+    "Enhet",
+  ) as UnitContext["unit"];
+  const [property, ratePlan] = await Promise.all([
+    db
+      .from("properties")
+      .select("id, name, type, city, region, country, currency, base_price, min_nights, max_guests, bedrooms, amenities")
+      .eq("organization_id", orgId)
+      .eq("id", unit.property_id)
+      .maybeSingle(),
+    db
+      .from("rate_plans")
+      .select("id, base_price, min_stay")
+      .eq("organization_id", orgId)
+      .eq("unit_id", unitId)
+      .eq("is_default", true)
+      .maybeSingle(),
+  ]);
+  return {
+    unit,
+    property: must(property, "Eiendom") as UnitContext["property"],
+    ratePlan: (ratePlan.data ?? null) as UnitContext["ratePlan"],
+  };
+}
+
+export async function getPricingSettings(db: Db, orgId: string, unitId: string): Promise<PricingSettings & { lastRunAt: string | null }> {
+  const { data, error } = await db
+    .from("pricing_settings")
+    .select("mode, use_ai, min_price, max_price, rules, last_run_at")
+    .eq("organization_id", orgId)
+    .eq("unit_id", unitId)
+    .maybeSingle();
+  if (error) throw new PricingError(error.message, 500);
+  if (!data) return { ...DEFAULT_SETTINGS, lastRunAt: null };
+  return {
+    mode: data.mode,
+    useAi: data.use_ai,
+    minPrice: data.min_price == null ? null : Number(data.min_price),
+    maxPrice: data.max_price == null ? null : Number(data.max_price),
+    rules: parseRules(data.rules),
+    lastRunAt: data.last_run_at,
+  };
+}
+
+export async function savePricingSettings(db: Db, orgId: string, unitId: string, input: unknown, userId?: string | null) {
+  const parsed = PricingSettingsInput.safeParse(input);
+  if (!parsed.success) throw new PricingError("Ugyldige prisregler");
+  const s = parsed.data;
+  if (s.minPrice != null && s.maxPrice != null && s.minPrice > s.maxPrice) {
+    throw new PricingError("Minstepris kan ikke være høyere enn makspris");
+  }
+  const { error } = await db.from("pricing_settings").upsert(
+    {
+      unit_id: unitId,
+      organization_id: orgId,
+      mode: s.mode,
+      use_ai: s.useAi,
+      min_price: s.minPrice ?? null,
+      max_price: s.maxPrice ?? null,
+      rules: s.rules,
+      updated_by: userId && userId !== "demo" ? userId : null,
+    },
+    { onConflict: "unit_id" },
+  );
+  if (error) throw new PricingError(error.message, 500);
+  return s;
+}
+
+export type PricingRun = {
+  unitId: string;
+  currency: string;
+  occupancyPct: number;
+  summary: string | null;
+  aiUsed: boolean;
+  suggestions: (PricedNight & { changed: boolean })[];
+};
+
+/** Regner ut forslag for en enhet og lagrer dem som ventende (pending). */
+export async function runPricing(
+  db: Db,
+  opts: { orgId: string; unitId: string; days?: number; useAi?: boolean; caller: AiCaller | null; now?: Date; signal?: AbortSignal },
+): Promise<PricingRun> {
+  const days = Math.min(Math.max(opts.days ?? 180, 7), 365);
+  const today = toISO(opts.now ?? new Date());
+  const end = addDaysISO(today, days);
+  const [ctx, settings] = await Promise.all([
+    loadUnit(db, opts.orgId, opts.unitId),
+    getPricingSettings(db, opts.orgId, opts.unitId),
+  ]);
+
+  const [cal, bookings] = await Promise.all([
+    db
+      .from("unit_calendar")
+      .select("date, price, min_stay, closed")
+      .eq("organization_id", opts.orgId)
+      .eq("unit_id", opts.unitId)
+      .gte("date", today)
+      .lt("date", end),
+    db
+      .from("bookings")
+      .select("check_in, check_out, status")
+      .eq("organization_id", opts.orgId)
+      .eq("unit_id", opts.unitId)
+      .in("status", ACTIVE_BOOKING)
+      .lt("check_in", end)
+      .gt("check_out", addDaysISO(today, -1)),
+  ]);
+  if (cal.error) throw new PricingError(cal.error.message, 500);
+  if (bookings.error) throw new PricingError(bookings.error.message, 500);
+
+  const currentPrices: Record<ISODate, number | null> = {};
+  const closed = new Set<ISODate>();
+  for (const row of cal.data ?? []) {
+    currentPrices[row.date] = row.price == null ? null : Number(row.price);
+    if (row.closed) closed.add(row.date);
+  }
+  const booked = new Set<ISODate>();
+  for (const b of bookings.data ?? []) {
+    for (let d = b.check_in as ISODate; d < b.check_out; d = addDaysISO(d, 1)) booked.add(d);
+  }
+
+  const basePrice = Number(
+    settings.rules.basePrice ?? ctx.ratePlan?.base_price ?? ctx.property.base_price ?? 0,
+  );
+  if (!basePrice || basePrice <= 0) throw new PricingError("Sett en grunnpris for eiendommen først");
+
+  let nights = priceNights({
+    today,
+    days,
+    basePrice,
+    minPrice: settings.minPrice,
+    maxPrice: settings.maxPrice,
+    propertyType: ctx.property.type,
+    rules: settings.rules,
+    currentPrices,
+    bookedNights: booked,
+    closedNights: closed,
+    defaultMinStay: ctx.ratePlan?.min_stay ?? ctx.property.min_nights,
+  });
+
+  const occPct = Math.round(occupancy(booked, today, settings.rules.occupancy.windowDays) * 100);
+  let summary: string | null = null;
+  const wantAi = (opts.useAi ?? settings.useAi) && isAiConfigured();
+  let aiUsed = false;
+  if (wantAi && nights.length) {
+    try {
+      const res = await aiAdjustPrices(
+        nights,
+        {
+          propertyName: ctx.property.name,
+          propertyType: ctx.property.type,
+          city: ctx.property.city,
+          region: ctx.property.region,
+          country: ctx.property.country,
+          maxGuests: ctx.property.max_guests,
+          bedrooms: ctx.property.bedrooms,
+          amenities: ctx.property.amenities ?? [],
+          currency: ctx.property.currency,
+          occupancyPct: occPct,
+          minPrice: settings.minPrice,
+          maxPrice: settings.maxPrice,
+        },
+        {
+          caller: opts.caller,
+          maxAdjustPct: settings.rules.aiMaxAdjustPct,
+          roundTo: settings.rules.roundTo,
+          signal: opts.signal,
+        },
+      );
+      nights = res.nights;
+      summary = res.summary || null;
+      aiUsed = true;
+    } catch (err) {
+      // Regelprisene står seg alene hvis AI feiler.
+      console.error("[pricing] AI-justering feilet, bruker regelpriser", err);
+    }
+  }
+
+  const suggestions = nights.map((n) => ({ ...n, changed: n.price !== n.currentPrice || n.minStay != null }));
+
+  // Erstatt ventende forslag for enheten.
+  const del = await db
+    .from("price_suggestions")
+    .delete()
+    .eq("organization_id", opts.orgId)
+    .eq("unit_id", opts.unitId)
+    .eq("status", "pending");
+  if (del.error) throw new PricingError(del.error.message, 500);
+  const rows = suggestions
+    .filter((s) => s.changed)
+    .map((s) => ({
+      organization_id: opts.orgId,
+      unit_id: opts.unitId,
+      date: s.date,
+      current_price: s.currentPrice,
+      suggested_price: s.price,
+      suggested_min_stay: s.minStay ?? null,
+      currency: ctx.property.currency,
+      source: s.reasons.some((r) => r.startsWith("AI:")) ? "ai" : "rules",
+      reasons: s.reasons,
+    }));
+  for (let i = 0; i < rows.length; i += 500) {
+    const ins = await db.from("price_suggestions").insert(rows.slice(i, i + 500));
+    if (ins.error) throw new PricingError(ins.error.message, 500);
+  }
+  await db
+    .from("pricing_settings")
+    .upsert({ unit_id: opts.unitId, organization_id: opts.orgId, last_run_at: new Date().toISOString() }, { onConflict: "unit_id", ignoreDuplicates: false });
+
+  return { unitId: opts.unitId, currency: ctx.property.currency, occupancyPct: occPct, summary, aiUsed, suggestions };
+}
+
+export async function listSuggestions(db: Db, orgId: string, unitId: string) {
+  const { data, error } = await db
+    .from("price_suggestions")
+    .select("id, date, current_price, suggested_price, suggested_min_stay, currency, source, reasons")
+    .eq("organization_id", orgId)
+    .eq("unit_id", unitId)
+    .eq("status", "pending")
+    .order("date");
+  if (error) throw new PricingError(error.message, 500);
+  return (data ?? []).map((r) => ({
+    id: r.id as string,
+    date: r.date as string,
+    currentPrice: r.current_price == null ? null : Number(r.current_price),
+    suggestedPrice: Number(r.suggested_price),
+    suggestedMinStay: r.suggested_min_stay as number | null,
+    currency: r.currency as string,
+    source: r.source as "rules" | "ai",
+    reasons: r.reasons as string[],
+  }));
+}
+
+/**
+ * Skriver ventende forslag til unit_calendar og pusher priser/restriksjoner
+ * til kanalene. dates = "all" tar alle ventende forslag for enheten.
+ */
+export async function applySuggestions(
+  db: Db,
+  opts: { orgId: string; unitId: string; dates: ISODate[] | "all"; userId?: string | null },
+): Promise<{ applied: number; channels: { ok: boolean; warnings: string[] }[] }> {
+  let q = db
+    .from("price_suggestions")
+    .select("id, date, suggested_price, suggested_min_stay")
+    .eq("organization_id", opts.orgId)
+    .eq("unit_id", opts.unitId)
+    .eq("status", "pending");
+  if (opts.dates !== "all") q = q.in("date", opts.dates);
+  const { data, error } = await q;
+  if (error) throw new PricingError(error.message, 500);
+  const rows = data ?? [];
+  if (!rows.length) return { applied: 0, channels: [] };
+
+  const ratePlan = await db
+    .from("rate_plans")
+    .select("id")
+    .eq("organization_id", opts.orgId)
+    .eq("unit_id", opts.unitId)
+    .eq("is_default", true)
+    .maybeSingle();
+  const ratePlanId = (ratePlan.data?.id as string | undefined) ?? null;
+
+  const base = (r: (typeof rows)[number]) => ({
+    unit_id: opts.unitId,
+    organization_id: opts.orgId,
+    date: r.date,
+    rate_plan_id: ratePlanId,
+    price: r.suggested_price,
+  });
+  const withMinStay = rows.filter((r) => r.suggested_min_stay != null).map((r) => ({ ...base(r), min_stay: r.suggested_min_stay }));
+  const priceOnly = rows.filter((r) => r.suggested_min_stay == null).map(base);
+  for (const batch of [withMinStay, priceOnly]) {
+    for (let i = 0; i < batch.length; i += 500) {
+      const up = await db.from("unit_calendar").upsert(batch.slice(i, i + 500), { onConflict: "unit_id,date" });
+      if (up.error) throw new PricingError(up.error.message, 500);
+    }
+  }
+
+  const upd = await db
+    .from("price_suggestions")
+    .update({
+      status: "applied",
+      decided_at: new Date().toISOString(),
+      decided_by: opts.userId && opts.userId !== "demo" ? opts.userId : null,
+    })
+    .in("id", rows.map((r) => r.id));
+  if (upd.error) throw new PricingError(upd.error.message, 500);
+
+  return { applied: rows.length, channels: await pushToChannels(opts.unitId) };
+}
+
+export async function rejectSuggestions(db: Db, opts: { orgId: string; unitId: string; dates: ISODate[] | "all"; userId?: string | null }) {
+  let q = db
+    .from("price_suggestions")
+    .update({ status: "rejected", decided_at: new Date().toISOString(), decided_by: opts.userId && opts.userId !== "demo" ? opts.userId : null })
+    .eq("organization_id", opts.orgId)
+    .eq("unit_id", opts.unitId)
+    .eq("status", "pending");
+  if (opts.dates !== "all") q = q.in("date", opts.dates);
+  const { error } = await q;
+  if (error) throw new PricingError(error.message, 500);
+}
+
+/** Pusher oppdatert kalender til kanalene. Feiler stille hvis kanallaget ikke er satt opp. */
+async function pushToChannels(unitId: string) {
+  try {
+    const { createChannelService, pushAvailabilityForUnit } = await import("@/lib/channels/service");
+    const res = await pushAvailabilityForUnit(createChannelService(), unitId);
+    return res.map((r) => ({ ok: r.ok, warnings: r.warnings }));
+  } catch (err) {
+    console.warn("[pricing] kunne ikke pushe til kanaler", (err as Error).message);
+    return [{ ok: false, warnings: [(err as Error).message] }];
+  }
+}
+
+/** Cron: kjør og bruk priser for alle enheter med modus "auto". Krever admin-klient. */
+export async function runAutoPricing(admin: Db, now = new Date()) {
+  const { data, error } = await admin.from("pricing_settings").select("unit_id, organization_id").eq("mode", "auto");
+  if (error) throw new PricingError(error.message, 500);
+  const results: { unitId: string; ok: boolean; applied?: number; error?: string }[] = [];
+  for (const row of data ?? []) {
+    try {
+      await runPricing(admin, { orgId: row.organization_id, unitId: row.unit_id, caller: systemCaller(admin, row.organization_id), now });
+      const res = await applySuggestions(admin, { orgId: row.organization_id, unitId: row.unit_id, dates: "all" });
+      results.push({ unitId: row.unit_id, ok: true, applied: res.applied });
+    } catch (err) {
+      results.push({ unitId: row.unit_id, ok: false, error: (err as Error).message });
+    }
+  }
+  return results;
+}
