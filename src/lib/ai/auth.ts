@@ -74,3 +74,30 @@ export async function getAiCaller(req: Request): Promise<AiCaller | null> {
     },
   };
 }
+
+/**
+ * Kaller for bakgrunnsjobber (cron, autopilot) som kjører med admin-klient.
+ * Forbruk logges på organisasjonen uten bruker.
+ */
+export function systemCaller(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  admin: { from: (table: string) => any },
+  orgId: string,
+): AiCaller {
+  return {
+    userId: "system",
+    orgId,
+    async recordUsage(u) {
+      const { error } = await admin.from("ai_usage").insert({
+        organization_id: orgId,
+        user_id: null,
+        task: u.task,
+        model: u.model,
+        input_tokens: u.inputTokens + u.cacheReadTokens,
+        output_tokens: u.outputTokens,
+        cost_usd: estimateCostUsd(u),
+      });
+      if (error) console.error("[ai] kunne ikke lagre ai_usage", error.message);
+    },
+  };
+}

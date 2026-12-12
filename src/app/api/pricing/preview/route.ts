@@ -1,0 +1,89 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getAiCaller } from "@/lib/ai/auth";
+import { isAiConfigured } from "@/lib/ai/client";
+import { checkRateLimit } from "@/lib/ai/rate-limit";
+import { jsonError } from "@/lib/server/org-route";
+import { aiAdjustPrices } from "@/lib/pricing/ai";
+import { toISO } from "@/lib/pricing/dates";
+import { occupancy, priceNights } from "@/lib/pricing/engine";
+import { pricingErrorResponse } from "@/lib/pricing/http";
+import { PricingRules } from "@/lib/pricing/settings";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 120;
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+const Input = z.object({
+  basePrice: z.number().positive(),
+  minPrice: z.number().positive().nullable().optional(),
+  maxPrice: z.number().positive().nullable().optional(),
+  propertyType: z.string().max(30).nullable().optional(),
+  propertyName: z.string().max(200).optional(),
+  city: z.string().max(100).nullable().optional(),
+  currency: z.string().max(3).default("NOK"),
+  days: z.number().int().min(7).max(365).default(90),
+  rules: PricingRules.default(PricingRules.parse({})),
+  currentPrices: z.record(isoDate, z.number().nullable()).default({}),
+  bookedNights: z.array(isoDate).max(400).default([]),
+  defaultMinStay: z.number().int().min(1).max(60).optional(),
+  useAi: z.boolean().default(false),
+});
+
+/**
+ * POST /api/pricing/preview – regner priser uten å lagre noe. Brukes av
+ * prissiden i demomodus og for "hva om"-forhåndsvisning av regler.
+ */
+export async function POST(req: Request) {
+  const caller = await getAiCaller(req);
+  if (!caller) return jsonError(401, "Du må være innlogget.", "unauthorized");
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return jsonError(400, "Ugyldig JSON.", "invalid_json");
+  }
+  const parsed = Input.safeParse(body);
+  if (!parsed.success) return jsonError(400, "Ugyldig input.", "invalid_input", { issues: z.treeifyError(parsed.error) });
+  const input = parsed.data;
+  const today = toISO(new Date());
+  const booked = new Set(input.bookedNights);
+
+  try {
+    let nights = priceNights({ ...input, today, bookedNights: booked });
+    const occPct = Math.round(occupancy(booked, today, input.rules.occupancy.windowDays) * 100);
+    let summary: string | null = null;
+    let aiUsed = false;
+    if (input.useAi && isAiConfigured() && nights.length) {
+      const limit = checkRateLimit(`pricing:${caller.userId}`);
+      if (!limit.ok) return jsonError(429, "For mange prisberegninger. Prøv igjen om litt.", "rate_limited");
+      const res = await aiAdjustPrices(
+        nights,
+        {
+          propertyName: input.propertyName ?? "Utleieenhet",
+          propertyType: input.propertyType,
+          city: input.city,
+          currency: input.currency,
+          occupancyPct: occPct,
+          minPrice: input.minPrice,
+          maxPrice: input.maxPrice,
+        },
+        { caller, maxAdjustPct: input.rules.aiMaxAdjustPct, roundTo: input.rules.roundTo, signal: req.signal },
+      );
+      nights = res.nights;
+      summary = res.summary || null;
+      aiUsed = true;
+    }
+    return NextResponse.json({
+      currency: input.currency,
+      occupancyPct: occPct,
+      summary,
+      aiUsed,
+      suggestions: nights.map((n) => ({ ...n, changed: n.price !== n.currentPrice || n.minStay != null })),
+    });
+  } catch (err) {
+    return pricingErrorResponse(err);
+  }
+}
