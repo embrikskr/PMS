@@ -219,4 +219,6 @@ export interface CreatePaymentRequestInput {
   lines: StayLineInput[];
   description?: string;
   expiresInHours?: number;
+  /** Overstyrer organisasjonens avgiftsoppsett for denne eiendommen (land og kommune). */
+  taxOverrides?: { country?: import("@/lib/billing/tax").Country; municipalityCode?: string | null };
 }
