@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app/AppShell";
+import { DataProvider } from "@/lib/app/store";
+import { getRepo } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +10,11 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
-  return <AppShell>{children}</AppShell>;
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const snapshot = await (await getRepo()).snapshot();
+  return (
+    <DataProvider snapshot={snapshot}>
+      <AppShell>{children}</AppShell>
+    </DataProvider>
+  );
 }

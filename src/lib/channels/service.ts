@@ -96,6 +96,10 @@ export async function handleChannexWebhook(
   svc: ChannelService,
   secretHeader: string | null,
   body: unknown,
+  hooks: {
+    /** Kalles for meldingshendelser (samlet innboks). */
+    onMessage?: (threadId: string, channexPropertyId: string | null) => Promise<{ stored: number }>;
+  } = {},
 ): Promise<WebhookOutcome> {
   const provider = svc.registry.get("channex");
   if (!provider) return { status: 404, body: { error: "Channex er ikke slått på" } };
@@ -107,6 +111,15 @@ export async function handleChannexWebhook(
     hook = parseChannexWebhook(body);
   } catch (err) {
     return { status: 400, body: { error: (err as Error).message } };
+  }
+  if (hook.event.startsWith("message") && hooks.onMessage) {
+    const p = hook.payload;
+    const threadId = (p.message_thread_id ?? p.thread_id ?? (p.message_thread as { id?: string } | undefined)?.id ?? null) as
+      | string
+      | null;
+    if (!threadId) return { status: 200, body: { ignored: hook.event, reason: "mangler tråd-ID" } };
+    const r = await hooks.onMessage(String(threadId), hook.propertyId);
+    return { status: 200, body: { messages: r.stored } };
   }
   if (!hook.isBookingEvent || !hook.propertyId) return { status: 200, body: { ignored: hook.event } };
 

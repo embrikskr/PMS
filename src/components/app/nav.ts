@@ -13,12 +13,14 @@ import {
   Share2,
   Globe,
   Workflow,
+  BookOpen,
   Sparkles,
   Settings,
   CreditCard,
   KeyRound,
   MountainSnow,
   Fingerprint,
+  Handshake,
   type LucideIcon,
 } from "lucide-react";
 
@@ -56,6 +58,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/app/prising", label: "Smart prising", icon: TrendingUp },
       { href: "/app/okonomi", label: "Økonomi", icon: Wallet },
+      { href: "/app/eiere", label: "Eiere", icon: Handshake },
       { href: "/app/betalinger", label: "Betalinger", icon: CreditCard },
       { href: "/app/innsikt", label: "Innsikt", icon: BarChart3 },
     ],
@@ -66,6 +69,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
       { href: "/app/kanaler", label: "Kanaler", icon: Share2 },
       { href: "/app/direktebooking", label: "Direktebooking", icon: Globe },
       { href: "/app/automatisering", label: "Automatisering", icon: Workflow },
+      { href: "/app/guidebok", label: "Gjesteguide", icon: BookOpen },
     ],
   },
 ];

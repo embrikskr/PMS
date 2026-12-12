@@ -1,0 +1,76 @@
+import { z } from "zod";
+
+const pct = (min: number, max: number) => z.number().min(min).max(max);
+
+export const HolidayKeys = [
+  "easter",
+  "winterBreak",
+  "christmas",
+  "newYear",
+  "summerHoliday",
+  "may17",
+  "ascension",
+  "whitsun",
+  "autumnBreak",
+] as const;
+export type HolidayKey = (typeof HolidayKeys)[number];
+
+export const PricingRules = z.object({
+  /** Grunnpris per natt. Mangler den, brukes prisplanens eller eiendommens grunnpris. */
+  basePrice: z.number().positive().optional(),
+  /** Tillegg for netter som starter fredag og lørdag. */
+  weekendUpliftPct: pct(-50, 200).default(15),
+  weekendNights: z.array(z.number().int().min(0).max(6)).default([5, 6]),
+  /** Egne sesonger (MM-DD), f.eks. høysesong for en fjellhytte. */
+  seasons: z
+    .array(
+      z.object({
+        name: z.string().max(60),
+        from: z.string().regex(/^\d{2}-\d{2}$/),
+        to: z.string().regex(/^\d{2}-\d{2}$/),
+        adjustPct: pct(-80, 300),
+      }),
+    )
+    .max(20)
+    .default([]),
+  /** Overstyr innebygde nordiske høytider (prosent). Mangler nøkkel = standard for eiendomstypen. */
+  holidays: z.partialRecord(z.enum(HolidayKeys), pct(-80, 300)).default({}),
+  lastMinute: z
+    .object({ days: z.number().int().min(0).max(60), discountPct: pct(0, 80) })
+    .default({ days: 7, discountPct: 10 }),
+  farOut: z
+    .object({ days: z.number().int().min(30).max(540), upliftPct: pct(0, 100) })
+    .default({ days: 150, upliftPct: 5 }),
+  occupancy: z
+    .object({ targetPct: pct(10, 100), maxAdjustPct: pct(0, 50), windowDays: z.number().int().min(7).max(90) })
+    .default({ targetPct: 65, maxAdjustPct: 10, windowDays: 30 }),
+  orphanGaps: z
+    .object({ enabled: z.boolean(), maxGapNights: z.number().int().min(1).max(5), discountPct: pct(0, 60) })
+    .default({ enabled: true, maxGapNights: 2, discountPct: 10 }),
+  /** Avrunding, f.eks. 10 = nærmeste tikrone. */
+  roundTo: z.number().int().min(1).max(1000).default(10),
+  /** Maks endring fra nåværende pris per natt, så prisene ikke hopper for mye på én gang. */
+  maxChangePct: pct(5, 100).default(30),
+  /** AI kan justere regelprisen med maks så mange prosent. */
+  aiMaxAdjustPct: pct(0, 50).default(20),
+});
+export type PricingRules = z.infer<typeof PricingRules>;
+
+export const PricingMode = z.enum(["off", "suggest", "auto"]);
+export type PricingMode = z.infer<typeof PricingMode>;
+
+export const PricingSettingsInput = z.object({
+  mode: PricingMode.default("suggest"),
+  useAi: z.boolean().default(true),
+  minPrice: z.number().positive().nullable().optional(),
+  maxPrice: z.number().positive().nullable().optional(),
+  rules: PricingRules.default(PricingRules.parse({})),
+});
+export type PricingSettings = z.infer<typeof PricingSettingsInput>;
+
+export function parseRules(raw: unknown): PricingRules {
+  const parsed = PricingRules.safeParse(raw ?? {});
+  return parsed.success ? parsed.data : PricingRules.parse({});
+}
+
+export const DEFAULT_SETTINGS: PricingSettings = PricingSettingsInput.parse({});

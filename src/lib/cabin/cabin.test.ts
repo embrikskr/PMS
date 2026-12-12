@@ -5,6 +5,7 @@ import { addonShop, addonShopLink, adjustWood, placeAddonOrder, recordMeter, run
 import { getCabinStore, resetCabinStore } from "./store";
 import { DEMO_ORG_ID, listBookings, listTasks, getProperty } from "@/lib/ops/source";
 import { completeDemoPayment, startCheckout } from "@/lib/payments/service";
+import { getPaymentStore } from "@/lib/payments/store";
 import { signLink, verifyLink } from "@/lib/ops/sign";
 import { zonedTime, isoDay } from "@/lib/ops/time";
 
@@ -64,6 +65,8 @@ describe("hyttedrift (demo)", () => {
     const { order, payUrl } = await placeAddonOrder(token, { [stamp.id]: 1, [bed.id]: 2 });
     expect(order.total).toBe(1200 + 250 * Math.min(2, b.adults + b.children));
     expect(payUrl).toContain("/betal/");
+    // Tilleggsbetalingen må aldri styre selve bookingen (bekrefte/frigi den).
+    expect((await getPaymentStore().getPayment(order.paymentId!))?.bookingId ?? null).toBeNull();
     const before = (await listTasks(DEMO_ORG_ID)).length;
     await startCheckout(order.paymentId!, "vipps");
     await completeDemoPayment(order.paymentId!, true);
@@ -73,7 +76,8 @@ describe("hyttedrift (demo)", () => {
     expect((await listTasks(DEMO_ORG_ID)).length).toBe(before + 2);
     const p = (await getProperty(DEMO_ORG_ID, "p1"))!;
     const stampTask = (await listTasks(DEMO_ORG_ID)).find((t) => t.id === saved!.taskIds[0])!;
-    expect(stampTask.due.getTime()).toBe(zonedTime(isoDay(b.checkIn), p.checkInTime, p.timezone).getTime() - 4 * 3600e3);
+    // Datalaget lagrer frist som dato; stampen skal være klar ankomstdagen.
+    expect(isoDay(new Date(stampTask.due))).toBe(isoDay(new Date(zonedTime(isoDay(b.checkIn), p.checkInTime, p.timezone).getTime() - 4 * 3600e3)));
   });
 
   it("lav vedbeholdning gir én påfyllsoppgave", async () => {

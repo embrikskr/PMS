@@ -4,25 +4,36 @@ import { useState } from "react";
 import { Plus, Star, BedDouble, Users, MapPin, LayoutGrid, List } from "lucide-react";
 import { Badge, Button, Card, PageHeader, Photo, Tabs, Progress } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
-import { img, properties, today } from "@/lib/app/data";
-import { occupancy, revenueBetween } from "@/lib/app/stats";
 import { kr } from "@/lib/app/format";
 import { addDays } from "date-fns";
+import { img } from "@/lib/app/data";
+import { useData } from "@/lib/app/store";
+import { NewPropertyModal } from "@/components/app/NewPropertyModal";
 
 export default function Properties() {
+  const { properties, today, occupancy, revenueBetween } = useData();
+  const [adding, setAdding] = useState(false);
   const [view, setView] = useState<"grid" | "list">("grid");
   return (
     <div>
       <PageHeader
         title="Eiendommer"
-        subtitle={`${properties.length} aktive eiendommer i ${new Set(properties.map((p) => p.country)).size} land`}
+        subtitle={properties.length ? `${properties.filter((p) => p.status === "aktiv").length} aktive eiendommer i ${new Set(properties.map((p) => p.country)).size} land` : "Ingen eiendommer ennå"}
         actions={
           <>
             <Tabs value={view} onChange={setView} tabs={[{ id: "grid", label: <LayoutGrid className="h-3.5 w-3.5" /> }, { id: "list", label: <List className="h-3.5 w-3.5" /> }]} />
-            <Button variant="primary"><Plus className="h-4 w-4" />Legg til eiendom</Button>
+            <Button variant="primary" onClick={() => setAdding(true)}><Plus className="h-4 w-4" />Legg til eiendom</Button>
           </>
         }
       />
+      {adding && <NewPropertyModal onClose={() => setAdding(false)} />}
+      {properties.length === 0 && (
+        <Card className="p-10 text-center">
+          <p className="font-display text-xl font-semibold">Legg til din første eiendom</p>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted">Når eiendommen er lagt inn kan du koble Airbnb og Booking.com, sette priser og ta imot direktebookinger.</p>
+          <Button variant="primary" className="mt-5" onClick={() => setAdding(true)}><Plus className="h-4 w-4" />Legg til eiendom</Button>
+        </Card>
+      )}
       {view === "grid" ? (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {properties.map((p) => {

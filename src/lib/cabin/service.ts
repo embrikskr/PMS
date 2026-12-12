@@ -143,7 +143,9 @@ export async function placeAddonOrder(token: string, choices: Record<string, num
 
   const payment = await createPaymentRequest({
     organizationId: orgId,
-    bookingId: booking.id,
+    // Ingen bookingId: da ville betalingsmodulen bekreftet eller frigitt selve bookingen
+    // når tilleggsbetalingen endrer status. Ordren kobles til betalingen via paymentId.
+    bookingId: null,
     propertyId: property.id,
     guest: { name: guest?.name ?? "Gjest", email: guest?.email, phone: guest?.phone },
     stay: { propertyName: property.name, checkIn: isoDay(booking.checkIn), checkOut: isoDay(booking.checkOut), nights: booking.nights, guests: stay.guests, imageUrl: property.images[0] },

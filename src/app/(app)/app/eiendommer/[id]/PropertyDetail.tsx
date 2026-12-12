@@ -20,15 +20,16 @@ import {
 } from "lucide-react";
 import { Badge, Button, Card, CardHeader, Photo, Tabs, Toggle, Progress } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
-import { activeBookings, channelName, getGuest, getProperty, img, reviews, today } from "@/lib/app/data";
-import { occupancy, revenueBetween } from "@/lib/app/stats";
 import { kr, range } from "@/lib/app/format";
 import { useAi } from "@/lib/app/ai-client";
 import type { ChannelId } from "@/lib/app/types";
+import { channelName, img } from "@/lib/app/data";
+import { useData } from "@/lib/app/store";
 
 type Tab = "oversikt" | "priser" | "kanaler" | "annonse" | "guide";
 
 export function PropertyDetail({ id }: { id: string }) {
+  const { guestFor, activeBookings, getProperty, reviews, today, occupancy, revenueBetween } = useData();
   const p = getProperty(id);
   const [tab, setTab] = useState<Tab>("oversikt");
   const upcoming = activeBookings.filter((b) => b.propertyId === p.id && b.checkOut > today).slice(0, 5);
@@ -92,7 +93,7 @@ export function PropertyDetail({ id }: { id: string }) {
               <CardHeader title="Kommende opphold" action={<Link href="/app/kalender" className="text-xs font-medium text-fjord-600 hover:underline">Kalender</Link>} />
               <ul className="px-3 pb-3">
                 {upcoming.map((b) => {
-                  const g = getGuest(b.guestId);
+                  const g = guestFor(b);
                   return (
                     <li key={b.id}>
                       <Link href={`/app/bookinger/${b.id}`} className="flex items-center gap-3 rounded-xl p-2 text-sm hover:bg-sand-50">
@@ -146,6 +147,7 @@ export function PropertyDetail({ id }: { id: string }) {
 }
 
 function PricingRules({ id }: { id: string }) {
+  const { getProperty } = useData();
   const p = getProperty(id);
   const [smart, setSmart] = useState(true);
   return (
@@ -194,6 +196,7 @@ function PricingRules({ id }: { id: string }) {
 }
 
 function ChannelsTab({ id }: { id: string }) {
+  const { getProperty } = useData();
   const p = getProperty(id);
   const all: ChannelId[] = ["airbnb", "booking", "vrbo", "expedia", "google", "direct"];
   return (
@@ -233,6 +236,7 @@ function hash(s: string) {
 }
 
 function ListingTab({ id }: { id: string }) {
+  const { getProperty } = useData();
   const p = getProperty(id);
   const ai = useAi("listing");
   const [copied, setCopied] = useState(false);
@@ -278,6 +282,7 @@ function ListingTab({ id }: { id: string }) {
 }
 
 function GuideTab({ id }: { id: string }) {
+  const { getProperty } = useData();
   const p = getProperty(id);
   const sections = [
     { t: "Ankomst", c: `Innsjekk fra ${p.checkInTime}. Parker på gårdsplassen. Dørkoden får du på SMS dagen før.` },
@@ -290,7 +295,7 @@ function GuideTab({ id }: { id: string }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
       <Card>
-        <CardHeader title="Digital gjesteguide" subtitle="Sendes automatisk 3 dager før ankomst, oversatt til gjestens språk" icon={<BookOpen className="h-4 w-4 text-fjord-500" />} />
+        <CardHeader title="Digital gjesteguide" subtitle="Sendes automatisk 3 dager før ankomst, oversatt til gjestens språk" icon={<BookOpen className="h-4 w-4 text-fjord-500" />} action={<Link href={`/app/guidebok/${id}`} className="text-xs font-medium text-fjord-600 hover:underline">Rediger guiden →</Link>} />
         <div className="grid gap-3 px-5 pb-5 md:grid-cols-2">
           {sections.map((s) => (
             <div key={s.t} className="rounded-2xl bg-sand-50 p-4 ring-1 ring-sand-200">

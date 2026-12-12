@@ -3,7 +3,7 @@
  */
 import { buildCreditNote, buildInvoiceFromPayment } from "@/lib/billing/invoice";
 import { getPlan } from "@/lib/billing/plans";
-import { quoteStay } from "@/lib/billing/tax";
+import { quoteStay, type Country, type StayLineInput, type StayQuote } from "@/lib/billing/tax";
 import { isDemoMode } from "./config";
 import { PROVIDERS, checkoutOptions, type CheckoutChoice, type ProviderSnapshot } from "./providers";
 import { getPaymentStore, newId } from "./store";
@@ -33,18 +33,37 @@ function resolveProvider(payment: Payment) {
 
 const FINAL: Payment["status"][] = ["paid", "partially_refunded", "refunded", "cancelled", "expired"];
 
-export async function createPaymentRequest(input: CreatePaymentRequestInput): Promise<Payment> {
-  const store = getPaymentStore();
-  const tax = await store.getTaxSettings(input.organizationId, input.propertyId ?? null);
-  const quote = quoteStay({
-    country: tax.country,
-    checkIn: input.stay.checkIn,
-    nights: input.stay.nights,
+/** Pris med mva og besøksbidrag etter organisasjonens oppsett, med valgfri overstyring per eiendom. */
+export async function buildQuote(
+  organizationId: string,
+  propertyId: string | null,
+  overrides: { country?: Country; municipalityCode?: string | null } | undefined,
+  checkIn: string,
+  nights: number,
+  lines: StayLineInput[],
+): Promise<StayQuote> {
+  const tax = await getPaymentStore().getTaxSettings(organizationId, propertyId);
+  return quoteStay({
+    country: overrides?.country ?? tax.country,
+    checkIn,
+    nights,
     vatRegistered: tax.vatRegistered,
     pricesIncludeVat: tax.pricesIncludeVat,
-    municipalityCode: tax.municipalityCode,
-    lines: input.lines,
+    municipalityCode: overrides && "municipalityCode" in overrides ? (overrides.municipalityCode ?? null) : tax.municipalityCode,
+    lines,
   });
+}
+
+/** Holder bookingen i synk med betalingen (bekreft ved betalt, frigi ved utløpt/avbrutt). */
+async function notifyBooking(p: Payment) {
+  if (!p.bookingId) return;
+  const { syncBookingWithPayment } = await import("@/lib/booking/hooks");
+  await syncBookingWithPayment(p);
+}
+
+export async function createPaymentRequest(input: CreatePaymentRequestInput): Promise<Payment> {
+  const store = getPaymentStore();
+  const quote = await buildQuote(input.organizationId, input.propertyId ?? null, input.taxOverrides, input.stay.checkIn, input.stay.nights, input.lines);
   if (quote.grossTotal <= 0) throw new PaymentError("Beløpet må være større enn null");
 
   const sub = await store.getSubscription(input.organizationId);
@@ -79,6 +98,26 @@ export async function createPaymentRequest(input: CreatePaymentRequestInput): Pr
   return store.savePayment(payment);
 }
 
+/**
+ * Betalinger knyttet til en booking som ikke er betalt innen fristen, markeres som utløpt slik at
+ * datoene frigis. Kalles før ledighet sjekkes (og bør også kjøres av en cron-jobb).
+ */
+export async function expireStaleHolds(organizationId: string): Promise<number> {
+  const store = getPaymentStore();
+  const now = Date.now();
+  let n = 0;
+  for (const p of await store.listPayments(organizationId)) {
+    if (!p.bookingId || !p.expiresAt) continue;
+    // Gjesten kan stå midt i Vipps/kortbetalingen: gi 15 minutter ekstra før vi frigir.
+    const grace = p.status === "pending" ? 15 * 60_000 : 0;
+    if (Date.parse(p.expiresAt) + grace >= now) continue;
+    if (p.status !== "requires_payment" && p.status !== "pending") continue;
+    await notifyBooking(await store.savePayment({ ...p, status: "expired" }));
+    n++;
+  }
+  return n;
+}
+
 export async function startCheckout(paymentId: string, choice: CheckoutChoice): Promise<{ redirectUrl: string }> {
   const store = getPaymentStore();
   const payment = await store.getPayment(paymentId);
@@ -86,7 +125,7 @@ export async function startCheckout(paymentId: string, choice: CheckoutChoice): 
   if (FINAL.includes(payment.status) || payment.status === "authorized")
     throw new PaymentError("Denne betalingen er allerede fullført eller lukket", 409);
   if (payment.expiresAt && payment.expiresAt < new Date().toISOString()) {
-    await store.savePayment({ ...payment, status: "expired" });
+    await notifyBooking(await store.savePayment({ ...payment, status: "expired" }));
     throw new PaymentError("Betalingslenken har utløpt", 410);
   }
   const account = await store.getAccount(payment.organizationId);
@@ -150,7 +189,10 @@ export async function applySnapshot(payment: Payment, snap: ProviderSnapshot): P
   if (saved.status === "paid" && payment.status !== "paid" && payment.capturedAmount === 0) {
     await issueReceipt(saved);
   }
-  if (saved.status !== payment.status) for (const fn of listeners) await fn(saved, payment.status);
+  if (saved.status !== payment.status) {
+    await notifyBooking(saved);
+    for (const fn of listeners) await fn(saved, payment.status);
+  }
   return saved;
 }
 
@@ -241,6 +283,7 @@ export async function refundPayment(paymentId: string, amount: number, reason: s
     refundedAmount,
     status: refundedAmount >= payment.capturedAmount ? "refunded" : "partially_refunded",
   });
+  await notifyBooking(updated);
   for (const fn of listeners) await fn(updated, payment.status);
   return { payment: updated, refund, creditNote: credit };
 }
@@ -254,7 +297,9 @@ export async function cancelPayment(paymentId: string) {
     const account = await store.getAccount(payment.organizationId);
     await resolveProvider(payment).cancel(payment, account);
   }
-  return store.savePayment({ ...payment, status: "cancelled" });
+  const saved = await store.savePayment({ ...payment, status: "cancelled" });
+  await notifyBooking(saved);
+  return saved;
 }
 
 export function providerFor(id: ProviderId) {

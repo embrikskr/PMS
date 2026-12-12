@@ -1,15 +1,14 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- orgId brukes når datalaget kobles inn */
 /**
  * Adapter mot kjernedataene (eiendommer, bookinger, gjester, oppgaver, team).
  *
  * Smartlås, renholder-appen, ID-verifisering og hyttedrift leser kjernedata bare via denne filen.
- * I dag kommer de fra demodataene i src/lib/app/data.ts (oppgavene er muterbare i minnet).
- * Når datalaget (src/lib/data, getRepo/getServiceRepo) er på main, byttes implementasjonen her
- * og resten av modulene står urørt.
+ * Kjernedata kommer fra datalaget (getServiceRepo): Supabase når det er satt opp, ellers DemoRepo.
+ * Organisasjonen er alltid sjekket før kallet (innlogging, signert lenke eller cron).
  */
 import { addDays } from "date-fns";
 import * as demo from "@/lib/app/data";
 import type { Booking, Guest, Property, Task, TeamMember } from "@/lib/app/types";
+import { getServiceRepo, isDemoMode } from "@/lib/data";
 import { isoDay } from "./time";
 
 export const DEMO_ORG_ID = "00000000-0000-4000-8000-000000000001";
@@ -47,67 +46,61 @@ function toOps(p: Property): OpsProperty {
   };
 }
 
-interface MutableState {
-  tasks: Task[];
-  seq: number;
-}
-const g = globalThis as unknown as { __fjordlyOpsSource?: MutableState };
-function state(): MutableState {
-  if (!g.__fjordlyOpsSource) g.__fjordlyOpsSource = { tasks: demo.tasks.map((t) => ({ ...t, checklist: t.checklist.map((c) => ({ ...c })) })), seq: 1000 };
-  return g.__fjordlyOpsSource;
+const repo = (orgId: string) => getServiceRepo(orgId);
+
+export async function listProperties(orgId: string): Promise<OpsProperty[]> {
+  return (await repo(orgId).listProperties()).map(toOps);
 }
 
-export async function listProperties(_orgId: string): Promise<OpsProperty[]> {
-  return demo.properties.map(toOps);
-}
-
-export async function getProperty(_orgId: string, id: string): Promise<OpsProperty | null> {
-  const p = demo.properties.find((x) => x.id === id);
+export async function getProperty(orgId: string, id: string): Promise<OpsProperty | null> {
+  const p = await repo(orgId).getProperty(id);
   return p ? toOps(p) : null;
 }
 
-export async function listBookings(_orgId: string, opts: { from?: Date; to?: Date; propertyId?: string } = {}): Promise<Booking[]> {
-  return demo.bookings.filter(
+export async function listBookings(orgId: string, opts: { from?: Date; to?: Date; propertyId?: string } = {}): Promise<Booking[]> {
+  // Filtrerer også her: bookinger som overlapper perioden (repoene tolker from/to litt ulikt).
+  return (await repo(orgId).listBookings(opts)).filter(
     (b) =>
       (!opts.propertyId || b.propertyId === opts.propertyId) &&
-      (!opts.from || b.checkOut >= opts.from) &&
-      (!opts.to || b.checkIn <= opts.to),
+      (!opts.from || new Date(b.checkOut) >= opts.from) &&
+      (!opts.to || new Date(b.checkIn) <= opts.to),
   );
 }
 
-export async function getBooking(_orgId: string, id: string): Promise<Booking | null> {
-  return demo.bookings.find((b) => b.id === id || b.code === id) ?? null;
+export async function getBooking(orgId: string, id: string): Promise<Booking | null> {
+  const r = repo(orgId);
+  const byId = await r.getBooking(id).catch(() => null);
+  if (byId) return byId;
+  return (await r.listBookings()).find((b) => b.code === id) ?? null;
 }
 
-export async function getGuest(_orgId: string, id: string): Promise<Guest | null> {
-  return demo.guests.find((x) => x.id === id) ?? null;
+export async function getGuest(orgId: string, id: string): Promise<Guest | null> {
+  return (await repo(orgId).listGuests()).find((x) => x.id === id) ?? null;
 }
 
-export async function listTeam(_orgId: string): Promise<TeamMember[]> {
-  return demo.team;
+export async function listTeam(orgId: string): Promise<TeamMember[]> {
+  if (isDemoMode) return demo.team;
+  return (await repo(orgId).snapshot()).team;
 }
 
-export async function listTasks(_orgId: string): Promise<Task[]> {
-  return state().tasks;
+export async function listTasks(orgId: string): Promise<Task[]> {
+  return repo(orgId).listTasks();
 }
 
-export async function getTask(_orgId: string, id: string): Promise<Task | null> {
-  return state().tasks.find((t) => t.id === id) ?? null;
+export async function getTask(orgId: string, id: string): Promise<Task | null> {
+  return (await listTasks(orgId)).find((t) => t.id === id) ?? null;
 }
 
 export type TaskPatch = Partial<Pick<Task, "status" | "assignee" | "due" | "priority" | "checklist" | "title" | "cost">>;
 
-export async function updateTask(_orgId: string, id: string, patch: TaskPatch): Promise<Task> {
-  const t = state().tasks.find((x) => x.id === id);
-  if (!t) throw new Error("Fant ikke oppgaven");
-  Object.assign(t, patch);
-  return t;
+export async function updateTask(orgId: string, id: string, patch: TaskPatch): Promise<Task> {
+  return repo(orgId).updateTask(id, patch);
 }
 
-export async function createTask(_orgId: string, input: Omit<Task, "id">): Promise<Task> {
-  const task: Task = { ...input, id: `t${++state().seq}` };
-  state().tasks.push(task);
-  return task;
+export async function createTask(orgId: string, input: Omit<Task, "id" | "status"> & { status?: Task["status"] }): Promise<Task> {
+  const rest = { ...input };
+  delete rest.status;
+  return repo(orgId).createTask(rest);
 }
 
 /** Dagens dato i demodataene. */

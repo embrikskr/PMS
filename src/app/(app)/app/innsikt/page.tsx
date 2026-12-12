@@ -5,26 +5,27 @@ import { Sparkles } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button, Card, CardHeader, PageHeader, Progress } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
-import { activeBookings, channelName, getGuest, monthlyRevenue, properties, today } from "@/lib/app/data";
-import { channelMix, occupancy } from "@/lib/app/stats";
 import { d, kr } from "@/lib/app/format";
 import { useAiDrawer } from "@/components/app/AiDrawer";
+import { channelName } from "@/lib/app/data";
+import { useData } from "@/lib/app/store";
 
 const tooltip = { borderRadius: 12, border: "1px solid #ede7db", fontSize: 12 };
 
 export default function InsightsPage() {
+  const { guestFor, activeBookings, monthlyRevenue, properties, today, channelMix, occupancy } = useData();
   const ai = useAiDrawer();
   const occ = properties.map((p) => ({ name: p.nickname, value: Math.round(occupancy(addDays(today, -30), 60, p.id)) })).sort((a, b) => b.value - a.value);
   const lead = useMemo(() => {
     const buckets = [["0–7 d", 0, 7], ["8–30 d", 8, 30], ["31–60 d", 31, 60], ["61+ d", 61, 999]] as const;
     return buckets.map(([name, a, b]) => ({ name, value: activeBookings.filter((x) => { const l = differenceInCalendarDays(x.checkIn, x.createdAt); return l >= a && l <= b; }).length }));
-  }, []);
+  }, [activeBookings]);
   const los = [2, 3, 4, 5, 6, 7].map((n) => ({ name: `${n}${n === 7 ? "+" : ""} n`, value: activeBookings.filter((b) => (n === 7 ? b.nights >= 7 : b.nights === n)).length }));
   const origin = useMemo(() => {
     const m = new Map<string, number>();
-    activeBookings.forEach((b) => { const g = getGuest(b.guestId); m.set(`${g.flag} ${g.country}`, (m.get(`${g.flag} ${g.country}`) ?? 0) + 1); });
+    activeBookings.forEach((b) => { const g = guestFor(b); m.set(`${g.flag} ${g.country}`, (m.get(`${g.flag} ${g.country}`) ?? 0) + 1); });
     return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 7);
-  }, []);
+  }, [activeBookings, guestFor]);
   const mix = channelMix(addDays(today, -90), addDays(today, 90));
   const totalOrigin = origin.reduce((s, [, v]) => s + v, 0);
   const trend = monthlyRevenue.map((m) => ({ name: d(m.month, "MMM"), Belegg: m.occupancy, ADR: m.adr }));

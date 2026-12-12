@@ -5,6 +5,8 @@ import clsx from "clsx";
 import { LogoMark } from "@/components/brand/Logo";
 import { navGroups, bottomNav, type NavItem } from "./nav";
 import { ChevronsUpDown, X } from "lucide-react";
+import { initials } from "@/lib/app/format";
+import { useData } from "@/lib/app/store";
 
 function Item({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
   const path = usePathname();
@@ -29,6 +31,7 @@ function Item({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) 
 }
 
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { org, properties, mode } = useData();
   return (
     <>
       <div
@@ -52,10 +55,10 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
         </div>
 
         <button className="mx-3 mb-3 flex items-center gap-2.5 rounded-xl bg-white/5 px-3 py-2 text-left ring-1 ring-white/10 hover:bg-white/10">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sol-400 text-xs font-bold text-fjord-950">NH</span>
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sol-400 text-xs font-bold text-fjord-950">{initials(org.name)}</span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-semibold">Nordic Hosts AS</span>
-            <span className="block text-[11px] text-fjord-200/70">8 eiendommer · Pro</span>
+            <span className="block truncate text-[13px] font-semibold">{org.name}</span>
+            <span className="block text-[11px] text-fjord-200/70">{properties.length} {properties.length === 1 ? "eiendom" : "eiendommer"}{mode === "demo" ? " · Demodata" : ""}</span>
           </span>
           <ChevronsUpDown className="h-4 w-4 text-fjord-200/60" />
         </button>

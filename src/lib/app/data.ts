@@ -17,7 +17,7 @@ import type {
 
 /** Gratis bilder fra Unsplash (Unsplash-lisens). */
 export const img = (id: string, w = 1200) =>
-  `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=70`;
+  /^(https?:)?\/\//.test(id) || id.startsWith("/") ? id : `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=70`;
 
 function rng(seed: number) {
   let s = seed >>> 0;
