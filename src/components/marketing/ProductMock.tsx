@@ -1,12 +1,26 @@
 "use client";
 
+import { useState } from "react";
 import clsx from "clsx";
-import { CalendarDays, Home, Inbox, LineChart, Settings, Sparkles, SprayCan } from "lucide-react";
+import {
+  CalendarDays,
+  Check,
+  Home,
+  Inbox,
+  LineChart,
+  MousePointerClick,
+  Sparkles,
+  SprayCan,
+  Tag,
+  X,
+} from "lucide-react";
 import { LogoMark } from "@/components/brand/Logo";
 import { ChannelDot } from "./ChannelLogos";
 import { useI18n } from "@/i18n/client";
 
 type Ch = "airbnb" | "booking" | "vrbo" | "direct";
+type View = "overview" | "calendar" | "inbox" | "pricing" | "cleaning" | "reports";
+
 const chColor: Record<Ch, string> = {
   airbnb: "bg-[#FF5A5F]/15 text-[#b8323a] ring-[#FF5A5F]/30",
   booking: "bg-[#003A9A]/10 text-[#003A9A] ring-[#003A9A]/25",
@@ -14,26 +28,125 @@ const chColor: Record<Ch, string> = {
   direct: "bg-fjord-100 text-fjord-800 ring-fjord-300",
 };
 
-const units: { name: string; place: string; stays: { start: number; len: number; guest: string; ch: Ch }[] }[] = [
-  { name: "Løkka 3B", place: "Oslo", stays: [{ start: 0, len: 3, guest: "Lena M.", ch: "airbnb" }, { start: 4, len: 5, guest: "@berg", ch: "direct" }, { start: 10, len: 3, guest: "J. Weber", ch: "booking" }] },
-  { name: "Sjøbua", place: "Lofoten", stays: [{ start: 1, len: 4, guest: "S. Laurent", ch: "booking" }, { start: 6, len: 2, guest: "Ola N.", ch: "vrbo" }, { start: 9, len: 4, guest: "Kim T.", ch: "airbnb" }] },
-  { name: "Bryggen 12", place: "Bergen", stays: [{ start: 0, len: 2, guest: "A. Rossi", ch: "airbnb" }, { start: 2, len: 2, guest: "M. Kowalski", ch: "booking" }, { start: 5, len: 3, guest: "Emma L.", ch: "airbnb" }, { start: 9, len: 2, guest: "Erik S.", ch: "direct" }] },
-  { name: "Vasastan 7", place: "Stockholm", stays: [{ start: 2, len: 6, guest: "@hansen", ch: "vrbo" }, { start: 11, len: 2, guest: "P. Nilsson", ch: "booking" }] },
+type Stay = { start: number; len: number; guest: string; ch: Ch; people: number; total: string };
+
+const units: { name: string; place: string; stays: Stay[] }[] = [
+  {
+    name: "Løkka 3B",
+    place: "Oslo",
+    stays: [
+      { start: 0, len: 3, guest: "Lena M.", ch: "airbnb", people: 2, total: "5 940 kr" },
+      { start: 4, len: 5, guest: "@berg", ch: "direct", people: 4, total: "12 400 kr" },
+      { start: 10, len: 3, guest: "J. Weber", ch: "booking", people: 2, total: "6 210 kr" },
+    ],
+  },
+  {
+    name: "Sjøbua",
+    place: "Lofoten",
+    stays: [
+      { start: 1, len: 4, guest: "S. Laurent", ch: "booking", people: 3, total: "10 800 kr" },
+      { start: 6, len: 2, guest: "Ola N.", ch: "vrbo", people: 2, total: "5 200 kr" },
+      { start: 9, len: 4, guest: "Kim T.", ch: "airbnb", people: 4, total: "11 360 kr" },
+    ],
+  },
+  {
+    name: "Bryggen 12",
+    place: "Bergen",
+    stays: [
+      { start: 0, len: 2, guest: "A. Rossi", ch: "airbnb", people: 2, total: "3 900 kr" },
+      { start: 2, len: 2, guest: "M. Kowalski", ch: "booking", people: 1, total: "3 700 kr" },
+      { start: 5, len: 3, guest: "Emma L.", ch: "airbnb", people: 2, total: "6 450 kr" },
+      { start: 9, len: 2, guest: "Erik S.", ch: "direct", people: 3, total: "4 100 kr" },
+    ],
+  },
+  {
+    name: "Vasastan 7",
+    place: "Stockholm",
+    stays: [
+      { start: 2, len: 6, guest: "@hansen", ch: "vrbo", people: 5, total: "13 680 kr" },
+      { start: 11, len: 2, guest: "P. Nilsson", ch: "booking", people: 2, total: "3 980 kr" },
+    ],
+  },
 ];
 
+const threadMeta: { guest: string; unit: string; ch: Ch }[] = [
+  { guest: "J. Weber", unit: "Løkka 3B", ch: "booking" },
+  { guest: "S. Laurent", unit: "Sjøbua", ch: "booking" },
+  { guest: "@berg", unit: "Løkka 3B", ch: "direct" },
+];
 
+const priceRows: { unit: string; now: number; los: number }[] = [
+  { unit: "Bryggen 12", now: 1950, los: 2450 },
+  { unit: "Løkka 3B", now: 1980, los: 2190 },
+  { unit: "Sjøbua", now: 2700, los: 2600 },
+  { unit: "Vasastan 7", now: 2280, los: 2480 },
+];
+
+const cleaningMeta: { unit: string; who: string }[] = [
+  { unit: "Bryggen 12", who: "Kari" },
+  { unit: "Løkka 3B", who: "Renholdsbyrået" },
+  { unit: "Sjøbua", who: "Ahmed" },
+  { unit: "Vasastan 7", who: "Linnea" },
+];
+
+const revenue = [128, 142, 171, 196, 214, 188];
+
+const icons: Record<View, typeof Home> = {
+  overview: Home,
+  calendar: CalendarDays,
+  inbox: Inbox,
+  pricing: Tag,
+  cleaning: SprayCan,
+  reports: LineChart,
+};
+const views: View[] = ["overview", "calendar", "inbox", "pricing", "cleaning", "reports"];
+const paths: Record<View, string> = {
+  overview: "oversikt",
+  calendar: "kalender",
+  inbox: "innboks",
+  pricing: "prising",
+  cleaning: "renhold",
+  reports: "rapporter",
+};
+
+const kr = (n: number) => `${n.toLocaleString("nb-NO").replace(/ /g, " ")} kr`;
+
+/** Klikkbar forhåndsvisning av dashbordet med demodata. */
 export function ProductMock({ className }: { className?: string }) {
   const { t } = useI18n();
   const m = t.mock;
-  const days = m.days;
+  const [view, setView] = useState<View>("calendar");
   const guest = (g: string) => (g === "@berg" ? m.berg : g === "@hansen" ? m.hansen : g);
-  const icons = [Home, CalendarDays, Inbox, SprayCan, LineChart, Sparkles, Settings];
+
   return (
-    <div className={clsx("relative", className)}>
+    <div className={clsx("relative min-w-0", className)}>
+      <p className="mb-3 flex items-center gap-1.5 text-xs font-medium text-fjord-600">
+        <MousePointerClick className="h-4 w-4" aria-hidden /> {m.hint}
+      </p>
       <div className="overflow-hidden rounded-lg bg-white shadow-2xl shadow-fjord-950/25 ring-1 ring-fjord-900/10">
         {/* vindu */}
         <div className="flex items-center gap-2 border-b border-fjord-900/5 bg-sand-100 px-4 py-2.5">
-          <span className="rounded-md bg-white px-3 py-0.5 text-[10px] text-muted ring-1 ring-fjord-900/5">app.fjordly.no/kalender</span>
+          <span className="rounded-md bg-white px-3 py-0.5 text-[10px] text-muted ring-1 ring-fjord-900/5">
+            app.fjordly.no/{paths[view]}
+          </span>
+        </div>
+        {/* faner på mobil */}
+        <div className="flex gap-1 overflow-x-auto border-b border-fjord-900/5 bg-fjord-950 p-2 sm:hidden" role="tablist">
+          {views.map((v, idx) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={view === v}
+              onClick={() => setView(v)}
+              className={clsx(
+                "shrink-0 rounded-md px-2.5 py-1 text-[11px]",
+                view === v ? "bg-white/15 text-white" : "text-fjord-200",
+              )}
+            >
+              {m.nav[idx]}
+            </button>
+          ))}
         </div>
         <div className="flex">
           {/* sidemeny */}
@@ -42,88 +155,399 @@ export function ProductMock({ className }: { className?: string }) {
               <LogoMark tone="light" className="h-6 w-6" />
               <span className="text-sm font-semibold text-white">Fjordly</span>
             </div>
-            {m.nav.map((n, idx) => ({ i: icons[idx], n, a: idx === 1, b: idx === 2 ? 3 : undefined })).map(({ i: Icon, n, a, b }) => (
-              <div key={n} className={clsx("mb-0.5 flex items-center gap-2 rounded-md px-2 py-1.5 text-[11px]", a ? "bg-white/10 text-white" : "text-fjord-200")}>
-                <Icon className="h-3.5 w-3.5" aria-hidden />
-                {n}
-                {b && <span className="ml-auto rounded-full bg-sol-400 px-1.5 text-[9px] font-bold text-fjord-950">{b}</span>}
-              </div>
-            ))}
+            <div role="tablist" aria-orientation="vertical">
+              {views.map((v, idx) => {
+                const Icon = icons[v];
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    role="tab"
+                    aria-selected={view === v}
+                    onClick={() => setView(v)}
+                    className={clsx(
+                      "mb-0.5 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] transition-colors",
+                      view === v ? "bg-white/10 text-white" : "text-fjord-200 hover:bg-white/5 hover:text-white",
+                    )}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden />
+                    {m.nav[idx]}
+                    {v === "inbox" && (
+                      <span className="ml-auto rounded-full bg-sol-400 px-1.5 text-[9px] font-bold text-fjord-950">3</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </aside>
           {/* innhold */}
-          <div className="min-w-0 flex-1 p-4">
-            <div className="grid grid-cols-3 gap-2.5">
-              {[
-                { k: m.occupancy, v: "87 %", d: "+12 pp" },
-                { k: m.revenue, v: "214 380 kr", d: "+18 %" },
-                { k: m.adr, v: "2 140 kr", d: "+6 %" },
-              ].map((s) => (
-                <div key={s.k} className="rounded-lg bg-sand-100 p-2.5">
-                  <p className="text-[9px] text-muted">{s.k}</p>
-                  <p className="mt-0.5 text-sm font-semibold text-fjord-900">{s.v}</p>
-                  <p className="text-[9px] font-medium text-fjord-500">{s.d}</p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-3 overflow-hidden rounded-lg ring-1 ring-fjord-900/5">
-              <div className="grid grid-cols-[84px_repeat(13,minmax(0,1fr))] border-b border-fjord-900/5 bg-sand-50 text-[8px] text-muted">
-                <div className="px-2 py-1.5 font-medium">{m.month}</div>
-                {days.map((d, di) => (
-                  <div key={d} className={clsx("py-1.5 text-center", m.weekend.includes(di) ? "bg-sol-50" : "")}>
-                    {d}
-                  </div>
-                ))}
-              </div>
-              {units.map((u) => (
-                <div key={u.name} className="relative grid grid-cols-[84px_repeat(13,minmax(0,1fr))] border-b border-fjord-900/5 last:border-0">
-                  <div className="px-2 py-2">
-                    <p className="truncate text-[10px] font-semibold text-fjord-900">{u.name}</p>
-                    <p className="text-[8px] text-muted">{u.place}</p>
-                  </div>
-                  {days.map((d) => (
-                    <div key={d} className="border-l border-fjord-900/[0.04]" />
-                  ))}
-                  <div className="pointer-events-none absolute inset-y-0 right-0 left-[84px] grid grid-cols-13 items-center">
-                    {u.stays.map((s) => (
-                      <div
-                        key={s.guest}
-                        style={{ gridColumn: `${s.start + 1} / span ${s.len}` }}
-                        className={clsx("mx-0.5 flex h-6 items-center gap-1 truncate rounded-md px-1 text-[8.5px] font-medium ring-1", chColor[s.ch])}
-                      >
-                        <ChannelDot channel={s.ch} className="!h-3.5 !w-3.5" />
-                        <span className="truncate">{guest(s.guest)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
+          <div className="h-[340px] min-w-0 flex-1 overflow-hidden p-4" role="tabpanel">
+            {view === "overview" && <Overview guest={guest} />}
+            {view === "calendar" && <CalendarView guest={guest} />}
+            {view === "inbox" && <InboxView guest={guest} />}
+            {view === "pricing" && <PricingView />}
+            {view === "cleaning" && <CleaningView />}
+            {view === "reports" && <ReportsView />}
           </div>
         </div>
       </div>
 
-      {/* flytende Los-kort */}
-      <div className="absolute -bottom-24 -left-4 hidden w-72 rounded-lg bg-white p-4 shadow-xl shadow-fjord-950/20 ring-1 ring-fjord-900/10 sm:block lg:-left-10">
-        <div className="flex items-center gap-2 text-xs font-semibold text-sol-500">
-          <Sparkles className="h-4 w-4" aria-hidden /> {m.losSuggests}
-        </div>
-        <p className="mt-2 rounded-lg bg-sand-100 p-2.5 text-xs text-ink">{m.question}</p>
-        <p className="mt-2 text-xs leading-relaxed text-ink">
-          {m.answer}
-        </p>
-        <div className="mt-3 flex gap-2">
-          <span className="rounded-lg bg-fjord-800 px-3 py-1 text-[11px] font-medium text-white">{m.send}</span>
-          <span className="rounded-lg bg-sand-100 px-3 py-1 text-[11px] font-medium text-fjord-800">{m.edit}</span>
-        </div>
-      </div>
-
       {/* flytende varsel */}
-      <div className="absolute -top-5 -right-3 hidden items-center gap-3 rounded-lg bg-white px-4 py-3 shadow-xl shadow-fjord-950/20 ring-1 ring-fjord-900/10 md:flex">
+      <div className="absolute top-3 -right-3 hidden items-center gap-3 rounded-lg bg-white px-4 py-3 shadow-xl shadow-fjord-950/20 ring-1 ring-fjord-900/10 md:flex">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FF5B24] text-xs font-bold text-white">V</span>
         <div>
           <p className="text-xs font-semibold text-fjord-900">{m.paidVipps}</p>
           <p className="text-[11px] text-muted">{m.berg} · 12 400 kr</p>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function Kpis() {
+  const { t } = useI18n();
+  const m = t.mock;
+  return (
+    <div className="grid grid-cols-3 gap-2.5">
+      {[
+        { k: m.occupancy, v: "87 %", d: "+12 pp" },
+        { k: m.revenue, v: "214 380 kr", d: "+18 %" },
+        { k: m.adr, v: "2 140 kr", d: "+6 %" },
+      ].map((s) => (
+        <div key={s.k} className="rounded-lg bg-sand-100 p-2.5">
+          <p className="truncate text-[9px] text-muted">{s.k}</p>
+          <p className="mt-0.5 text-sm font-semibold text-fjord-900">{s.v}</p>
+          <p className="text-[9px] font-medium text-fjord-500">{s.d}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Heading({ children }: { children: React.ReactNode }) {
+  return <p className="mb-3 text-xs font-semibold text-fjord-900">{children}</p>;
+}
+
+function Overview({ guest }: { guest: (g: string) => string }) {
+  const { t } = useI18n();
+  const m = t.mock;
+  const lists = [
+    {
+      title: m.arrivals,
+      label: m.checkin,
+      rows: [
+        { g: "@berg", u: "Løkka 3B", time: "15:00", ch: "direct" as Ch },
+        { g: "Emma L.", u: "Bryggen 12", time: "16:00", ch: "airbnb" as Ch },
+      ],
+    },
+    {
+      title: m.departures,
+      label: m.checkout,
+      rows: [
+        { g: "S. Laurent", u: "Sjøbua", time: "11:00", ch: "booking" as Ch },
+        { g: "M. Kowalski", u: "Bryggen 12", time: "11:00", ch: "booking" as Ch },
+      ],
+    },
+  ];
+  return (
+    <div>
+      <Kpis />
+      <p className="mt-4 mb-2 text-xs font-semibold text-fjord-900">{m.today}</p>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {lists.map((l) => (
+          <div key={l.title} className="rounded-lg p-2.5 ring-1 ring-fjord-900/5">
+            <p className="mb-2 text-[10px] font-medium text-muted">{l.title}</p>
+            {l.rows.map((r) => (
+              <div key={r.g} className="flex items-center gap-2 border-t border-fjord-900/5 py-1.5 first:border-0">
+                <ChannelDot channel={r.ch} className="!h-4 !w-4" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[10px] font-semibold text-fjord-900">{guest(r.g)}</p>
+                  <p className="text-[9px] text-muted">{r.u}</p>
+                </div>
+                <span className="text-[9px] text-muted">
+                  {l.label} {r.time}
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CalendarView({ guest }: { guest: (g: string) => string }) {
+  const { t } = useI18n();
+  const m = t.mock;
+  const [sel, setSel] = useState<{ unit: string; stay: Stay } | null>(null);
+  const chName = (c: Ch) => (c === "airbnb" ? "Airbnb" : c === "booking" ? "Booking.com" : c === "vrbo" ? "Vrbo" : m.direct);
+  return (
+    <div className="relative h-full">
+      <Kpis />
+      <div className="mt-3 overflow-hidden rounded-lg ring-1 ring-fjord-900/5">
+        <div className="grid grid-cols-[84px_repeat(13,minmax(0,1fr))] border-b border-fjord-900/5 bg-sand-50 text-[8px] text-muted">
+          <div className="px-2 py-1.5 font-medium">{m.month}</div>
+          {m.days.map((d, di) => (
+            <div key={d} className={clsx("py-1.5 text-center", m.weekend.includes(di) ? "bg-sol-50" : "")}>
+              {d}
+            </div>
+          ))}
+        </div>
+        {units.map((u) => (
+          <div key={u.name} className="relative grid grid-cols-[84px_repeat(13,minmax(0,1fr))] border-b border-fjord-900/5 last:border-0">
+            <div className="px-2 py-2">
+              <p className="truncate text-[10px] font-semibold text-fjord-900">{u.name}</p>
+              <p className="text-[8px] text-muted">{u.place}</p>
+            </div>
+            {m.days.map((d) => (
+              <div key={d} className="border-l border-fjord-900/[0.04]" />
+            ))}
+            <div className="absolute inset-y-0 right-0 left-[84px] grid grid-cols-13 items-center">
+              {u.stays.map((s) => (
+                <button
+                  key={s.guest}
+                  type="button"
+                  onClick={() => setSel({ unit: u.name, stay: s })}
+                  style={{ gridColumn: `${s.start + 1} / span ${s.len}` }}
+                  className={clsx(
+                    "mx-0.5 flex h-6 items-center gap-1 truncate rounded-md px-1 text-left text-[8.5px] font-medium ring-1 transition hover:brightness-95",
+                    chColor[s.ch],
+                    sel?.stay === s && "ring-2 ring-fjord-800",
+                  )}
+                >
+                  <ChannelDot channel={s.ch} className="!h-3.5 !w-3.5" />
+                  <span className="truncate">{guest(s.guest)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      {sel ? (
+        <div className="absolute right-0 bottom-0 left-0 flex items-center gap-3 rounded-lg bg-fjord-950 p-3 text-white shadow-lg">
+          <ChannelDot channel={sel.stay.ch} className="!h-6 !w-6" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[11px] font-semibold">
+              {guest(sel.stay.guest)} · {sel.unit}
+            </p>
+            <p className="text-[10px] text-fjord-200">
+              {chName(sel.stay.ch)} · {sel.stay.len} {m.nights} · {sel.stay.people} {m.guests}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-[11px] font-semibold">{sel.stay.total}</p>
+            <p className="flex items-center justify-end gap-1 text-[10px] text-sol-300">
+              <Check className="h-3 w-3" aria-hidden /> {m.paid}
+            </p>
+          </div>
+          <button type="button" onClick={() => setSel(null)} aria-label={m.close} className="rounded p-1 hover:bg-white/10">
+            <X className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        </div>
+      ) : (
+        <p className="mt-2 text-[10px] text-muted">{m.clickBooking}</p>
+      )}
+    </div>
+  );
+}
+
+function InboxView({ guest }: { guest: (g: string) => string }) {
+  const { t } = useI18n();
+  const m = t.mock;
+  const [active, setActive] = useState(0);
+  const [sent, setSent] = useState<number[]>([]);
+  const th = m.threads[active];
+  const meta = threadMeta[active];
+  const isSent = sent.includes(active);
+  return (
+    <div className="grid h-full grid-cols-[38%_1fr] gap-3">
+      <div className="space-y-1 overflow-hidden">
+        {m.threads.map((x, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => setActive(i)}
+            className={clsx(
+              "flex w-full items-start gap-2 rounded-lg p-2 text-left transition-colors",
+              active === i ? "bg-sand-100" : "hover:bg-sand-50",
+            )}
+          >
+            <ChannelDot channel={threadMeta[i].ch} className="mt-0.5 !h-4 !w-4" />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1 text-[10px] font-semibold text-fjord-900">
+                <span className="truncate">{guest(threadMeta[i].guest)}</span>
+                {!sent.includes(i) && <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-sol-400" />}
+              </span>
+              <span className="block truncate text-[9px] text-muted">{x.preview}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="flex min-w-0 flex-col rounded-lg p-3 ring-1 ring-fjord-900/5">
+        <p className="text-[10px] text-muted">
+          {guest(meta.guest)} · {meta.unit}
+        </p>
+        <p className="mt-2 max-w-[90%] rounded-lg rounded-tl-none bg-sand-100 p-2 text-[10.5px] leading-snug text-ink">{th.msg}</p>
+        {isSent ? (
+          <p className="mt-2 ml-auto max-w-[90%] rounded-lg rounded-tr-none bg-fjord-800 p-2 text-[10.5px] leading-snug text-white">
+            {th.reply}
+          </p>
+        ) : (
+          <div className="mt-auto rounded-lg bg-sol-50 p-2.5 ring-1 ring-sol-200">
+            <p className="flex items-center gap-1 text-[10px] font-semibold text-sol-600">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden /> {m.losSuggests}
+            </p>
+            <p className="mt-1 text-[10.5px] leading-snug text-ink">{th.reply}</p>
+            <button
+              type="button"
+              onClick={() => setSent((s) => [...s, active])}
+              className="mt-2 rounded-md bg-fjord-800 px-3 py-1 text-[10px] font-medium text-white hover:bg-fjord-700"
+            >
+              {m.send}
+            </button>
+          </div>
+        )}
+        {isSent && (
+          <p className="mt-auto flex items-center gap-1 text-[10px] text-fjord-600">
+            <Check className="h-3 w-3" aria-hidden /> {m.sent}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PricingView() {
+  const { t } = useI18n();
+  const m = t.mock;
+  const [applied, setApplied] = useState<number[]>([]);
+  return (
+    <div>
+      <Heading>{m.pricingTitle}</Heading>
+      <div className="overflow-hidden rounded-lg ring-1 ring-fjord-900/5">
+        <div className="grid grid-cols-[1.3fr_0.8fr_0.9fr_1.2fr] gap-2 bg-sand-50 px-3 py-1.5 text-[9px] text-muted">
+          <span />
+          <span>{m.now}</span>
+          <span>{m.losPrice}</span>
+          <span />
+        </div>
+        {priceRows.map((r, i) => {
+          const done = applied.includes(i);
+          const up = r.los > r.now;
+          return (
+            <div key={r.unit} className="grid grid-cols-[1.3fr_0.8fr_0.9fr_1.2fr] items-center gap-2 border-t border-fjord-900/5 px-3 py-2">
+              <div className="min-w-0">
+                <p className="truncate text-[10px] font-semibold text-fjord-900">{r.unit}</p>
+                <p className="truncate text-[9px] text-muted">{m.reasons[i]}</p>
+              </div>
+              <span className={clsx("text-[10px]", done ? "text-muted line-through" : "text-fjord-900")}>{kr(r.now)}</span>
+              <span className={clsx("text-[10px] font-semibold", up ? "text-fjord-600" : "text-[#b8323a]")}>
+                {kr(r.los)} {up ? "↑" : "↓"}
+              </span>
+              {done ? (
+                <span className="flex items-center gap-1 text-[9px] text-fjord-600">
+                  <Check className="h-3 w-3 shrink-0" aria-hidden /> {m.applied}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setApplied((a) => [...a, i])}
+                  className="justify-self-start rounded-md bg-fjord-800 px-2.5 py-1 text-[10px] font-medium text-white hover:bg-fjord-700"
+                >
+                  {m.apply}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-[10px] text-muted">{m.pricingNote}</p>
+    </div>
+  );
+}
+
+function CleaningView() {
+  const { t } = useI18n();
+  const m = t.mock;
+  const [done, setDone] = useState<number[]>([0]);
+  return (
+    <div>
+      <Heading>
+        {m.cleaningTitle} · {done.length}/{cleaningMeta.length} {m.done}
+      </Heading>
+      <div className="space-y-1.5">
+        {cleaningMeta.map((c, i) => {
+          const isDone = done.includes(i);
+          return (
+            <button
+              key={c.unit}
+              type="button"
+              onClick={() => setDone((d) => (isDone ? d.filter((x) => x !== i) : [...d, i]))}
+              className="flex w-full items-center gap-3 rounded-lg p-2.5 text-left ring-1 ring-fjord-900/5 transition-colors hover:bg-sand-50"
+            >
+              <span
+                className={clsx(
+                  "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
+                  isDone ? "border-fjord-700 bg-fjord-700 text-white" : "border-fjord-300",
+                )}
+              >
+                {isDone && <Check className="h-3 w-3" aria-hidden />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className={clsx("block text-[10px] font-semibold", isDone ? "text-muted line-through" : "text-fjord-900")}>
+                  {c.unit}
+                </span>
+                <span className="block truncate text-[9px] text-muted">{m.tasks[i].note}</span>
+              </span>
+              <span className="text-right text-[9px] text-muted">
+                {c.who === "Renholdsbyrået" ? m.cleaningCompany : c.who}
+                <br />
+                {m.tasks[i].when}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ReportsView() {
+  const { t } = useI18n();
+  const m = t.mock;
+  const [hover, setHover] = useState(revenue.length - 2);
+  const max = Math.max(...revenue);
+  return (
+    <div>
+      <Kpis />
+      <p className="mt-4 mb-1 text-xs font-semibold text-fjord-900">{m.reportsTitle}</p>
+      <p className="text-[10px] text-muted">
+        {m.monthsLong[hover]}: <span className="font-semibold text-fjord-900">{kr(revenue[hover] * 1000)}</span>
+      </p>
+      <div className="mt-2 flex h-36 items-end gap-3 border-b border-fjord-900/10 px-1">
+        {revenue.map((v, i) => (
+          <button
+            key={i}
+            type="button"
+            onMouseEnter={() => setHover(i)}
+            onFocus={() => setHover(i)}
+            onClick={() => setHover(i)}
+            aria-label={`${m.monthsLong[i]}: ${kr(v * 1000)}`}
+            className="flex h-full flex-1 flex-col justify-end"
+          >
+            <span
+              className={clsx("block w-full rounded-t", hover === i ? "bg-fjord-700" : "bg-fjord-200")}
+              style={{ height: `${(v / max) * 100}%` }}
+            />
+          </button>
+        ))}
+      </div>
+      <div className="mt-1 flex gap-3 px-1">
+        {m.monthsShort.map((s) => (
+          <span key={s} className="flex-1 text-center text-[9px] text-muted">
+            {s}
+          </span>
+        ))}
       </div>
     </div>
   );

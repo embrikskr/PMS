@@ -20,7 +20,7 @@ export default async function Home() {
     <>
       {/* HERO */}
       <section className="relative overflow-hidden">
-        <Container className="relative grid items-center gap-14 pt-12 pb-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16 lg:pt-16 lg:pb-12">
+        <Container className="relative grid grid-cols-1 items-center gap-14 pt-12 pb-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16 lg:pt-16 lg:pb-12">
           <div>
             <p className="text-sm font-medium text-fjord-600">{h.eyebrow}</p>
             <h1 className="mt-5 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-balance break-words hyphens-auto text-fjord-900 sm:text-6xl">
@@ -38,7 +38,7 @@ export default async function Home() {
               </Button>
             </div>
           </div>
-          <div className="relative pb-16 sm:pb-24">
+          <div className="relative min-w-0">
             <ProductMock />
           </div>
         </Container>

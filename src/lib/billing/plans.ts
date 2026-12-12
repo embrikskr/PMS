@@ -26,7 +26,8 @@ export interface Plan {
   minUnits: number;
   /** Maks enheter, null = ubegrenset. */
   maxUnits: number | null;
-  /** Plattformgebyr på direktebookinger i basispunkter (100 = 1 %). Tilbud kan overstyre. */
+  /** Plattformgebyr på direktebookinger i basispunkter (100 = 1 %). Tilbud kan overstyre.
+   *  Embrik 12.12.2026: Start 1 %, Proff 0,5 %, Byrå 0 %, kortgebyr kommer i tillegg. */
   directBookingFeeBps: number;
   channels: "ical" | "api";
   features: string[];
@@ -50,13 +51,13 @@ export const PLANS: Plan[] = [
     pricePerUnitYearlyMonthly: 0,
     minUnits: 0,
     maxUnits: SELF_SERVE_MAX_UNITS,
-    directBookingFeeBps: 150,
+    directBookingFeeBps: 100,
     channels: "ical",
     features: [
       "1–3 enheter",
       "Kalendersynk med iCal (Airbnb, Booking.com, Vrbo)",
       "Felles kalender og bookingoversikt",
-      "Direktebooking med Vipps og kort (1,5 % gebyr)",
+      "Direktebooking med Vipps og kort (1 % gebyr + kortgebyr)",
       "Automatisk mva og besøksbidrag",
     ],
     lookupKeys: {},
@@ -70,13 +71,13 @@ export const PLANS: Plan[] = [
     pricePerUnitYearlyMonthly: 124_00,
     minUnits: 1,
     maxUnits: SELF_SERVE_MAX_UNITS,
-    directBookingFeeBps: 0,
+    directBookingFeeBps: 100,
     channels: "api",
     features: [
       "1–3 enheter",
       "API-tilkobling til Airbnb, Booking.com og Vrbo (priser og tilgjengelighet)",
       "AI-svar til gjester og automatiske meldinger",
-      "Direktebooking uten gebyr",
+      "Direktebooking med 1 % gebyr + kortgebyr",
       "Renholdsplan, oppgaver og fakturaer med mva",
     ],
     highlighted: true,
@@ -91,7 +92,8 @@ export const PLANS: Plan[] = [
     pricePerUnitYearlyMonthly: 0,
     minUnits: SELF_SERVE_MAX_UNITS + 1,
     maxUnits: null,
-    directBookingFeeBps: 0,
+    // Proff: 0,5 %. Byrå får 0 % via tilbudet (billing_offers.direct_booking_fee_bps).
+    directBookingFeeBps: 50,
     channels: "api",
     features: [
       "Alt i Pro, uten enhetsgrense",
