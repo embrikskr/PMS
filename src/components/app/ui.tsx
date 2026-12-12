@@ -130,12 +130,13 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   const { locale, a } = useAppT();
-  const tr = (x: React.ReactNode) => (typeof x === "string" ? (a.pageText[x] ?? x) : x);
+  const tr = (x: string) => a.pageText[x] ?? x;
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <h1 className="font-display text-2xl sm:text-[28px] font-semibold tracking-tight text-fjord-900">{tr(title)}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{tr(subtitle)}</p>}
+        {/* Embrik 12.12: ingen beskrivende undertekster under sidetitler. Bare faktaelementer (f.eks. kontaktinfo) vises. */}
+        {subtitle && typeof subtitle !== "string" && <div className="mt-1 text-sm text-muted">{subtitle}</div>}
         {locale !== "nb" && <p className="mt-2 inline-block rounded-lg bg-sand-100 px-2 py-1 text-xs text-muted">{a.partial}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
