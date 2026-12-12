@@ -7,7 +7,7 @@ import { getCurrentOrg, canManage } from "@/lib/auth";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, siteUrl } from "@/lib/supabase/env";
 import { personalizeWithAi } from "./ai";
-import { demoContext, demoSink, getDemoState } from "./demo";
+import { demoRepoContext, demoRepoSink, getDemoState } from "./demo";
 import { DEFAULT_LOOKBACK_MS, executeRun, planDue, planUpcoming, skippedRun, type AutomationSink } from "./engine";
 import { newId } from "./memory-store";
 import type { AutomationStore } from "./store";
@@ -44,8 +44,8 @@ export async function getAutomationService(): Promise<AutomationService | null> 
       orgId: "demo-org",
       canEdit: true,
       store: state.automations,
-      loadContext: async () => demoContext(state.guides.books),
-      sink: demoSink(state.automations),
+      loadContext: () => demoRepoContext(state.guides.books),
+      sink: demoRepoSink(state.automations),
     };
   }
   const current = await getCurrentOrg();

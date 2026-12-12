@@ -6,16 +6,15 @@ import { MemoryGuidebookStore } from "@/lib/guidebook/memory-store";
 import type { Guidebook } from "@/lib/guidebook/types";
 import { executeRun, planDue, skippedRun, type AutomationSink } from "./engine";
 import { MemoryAutomationStore, newId, seedFromPresets } from "./memory-store";
-import { contextFromApp } from "./source";
+import { contextFromApp, TASK_KIND_TO_APP, type AppData } from "./source";
+import { DemoRepo } from "@/lib/data/demo";
 import type { AutomationContext, AutoProperty } from "./types";
 
 export const DEMO_ORG = { id: "demo-org", name: "Fjordly Utleie", host: "Embrik", hostPhone: "+47 900 00 001" };
 
 const EXTRA: Record<string, Partial<AutoProperty>> = {};
-const wifiWords = ["fjord", "nordlys", "brygge", "fjell", "bølge", "skog", "måke", "sjø"];
 demo.properties.forEach((p, i) => {
   EXTRA[p.id] = {
-    wifiPassword: `${wifiWords[i % wifiWords.length]}${2026 + i}`,
     doorCode: String(4000 + ((i * 1373) % 5999)),
     parkingInfo: p.type === "Leilighet" ? "Nærmeste parkeringshus ligger 300 meter unna (ca. 250 kr per døgn)." : "Gratis parkering for to biler ved hytta.",
   };
@@ -28,12 +27,53 @@ export function demoSiteUrl() {
   return (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
 }
 
-export function demoContext(guides: Guidebook[]): AutomationContext {
+export function demoContext(guides: Guidebook[], data?: AppData): AutomationContext {
   const urls = Object.fromEntries(guides.filter((x) => x.published).map((x) => [x.propertyId, `${demoSiteUrl()}/guide/${x.shareToken}`]));
   return contextFromApp(
-    { properties: demo.properties, guests: demo.guests, bookings: demo.bookings, conversations: demo.conversations, tasks: demo.tasks },
+    data ?? { properties: demo.properties, guests: demo.guests, bookings: demo.bookings, conversations: demo.conversations, tasks: demo.tasks },
     { orgId: DEMO_ORG.id, orgName: DEMO_ORG.name, hostName: DEMO_ORG.host, guidebookUrls: urls, extra: EXTRA },
   );
+}
+
+/** Demo-kontekst fra det felles datalaget (src/lib/data), så nye bookinger/meldinger i demoen fanges opp. */
+export async function demoRepoContext(guides: Guidebook[]): Promise<AutomationContext> {
+  const snap = await new DemoRepo().snapshot();
+  return demoContext(guides, snap);
+}
+
+const PRIORITY = { low: "lav", normal: "normal", high: "høy", urgent: "høy" } as const;
+
+/** Sink som skriver til demo-datalaget: oppgaver dukker opp under Oppgaver, meldinger i Innboks. */
+export function demoRepoSink(store: MemoryAutomationStore): AutomationSink {
+  const repo = new DemoRepo();
+  const log = demoSink(store);
+  return {
+    ...log,
+    async sendMessage(m) {
+      if (m.draft || !m.booking) return log.sendMessage(m);
+      const convs = await repo.listConversations();
+      const c = (m.conversationId && convs.find((x) => x.id === m.conversationId)) || convs.find((x) => x.bookingId === m.booking!.id);
+      if (!c) return log.sendMessage(m);
+      const sent = await repo.sendMessage(c.id, m.body, { templateId: m.templateId ?? undefined });
+      await log.sendMessage(m);
+      return { ref: sent.id };
+    },
+    async createTask(t) {
+      const task = await repo.createTask({
+        title: t.title,
+        type: TASK_KIND_TO_APP[t.type],
+        propertyId: t.propertyId,
+        bookingId: t.bookingId,
+        assignee: t.assignee ?? undefined,
+        due: t.due,
+        priority: PRIORITY[t.priority],
+        checklist: t.checklist.map((label) => ({ label, done: false })),
+        description: t.description,
+      });
+      await log.createTask(t);
+      return { ref: task.id };
+    },
+  };
 }
 
 /** Sink som bare logger (demo). */
@@ -70,8 +110,8 @@ function seedGuides(): MemoryGuidebookStore {
         lockType: p.lockType,
         amenities: p.amenities,
         image: img(p.images[0], 1600),
-        wifiName: p.nickname,
-        wifiPassword: extra.wifiPassword,
+        wifiName: "Fjordly-Gjest",
+        wifiPassword: "fjord2026",
         parkingInfo: extra.parkingInfo,
       },
       { name: DEMO_ORG.host, phone: DEMO_ORG.hostPhone },
@@ -99,7 +139,7 @@ export async function getDemoState(): Promise<DemoState> {
   g.__fjordlyAutomationDemo = state;
 
   // Historikk: «kjør» de siste 14 dagene slik at loggen og tellerne ser levende ut.
-  const ctx = demoContext(guides.books);
+  const ctx = await demoRepoContext(guides.books);
   const plan = planDue(seed.automations, ctx, { now, lookbackMs: 14 * 86_400_000 });
   const sink = demoSink(automations);
   const runs = [];

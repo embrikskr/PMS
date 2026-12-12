@@ -40,7 +40,7 @@ select cron.schedule('fjordly-automations', '*/10 * * * *', $$
 $$);
 ```
 
-Uten Supabase (demomodus) ligger alt i minnet, seedet med oppskriftene og 14 dager historikk.
+Uten Supabase (demomodus) leser motoren fra det felles datalaget (`DemoRepo` i `src/lib/data`), og oppgaver og meldinger den lager havner der (synlige under Oppgaver og Innboks). Automasjoner, kjørelogg og guider ligger i minnet, seedet med oppskriftene og 14 dagers historikk. I live-modus leser motoren direkte fra Supabase (`supabase-live.ts`), fordi den trenger felt Repo ikke har (tidssone, booket/avbestilt-tidspunkt, fullført-tidspunkt).
 
 ### UI
 
