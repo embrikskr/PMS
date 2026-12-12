@@ -47,7 +47,7 @@ function Guests() {
               <tbody>
                 {list.map((x) => (
                   <tr key={x.id} onClick={() => setSel(x.id)} className={clsx("cursor-pointer border-b border-sand-100", x.id === g.id ? "bg-fjord-50" : "hover:bg-sand-50")}>
-                    <td className="px-4 py-3"><div className="flex items-center gap-3"><Avatar name={x.name} color={x.avatar} size={32} /><div><p className="font-medium">{x.name}</p><p className="text-xs text-muted">{x.email}</p></div></div></td>
+                    <td className="px-4 py-3"><div className="flex items-center gap-3"><Avatar name={x.name} color={x.avatar} size={32} /><div><Link href={`/app/gjester/${x.id}`} onClick={(e) => e.stopPropagation()} className="font-medium hover:underline">{x.name}</Link><p className="text-xs text-muted">{x.email}</p></div></div></td>
                     <td className="px-4 py-3">{x.flag} {x.country}</td>
                     <td className="px-4 py-3 tabular-nums">{x.stays}</td>
                     <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{x.tags.map((t) => <Badge key={t} tone="fjord">{t}</Badge>)}</div></td>
@@ -64,7 +64,7 @@ function Guests() {
             <div className="flex items-center gap-4">
               <Avatar name={g.name} color={g.avatar} size={56} />
               <div>
-                <p className="font-display text-xl font-semibold">{g.name}</p>
+                <Link href={`/app/gjester/${g.id}`} className="font-display text-xl font-semibold hover:underline">{g.name}</Link>
                 <p className="text-sm text-muted">{g.flag} {g.country} · språk {g.language.toUpperCase()}</p>
               </div>
             </div>
@@ -73,6 +73,7 @@ function Guests() {
               <div className="rounded-xl bg-sand-50 p-3"><p className="text-lg font-semibold">{Math.round(g.totalSpent / 1000)}k</p><p className="text-[11px] text-muted">kr totalt</p></div>
               <div className="rounded-xl bg-sand-50 p-3"><p className="flex items-center justify-center gap-1 text-lg font-semibold"><Star className="h-4 w-4 fill-sol-400 text-sol-400" />{g.rating}</p><p className="text-[11px] text-muted">vertsvurdering</p></div>
             </div>
+            <Link href={`/app/gjester/${g.id}`} className="mt-3 inline-block text-xs font-medium text-fjord-600 hover:underline">Åpne hele profilen →</Link>
             <ul className="mt-4 space-y-2 text-sm">
               <li className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted" />{g.email}</li>
               <li className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted" />{g.phone}</li>

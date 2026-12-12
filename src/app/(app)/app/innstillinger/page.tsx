@@ -60,7 +60,7 @@ export default function SettingsPage() {
 
           {s === "team" && (
             <Card>
-              <CardHeader title="Team" subtitle="Gi renholdere, vaktmestere og eiere akkurat den tilgangen de trenger" action={<Button size="sm" variant="primary"><Plus className="h-3.5 w-3.5" />Inviter</Button>} />
+              <CardHeader title="Team" subtitle="Gi renholdere, vaktmestere og eiere akkurat den tilgangen de trenger" action={<Link href="/app/innstillinger/team"><Button size="sm" variant="primary"><Plus className="h-3.5 w-3.5" />Inviter og styr roller</Button></Link>} />
               <ul className="divide-y divide-sand-100 px-5 pb-3">
                 {team.map((m) => (
                   <li key={m.id} className="flex items-center gap-3 py-3">

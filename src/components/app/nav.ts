@@ -21,6 +21,10 @@ import {
   MountainSnow,
   Fingerprint,
   Handshake,
+  FileSpreadsheet,
+  Plug,
+  Scale,
+  FilePen,
   type LucideIcon,
 } from "lucide-react";
 
@@ -43,6 +47,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
       { href: "/app/hytte", label: "Hyttedrift", icon: MountainSnow },
       { href: "/app/smartlas", label: "Smartlås", icon: KeyRound },
       { href: "/app/id-verifisering", label: "ID-sjekk", icon: Fingerprint },
+      { href: "/app/avtaler", label: "Avtaler og depositum", icon: FilePen },
     ],
   },
   {
@@ -61,6 +66,8 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
       { href: "/app/eiere", label: "Eiere", icon: Handshake },
       { href: "/app/betalinger", label: "Betalinger", icon: CreditCard },
       { href: "/app/innsikt", label: "Innsikt", icon: BarChart3 },
+      { href: "/app/rapporter", label: "Rapporter", icon: FileSpreadsheet },
+      { href: "/app/regler", label: "Regler og registrering", icon: Scale },
     ],
   },
   {
@@ -70,6 +77,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
       { href: "/app/direktebooking", label: "Direktebooking", icon: Globe },
       { href: "/app/automatisering", label: "Automatisering", icon: Workflow },
       { href: "/app/guidebok", label: "Gjesteguide", icon: BookOpen },
+      { href: "/app/integrasjoner", label: "Integrasjoner", icon: Plug },
     ],
   },
 ];
