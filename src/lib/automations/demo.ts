@@ -8,14 +8,14 @@ import { executeRun, planDue, skippedRun, type AutomationSink } from "./engine";
 import { MemoryAutomationStore, newId, seedFromPresets } from "./memory-store";
 import { contextFromApp, TASK_KIND_TO_APP, type AppData } from "./source";
 import { DemoRepo } from "@/lib/data/demo";
+import { DEMO_ORG_ID } from "@/lib/ops/source";
 import type { AutomationContext, AutoProperty } from "./types";
 
-export const DEMO_ORG = { id: "demo-org", name: "Fjordly Utleie", host: "Embrik", hostPhone: "+47 900 00 001" };
+export const DEMO_ORG = { id: DEMO_ORG_ID, name: "Fjordly Utleie", host: "Embrik", hostPhone: "+47 900 00 001" };
 
 const EXTRA: Record<string, Partial<AutoProperty>> = {};
-demo.properties.forEach((p, i) => {
+demo.properties.forEach((p) => {
   EXTRA[p.id] = {
-    doorCode: String(4000 + ((i * 1373) % 5999)),
     parkingInfo: p.type === "Leilighet" ? "Nærmeste parkeringshus ligger 300 meter unna (ca. 250 kr per døgn)." : "Gratis parkering for to biler ved hytta.",
   };
 });

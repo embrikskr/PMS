@@ -250,3 +250,23 @@ describe("vanlige ord, tekst", async () => {
     expect(d.actions[0]).toMatchObject({ body: "Hei {{guest.first_name}}!\n\n[Skriv veibeskrivelse her]\n\nHilsen {{host.name}}" });
   });
 });
+
+describe("dynamiske variabler", () => {
+  it("henter dørkode ved sending og bruker plassholder i forhåndsvisning", async () => {
+    const a = automation({ actions: [{ type: "send_message", medium: "sms", body: "Kode: {{property.door_code}} Butikk: {{booking.addon_url}}" }] });
+    const c = ctx();
+    const [run] = planDue([a], c, { now: NOW }).due;
+    const { log, sink } = recordingSink();
+    const calls: boolean[] = [];
+    sink.resolveVariables = async (keys, _run, o) => {
+      calls.push(o.dryRun);
+      expect(keys).toEqual(["property.door_code", "booking.addon_url"]);
+      return o.dryRun ? { "property.door_code": "[kode]", "booking.addon_url": "https://x/tillegg/t" } : { "property.door_code": "Dør: 123456", "booking.addon_url": "https://x/tillegg/t" };
+    };
+    const dry = await executeRun(run, c, sink, { now: NOW, dryRun: true, newId: () => "r" });
+    expect(dry.results[0].detail).toBe("Kode: [kode] Butikk: https://x/tillegg/t");
+    await executeRun(run, c, sink, { now: NOW, newId: () => "r" });
+    expect(log).toEqual(["msg:Kode: Dør: 123456 Butikk: https://x/tillegg/t"]);
+    expect(calls).toEqual([true, false]);
+  });
+});

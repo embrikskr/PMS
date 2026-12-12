@@ -7,9 +7,10 @@ import { getCurrentOrg, canManage } from "@/lib/auth";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, siteUrl } from "@/lib/supabase/env";
 import { personalizeWithAi } from "./ai";
-import { demoRepoContext, demoRepoSink, getDemoState } from "./demo";
+import { DEMO_ORG, demoRepoContext, demoRepoSink, getDemoState } from "./demo";
 import { DEFAULT_LOOKBACK_MS, executeRun, planDue, planUpcoming, skippedRun, type AutomationSink } from "./engine";
 import { newId } from "./memory-store";
+import { withDynamicVariables } from "./dynamic";
 import type { AutomationStore } from "./store";
 import { SupabaseAutomationStore } from "./supabase-store";
 import { loadLiveContext, SupabaseSink, type Deliver } from "./supabase-live";
@@ -41,11 +42,11 @@ export async function getAutomationService(): Promise<AutomationService | null> 
     const state = await getDemoState();
     return {
       mode: "demo",
-      orgId: "demo-org",
+      orgId: DEMO_ORG.id,
       canEdit: true,
       store: state.automations,
       loadContext: () => demoRepoContext(state.guides.books),
-      sink: demoRepoSink(state.automations),
+      sink: withDynamicVariables(demoRepoSink(state.automations), DEMO_ORG.id),
     };
   }
   const current = await getCurrentOrg();
@@ -58,7 +59,7 @@ export async function getAutomationService(): Promise<AutomationService | null> 
     canEdit: canManage(current.role),
     store: new SupabaseAutomationStore(db, orgId, db, current.user.id),
     loadContext: (now, lookbackMs = DEFAULT_LOOKBACK_MS) => loadLiveContext(db, orgId, { now, lookbackMs, siteUrl: siteUrl() }),
-    sink: new SupabaseSink(db, orgId, (text, run) => personalizeWithAi(text, run, orgId), inboxDeliver(orgId)),
+    sink: withDynamicVariables(new SupabaseSink(db, orgId, (text, run) => personalizeWithAi(text, run, orgId), inboxDeliver(orgId)), orgId),
   };
 }
 
@@ -113,7 +114,7 @@ export async function runCron(now = new Date()): Promise<RunSummary[]> {
             orgId,
             store: new SupabaseAutomationStore(admin, orgId),
             loadContext: (n, lookbackMs = DEFAULT_LOOKBACK_MS) => loadLiveContext(admin, orgId, { now: n, lookbackMs, siteUrl: siteUrl() }),
-            sink: new SupabaseSink(admin, orgId, (text, run) => personalizeWithAi(text, run, orgId), inboxDeliver(orgId)),
+            sink: withDynamicVariables(new SupabaseSink(admin, orgId, (text, run) => personalizeWithAi(text, run, orgId), inboxDeliver(orgId)), orgId),
           },
           now,
         ),

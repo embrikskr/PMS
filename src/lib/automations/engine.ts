@@ -9,7 +9,7 @@
  */
 import { checkConditions } from "./conditions";
 import { timeTriggerDueAt } from "./schedule";
-import { renderTemplate } from "./variables";
+import { DYNAMIC_VARIABLES, renderTemplate, usedVariables } from "./variables";
 import type {
   Action,
   ActionResult,
@@ -222,6 +222,11 @@ export interface AutomationSink {
   createTask(t: SinkTask): Promise<{ ref?: string | null }>;
   notify(n: SinkNotification): Promise<{ ref?: string | null }>;
   addTag(target: "guest" | "booking", id: string, tag: string): Promise<void>;
+  /**
+   * Valgfri: verdier for variabler som må hentes ved sending (dørkode, ID-lenke, tilleggsbutikk).
+   * Ved dryRun skal den ikke ha bivirkninger.
+   */
+  resolveVariables?(keys: string[], run: PlannedRun, opts: { dryRun: boolean }): Promise<Record<string, string | undefined>>;
   /** Valgfri AI-tilpasning (oversett/personaliser). Returnerer teksten uendret hvis AI ikke er satt opp. */
   personalize?(text: string, run: PlannedRun): Promise<string>;
 }
@@ -252,7 +257,9 @@ async function executeAction(action: Action, run: PlannedRun, ctx: AutomationCon
   switch (action.type) {
     case "send_message": {
       if (!run.booking && !run.message) return { type: action.type, ok: false, detail: "Ingen booking eller samtale å sende til" };
-      const r = renderTemplate(action.body, rctx);
+      const dynamic = usedVariables(action.body).filter((k) => DYNAMIC_VARIABLES.has(k));
+      const extra = dynamic.length && sink.resolveVariables ? await sink.resolveVariables(dynamic, run, { dryRun }) : {};
+      const r = renderTemplate(action.body, rctx, extra);
       if (r.unknown.length) return { type: action.type, ok: false, detail: `Ukjente variabler: ${r.unknown.join(", ")}` };
       let body = r.text;
       if (action.aiPersonalize && sink.personalize && !dryRun) body = await sink.personalize(body, run);

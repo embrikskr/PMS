@@ -39,3 +39,23 @@ describe("demo mot felles datalag", () => {
     expect(tasks.some((t) => t.bookingId === booking.id && t.title === `Sjekk ${props[0].name}`)).toBe(true);
   });
 });
+
+describe("dørkode i demo", () => {
+  it("henter ekte kode fra låsemodulen for en kommende booking", async () => {
+    const { resolveDynamicVariables } = await import("./dynamic");
+    const { DEMO_ORG } = await import("./demo");
+    const state = await getDemoState();
+    const ctx = await demoRepoContext(state.guides.books);
+    const upcoming = ctx.bookings.filter((b) => b.status === "confirmed" && b.checkIn > new Date().toISOString().slice(0, 10));
+    let found = "";
+    for (const b of upcoming.slice(0, 15)) {
+      const v = await resolveDynamicVariables(DEMO_ORG.id, ["property.door_code", "booking.addon_url"], { automation: {} as Automation, booking: b, dueAt: new Date(), dedupeKey: "x" }, { dryRun: false });
+      expect(v["booking.addon_url"]).toMatch(/\/tillegg\//);
+      if (v["property.door_code"]) {
+        found = v["property.door_code"];
+        break;
+      }
+    }
+    expect(found).toMatch(/\d{4,}/);
+  });
+});

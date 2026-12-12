@@ -41,7 +41,7 @@ export const PRESETS: Preset[] = [
         medium: "channel",
         aiPersonalize: true,
         body:
-          "Hei {{guest.first_name}}, nå nærmer det seg!\n\nInnsjekk er fra kl. {{booking.check_in_time}} på {{booking.check_in}}.\n{{property.access_instructions}}\n\nAlt du trenger å vite om {{property.name}} (Wi-Fi, parkering, tips i nærområdet) finner du her: {{property.guidebook_url}}\n\nGod tur!",
+          "Hei {{guest.first_name}}, nå nærmer det seg!\n\nInnsjekk er fra kl. {{booking.check_in_time}} på {{booking.check_in}}.\n{{property.access_instructions}}\n\nDørkode:\n{{property.door_code}}\n\nAlt du trenger å vite om {{property.name}} (Wi-Fi, parkering, tips i nærområdet) finner du her: {{property.guidebook_url}}\n\nGod tur!",
       },
     ],
   },
@@ -58,7 +58,7 @@ export const PRESETS: Preset[] = [
         type: "send_message",
         medium: "sms",
         body:
-          "Velkommen til {{property.name}} i dag, {{guest.first_name}}! Wi-Fi: {{property.wifi_name}} / {{property.wifi_password}}. Parkering: {{property.parking}} Gjesteguide: {{property.guidebook_url}}",
+          "Velkommen til {{property.name}} i dag, {{guest.first_name}}! Wi-Fi: {{property.wifi_name}} / {{property.wifi_password}}. Parkering: {{property.parking}} Gjesteguide: {{property.guidebook_url}} Ved, sengetøy eller sen utsjekk? Bestill her: {{booking.addon_url}}",
       },
     ],
   },

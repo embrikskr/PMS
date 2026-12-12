@@ -12,7 +12,9 @@ En automasjon er **trigger → betingelser → handlinger**.
 | Handlinger | `send_message` (kanal/e-post/SMS, AI-tilpasning, utkast til godkjenning), `create_task` (vask osv., fast renholder, frist relativt til inn/utsjekk), `notify` (app/SMS/e-post), `add_tag` |
 
 Meldinger bruker variabler som `{{guest.first_name}}`, `{{booking.check_in}}`, `{{property.wifi_password}}` og
-`{{property.guidebook_url}}` (full liste i `variables.ts`). Mangler en verdi for en booking, legges meldingen som
+`{{property.guidebook_url}}` (full liste i `variables.ts`). Tre hentes først ved sending (`dynamic.ts`):
+`{{property.door_code}}` (låsekode fra `src/lib/locks`; krever verten ID-sjekk først, kommer BankID-lenken i stedet),
+`{{guest.verification_url}}` (ID-sjekk) og `{{booking.addon_url}}` (tilleggsbutikken). I forhåndsvisning vises plassholdere. Mangler en verdi for en booking, legges meldingen som
 utkast i innboksen i stedet for å sendes. Ukjente variabler stopper kjøringen og vises i kjøreloggen.
 
 ### Kjøremodell

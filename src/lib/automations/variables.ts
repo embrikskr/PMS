@@ -32,10 +32,12 @@ export const VARIABLES: VariableDef[] = [
   { key: "property.address", label: "Adresse", group: "Eiendom", example: "Fjordvegen 12, Balestrand" },
   { key: "property.wifi_name", label: "Wi-Fi-navn", group: "Eiendom", example: "Fjordhytta" },
   { key: "property.wifi_password", label: "Wi-Fi-passord", group: "Eiendom", example: "sogn2026" },
-  { key: "property.door_code", label: "Dørkode", group: "Eiendom", example: "4721" },
+  { key: "property.door_code", label: "Dørkode", group: "Eiendom", example: "Inngangsdør: 472190 (gyldig 18.12 16:00–20.12 11:00)" },
   { key: "property.access_instructions", label: "Innsjekkinstruks", group: "Eiendom", example: "Nøkkelboks til venstre for døra." },
   { key: "property.parking", label: "Parkering", group: "Eiendom", example: "Gratis parkering ved hytta." },
   { key: "property.guidebook_url", label: "Lenke til gjesteguide", group: "Eiendom", example: "https://fjordly.no/guide/abc123" },
+  { key: "booking.addon_url", label: "Lenke til tilleggsbutikk", group: "Booking", example: "https://fjordly.no/tillegg/abc123" },
+  { key: "guest.verification_url", label: "Lenke til ID-sjekk (BankID)", group: "Gjest", example: "https://fjordly.no/id/abc123" },
   { key: "host.name", label: "Vertens navn", group: "Vert", example: "Embrik" },
   { key: "host.company", label: "Firmanavn", group: "Vert", example: "Fjordly Utleie" },
 ];
@@ -116,8 +118,12 @@ export interface RenderResult {
   unknown: string[];
 }
 
-export function renderTemplate(template: string, ctx: RenderContext): RenderResult {
-  const values = variableValues(ctx);
+/** Variabler som hentes ved sending (låser, ID-sjekk, tilleggsbutikk), ikke fra konteksten. */
+export const DYNAMIC_VARIABLES = new Set(["property.door_code", "booking.addon_url", "guest.verification_url"]);
+
+export function renderTemplate(template: string, ctx: RenderContext, extra: Record<string, string | undefined> = {}): RenderResult {
+  const values: Record<string, string | undefined> = { ...variableValues(ctx), "booking.addon_url": undefined, "guest.verification_url": undefined };
+  for (const [k, v] of Object.entries(extra)) if (v !== undefined) values[k] = v;
   const missing = new Set<string>();
   const unknown = new Set<string>();
   const text = template.replace(VAR_RE, (whole, key: string) => {
