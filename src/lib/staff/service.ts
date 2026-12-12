@@ -3,6 +3,7 @@
  * Tilgang med en personlig, signert lenke (ingen innlogging, slik Hostaway og Uplisting gjør det),
  * så eksterne vaskebyråer slipper egen konto. Lenken gir bare tilgang til egne oppgaver.
  */
+import { demoAuthAllowed } from "@/lib/demo-mode";
 import { randomUUID } from "node:crypto";
 import type { Task } from "@/lib/app/types";
 import { cleanerCodeForBooking } from "@/lib/locks/service";
@@ -58,7 +59,7 @@ export function staffSession(token: string | null | undefined): StaffSession | n
 }
 
 /** Demo uten lenke (bare utenfor produksjon): velg person fra teamet. */
-export const staffDemoAllowed = () => process.env.NODE_ENV !== "production" || process.env.FJORDLY_ALLOW_DEMO_AUTH === "on";
+export const staffDemoAllowed = () => demoAuthAllowed();
 
 export async function myTasks(s: StaffSession) {
   const today = source.today();

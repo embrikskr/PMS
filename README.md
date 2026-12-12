@@ -36,6 +36,8 @@ npm run dev
 - Ruter: `/logg-inn`, `/registrer`, `/glemt-passord`, `/tilbakestill-passord`, `/kom-i-gang`,
   `/invitasjon/[token]`, `/auth/callback`, `/auth/confirm`. Middleware beskytter `/app/**`.
 - Uten `.env.local` kjører appen i demomodus: `/app` er åpen og innlogging viser en melding.
+  Det gjelder også en produksjonsbygg uten Supabase-nøkler (f.eks. en Vercel-forhåndsvisning):
+  hele appen, også betaling, smartlås, hytte og renholder-lenker, kjører da på demodata.
 
 ```bash
 cp .env.example .env.local        # fyll inn Supabase-nøkler
