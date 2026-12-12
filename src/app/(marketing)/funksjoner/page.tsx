@@ -19,7 +19,7 @@ export default function FeaturesPage() {
         title="Tolv moduler som snakker sammen."
         text="Tolv moduler som henger sammen, slik at en booking på Airbnb automatisk blir til en velkomstmelding, en vaskeoppgave og en linje i eieroppgjøret."
       >
-        <Button href="/registrer" size="lg" arrow>Prøv gratis</Button>
+        <Button href="/registrer" size="lg" arrow>Kom i gang</Button>
         <Button href="/demo" size="lg" variant="secondary">Bestill demo</Button>
       </PageHero>
 

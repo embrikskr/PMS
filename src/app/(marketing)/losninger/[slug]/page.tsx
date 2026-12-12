@@ -25,7 +25,7 @@ export default async function SolutionPage({ params }: Props) {
   return (
     <>
       <PageHero eyebrow={s.name} title={s.title} text={s.intro} photo={s.photo}>
-        <Button href="/registrer" size="lg" arrow>Prøv gratis</Button>
+        <Button href="/registrer" size="lg" arrow>Kom i gang</Button>
         <Button href="/demo" size="lg" variant="secondary">Snakk med oss</Button>
       </PageHero>
 

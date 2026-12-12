@@ -24,7 +24,7 @@ const plans: Plan[] = [
     who: "1–3 enheter",
     price: 149,
     text: "For deg som leier ut én til tre enheter, enten det er leiligheter, feriehus eller hytter.",
-    cta: "Prøv gratis",
+    cta: "Kom i gang",
     href: "/registrer?pakke=start",
     features: ["Kalendersynk med Airbnb, Booking.com og Vrbo", "Multikalender", "Felles innboks og automatiske meldinger", "Digital gjesteguide", "Los foreslår svar til gjestene", "Support på e-post"],
   },

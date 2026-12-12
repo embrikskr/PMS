@@ -19,22 +19,21 @@ export default function Home() {
       <section className="relative overflow-hidden">
         <Container className="relative grid items-center gap-14 pt-12 pb-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16 lg:pt-16 lg:pb-12">
           <div>
-            <p className="text-sm font-medium text-fjord-600">PMS for korttidsutleie av leiligheter, feriehus og hytter</p>
+            <p className="text-sm font-medium text-fjord-600">Property management system for korttidsutleie av leiligheter, feriehus og hytter</p>
             <h1 className="mt-5 font-display text-5xl leading-[1.02] font-semibold tracking-tight text-balance text-fjord-900 sm:text-6xl">
               Utleiesystemet laget for Norden.
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-relaxed text-pretty text-muted sm:text-xl">
-              Fjordly samler bookingene fra Airbnb, Booking.com og Vrbo i én kalender, svarer gjestene for deg og tar betalt med Vipps.
+              Fjordly samler bookingene fra Airbnb, Booking.com og flere andre plattformer i én kalender, svarer gjestene for deg og tar seg av vask, betaling og alt det andre du trenger.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <Button href="/registrer" size="lg" arrow>
-                Prøv gratis i 30 dager
+                Kom i gang
               </Button>
               <Button href="/demo" size="lg" variant="ghost">
                 eller book en demo
               </Button>
             </div>
-            <p className="mt-6 text-sm text-muted">Du trenger ikke betalingskort for å prøve.</p>
           </div>
           <div className="relative pb-16 sm:pb-24">
             <ProductMock />

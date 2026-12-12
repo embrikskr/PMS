@@ -4,7 +4,7 @@ import { faqs as defaultFaqs } from "@/lib/marketing/content";
 
 export function CtaBand({
   title = "Klar for en roligere sesong?",
-  text = "Prøv Fjordly gratis i 30 dager. Vi hjelper deg med oppsettet hvis du vil.",
+  text = "Opprett konto på et par minutter. Vi hjelper deg med oppsettet hvis du vil.",
 }: {
   title?: string;
   text?: string;
@@ -17,7 +17,7 @@ export function CtaBand({
           <p className="mx-auto mt-5 max-w-xl text-lg text-fjord-100">{text}</p>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             <Button href="/registrer" variant="light" size="lg" arrow>
-              Start gratis prøveperiode
+              Kom i gang
             </Button>
             <Button href="/demo" variant="secondary" size="lg" className="!border-white/20 !bg-white/5 !text-white hover:!bg-white/10">
               Bestill demo

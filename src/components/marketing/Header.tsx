@@ -90,7 +90,7 @@ export function Header() {
             Bestill demo
           </Link>
           <Link href="/registrer" className="rounded-lg bg-fjord-800 px-4 py-2 text-sm font-medium text-white hover:bg-fjord-700">
-            Prøv gratis
+            Kom i gang
           </Link>
         </div>
 
@@ -182,7 +182,7 @@ export function Header() {
             ]}
           />
           <div className="mt-6 grid gap-3">
-            <Link href="/registrer" className="rounded-lg bg-fjord-800 px-4 py-3 text-center font-medium text-white">Prøv gratis i 30 dager</Link>
+            <Link href="/registrer" className="rounded-lg bg-fjord-800 px-4 py-3 text-center font-medium text-white">Kom i gang</Link>
             <Link href="/logg-inn" className="rounded-lg border border-fjord-800/15 bg-white px-4 py-3 text-center font-medium text-fjord-800">Logg inn</Link>
           </div>
         </div>

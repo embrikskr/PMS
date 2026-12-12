@@ -38,7 +38,7 @@ export default async function FeaturePage({ params }: Props) {
             <h1 className="mt-5 font-display text-4xl leading-[1.05] font-semibold tracking-tight text-balance text-fjord-900 sm:text-6xl">{f.tagline}</h1>
             <p className="mt-6 text-lg leading-relaxed text-muted sm:text-xl">{f.summary}</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button href="/registrer" size="lg" arrow>Prøv gratis</Button>
+              <Button href="/registrer" size="lg" arrow>Kom i gang</Button>
               <Button href="/demo" size="lg" variant="secondary">Se det i en demo</Button>
             </div>
           </div>
