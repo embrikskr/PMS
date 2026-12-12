@@ -7,7 +7,7 @@ const base = "https://fjordly.no";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const pages = [
-    "", "/funksjoner", "/ai", "/priser", "/integrasjoner", "/kunder", "/bytt", "/om-oss", "/kontakt", "/demo",
+    "", "/funksjoner", "/ai", "/priser", "/integrasjoner", "/bytt", "/om-oss", "/kontakt", "/demo",
     "/blogg", "/hjelp", "/partnere", "/karriere", "/sikkerhet", "/personvern", "/vilkar", "/informasjonskapsler",
   ];
   return [

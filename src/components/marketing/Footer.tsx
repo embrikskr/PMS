@@ -31,7 +31,6 @@ function footerGroups(t: Messages) {
       links: [
         { href: "/blogg", name: n.blog },
         { href: "/hjelp", name: n.help },
-        { href: "/kunder", name: n.pilot },
         { href: "/partnere", name: n.partners },
         { href: "/demo", name: t.common.bookDemo },
       ],

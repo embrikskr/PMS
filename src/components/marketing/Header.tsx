@@ -27,7 +27,6 @@ export function Header() {
   const resources = [
     { href: "/blogg", name: t.nav.blog, text: t.nav.blogText },
     { href: "/hjelp", name: t.nav.help, text: t.nav.helpText },
-    { href: "/kunder", name: t.nav.pilot, text: t.nav.pilotText },
     { href: "/bytt", name: t.nav.switch, text: t.nav.switchText },
     { href: "/partnere", name: t.nav.partners, text: t.nav.partnersText },
     { href: "/sikkerhet", name: t.nav.security, text: t.nav.securityText },

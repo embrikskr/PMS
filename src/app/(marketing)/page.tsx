@@ -212,28 +212,6 @@ export default async function Home() {
         </Container>
       </section>
 
-      {/* BILDE-BÅND MED SITAT (pilotprogram) */}
-      <section className="relative isolate overflow-hidden">
-        <Photo name="harbourHouses" rounded={false} className="absolute inset-0 -z-10" sizes="100vw" />
-        <div className="absolute inset-0 -z-10 bg-fjord-950/70" aria-hidden />
-        <Container className="py-28 sm:py-36">
-          <div className="max-w-2xl text-white">
-            <Eyebrow className="text-sol-300">{h.pilotEyebrow}</Eyebrow>
-            <h2 className="mt-4 font-display text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-              {h.pilotTitle}
-            </h2>
-            <p className="mt-6 text-lg leading-relaxed text-fjord-100">
-              {h.pilotText}
-            </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Button href="/kunder" variant="light" size="lg" arrow>
-                {h.pilotCta}
-              </Button>
-            </div>
-          </div>
-        </Container>
-      </section>
-
       {/* INTEGRASJONER */}
       <section className="py-24 sm:py-32">
         <Container className="grid items-center gap-14 lg:grid-cols-[0.9fr_1.1fr]">
