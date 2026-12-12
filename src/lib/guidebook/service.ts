@@ -7,7 +7,8 @@ import { getDemoState } from "@/lib/automations/demo";
 import { fetchPublicGuidebook, SupabaseGuidebookStore } from "./supabase-store";
 import type { GuidebookStore, PublicGuidebook } from "./types";
 import { DEMO_ORG } from "@/lib/automations/demo";
-import * as demo from "@/lib/app/data";
+import { img } from "@/lib/app/data";
+import { DemoRepo } from "@/lib/data/demo";
 import type { PropertyLike } from "./defaults";
 
 export interface GuidebookService {
@@ -30,8 +31,9 @@ export async function getGuidebookService(): Promise<GuidebookService | null> {
       store: state.guides,
       host: { name: DEMO_ORG.host, phone: DEMO_ORG.hostPhone },
       shareUrl: (t) => `${base}/guide/${t}`,
+      // Felles datalag: eiendommer lagt til i demoen får også guide.
       properties: async () =>
-        demo.properties.map((p) => ({
+        (await new DemoRepo().listProperties()).map((p) => ({
           id: p.id,
           name: p.name,
           city: p.city,
@@ -40,8 +42,11 @@ export async function getGuidebookService(): Promise<GuidebookService | null> {
           checkOutTime: p.checkOutTime,
           lockType: p.lockType,
           amenities: p.amenities,
-          image: demo.img(p.images[0], 1600),
-          wifiName: p.nickname,
+          image: p.images[0] ? (p.images[0].startsWith("http") ? p.images[0] : img(p.images[0], 1600)) : null,
+          wifiName: p.wifiName ?? p.nickname,
+          wifiPassword: p.wifiPassword,
+          accessInstructions: p.accessInstructions,
+          houseRules: p.houseRules,
         })),
     };
   }
@@ -89,7 +94,7 @@ export const getPublicGuidebook = cache(async function getPublicGuidebook(token:
     const g = state.guides.getByToken(token);
     if (!g || !g.published) return null;
     g.viewCount += 1;
-    const p = demo.properties.find((x) => x.id === g.propertyId);
+    const p = await new DemoRepo().getProperty(g.propertyId);
     return {
       title: g.title,
       intro: g.intro,
