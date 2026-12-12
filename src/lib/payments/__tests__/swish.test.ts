@@ -33,7 +33,15 @@ describe("Swish", () => {
   });
   it("viser Swish (og ikke Vipps) for SEK i demo", () => {
     const acc = { organizationId: "o" } as PaymentAccount;
-    expect(checkoutOptions(acc, "SEK").map((o) => o.choice)).toEqual(["swish", "stripe"]);
-    expect(checkoutOptions(acc, "NOK").map((o) => o.choice)).toEqual(["vipps", "stripe"]);
+    expect(checkoutOptions(acc, "SEK", true).map((o) => o.choice)).toEqual(["swish", "stripe"]);
+    expect(checkoutOptions(acc, "NOK", true).map((o) => o.choice)).toEqual(["vipps", "stripe"]);
+  });
+});
+
+describe("checkoutOptions uten mobilbetaling", () => {
+  it("viser bare kort når Vipps og Swish er slått av", () => {
+    const acc = { organizationId: "o" } as PaymentAccount;
+    expect(checkoutOptions(acc, "SEK", false).map((o) => o.choice)).toEqual(["stripe"]);
+    expect(checkoutOptions(acc, "NOK", false).map((o) => o.choice)).toEqual(["stripe"]);
   });
 });

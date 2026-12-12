@@ -26,7 +26,7 @@ describe("betalingsflyt i demomodus", () => {
     expect(p.quote.lodgingTax?.amount).toBe(75_00);
     expect(p.amount).toBe(2240_00 + 560_00 + 84_00);
 
-    const { redirectUrl } = await startCheckout(p.id, "vipps");
+    const { redirectUrl } = await startCheckout(p.id, "stripe");
     expect(redirectUrl).toContain(`/betal/${p.id}/demo`);
 
     const paid = await completeDemoPayment(p.id, true);
@@ -55,12 +55,12 @@ describe("betalingsflyt i demomodus", () => {
     const p = await newPayment();
     await startCheckout(p.id, "stripe");
     await completeDemoPayment(p.id, true);
-    await expect(startCheckout(p.id, "vipps")).rejects.toThrow(/fullført/);
+    await expect(startCheckout(p.id, "stripe")).rejects.toThrow(/fullført/);
   });
 
   it("avbrutt forsøk åpner lenken igjen, så gjesten kan prøve på nytt", async () => {
     const p = await newPayment();
-    await startCheckout(p.id, "vipps");
+    await startCheckout(p.id, "stripe");
     const c = await completeDemoPayment(p.id, false);
     expect(c.status).toBe("requires_payment");
     await startCheckout(p.id, "stripe");

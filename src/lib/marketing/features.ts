@@ -130,7 +130,7 @@ export const features: Feature[] = [
     group: "gjester",
     highlights: [
       { title: "Klar på minutter", text: "Bilder, tekster og priser hentes fra annonsene du allerede har." },
-      { title: "Vipps, kort og faktura", text: "Gjestene betaler slik de er vant til i Norden." },
+      { title: "Kort, Apple Pay og Google Pay", text: "Trygg betaling via Stripe, rett på bookingsiden." },
       { title: "Rabattkoder og gavekort", text: "Gi faste gjester en grunn til å booke direkte neste gang." },
       { title: "Bygg inn på egen side", text: "Har du allerede en nettside? Lim inn bookingmodulen der." },
     ],
@@ -139,13 +139,13 @@ export const features: Feature[] = [
     slug: "betaling",
     icon: "payments",
     name: "Betaling og oppgjør",
-    tagline: "Vipps, MobilePay, Swish og kort, samlet.",
+    tagline: "Kortbetaling, depositum og oppgjør, samlet.",
     summary:
       "Ta betalt, hold depositum og lag oppgjør til eiere automatisk. Alle beløp kobles til riktig booking.",
     photo: "workspace",
     group: "okonomi",
     highlights: [
-      { title: "Nordiske betalingsmåter", text: "Vipps MobilePay i Norge, Danmark og Finland, Swish i Sverige, pluss kort via Stripe." },
+      { title: "Kortbetaling via Stripe", text: "Gjestene betaler med kort, Apple Pay eller Google Pay. Pengene går rett til kontoen din." },
       { title: "Depositum og skadedekning", text: "Reserver et beløp ved ankomst og frigjør det automatisk etter utsjekk." },
       { title: "Tillegg i bookingen", text: "Selg sengetøy, sen utsjekk, vedsekk eller el-billading som tillegg." },
       { title: "Klar for regnskap", text: "Eksport til Fiken, Tripletex og andre regnskapssystem, med riktig MVA." },

@@ -25,7 +25,7 @@ export default function AboutPage() {
             </p>
             <p>
               Her leier vi ut hytter med vedovn og badstue, leiligheter i byen i fellesferien og rorbuer til turister som kommer for nordlyset. Vi
-              betaler med Vipps og Swish, og vi vil at dataene våre skal bli i Europa.
+              har egne ferieuker og lokale avgifter, og vi vil at dataene våre skal bli i Europa.
             </p>
             <p>Fjordly er bygget for akkurat det, med AI i bunnen fra første dag.</p>
           </div>

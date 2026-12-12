@@ -112,18 +112,14 @@ const paths: Record<View, string> = {
 const kr = (n: number) => `${n.toLocaleString("nb-NO").replace(/ /g, " ")} kr`;
 
 /** Klikkbar forhåndsvisning av dashbordet med demodata. */
-export function ProductMock({ className }: { className?: string }) {
+export function ProductMock({ className, withGuide }: { className?: string; withGuide?: boolean }) {
   const { t } = useI18n();
   const m = t.mock;
   const [view, setView] = useState<View>("calendar");
   const guest = (g: string) => (g === "@berg" ? m.berg : g === "@hansen" ? m.hansen : g);
 
-  return (
-    <div className={clsx("relative min-w-0", className)}>
-      <p className="mb-3 flex items-center gap-1.5 text-xs font-medium text-fjord-600">
-        <MousePointerClick className="h-4 w-4" aria-hidden /> {m.hint}
-      </p>
-      <div className="overflow-hidden rounded-lg bg-white shadow-2xl shadow-fjord-950/25 ring-1 ring-fjord-900/10">
+  const app = (
+      <div className="flex min-w-0 flex-col overflow-hidden rounded-lg bg-white shadow-2xl shadow-fjord-950/25 ring-1 ring-fjord-900/10">
         {/* vindu */}
         <div className="flex items-center gap-2 border-b border-fjord-900/5 bg-sand-100 px-4 py-2.5">
           <span className="rounded-md bg-white px-3 py-0.5 text-[10px] text-muted ring-1 ring-fjord-900/5">
@@ -148,7 +144,7 @@ export function ProductMock({ className }: { className?: string }) {
             </button>
           ))}
         </div>
-        <div className="flex">
+        <div className="flex flex-1">
           {/* sidemeny */}
           <aside className="hidden w-40 shrink-0 border-r border-fjord-900/5 bg-fjord-950 p-3 text-fjord-100 sm:block">
             <div className="mb-5 flex items-center gap-2">
@@ -181,7 +177,7 @@ export function ProductMock({ className }: { className?: string }) {
             </div>
           </aside>
           {/* innhold */}
-          <div className="h-[340px] min-w-0 flex-1 overflow-hidden p-4" role="tabpanel">
+          <div className={clsx("min-w-0 flex-1 overflow-hidden p-4", withGuide ? "h-[380px] sm:p-5" : "h-[340px]")} role="tabpanel">
             {view === "overview" && <Overview guest={guest} />}
             {view === "calendar" && <CalendarView guest={guest} />}
             {view === "inbox" && <InboxView guest={guest} />}
@@ -191,15 +187,49 @@ export function ProductMock({ className }: { className?: string }) {
           </div>
         </div>
       </div>
+  );
 
-      {/* flytende varsel */}
-      <div className="absolute top-3 -right-3 hidden items-center gap-3 rounded-lg bg-white px-4 py-3 shadow-xl shadow-fjord-950/20 ring-1 ring-fjord-900/10 md:flex">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FF5B24] text-xs font-bold text-white">V</span>
-        <div>
-          <p className="text-xs font-semibold text-fjord-900">{m.paidVipps}</p>
-          <p className="text-[11px] text-muted">{m.berg} · 12 400 kr</p>
-        </div>
+  if (!withGuide)
+    return (
+      <div className={clsx("relative min-w-0", className)}>
+        <p className="mb-3 flex items-center gap-1.5 text-xs font-medium text-fjord-600">
+          <MousePointerClick className="h-4 w-4" aria-hidden /> {m.hint}
+        </p>
+        {app}
       </div>
+    );
+
+  return (
+    <div className={clsx("grid min-w-0 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]", className)}>
+      <div className="rounded-lg bg-sand-100 p-5 shadow-2xl shadow-fjord-950/20 ring-1 ring-fjord-900/5">
+        <p className="font-display text-xl font-semibold text-fjord-900">{m.guideTitle}</p>
+        <p className="mt-1 text-sm text-muted">{m.guideText}</p>
+        <ol className="mt-5 hidden space-y-1 lg:block">
+          {views.map((v, idx) => {
+            const Icon = icons[v];
+            return (
+              <li key={v}>
+                <button
+                  type="button"
+                  onClick={() => setView(v)}
+                  aria-pressed={view === v}
+                  className={clsx(
+                    "flex w-full items-start gap-3 rounded-md px-3 py-2 text-left transition-colors",
+                    view === v ? "bg-white shadow-sm ring-1 ring-fjord-900/5" : "hover:bg-white/60",
+                  )}
+                >
+                  <Icon className={clsx("mt-0.5 h-4 w-4 shrink-0", view === v ? "text-fjord-700" : "text-fjord-400")} aria-hidden />
+                  <span>
+                    <span className="block text-sm font-semibold text-fjord-900">{m.nav[idx]}</span>
+                    <span className="block text-xs text-muted">{m.guide[idx]}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+      {app}
     </div>
   );
 }

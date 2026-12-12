@@ -17,7 +17,7 @@ export default function DirectBookingPage() {
     <div>
       <PageHeader
         title="Direktebooking"
-        subtitle="Din egen bookingside uten provisjon. Gjestene betaler med Vipps, kort eller faktura."
+        subtitle="Din egen bookingside. Gjestene betaler med kort, Apple Pay eller Google Pay."
         actions={<><a href={`/book/${org.slug}`} target="_blank" rel="noreferrer"><Button><ExternalLink className="h-4 w-4" />Åpne siden</Button></a><Button variant="primary">Publiser endringer</Button></>}
       />
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
@@ -66,7 +66,6 @@ export default function DirectBookingPage() {
           <Card>
             <CardHeader title="Betaling" />
             <ul className="space-y-3 px-5 pb-5 text-sm">
-              <li className="flex items-center gap-3"><ChannelIcon channel="vipps" size={28} /><span className="flex-1">Vipps MobilePay</span><Toggle on label="Vipps" /></li>
               <li className="flex items-center gap-3"><ChannelIcon channel="stripe" size={28} /><span className="flex-1">Kort (Stripe)</span><Toggle on label="Kort" /></li>
               <li className="flex items-center gap-3"><span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#ffb3c7] text-[10px] font-bold">K.</span><span className="flex-1">Klarna – del opp betalingen</span><Toggle on={false} label="Klarna" /></li>
               <li className="flex items-center gap-3"><span className="flex h-7 w-7 items-center justify-center rounded-md bg-sand-100 text-[10px] font-bold">30%</span><span className="flex-1">Depositum ved booking</span><Badge tone="fjord">30 %</Badge></li>

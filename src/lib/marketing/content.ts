@@ -104,8 +104,6 @@ export const integrations: Integration[] = [
   { name: "Google Vacation Rentals", category: "Kanaler", icon: "google", text: "Vis enhetene dine i Google-søk.", status: "Kommer snart" },
   { name: "Tripadvisor", category: "Kanaler", icon: "tripadvisor", text: "Synkroniser kalender og anmeldelser.", status: "Kommer snart" },
   { name: "Hotels.com", category: "Kanaler", icon: "hotels", text: "Del av Expedia-tilkoblingen.", status: "Kommer snart" },
-  { name: "Vipps MobilePay", category: "Betaling", color: "#FF5B24", text: "Betaling med mobil i Norge, Danmark og Finland.", status: "Tilgjengelig" },
-  { name: "Swish", category: "Betaling", color: "#1E8A3C", text: "Svenske gjester betaler med Swish.", status: "Kommer snart" },
   { name: "Stripe", category: "Betaling", icon: "stripe", text: "Kortbetaling, depositum og utbetalinger.", status: "Tilgjengelig" },
   { name: "Klarna", category: "Betaling", icon: "klarna", text: "Del opp betalingen for lengre opphold.", status: "Kommer snart" },
   { name: "Google Kalender", category: "Kommunikasjon", icon: "googlecalendar", text: "Se bookinger og oppgaver i kalenderen din.", status: "Tilgjengelig" },
@@ -196,7 +194,7 @@ export const posts: Post[] = [
     photo: "stiltHouse",
     body: [
       { p: "En gjest som har vært hos deg før, og likte det, er den beste gjesten du kan få. Problemet er at de ofte booker via samme plattform igjen, og du betaler provisjon på nytt." },
-      { h: "En god egen nettside", p: "Gjestene må kunne finne deg. En enkel side med gode bilder, ledige datoer og trygg betaling med Vipps eller kort er nok." },
+      { h: "En god egen nettside", p: "Gjestene må kunne finne deg. En enkel side med gode bilder, ledige datoer og trygg kortbetaling er nok." },
       { h: "Gi en grunn til å komme tilbake", p: "Rabattkoder for tidligere gjester, tidlig tilgang til populære uker eller et gavekort er effektive, og koster mindre enn provisjonen." },
       { h: "Respekter plattformenes regler", p: "Ikke send lenker til egen side i meldinger på Airbnb. Bygg heller relasjonen gjennom en god opplevelse og en gjesteguide med din egen merkevare." },
     ],

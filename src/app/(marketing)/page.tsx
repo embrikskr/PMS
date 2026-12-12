@@ -3,7 +3,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { Button, Container, Eyebrow, Photo, SectionHeading } from "@/components/marketing/ui";
 import { ProductMock } from "@/components/marketing/ProductMock";
 import { AiDemo } from "@/components/marketing/AiDemo";
-import { ChannelStrip, BrandIcon, Wordmark } from "@/components/marketing/ChannelLogos";
+import { ChannelStrip, BrandIcon } from "@/components/marketing/ChannelLogos";
 import { FeatureIcon } from "@/components/marketing/FeatureIcon";
 import { CtaBand, Faq } from "@/components/marketing/sections";
 import { features } from "@/lib/marketing/features";
@@ -19,36 +19,42 @@ export default async function Home() {
   return (
     <>
       {/* HERO */}
-      <section className="relative overflow-hidden">
-        <Container className="relative grid grid-cols-1 items-center gap-14 pt-12 pb-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16 lg:pt-16 lg:pb-12">
-          <div>
-            <p className="text-sm font-medium text-fjord-600">{h.eyebrow}</p>
-            <h1 className="mt-5 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-balance break-words hyphens-auto text-fjord-900 sm:text-6xl">
+      <section className="relative isolate overflow-hidden bg-fjord-950">
+        <Photo name="modernLiving" rounded={false} priority sizes="100vw" className="absolute inset-0 -z-20 !bg-fjord-950" />
+        <div className="absolute inset-0 -z-10 bg-fjord-950/70" aria-hidden />
+        <Container className="pt-20 pb-40 sm:pt-28 sm:pb-48">
+          <div className="max-w-3xl">
+            <p className="text-sm font-medium text-sol-300">{h.eyebrow}</p>
+            <h1 className="mt-5 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-balance break-words hyphens-auto text-white sm:text-7xl">
               {h.title}
             </h1>
-            <p className="mt-7 max-w-xl text-lg leading-relaxed text-pretty text-muted sm:text-xl">
-              {h.lead}
-            </p>
+            <p className="mt-7 max-w-2xl text-lg leading-relaxed text-pretty text-fjord-100 sm:text-xl">{h.lead}</p>
             <div className="mt-9 flex flex-wrap items-center gap-3">
-              <Button href="/registrer" size="lg" arrow>
-                {t.common.getStarted}
-              </Button>
-              <Button href="/demo" size="lg" variant="ghost">
+              <Link
+                href="/registrer"
+                className="inline-flex items-center gap-2 rounded-lg bg-sol-400 px-6 py-3.5 text-base font-semibold text-fjord-950 transition-colors hover:bg-sol-300"
+              >
+                {t.common.getStarted} <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+              <Link
+                href="/demo"
+                className="inline-flex items-center rounded-lg px-6 py-3.5 text-base font-medium text-white ring-1 ring-white/40 transition-colors hover:bg-white/10"
+              >
                 {h.orDemo}
-              </Button>
+              </Link>
             </div>
           </div>
-          <div className="relative min-w-0">
-            <ProductMock />
+          <div className="mt-16 border-t border-white/15 pt-8">
+            <p className="text-sm text-fjord-200">{h.channels}</p>
+            <ChannelStrip mono light className="mt-5 !justify-start" />
           </div>
         </Container>
       </section>
 
-      {/* KANALER */}
-      <section className="border-y border-fjord-800/5 bg-white py-12">
+      {/* KLIKKBAR DEMO */}
+      <section className="relative -mt-28 pb-8 sm:-mt-32">
         <Container>
-          <p className="text-center text-sm font-medium text-muted">{h.channels}</p>
-          <ChannelStrip className="mt-8" />
+          <ProductMock withGuide />
         </Container>
       </section>
 
@@ -150,9 +156,6 @@ export default async function Home() {
               <div>
                 <dt className="flex flex-wrap items-center gap-x-3 font-semibold text-fjord-900">
                   {h.nordicPayments}
-                  <span className="text-sm">
-                    <Wordmark name="Vipps" color="#FF5B24" /> · <Wordmark name="MobilePay" color="#5A78FF" /> · <Wordmark name="Swish" color="#1E8A3C" />
-                  </span>
                 </dt>
                 <dd className="mt-1 leading-relaxed text-muted">{h.nordicPaymentsText}</dd>
               </div>

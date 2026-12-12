@@ -22,7 +22,7 @@ export default async function SiteLayout({ children, params }: { children: React
       </header>
       {children}
       <footer className="mt-16 border-t border-sand-200 py-8 text-center text-xs text-muted">
-        Trygg betaling med Vipps MobilePay og kort · Drevet av{" "}
+        Trygg kortbetaling via Stripe · Drevet av{" "}
         <Link href="/" className="font-medium text-fjord-700 hover:underline">
           Fjordly
         </Link>

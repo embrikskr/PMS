@@ -21,7 +21,7 @@ export function Wordmark({ name, color, className }: { name: string; color: stri
 }
 
 /** Rad med kanal-logoer til forsiden. */
-export function ChannelStrip({ className, mono }: { className?: string; mono?: boolean }) {
+export function ChannelStrip({ className, mono, light }: { className?: string; mono?: boolean; light?: boolean }) {
   const items: ({ icon: BrandIconKey; label: string } | { word: string; color: string })[] = [
     { icon: "airbnb", label: "Airbnb" },
     { icon: "booking", label: "Booking.com" },
@@ -29,19 +29,18 @@ export function ChannelStrip({ className, mono }: { className?: string; mono?: b
     { icon: "expedia", label: "Expedia" },
     { icon: "google", label: "Google" },
     { icon: "tripadvisor", label: "Tripadvisor" },
-    { word: "Vipps", color: "#FF5B24" },
     { icon: "stripe", label: "Stripe" },
   ];
   return (
     <ul className={clsx("flex flex-wrap items-center justify-center gap-x-10 gap-y-6", className)}>
       {items.map((it) =>
         "icon" in it ? (
-          <li key={it.label} className="flex items-center gap-2.5 text-lg font-semibold text-fjord-900/80">
+          <li key={it.label} className={clsx("flex items-center gap-2.5 text-lg font-semibold", light ? "text-white/85" : "text-fjord-900/80")}>
             <BrandIcon name={it.icon} mono={mono} className="h-7 w-7" />
             <span>{it.label}</span>
           </li>
         ) : (
-          <li key={it.word} className="text-2xl">
+          <li key={it.word} className={clsx("text-2xl", light && "text-white/85")}>
             <Wordmark name={it.word} color={mono ? "currentColor" : it.color} />
           </li>
         ),

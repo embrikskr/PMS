@@ -60,7 +60,7 @@ describe("direktebooking", () => {
 
     const payment = (await getPaymentStore().getPayment(res.paymentId))!;
     expect(payment.bookingId).toBeTruthy();
-    await startCheckout(payment.id, "vipps");
+    await startCheckout(payment.id, "stripe");
     await completeDemoPayment(payment.id, true);
     const booking = await getPublicRepo().getBookingByCode(res.bookingCode);
     expect(booking?.status).toBe("bekreftet");

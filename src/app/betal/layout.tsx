@@ -19,7 +19,7 @@ export default function CheckoutLayout({ children }: { children: React.ReactNode
       </header>
       <main className="mx-auto max-w-5xl px-4 py-8 sm:py-12">{children}</main>
       <footer className="pb-10 text-center text-xs text-muted">
-        Betalingen behandles av Vipps MobilePay, Swish eller Stripe. Fjordly lagrer aldri kortnummeret ditt.
+        Betalingen behandles av Stripe. Fjordly lagrer aldri kortnummeret ditt.
       </footer>
     </div>
   );
