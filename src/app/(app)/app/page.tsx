@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { addDays, differenceInCalendarDays } from "date-fns";
 import {
   ArrowDownRight,
@@ -21,27 +21,13 @@ import {
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Badge, Button, Card, CardHeader, Photo, Stat, Avatar } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
-import {
-  arrivalsOn,
-  channelColor,
-  channelName,
-  conversations,
-  departuresOn,
-  getGuest,
-  getProperty,
-  img,
-  monthlyRevenue,
-  properties,
-  reviews,
-  staysOn,
-  tasks,
-  today,
-} from "@/lib/app/data";
-import { channelMix, gaps, kpis, occupancy } from "@/lib/app/stats";
 import { ago, d, kr } from "@/lib/app/format";
 import { useAi } from "@/lib/app/ai-client";
 import { useAiDrawer } from "@/components/app/AiDrawer";
 import clsx from "clsx";
+import { channelColor, channelName, img } from "@/lib/app/data";
+import { useData } from "@/lib/app/store";
+import { NewPropertyModal } from "@/components/app/NewPropertyModal";
 
 function greeting() {
   const h = new Date().getHours();
@@ -49,7 +35,8 @@ function greeting() {
 }
 
 export default function Overview() {
-  const k = useMemo(kpis, []);
+  const { user, guestFor, arrivalsOn, conversations, departuresOn, getGuest, getProperty, monthlyRevenue, properties, reviews, staysOn, tasks, today, channelMix, gaps, kpis, occupancy } = useData();
+  const k = useMemo(() => kpis(), [kpis]);
   const arrivals = arrivalsOn(today);
   const departures = departuresOn(today);
   const inHouse = staysOn(today).filter((b) => !arrivals.includes(b));
@@ -72,6 +59,8 @@ export default function Overview() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  if (!properties.length) return <Onboarding name={user.name} />;
+
   const chart = monthlyRevenue.map((m) => ({ name: d(m.month, "MMM"), revenue: m.revenue, lastYear: m.lastYear }));
 
   return (
@@ -83,7 +72,7 @@ export default function Overview() {
         <div className="relative grid gap-6 p-6 lg:grid-cols-[1.4fr_1fr] lg:p-8">
           <div>
             <p className="text-sm text-fjord-200">{d(today, "EEEE d. MMMM")}</p>
-            <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight sm:text-4xl">{greeting()}, Embrik</h1>
+            <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight sm:text-4xl">{greeting()}{user.name ? `, ${user.name.split(" ")[0]}` : ""}</h1>
             <div className="mt-5 max-w-xl rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur">
               <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#cfc4ff]">
                 <Sparkles className="h-3.5 w-3.5" /> Dagens brief fra Fjordly AI
@@ -162,7 +151,7 @@ export default function Overview() {
                 <ul className="space-y-2">
                   {col.list.map((b) => {
                     const p = getProperty(b.propertyId);
-                    const g = getGuest(b.guestId);
+                    const g = guestFor(b);
                     return (
                       <li key={b.id}>
                         <Link href={`/app/bookinger/${b.id}`} className="flex items-center gap-3 rounded-xl p-2 hover:bg-sand-50">
@@ -321,7 +310,7 @@ export default function Overview() {
                       return (
                         <td key={+day} className="p-0.5">
                           <div
-                            title={b ? `${getGuest(b.guestId).name} · ${channelName(b.channel)}` : gap ? "Ledig hull – se prisforslag" : "Ledig"}
+                            title={b ? `${guestFor(b).name} · ${channelName(b.channel)}` : gap ? "Ledig hull – se prisforslag" : "Ledig"}
                             className={clsx("h-6 rounded-md", b ? "bg-fjord-400" : gap ? "bg-sol-300" : "bg-sand-100")}
                             style={b ? { background: channelColor[b.channel], opacity: 0.85 } : undefined}
                           />
@@ -399,6 +388,43 @@ export default function Overview() {
           })}
         </div>
       </Card>
+    </div>
+  );
+}
+
+function Onboarding({ name }: { name: string }) {
+  const [adding, setAdding] = useState(false);
+  const steps = [
+    { title: "Legg til eiendommen din", text: "Navn, sted, pris og vask. Tar ett minutt.", action: () => setAdding(true), cta: "Legg til eiendom" },
+    { title: "Koble Airbnb og Booking.com", text: "Importer kalenderen så dobbeltbookinger stoppes.", href: "/app/kanaler", cta: "Koble kanaler" },
+    { title: "Skru på direktebooking", text: "Egen bookingside med Vipps og kort, uten provisjon.", href: "/app/direktebooking", cta: "Sett opp" },
+    { title: "Lag automatiske meldinger", text: "Velkomst, dørkode og takk for besøket sendes av seg selv.", href: "/app/automatisering", cta: "Se maler" },
+  ];
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <div>
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-fjord-900">Velkommen{name ? `, ${name.split(" ")[0]}` : ""} 👋</h1>
+        <p className="mt-1 text-muted">Fire steg, så er du i gang med Fjordly.</p>
+      </div>
+      <ol className="space-y-3">
+        {steps.map((s, i) => (
+          <li key={s.title}>
+            <Card className="flex items-center gap-4 p-5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-fjord-50 font-semibold text-fjord-700">{i + 1}</span>
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{s.title}</p>
+                <p className="text-sm text-muted">{s.text}</p>
+              </div>
+              {s.href ? (
+                <Link href={s.href}><Button size="sm">{s.cta}</Button></Link>
+              ) : (
+                <Button size="sm" variant="primary" onClick={s.action}>{s.cta}</Button>
+              )}
+            </Card>
+          </li>
+        ))}
+      </ol>
+      {adding && <NewPropertyModal onClose={() => setAdding(false)} />}
     </div>
   );
 }

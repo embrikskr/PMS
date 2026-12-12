@@ -35,7 +35,7 @@ import type {
   TaskType,
   TeamMember,
 } from "./types";
-import { buildQuote, busyNightsFrom, priceFor } from "./pricing";
+import { buildQuote, busyNightsFrom, NOT_AVAILABLE, priceFor } from "./pricing";
 import { eachNight, iso, toDay } from "./dates";
 
 type DB = SupabaseClient<Database>;
@@ -576,7 +576,7 @@ export class SupabaseRepo implements Repo {
     const ctx = await this.stayContext(input.propertyId, checkIn, checkOut);
     const q = buildQuote({ ...ctx, checkIn, checkOut, guests: input.adults + (input.children ?? 0) });
     if (q.nights <= 0) throw new Error(q.reason ?? "Ugyldige datoer");
-    if (!q.available && (kind === "reservation" || q.reason === "Datoene er ikke ledige.")) throw new Error(q.reason ?? "Ikke tilgjengelig");
+    if (!q.available && (kind === "reservation" || q.reason === NOT_AVAILABLE)) throw new Error(q.reason ?? "Ikke tilgjengelig");
     if (!ctx.property.unitId) throw new Error("Eiendommen mangler enhet");
 
     const guest = kind === "reservation" || input.guest.name ? await this.upsertGuest(input.guest) : null;
@@ -612,7 +612,7 @@ export class SupabaseRepo implements Repo {
       })
       .select("*")
       .single();
-    if (error?.message.includes("overlap") || error?.code === "23P01") throw new Error("Datoene er ikke ledige.");
+    if (error?.message.includes("overlap") || error?.code === "23P01") throw new Error(NOT_AVAILABLE);
     fail(error, "Kunne ikke opprette booking");
 
     if (reservation && guest) {
@@ -655,7 +655,7 @@ export class SupabaseRepo implements Repo {
       const checkOut = patch.checkOut ? toDay(patch.checkOut) : current.checkOut;
       const ctx = await this.stayContext(current.propertyId, checkIn, checkOut, id);
       const q = buildQuote({ ...ctx, checkIn, checkOut, guests: (patch.adults ?? current.adults) + (patch.children ?? current.children) });
-      if (q.nights <= 0 || q.reason === "Datoene er ikke ledige.") throw new Error(q.reason ?? "Ugyldige datoer");
+      if (q.nights <= 0 || q.reason === NOT_AVAILABLE) throw new Error(q.reason ?? "Ugyldige datoer");
       row.check_in = iso(checkIn);
       row.check_out = iso(checkOut);
       if (patch.total === undefined && current.kind === "reservation") {

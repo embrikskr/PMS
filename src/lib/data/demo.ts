@@ -24,7 +24,7 @@ import type {
   Task,
   TaskInput,
 } from "./types";
-import { buildQuote, busyNightsFrom, priceFor, type BaseRateFn } from "./pricing";
+import { buildQuote, busyNightsFrom, NOT_AVAILABLE, priceFor, type BaseRateFn } from "./pricing";
 import { eachNight, iso, toDay } from "./dates";
 
 interface State {
@@ -135,9 +135,9 @@ function doCreateBooking(input: CreateBookingInput) {
   const guests = input.adults + (input.children ?? 0);
   const q = buildQuote({ property: p, checkIn: input.checkIn, checkOut: input.checkOut, guests, bookings: s.bookings, calendar: s.calendar, base: demoBase });
   const kind = input.kind ?? "reservation";
-  if (!q.available && !(kind !== "reservation" && q.reason === undefined)) {
-    if (q.reason && !(kind !== "reservation" && q.reason.startsWith("Minimum"))) throw new Error(q.reason);
-  }
+  if (q.nights <= 0) throw new Error(q.reason ?? "Ugyldige datoer");
+  // Blokkering og eieropphold trenger bare ledige datoer, ikke minimum netter eller maks gjester.
+  if (!q.available && (kind === "reservation" || q.reason === NOT_AVAILABLE)) throw new Error(q.reason);
   const guest = findOrCreateGuest(input.guest);
   const total = input.amounts?.total ?? (kind === "reservation" ? q.total : 0);
   const channel = input.channel ?? "direct";
@@ -197,7 +197,7 @@ function doUpdateBooking(bookingId: string, patch: BookingPatch): Booking {
   const checkOut = patch.checkOut ? toDay(patch.checkOut) : b.checkOut;
   if (patch.checkIn || patch.checkOut) {
     const q = buildQuote({ property: p, checkIn, checkOut, guests: (patch.adults ?? b.adults) + (patch.children ?? b.children), bookings: s.bookings, calendar: s.calendar, base: demoBase, ignoreBookingId: b.id });
-    if (q.reason === "Datoene er ikke ledige." || q.nights <= 0) throw new Error(q.reason ?? "Ugyldige datoer");
+    if (q.reason === NOT_AVAILABLE || q.nights <= 0) throw new Error(q.reason ?? "Ugyldige datoer");
     b.checkIn = checkIn;
     b.checkOut = checkOut;
     b.nights = q.nights;
@@ -266,7 +266,7 @@ export class DemoRepo implements Repo {
     const bookings = s.bookings.map((b) => ({ ...b, status: liveStatus(b) }));
     return clone({
       mode: "demo",
-      org: { id: "demo", name: "Nordic Hosts AS", slug: "demo", currency: "NOK", settings: s.settings },
+      org: { id: "demo", name: "Nordic Hosts AS", slug: "nordichosts", currency: "NOK", settings: s.settings },
       user: { id: "demo", name: "Embrik", email: null, role: "owner" },
       properties: s.properties,
       guests: s.guests,
@@ -450,10 +450,10 @@ export class DemoPublicRepo implements PublicRepo {
   mode = "demo" as const;
   private repo = new DemoRepo();
   async getOrg(slug: string) {
-    return slug === "demo" ? { id: "demo", name: "Nordic Hosts AS", slug: "demo", currency: "NOK", settings: {} } : null;
+    return slug === "nordichosts" ? { id: "demo", name: "Nordic Hosts AS", slug: "nordichosts", currency: "NOK", settings: {} } : null;
   }
   async getPublicListings(slug: string) {
-    if (slug !== "demo") return [];
+    if (slug !== "nordichosts") return [];
     return (await this.repo.listProperties()).filter((p) => p.status === "aktiv").map((property) => ({ property, organizationId: "demo", orgName: "Nordic Hosts AS" }));
   }
   async getPublicListing(slug: string, propertyId: string) {
@@ -471,7 +471,7 @@ export class DemoPublicRepo implements PublicRepo {
     return this.repo.quote(propertyId, checkIn, checkOut, guests);
   }
   async createBooking(slug: string, input: CreateBookingInput) {
-    if (slug !== "demo") throw new Error("Ukjent organisasjon");
+    if (slug !== "nordichosts") throw new Error("Ukjent organisasjon");
     return this.repo.createBooking({ channel: "direct", source: "website", ...input });
   }
   updateBooking(bid: string, patch: BookingPatch) {

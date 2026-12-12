@@ -35,6 +35,9 @@ export function busyNightsFrom(p: Property, bookings: Booking[], calendar: Calen
   return [...out].sort();
 }
 
+/** Grunnen quote() gir når noen av nettene er opptatt eller stengt. */
+export const NOT_AVAILABLE = "Datoene er ikke ledige.";
+
 export function buildQuote(opts: {
   property: Property;
   checkIn: Date | string;
@@ -56,12 +59,9 @@ export function buildQuote(opts: {
   const minStay = Math.max(p.minNights ?? 1, opts.calendar[p.id]?.[iso(checkIn)]?.minStay ?? 0);
   let reason: string | undefined;
   if (nights <= 0) reason = "Utsjekk må være etter innsjekk.";
+  else if (busyNightsFrom(p, opts.bookings, opts.calendar, checkIn, checkOut, opts.ignoreBookingId).length) reason = NOT_AVAILABLE;
   else if (guests > p.maxGuests) reason = `Maks ${p.maxGuests} gjester.`;
   else if (nights < minStay) reason = `Minimum ${minStay} netter for disse datoene.`;
-  else {
-    const busy = busyNightsFrom(p, opts.bookings, opts.calendar, checkIn, checkOut, opts.ignoreBookingId);
-    if (busy.length) reason = "Datoene er ikke ledige.";
-  }
   const cleaningFee = p.cleaningFee;
   const taxes = 0;
   return {

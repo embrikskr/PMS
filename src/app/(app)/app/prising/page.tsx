@@ -5,10 +5,12 @@ import clsx from "clsx";
 import { CalendarHeart, Check, Sparkles, TrendingDown, TrendingUp, Zap } from "lucide-react";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
 import { Badge, Button, Card, CardHeader, PageHeader, Photo, Toggle } from "@/components/app/ui";
-import { img, nightlyRate, properties, staysOn, today } from "@/lib/app/data";
-import { occupancy } from "@/lib/app/stats";
 import { d, kr } from "@/lib/app/format";
 import { useAi } from "@/lib/app/ai-client";
+import { img } from "@/lib/app/data";
+import { useData, type DataContext } from "@/lib/app/store";
+import { setCalendarAction, updateOrgSettingsAction } from "../actions";
+import { format } from "date-fns";
 
 const events = [
   { name: "Julemarked i Bergen", where: "Bergen", when: "til 23. des", impact: "+22 %" },
@@ -17,7 +19,7 @@ const events = [
   { name: "Nordlysfestivalen", where: "Tromsø", when: "slutten av januar", impact: "+30 %" },
 ];
 
-function recommend(pid: string, day: Date) {
+function recommend({ properties, nightlyRate, staysOn, today }: DataContext, pid: string, day: Date) {
   const p = properties.find((x) => x.id === pid)!;
   const base = nightlyRate(p, day);
   const busy = staysOn(day).filter((b) => properties.some((x) => x.id === b.propertyId)).length / properties.length;
@@ -29,16 +31,65 @@ function recommend(pid: string, day: Date) {
 }
 
 export default function PricingPage() {
-  const [auto, setAuto] = useState<Record<string, boolean>>(Object.fromEntries(properties.map((p, i) => [p.id, i < 5])));
+  const data = useData();
+  const { nightlyRate, properties, today, occupancy, org } = data;
+  const savedAuto = (org.settings.pricing_autopilot ?? {}) as Record<string, boolean>;
+  const [auto, setAutoState] = useState<Record<string, boolean>>(Object.fromEntries(properties.map((p) => [p.id, !!savedAuto[p.id]])));
   const [applied, setApplied] = useState<Record<string, boolean>>({});
-  const [selected, setSelected] = useState(properties[0].id);
-  const days = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(today, i)), []);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [selected, setSelected] = useState(properties[0]?.id ?? "");
+  const days = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(today, i)), [today]);
+
+  function setAuto(fn: (s: Record<string, boolean>) => Record<string, boolean>) {
+    setAutoState((s) => {
+      const next = fn(s);
+      void updateOrgSettingsAction({ pricing_autopilot: next });
+      return next;
+    });
+  }
+
+  /** Skriver anbefalte priser for de neste 14 nettene til kalenderen (og videre til kanalene). */
+  async function apply(ids: string[]) {
+    setBusy(ids.length > 1 ? "all" : ids[0]);
+    setNotice(null);
+    let changed = 0;
+    for (const id of ids) {
+      const byPrice = new Map<number, string[]>();
+      for (const day of days) {
+        const r = recommend(data, id, day);
+        if (r.booked || r.rec === r.base) continue;
+        byPrice.set(r.rec, [...(byPrice.get(r.rec) ?? []), format(day, "yyyy-MM-dd")]);
+      }
+      for (const [price, dates] of byPrice) {
+        const res = await setCalendarAction(id, dates, { price });
+        if (!res.ok) {
+          setNotice(res.error);
+          setBusy(null);
+          return;
+        }
+        changed += dates.length;
+      }
+      setApplied((s) => ({ ...s, [id]: true }));
+    }
+    setBusy(null);
+    setNotice(changed ? `${changed} netter oppdatert og sendt til kanalene.` : "Prisene er allerede oppdatert.");
+  }
+
   const ai = useAi("pricing");
   const p = properties.find((x) => x.id === selected)!;
 
+  if (!properties.length) {
+    return (
+      <div>
+        <PageHeader title="Smart prising" subtitle="Legg til en eiendom for å få prisforslag." />
+      </div>
+    );
+  }
+
   const chart = Array.from({ length: 60 }, (_, i) => {
     const day = addDays(today, i);
-    const r = recommend(selected, day);
+    const r = recommend(data, selected, day);
     return { name: d(day, "d. MMM"), Grunnpris: r.base, Anbefalt: r.rec, Marked: Math.round((r.base * (1.05 + Math.sin(i / 5) * 0.08)) / 50) * 50 };
   });
 
@@ -47,9 +98,10 @@ export default function PricingPage() {
       <PageHeader
         title="Smart prising"
         subtitle="AI foreslår pris for hver natt basert på etterspørsel, sesong, arrangementer, bookingtempo og konkurrenter i området."
-        actions={<Button variant="ai" onClick={() => setApplied(Object.fromEntries(properties.map((x) => [x.id, true])))}><Zap className="h-4 w-4" />Bruk alle forslag</Button>}
+        actions={<Button variant="ai" disabled={!!busy} onClick={() => apply(properties.map((x) => x.id))}><Zap className="h-4 w-4" />{busy === "all" ? "Lagrer …" : "Bruk alle forslag"}</Button>}
       />
 
+      {notice && <div className="mb-4 rounded-xl bg-fjord-50 px-4 py-3 text-sm text-fjord-900 ring-1 ring-fjord-100">{notice}</div>}
       <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="p-4"><p className="text-xs text-muted">Ekstra inntekt fra AI (30 d)</p><p className="mt-1 text-2xl font-semibold text-emerald-600">+{kr(38_400)}</p></Card>
         <Card className="p-4"><p className="text-xs text-muted">Prisendringer synket i dag</p><p className="mt-1 text-2xl font-semibold">126</p></Card>
@@ -80,7 +132,7 @@ export default function PricingPage() {
                   </td>
                   <td className="px-2 text-center"><Toggle on={auto[x.id]} onChange={(v) => setAuto((s) => ({ ...s, [x.id]: v }))} label="Autopilot" /></td>
                   {days.map((day) => {
-                    const r = recommend(x.id, day);
+                    const r = recommend(data, x.id, day);
                     const diff = (r.rec - r.base) / r.base;
                     return (
                       <td key={+day} className="px-0.5 py-1.5">
@@ -100,7 +152,7 @@ export default function PricingPage() {
                     );
                   })}
                   <td className="px-3">
-                    {applied[x.id] || auto[x.id] ? <Badge tone="green"><Check className="h-3 w-3" />Aktiv</Badge> : <Button size="sm" onClick={() => setApplied((s) => ({ ...s, [x.id]: true }))}>Bruk</Button>}
+                    {applied[x.id] || auto[x.id] ? <Badge tone="green"><Check className="h-3 w-3" />Aktiv</Badge> : <Button size="sm" disabled={!!busy} onClick={() => apply([x.id])}>{busy === x.id ? "…" : "Bruk"}</Button>}
                   </td>
                 </tr>
               ))}

@@ -1,19 +1,25 @@
 "use client";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import clsx from "clsx";
 import { useRouter, useSearchParams } from "next/navigation";
 import { addDays, differenceInCalendarDays, format } from "date-fns";
 import { Download, Plus, Search, X, CreditCard } from "lucide-react";
 import { Badge, Button, Card, PageHeader, Photo, Tabs, Avatar } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
-import { bookings, channelName, getGuest, getProperty, img, nightlyRate, properties, today } from "@/lib/app/data";
 import { kr, range } from "@/lib/app/format";
 import type { ChannelId } from "@/lib/app/types";
 import { statusTone } from "@/lib/app/format";
+import { channelName, img } from "@/lib/app/data";
+import { useData } from "@/lib/app/store";
+import type { Quote } from "@/lib/data/types";
+import { NOT_AVAILABLE } from "@/lib/data/pricing";
+import { createBookingAction, quoteAction } from "../actions";
 
 
 type View = "kommende" | "inne" | "tidligere" | "alle";
 
 function BookingsInner() {
+  const { guestFor, bookings, getProperty, properties, today } = useData();
   const params = useSearchParams();
   const router = useRouter();
   const [view, setView] = useState<View>("kommende");
@@ -34,10 +40,10 @@ function BookingsInner() {
       .filter((b) => {
         if (!q) return true;
         const s = q.toLowerCase();
-        return b.code.toLowerCase().includes(s) || getGuest(b.guestId).name.toLowerCase().includes(s) || getProperty(b.propertyId).name.toLowerCase().includes(s);
+        return b.code.toLowerCase().includes(s) || guestFor(b).name.toLowerCase().includes(s) || getProperty(b.propertyId).name.toLowerCase().includes(s);
       })
       .sort((a, b) => (view === "tidligere" ? +b.checkIn - +a.checkIn : +a.checkIn - +b.checkIn));
-  }, [view, q, channel, prop]);
+  }, [view, q, channel, prop, bookings, getProperty, guestFor, today]);
 
   const total = list.reduce((s, b) => s + b.total, 0);
 
@@ -94,7 +100,7 @@ function BookingsInner() {
             </thead>
             <tbody>
               {list.slice(0, 80).map((b) => {
-                const g = getGuest(b.guestId);
+                const g = guestFor(b);
                 const p = getProperty(b.propertyId);
                 const inDays = differenceInCalendarDays(b.checkIn, today);
                 return (
@@ -133,24 +139,70 @@ function BookingsInner() {
         </div>
       </Card>
 
-      {params.get("ny") && <NewBooking initialProperty={params.get("p") ?? properties[0].id} onClose={() => router.push("/app/bookinger")} />}
+      {params.get("ny") && properties.length > 0 && <NewBooking initialProperty={params.get("p") ?? properties[0]?.id ?? ""} initialFrom={params.get("fra")} onClose={() => router.push("/app/bookinger")} />}
     </div>
   );
 }
 
-function NewBooking({ initialProperty, onClose }: { initialProperty: string; onClose: () => void }) {
+function NewBooking({ initialProperty, initialFrom, onClose }: { initialProperty: string; initialFrom?: string | null; onClose: () => void }) {
+  const { getProperty, properties, today } = useData();
+  const router = useRouter();
   const [pid, setPid] = useState(initialProperty);
-  const [from, setFrom] = useState(format(addDays(today, 7), "yyyy-MM-dd"));
-  const [to, setTo] = useState(format(addDays(today, 10), "yyyy-MM-dd"));
-  const [done, setDone] = useState(false);
+  const [from, setFrom] = useState(initialFrom ?? format(addDays(today, 7), "yyyy-MM-dd"));
+  const [to, setTo] = useState(format(addDays(initialFrom ? new Date(initialFrom) : addDays(today, 7), 3), "yyyy-MM-dd"));
+  const [kind, setKind] = useState<"reservation" | "owner_stay" | "block">("reservation");
+  const [channel, setChannel] = useState<ChannelId>("direct");
+  const [guest, setGuest] = useState({ name: "", email: "", phone: "" });
+  const [guests, setGuests] = useState(2);
+  const [notes, setNotes] = useState("");
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<{ id: string; code: string } | null>(null);
   const p = getProperty(pid);
-  const nights = Math.max(1, differenceInCalendarDays(new Date(to), new Date(from)));
-  let acc = 0;
-  for (let i = 0; i < nights; i++) acc += nightlyRate(p, addDays(new Date(from), i));
+
+  useEffect(() => {
+    let alive = true;
+    setQuote(null);
+    if (!from || !to || to <= from) return;
+    const t = setTimeout(async () => {
+      const r = await quoteAction(pid, from, to, guests);
+      if (alive && r.ok) setQuote(r.data);
+    }, 200);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [pid, from, to, guests]);
+
+  const reservation = kind === "reservation";
+  const blocked = quote && !quote.available && (reservation || quote.reason === NOT_AVAILABLE);
+  const canSave = !!quote && !blocked && (!reservation || guest.name.trim().length > 1) && !saving;
+
+  async function save() {
+    setSaving(true);
+    setError(null);
+    const r = await createBookingAction({
+      propertyId: pid,
+      checkIn: from,
+      checkOut: to,
+      adults: guests,
+      kind,
+      channel: reservation ? channel : "direct",
+      source: "manual",
+      guest: reservation ? { name: guest.name.trim(), email: guest.email.trim() || undefined, phone: guest.phone.trim() || undefined } : { name: "" },
+      notes: notes.trim() || undefined,
+    });
+    setSaving(false);
+    if (r.ok) setDone(r.data);
+    else setError(r.error);
+  }
+
+  const input = "mt-1 h-10 w-full rounded-xl bg-white px-3 ring-1 ring-sand-300";
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-fjord-950/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-2xl overflow-hidden rounded-3xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-sand-200 px-6 py-4">
           <h2 className="font-display text-xl font-semibold">Ny booking</h2>
           <button onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-sand-100" aria-label="Lukk"><X className="h-4 w-4" /></button>
@@ -158,50 +210,91 @@ function NewBooking({ initialProperty, onClose }: { initialProperty: string; onC
         {done ? (
           <div className="p-10 text-center">
             <p className="text-4xl">✅</p>
-            <p className="mt-3 font-display text-xl font-semibold">Booking opprettet</p>
-            <p className="mt-1 text-sm text-muted">Datoene er blokkert på alle kanaler, og gjesten har fått betalingslenke med Vipps og kort.</p>
-            <Button variant="primary" className="mt-6" onClick={onClose}>Ferdig</Button>
+            <p className="mt-3 font-display text-xl font-semibold">{reservation ? "Booking opprettet" : "Datoene er blokkert"}</p>
+            <p className="mt-1 text-sm text-muted">
+              {reservation ? <>Bekreftelse <span className="font-mono font-medium text-ink">{done.code}</span>. </> : null}
+              Datoene er stengt på alle tilkoblede kanaler{reservation ? ", og vask er lagt inn på utsjekkdagen." : "."}
+            </p>
+            <div className="mt-6 flex justify-center gap-2">
+              <Button onClick={onClose}>Ferdig</Button>
+              {reservation && <Button variant="primary" onClick={() => router.push(`/app/bookinger/${done.id}`)}>Åpne booking</Button>}
+            </div>
           </div>
         ) : (
           <div className="grid gap-6 p-6 md:grid-cols-[1fr_240px]">
             <div className="space-y-4">
+              <Tabs
+                value={kind}
+                onChange={setKind}
+                tabs={[
+                  { id: "reservation", label: "Gjest" },
+                  { id: "owner_stay", label: "Eier bruker" },
+                  { id: "block", label: "Blokker" },
+                ]}
+              />
               <label className="block text-sm">
                 <span className="text-xs font-medium text-muted">Eiendom</span>
-                <select value={pid} onChange={(e) => setPid(e.target.value)} className="mt-1 h-10 w-full rounded-xl bg-white px-3 ring-1 ring-sand-300">
+                <select value={pid} onChange={(e) => setPid(e.target.value)} className={input}>
                   {properties.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
                 </select>
               </label>
               <div className="grid grid-cols-2 gap-3">
-                <label className="block text-sm"><span className="text-xs font-medium text-muted">Innsjekk</span><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1 h-10 w-full rounded-xl px-3 ring-1 ring-sand-300" /></label>
-                <label className="block text-sm"><span className="text-xs font-medium text-muted">Utsjekk</span><input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 h-10 w-full rounded-xl px-3 ring-1 ring-sand-300" /></label>
+                <label className="block text-sm"><span className="text-xs font-medium text-muted">Innsjekk</span><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className={input} /></label>
+                <label className="block text-sm"><span className="text-xs font-medium text-muted">Utsjekk</span><input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className={input} /></label>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block text-sm"><span className="text-xs font-medium text-muted">Gjestens navn</span><input placeholder="Ola Nordmann" className="mt-1 h-10 w-full rounded-xl px-3 ring-1 ring-sand-300" /></label>
-                <label className="block text-sm"><span className="text-xs font-medium text-muted">Antall gjester</span><input type="number" defaultValue={2} min={1} max={p.maxGuests} className="mt-1 h-10 w-full rounded-xl px-3 ring-1 ring-sand-300" /></label>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="block text-sm"><span className="text-xs font-medium text-muted">E-post</span><input type="email" placeholder="ola@eksempel.no" className="mt-1 h-10 w-full rounded-xl px-3 ring-1 ring-sand-300" /></label>
-                <label className="block text-sm"><span className="text-xs font-medium text-muted">Telefon</span><input placeholder="+47" className="mt-1 h-10 w-full rounded-xl px-3 ring-1 ring-sand-300" /></label>
-              </div>
+              {reservation && (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="block text-sm"><span className="text-xs font-medium text-muted">Gjestens navn</span><input value={guest.name} onChange={(e) => setGuest({ ...guest, name: e.target.value })} placeholder="Ola Nordmann" className={input} /></label>
+                    <label className="block text-sm"><span className="text-xs font-medium text-muted">Antall gjester</span><input type="number" value={guests} onChange={(e) => setGuests(Math.max(1, Number(e.target.value) || 1))} min={1} max={p.maxGuests} className={input} /></label>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="block text-sm"><span className="text-xs font-medium text-muted">E-post</span><input type="email" value={guest.email} onChange={(e) => setGuest({ ...guest, email: e.target.value })} placeholder="ola@eksempel.no" className={input} /></label>
+                    <label className="block text-sm"><span className="text-xs font-medium text-muted">Telefon</span><input value={guest.phone} onChange={(e) => setGuest({ ...guest, phone: e.target.value })} placeholder="+47" className={input} /></label>
+                  </div>
+                  <label className="block text-sm">
+                    <span className="text-xs font-medium text-muted">Kilde</span>
+                    <select value={channel} onChange={(e) => setChannel(e.target.value as ChannelId)} className={input}>
+                      <option value="direct">Direkte (telefon / e-post)</option>
+                      <option value="airbnb">Airbnb</option>
+                      <option value="booking">Booking.com</option>
+                      <option value="vrbo">Vrbo</option>
+                      <option value="expedia">Expedia</option>
+                      <option value="google">Google</option>
+                    </select>
+                  </label>
+                </>
+              )}
               <label className="block text-sm">
-                <span className="text-xs font-medium text-muted">Kilde</span>
-                <select className="mt-1 h-10 w-full rounded-xl bg-white px-3 ring-1 ring-sand-300">
-                  <option>Direkte (telefon / e-post)</option>
-                  <option>Eget bruk / eier</option>
-                  <option>Annen kanal</option>
-                </select>
+                <span className="text-xs font-medium text-muted">Internt notat</span>
+                <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={reservation ? "F.eks. sen ankomst, hund" : "F.eks. maling av terrasse"} className={input} />
               </label>
             </div>
             <div className="rounded-2xl bg-sand-50 p-4 ring-1 ring-sand-200">
               <Photo src={img(p.images[0], 500)} alt="" className="mb-3 h-28 w-full rounded-xl" />
               <p className="text-sm font-semibold">{p.name}</p>
-              <dl className="mt-3 space-y-1.5 text-sm">
-                <div className="flex justify-between"><dt className="text-muted">{nights} netter</dt><dd>{kr(acc)}</dd></div>
-                <div className="flex justify-between"><dt className="text-muted">Rengjøring</dt><dd>{kr(p.cleaningFee)}</dd></div>
-                <div className="flex justify-between border-t border-sand-200 pt-1.5 font-semibold"><dt>Totalt</dt><dd>{kr(acc + p.cleaningFee)}</dd></div>
-              </dl>
-              <Button variant="primary" className="mt-4 w-full" onClick={() => setDone(true)}><CreditCard className="h-4 w-4" />Opprett og send betalingslenke</Button>
-              <p className="mt-2 flex items-center justify-center gap-1.5 text-[11px] text-muted"><ChannelIcon channel="vipps" size={14} bare /> Vipps, kort og faktura</p>
+              {quote ? (
+                reservation ? (
+                  <dl className="mt-3 space-y-1.5 text-sm">
+                    <div className="flex justify-between"><dt className="text-muted">{quote.nights} netter</dt><dd>{kr(quote.accommodation)}</dd></div>
+                    <div className="flex justify-between"><dt className="text-muted">Rengjøring</dt><dd>{kr(quote.cleaningFee)}</dd></div>
+                    {quote.extraGuestFee > 0 && <div className="flex justify-between"><dt className="text-muted">Ekstra gjester</dt><dd>{kr(quote.extraGuestFee)}</dd></div>}
+                    {quote.taxes > 0 && <div className="flex justify-between"><dt className="text-muted">Avgifter</dt><dd>{kr(quote.taxes)}</dd></div>}
+                    <div className="flex justify-between border-t border-sand-200 pt-1.5 font-semibold"><dt>Totalt</dt><dd>{kr(quote.total)}</dd></div>
+                  </dl>
+                ) : (
+                  <p className="mt-3 text-sm text-muted">{quote.nights} netter blokkeres.</p>
+                )
+              ) : (
+                <div className="mt-3 space-y-2"><div className="h-3 animate-pulse rounded bg-sand-200" /><div className="h-3 w-2/3 animate-pulse rounded bg-sand-200" /></div>
+              )}
+              {quote && !quote.available && quote.reason && <p className={clsx("mt-3 rounded-lg px-2.5 py-2 text-xs", blocked ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800")}>{quote.reason}</p>}
+              {error && <p className="mt-3 rounded-lg bg-rose-50 px-2.5 py-2 text-xs text-rose-700">{error}</p>}
+              <Button variant="primary" className="mt-4 w-full" disabled={!canSave} onClick={save}>
+                <CreditCard className="h-4 w-4" />
+                {saving ? "Lagrer …" : reservation ? "Opprett booking" : "Blokker datoer"}
+              </Button>
+              <p className="mt-2 text-center text-[11px] text-muted">Kalenderen oppdateres på alle kanaler med en gang.</p>
             </div>
           </div>
         )}

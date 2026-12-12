@@ -1,12 +1,14 @@
 "use client";
-import { useMemo, useState } from "react";
-import { addDays, differenceInCalendarDays, isSameDay } from "date-fns";
+import { useEffect, useMemo, useState } from "react";
+import { addDays, differenceInCalendarDays, format, isSameDay } from "date-fns";
 import clsx from "clsx";
-import { AlarmClock, Camera, CheckSquare, Plus, Smartphone, Sparkles, Zap, ChevronRight, ChevronLeft } from "lucide-react";
+import { AlarmClock, Camera, CheckSquare, Plus, Smartphone, Sparkles, Zap, ChevronRight, ChevronLeft, X } from "lucide-react";
 import { Avatar, Badge, Button, Card, CardHeader, PageHeader, Photo, Tabs, Progress } from "@/components/app/ui";
-import { activeBookings, getProperty, img, tasks as seed, team, today } from "@/lib/app/data";
 import { d, kr } from "@/lib/app/format";
-import type { Task, TaskStatus } from "@/lib/app/types";
+import type { Task, TaskStatus, TaskType } from "@/lib/app/types";
+import { img } from "@/lib/app/data";
+import { useData } from "@/lib/app/store";
+import { createTaskAction, updateTaskAction } from "../actions";
 
 const cols: { id: TaskStatus; label: string }[] = [
   { id: "todo", label: "Å gjøre" },
@@ -25,22 +27,27 @@ const typeTone: Record<Task["type"], "fjord" | "amber" | "blue" | "violet" | "ne
 };
 
 export default function TasksPage() {
+  const { tasks: seed } = useData();
   const [items, setItems] = useState<Task[]>(seed);
+  const [creating, setCreating] = useState(false);
+  useEffect(() => setItems(seed), [seed]);
   const [view, setView] = useState<"tavle" | "vaskeplan">("tavle");
   const [who, setWho] = useState("alle");
 
   const filtered = items.filter((t) => who === "alle" || t.assignee === who);
   const assignees = Array.from(new Set(items.map((t) => t.assignee)));
 
-  const move = (id: string, dir: 1 | -1) =>
-    setItems((list) =>
-      list.map((t) => {
-        if (t.id !== id) return t;
-        const i = cols.findIndex((c) => c.id === t.status);
-        const next = cols[Math.max(0, Math.min(2, i + dir))].id;
-        return { ...t, status: next };
-      }),
-    );
+  const move = (id: string, dir: 1 | -1) => {
+    const t = items.find((x) => x.id === id);
+    if (!t) return;
+    const i = cols.findIndex((c) => c.id === t.status);
+    const next = cols[Math.max(0, Math.min(2, i + dir))].id;
+    if (next === t.status) return;
+    setItems((list) => list.map((x) => (x.id === id ? { ...x, status: next } : x)));
+    void updateTaskAction(id, { status: next }).then((r) => {
+      if (!r.ok) setItems((list) => list.map((x) => (x.id === id ? { ...x, status: t.status } : x)));
+    });
+  };
 
   return (
     <div>
@@ -54,7 +61,7 @@ export default function TasksPage() {
               <option value="alle">Alle personer</option>
               {assignees.map((a) => <option key={a}>{a}</option>)}
             </select>
-            <Button variant="primary"><Plus className="h-4 w-4" />Ny oppgave</Button>
+            <Button variant="primary" onClick={() => setCreating(true)}><Plus className="h-4 w-4" />Ny oppgave</Button>
           </>
         }
       />
@@ -68,6 +75,8 @@ export default function TasksPage() {
           <div className="text-sm"><p className="font-semibold">Renholder-appen</p><p className="text-xs text-fjord-100/70">Sjekklister, bilder og timer – uten innlogging</p></div>
         </Card>
       </div>
+
+      {creating && <NewTask onClose={() => setCreating(false)} />}
 
       {view === "tavle" ? (
         <div className="grid gap-4 lg:grid-cols-3">
@@ -95,6 +104,7 @@ export default function TasksPage() {
 }
 
 function TaskCard({ t, onMove }: { t: Task; onMove: (id: string, dir: 1 | -1) => void }) {
+  const { getProperty, team, today } = useData();
   const p = getProperty(t.propertyId);
   const member = team.find((m) => m.name === t.assignee);
   const done = t.checklist.filter((c) => c.done).length;
@@ -113,11 +123,13 @@ function TaskCard({ t, onMove }: { t: Task; onMove: (id: string, dir: 1 | -1) =>
           <p className="text-xs text-muted">{p.nickname} · {due === 0 ? "i dag" : due === 1 ? "i morgen" : due < 0 ? "i går" : d(t.due, "EEE d. MMM")}</p>
         </div>
       </div>
-      <div className="mt-3 flex items-center gap-2">
-        <CheckSquare className="h-3.5 w-3.5 text-muted" />
-        <Progress value={(done / t.checklist.length) * 100} className="flex-1" color="bg-emerald-500" />
-        <span className="text-[11px] text-muted">{done}/{t.checklist.length}</span>
-      </div>
+      {t.checklist.length > 0 && (
+        <div className="mt-3 flex items-center gap-2">
+          <CheckSquare className="h-3.5 w-3.5 text-muted" />
+          <Progress value={(done / t.checklist.length) * 100} className="flex-1" color="bg-emerald-500" />
+          <span className="text-[11px] text-muted">{done}/{t.checklist.length}</span>
+        </div>
+      )}
       <div className="mt-3 flex items-center gap-2">
         <Avatar name={t.assignee} color={member?.avatar ?? "#5b6b69"} size={22} />
         <span className="truncate text-xs text-muted">{t.assignee}</span>
@@ -132,7 +144,8 @@ function TaskCard({ t, onMove }: { t: Task; onMove: (id: string, dir: 1 | -1) =>
 }
 
 function CleaningPlan() {
-  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(today, i)), []);
+  const { activeBookings, getProperty, today } = useData();
+  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(today, i)), [today]);
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
       <Card>
@@ -183,6 +196,91 @@ function CleaningPlan() {
           <p className="mt-3 flex items-center gap-1.5 text-xs text-muted"><Camera className="h-3.5 w-3.5" />Kari Nilsen · Fjordhytta · i går 14:32 · 2 t 10 min</p>
           <p className="mt-2 rounded-lg bg-sol-50 p-2 text-xs text-sol-600">Merknad: Glass knust på kjøkkenet. Erstatning kan kreves fra gjesten.</p>
         </Card>
+      </div>
+    </div>
+  );
+}
+
+const TASK_TYPES: TaskType[] = ["Vask", "Vedlikehold", "Inspeksjon", "Brøyting", "Påfyll", "Innsjekk", "Annet"];
+
+function NewTask({ onClose }: { onClose: () => void }) {
+  const { properties, team, today } = useData();
+  const [form, setForm] = useState({
+    title: "",
+    type: "Vedlikehold" as TaskType,
+    propertyId: properties[0]?.id ?? "",
+    due: format(today, "yyyy-MM-dd"),
+    assignee: "",
+    priority: "normal" as Task["priority"],
+    cost: "",
+    checklist: "",
+  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const input = "mt-1 h-10 w-full rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300";
+
+  async function save() {
+    setSaving(true);
+    const r = await createTaskAction({
+      title: form.title.trim(),
+      type: form.type,
+      propertyId: form.propertyId,
+      due: form.due,
+      assignee: form.assignee || undefined,
+      priority: form.priority,
+      cost: form.cost ? Number(form.cost) : undefined,
+      checklist: form.checklist
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((label) => ({ label, done: false })),
+    });
+    setSaving(false);
+    if (r.ok) onClose();
+    else setError(r.error);
+  }
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-fjord-950/40 p-4 backdrop-blur-sm" onClick={onClose}>
+      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-sand-200 px-6 py-4">
+          <h2 className="font-display text-xl font-semibold">Ny oppgave</h2>
+          <button onClick={onClose} className="rounded-lg p-1.5 text-muted hover:bg-sand-100" aria-label="Lukk"><X className="h-4 w-4" /></button>
+        </div>
+        <div className="space-y-4 p-6">
+          <label className="block text-sm"><span className="text-xs font-medium text-muted">Hva skal gjøres?</span><input autoFocus value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="F.eks. bytt lyspære i gangen" className={input} /></label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-sm"><span className="text-xs font-medium text-muted">Type</span>
+              <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as TaskType })} className={input}>{TASK_TYPES.map((t) => <option key={t}>{t}</option>)}</select>
+            </label>
+            <label className="block text-sm"><span className="text-xs font-medium text-muted">Eiendom</span>
+              <select value={form.propertyId} onChange={(e) => setForm({ ...form, propertyId: e.target.value })} className={input}>{properties.map((p) => <option key={p.id} value={p.id}>{p.nickname}</option>)}</select>
+            </label>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-sm"><span className="text-xs font-medium text-muted">Frist</span><input type="date" value={form.due} onChange={(e) => setForm({ ...form, due: e.target.value })} className={input} /></label>
+            <label className="block text-sm"><span className="text-xs font-medium text-muted">Prioritet</span>
+              <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value as Task["priority"] })} className={input}>
+                <option value="lav">Lav</option><option value="normal">Normal</option><option value="høy">Høy</option>
+              </select>
+            </label>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-sm"><span className="text-xs font-medium text-muted">Ansvarlig</span>
+              <input list="team-list" value={form.assignee} onChange={(e) => setForm({ ...form, assignee: e.target.value })} placeholder="Navn" className={input} />
+              <datalist id="team-list">{team.map((m) => <option key={m.id} value={m.name} />)}</datalist>
+            </label>
+            <label className="block text-sm"><span className="text-xs font-medium text-muted">Kostnad (kr)</span><input type="number" min={0} value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className={input} /></label>
+          </div>
+          <label className="block text-sm"><span className="text-xs font-medium text-muted">Sjekkliste (én per linje)</span>
+            <textarea value={form.checklist} onChange={(e) => setForm({ ...form, checklist: e.target.value })} rows={3} className="mt-1 w-full rounded-xl bg-white p-3 text-sm ring-1 ring-sand-300" />
+          </label>
+          {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
+          <div className="flex justify-end gap-2">
+            <Button onClick={onClose}>Avbryt</Button>
+            <Button variant="primary" disabled={saving || form.title.trim().length < 2 || !form.propertyId} onClick={save}>{saving ? "Lagrer …" : "Opprett oppgave"}</Button>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -1,21 +1,50 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sparkles, Star, Send, ThumbsUp, AlertTriangle } from "lucide-react";
 import { Avatar, Badge, Button, Card, CardHeader, PageHeader, Tabs, Progress } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
-import { channelName, getGuest, getProperty, reviews as seed } from "@/lib/app/data";
 import { d } from "@/lib/app/format";
 import { askAi } from "@/lib/app/ai-client";
 import type { Review } from "@/lib/app/types";
+import { channelName } from "@/lib/app/data";
+import { useData } from "@/lib/app/store";
+import { respondToReviewAction } from "../actions";
 
 export default function ReviewsPage() {
+  const { getGuest, getProperty, reviews: seed } = useData();
   const [items, setItems] = useState<Review[]>(seed);
+  useEffect(() => setItems(seed), [seed]);
+  const [error, setError] = useState<string | null>(null);
+
+  async function publish(r: Review) {
+    const text = drafts[r.id]?.trim();
+    if (!text) return;
+    setItems((list) => list.map((x) => (x.id === r.id ? { ...x, response: text } : x)));
+    const res = await respondToReviewAction(r.id, text);
+    if (!res.ok) {
+      setError(res.error);
+      setItems((list) => list.map((x) => (x.id === r.id ? { ...x, response: undefined } : x)));
+    }
+  }
+
+  async function draftAll() {
+    for (const r of items.filter((x) => !x.response && !drafts[x.id])) await draft(r);
+  }
+
+  const categories = (() => {
+    const sum = new Map<string, { t: number; n: number }>();
+    for (const r of items) for (const c of r.categories) {
+      const v = sum.get(c.label) ?? { t: 0, n: 0 };
+      sum.set(c.label, { t: v.t + c.score, n: v.n + 1 });
+    }
+    return [...sum.entries()].slice(0, 6).map(([l, v]) => [l, v.t / v.n] as const);
+  })();
   const [tab, setTab] = useState<"alle" | "ubesvart" | "lav">("alle");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
   const list = items.filter((r) => (tab === "ubesvart" ? !r.response : tab === "lav" ? r.rating <= 3 : true));
-  const avg = items.reduce((s, r) => s + r.rating, 0) / items.length;
+  const avg = items.length ? items.reduce((s, r) => s + r.rating, 0) / items.length : 0;
 
   async function draft(r: Review) {
     setBusy(r.id);
@@ -27,18 +56,19 @@ export default function ReviewsPage() {
 
   return (
     <div>
-      <PageHeader title="Anmeldelser" subtitle="Alle anmeldelser fra alle kanaler, med AI-svar på sekunder" actions={<Button variant="ai"><Sparkles className="h-4 w-4" />Svar på alle ubesvarte</Button>} />
+      <PageHeader title="Anmeldelser" subtitle="Alle anmeldelser fra alle kanaler, med AI-svar på sekunder" actions={<Button variant="ai" disabled={!!busy} onClick={draftAll}><Sparkles className="h-4 w-4" />Lag svar på alle ubesvarte</Button>} />
 
       <div className="mb-6 grid gap-4 lg:grid-cols-4">
         <Card className="p-5">
           <p className="text-xs text-muted">Snittkarakter</p>
           <p className="mt-1 flex items-center gap-2 text-4xl font-semibold">{avg.toFixed(2)}<Star className="h-6 w-6 fill-sol-400 text-sol-400" /></p>
-          <p className="mt-1 text-xs text-muted">Siste 90 dager · 1 222 totalt</p>
+          <p className="mt-1 text-xs text-muted">{items.length} anmeldelser totalt</p>
         </Card>
         <Card className="p-5 lg:col-span-2">
           <p className="mb-3 text-xs text-muted">Kategorier</p>
           <div className="grid grid-cols-2 gap-x-6 gap-y-3">
-            {[["Renhold", 4.9], ["Kommunikasjon", 5.0], ["Beliggenhet", 4.95], ["Verdi", 4.7], ["Innsjekk", 4.92], ["Nøyaktighet", 4.88]].map(([l, v]) => (
+            {categories.length === 0 && <p className="col-span-2 text-sm text-muted">Ingen kategoriscore ennå.</p>}
+            {categories.map(([l, v]) => (
               <div key={l as string}><div className="mb-1 flex justify-between text-xs"><span>{l}</span><span className="font-medium">{(v as number).toFixed(1)}</span></div><Progress value={((v as number) / 5) * 100} color="bg-sol-400" /></div>
             ))}
           </div>
@@ -50,6 +80,7 @@ export default function ReviewsPage() {
         </Card>
       </div>
 
+      {error && <p className="mb-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
       <Tabs className="mb-4" value={tab} onChange={setTab} tabs={[{ id: "alle", label: "Alle", count: items.length }, { id: "ubesvart", label: "Ubesvart", count: items.filter((r) => !r.response).length }, { id: "lav", label: "3 stjerner og lavere" }]} />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -76,7 +107,7 @@ export default function ReviewsPage() {
               ) : drafts[r.id] ? (
                 <div className="mt-3 rounded-xl bg-violet-50 p-3 ring-1 ring-violet-200">
                   <textarea value={drafts[r.id]} onChange={(e) => setDrafts((s) => ({ ...s, [r.id]: e.target.value }))} rows={3} className="w-full resize-none bg-transparent text-sm outline-none" />
-                  <Button size="sm" variant="primary" onClick={() => setItems((list) => list.map((x) => (x.id === r.id ? { ...x, response: drafts[r.id] } : x)))}><Send className="h-3.5 w-3.5" />Publiser svar</Button>
+                  <Button size="sm" variant="primary" onClick={() => publish(r)}><Send className="h-3.5 w-3.5" />Publiser svar</Button>
                 </div>
               ) : (
                 <Button size="sm" variant="ai" className="mt-3" disabled={busy === r.id} onClick={() => draft(r)}><Sparkles className="h-3.5 w-3.5" />{busy === r.id ? "Skriver …" : "Lag svar med AI"}</Button>

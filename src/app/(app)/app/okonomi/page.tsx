@@ -5,14 +5,15 @@ import { Download, FileText, Plus, Receipt, Send, Landmark, ArrowDownLeft } from
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Legend } from "recharts";
 import { Badge, Button, Card, CardHeader, PageHeader, Photo, Stat, Tabs } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
-import { activeBookings, channelName, expenses, getProperty, img, monthlyRevenue, properties, today } from "@/lib/app/data";
-import { revenueBetween } from "@/lib/app/stats";
 import { d, kr } from "@/lib/app/format";
 import type { ChannelId } from "@/lib/app/types";
+import { channelName, img } from "@/lib/app/data";
+import { useData } from "@/lib/app/store";
 
 type Tab = "oversikt" | "utbetalinger" | "eiere" | "utgifter";
 
 export default function FinancePage() {
+  const { activeBookings, expenses, getProperty, monthlyRevenue, properties, today, revenueBetween } = useData();
   const [tab, setTab] = useState<Tab>("oversikt");
   const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
   const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 1);
@@ -106,6 +107,7 @@ export default function FinancePage() {
 }
 
 function Payouts() {
+  const { activeBookings, today } = useData();
   const rows = useMemo(() => {
     const chans: ChannelId[] = ["airbnb", "booking", "vrbo", "expedia", "direct"];
     return chans.flatMap((c, i) =>
@@ -115,7 +117,7 @@ function Payouts() {
         return { id: `${c}-${k}`, channel: c, date: addDays(today, -(i + 1) - k * 14), count: list.length, amount, status: k === 0 && i === 0 ? "På vei" : "Mottatt" };
       }),
     ).filter((r) => r.amount > 0);
-  }, []);
+  }, [activeBookings, today]);
   return (
     <Card>
       <CardHeader title="Utbetalinger fra kanaler" subtitle="Avstemmes automatisk mot bankkontoen din" icon={<Landmark className="h-4 w-4 text-fjord-500" />} />
@@ -138,6 +140,7 @@ function Payouts() {
 }
 
 function Owners() {
+  const { properties, today, revenueBetween } = useData();
   const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
   const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 1);
   const owners = Array.from(new Set(properties.filter((p) => p.owner !== "Egen").map((p) => p.owner)));

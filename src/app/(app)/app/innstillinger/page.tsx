@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { Building2, Users, CreditCard, Bell, Languages, KeyRound, Receipt, Plus, Copy, Eye } from "lucide-react";
 import { Avatar, Badge, Button, Card, CardHeader, PageHeader, Toggle } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
-import { team } from "@/lib/app/data";
+import { useData } from "@/lib/app/store";
 
 const sections = [
   { id: "bedrift", label: "Bedrift", icon: Building2 },
@@ -28,6 +28,7 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 export default function SettingsPage() {
+  const { team } = useData();
   const [s, setS] = useState<S>("bedrift");
   return (
     <div>

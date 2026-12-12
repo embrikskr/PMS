@@ -3,8 +3,9 @@ import { useState } from "react";
 import { AlertTriangle, CheckCircle2, Copy, Link2, Plus, RefreshCw, Plug, ShieldCheck } from "lucide-react";
 import { Badge, Button, Card, CardHeader, PageHeader, Photo, Toggle } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
-import { activeBookings, channelName, img, properties } from "@/lib/app/data";
 import type { ChannelId } from "@/lib/app/types";
+import { channelName, img } from "@/lib/app/data";
+import { useData } from "@/lib/app/store";
 
 const channels: { id: ChannelId; desc: string; mode: string; markup: string }[] = [
   { id: "airbnb", desc: "Største kanal for hytter og leiligheter i Norden", mode: "API via Channex", markup: "0 %" },
@@ -26,6 +27,7 @@ const log = [
 ];
 
 export default function ChannelsPage() {
+  const { activeBookings, properties } = useData();
   const [ical, setIcal] = useState(false);
   return (
     <div>

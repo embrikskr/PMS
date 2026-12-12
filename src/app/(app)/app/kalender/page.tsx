@@ -1,19 +1,21 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { addDays, differenceInCalendarDays, isSameDay } from "date-fns";
+import { addDays, differenceInCalendarDays, format, isSameDay } from "date-fns";
 import clsx from "clsx";
 import { ChevronLeft, ChevronRight, Lock, Plus, Sparkles, X, Filter, Tag } from "lucide-react";
 import { Badge, Button, Card, PageHeader, Photo, Tabs, Toggle, Avatar } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
-import { activeBookings, channelColor, channelName, getGuest, getProperty, img, nightlyRate, properties, today } from "@/lib/app/data";
-import { gaps } from "@/lib/app/stats";
 import { d, kr, range } from "@/lib/app/format";
 import type { Booking, Property } from "@/lib/app/types";
+import { channelColor, channelName, img } from "@/lib/app/data";
+import { useData } from "@/lib/app/store";
+import { setCalendarAction } from "../actions";
 
 type Sel = { kind: "booking"; booking: Booking } | { kind: "day"; property: Property; day: Date } | null;
 
 export default function Calendar() {
+  const { guestFor, activeBookings, nightlyRate, properties, today, gaps, calendarDay } = useData();
   const [start, setStart] = useState(addDays(today, -3));
   const [span, setSpan] = useState<"14" | "30" | "60">("30");
   const [showPrices, setShowPrices] = useState(true);
@@ -25,12 +27,29 @@ export default function Calendar() {
   const days = Number(span);
   const cell = days === 14 ? 92 : days === 30 ? 56 : 40;
   const dates = useMemo(() => Array.from({ length: days }, (_, i) => addDays(start, i)), [start, days]);
-  const holes = useMemo(() => gaps(60), []);
+  const holes = useMemo(() => gaps(60), [gaps]);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const cities = ["alle", ...Array.from(new Set(properties.map((p) => p.region)))];
   const rows = properties.filter((p) => filter === "alle" || p.region === filter);
 
   const key = (p: string, day: Date) => `${p}-${+day}`;
   const priceOf = (p: Property, day: Date) => overrides[key(p.id, day)] ?? nightlyRate(p, day);
+  const isBlocked = (p: Property, day: Date) => blocked[key(p.id, day)] ?? !!calendarDay(p.id, day)?.closed;
+
+  /** Lagrer endringen i kalenderen (og pusher til kanalene). Ruller tilbake ved feil. */
+  async function saveDay(p: Property, day: Date, patch: { price?: number; closed?: boolean; minStay?: number }) {
+    const k = key(p.id, day);
+    setSaveError(null);
+    if (patch.price !== undefined) setOverrides((s) => ({ ...s, [k]: patch.price! }));
+    if (patch.closed !== undefined) setBlocked((s) => ({ ...s, [k]: patch.closed! }));
+    const r = await setCalendarAction(p.id, [format(day, "yyyy-MM-dd")], patch);
+    if (!r.ok) {
+      setSaveError(r.error);
+      const drop = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).filter(([x]) => x !== k));
+      setOverrides(drop);
+      setBlocked(drop);
+    }
+  }
   const isGap = (p: Property, day: Date) => holes.some((h) => h.propertyId === p.id && day >= h.start && day < addDays(h.start, h.nights));
 
   return (
@@ -113,17 +132,17 @@ export default function Calendar() {
                         className={clsx(
                           "relative h-[60px] shrink-0 border-r border-sand-100 text-[10px] tabular-nums transition hover:bg-fjord-50 cursor-pointer",
                           weekend && "bg-sand-50/70",
-                          blocked[k] && "bg-[repeating-linear-gradient(135deg,#ede7db_0_4px,transparent_4px_8px)]",
+                          isBlocked(p, day) && "bg-[repeating-linear-gradient(135deg,#ede7db_0_4px,transparent_4px_8px)]",
                           sel?.kind === "day" && sel.property.id === p.id && isSameDay(sel.day, day) && "ring-2 ring-inset ring-fjord-500",
                         )}
                       >
-                        {showPrices && !blocked[k] && (
+                        {showPrices && !isBlocked(p, day) && (
                           <span className={clsx("absolute bottom-1 left-1/2 -translate-x-1/2", gap ? "font-semibold text-nordlys" : "text-muted/80", overrides[k] && "text-fjord-600 font-semibold")}>
                             {gap && <Sparkles className="mr-0.5 inline h-2.5 w-2.5" />}
                             {cell >= 56 ? Math.round(priceOf(p, day)).toLocaleString("nb-NO") : `${Math.round(priceOf(p, day) / 100) / 10}k`}
                           </span>
                         )}
-                        {blocked[k] && <Lock className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 text-muted" />}
+                        {isBlocked(p, day) && <Lock className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 text-muted" />}
                       </button>
                     );
                   })}
@@ -132,7 +151,7 @@ export default function Calendar() {
                     const from = differenceInCalendarDays(b.checkIn, start);
                     const left = 220 + (from + 0.5) * cell + 2;
                     const width = b.nights * cell - 4;
-                    const g = getGuest(b.guestId);
+                    const g = guestFor(b);
                     const clipLeft = left < 220 ? 220 - left : 0;
                     return (
                       <button
@@ -187,9 +206,12 @@ export default function Calendar() {
               day={sel.day}
               price={priceOf(sel.property, sel.day)}
               gap={isGap(sel.property, sel.day)}
-              blocked={!!blocked[key(sel.property.id, sel.day)]}
-              onBlock={(v) => setBlocked((s) => ({ ...s, [key(sel.property.id, sel.day)]: v }))}
-              onPrice={(v) => setOverrides((s) => ({ ...s, [key(sel.property.id, sel.day)]: v }))}
+              blocked={isBlocked(sel.property, sel.day)}
+              minStay={calendarDay(sel.property.id, sel.day)?.minStay ?? sel.property.minNights ?? 1}
+              error={saveError}
+              onBlock={(v) => saveDay(sel.property, sel.day, { closed: v })}
+              onPrice={(v, minStay) => saveDay(sel.property, sel.day, minStay ? { price: v, minStay } : { price: v })}
+              onMinStay={(v) => saveDay(sel.property, sel.day, { minStay: v })}
             />
           )}
         </div>
@@ -199,8 +221,9 @@ export default function Calendar() {
 }
 
 function BookingPanel({ b }: { b: Booking }) {
+  const { guestFor, getProperty } = useData();
   const p = getProperty(b.propertyId);
-  const g = getGuest(b.guestId);
+  const g = guestFor(b);
   return (
     <div className="space-y-5 p-5">
       <Photo src={img(p.images[0], 700)} alt={p.name} className="h-36 w-full rounded-xl" />
@@ -238,18 +261,25 @@ function DayPanel({
   price,
   gap,
   blocked,
+  minStay,
+  error,
   onBlock,
   onPrice,
+  onMinStay,
 }: {
   p: Property;
   day: Date;
   price: number;
   gap: boolean;
   blocked: boolean;
+  minStay: number;
+  error: string | null;
   onBlock: (v: boolean) => void;
-  onPrice: (v: number) => void;
+  onPrice: (v: number, minStay?: number) => void;
+  onMinStay: (v: number) => void;
 }) {
   const [val, setVal] = useState(String(price));
+  const [ms, setMs] = useState(String(minStay));
   const suggested = Math.round((price * 0.85) / 50) * 50;
   return (
     <div className="space-y-5 p-5">
@@ -266,7 +296,7 @@ function DayPanel({
           <p className="mt-1 text-sm text-violet-900/80">
             Dette er et kort hull mellom to bookinger. Sammenlignbare {p.type.toLowerCase()}r i {p.city} er 12 % billigere disse datoene. Senk til {kr(suggested)} og tillat 1 natts opphold.
           </p>
-          <Button size="sm" variant="ai" className="mt-3" onClick={() => { onPrice(suggested); setVal(String(suggested)); }}>Bruk {kr(suggested)}</Button>
+          <Button size="sm" variant="ai" className="mt-3" onClick={() => { onPrice(suggested, 1); setVal(String(suggested)); setMs("1"); }}>Bruk {kr(suggested)}</Button>
         </div>
       )}
       <label className="block">
@@ -281,6 +311,14 @@ function DayPanel({
         </div>
         <span className="mt-1 block text-[11px] text-muted">Minstepris {kr(p.minRate)} · Synkes til {p.channels.length} kanaler</span>
       </label>
+      <label className="block">
+        <span className="text-xs font-medium text-muted">Minimum antall netter fra denne datoen</span>
+        <div className="mt-1 flex gap-2">
+          <input value={ms} onChange={(e) => setMs(e.target.value.replace(/\D/g, ""))} className="w-full rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-sand-300 outline-none focus:ring-fjord-400" />
+          <Button onClick={() => onMinStay(Math.max(1, Number(ms) || 1))}>Lagre</Button>
+        </div>
+      </label>
+      {error && <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
       <div className="flex items-center justify-between rounded-xl bg-sand-50 p-3">
         <div>
           <p className="text-sm font-medium">Blokker datoen</p>
@@ -288,7 +326,7 @@ function DayPanel({
         </div>
         <Toggle on={blocked} onChange={onBlock} label="Blokker" />
       </div>
-      <Link href={`/app/bookinger?ny=1&p=${p.id}`}><Button className="w-full"><Plus className="h-4 w-4" />Ny booking fra denne datoen</Button></Link>
+      <Link href={`/app/bookinger?ny=1&p=${p.id}&fra=${format(day, "yyyy-MM-dd")}`}><Button className="w-full"><Plus className="h-4 w-4" />Ny booking fra denne datoen</Button></Link>
       <div className="flex flex-wrap gap-1.5">
         {p.channels.map((c) => (
           <span key={c} className="flex items-center gap-1.5 rounded-full bg-sand-50 px-2 py-1 text-[11px] ring-1 ring-sand-200">

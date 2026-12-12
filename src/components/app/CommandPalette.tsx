@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Search, Home, User, BookOpenCheck, CornerDownLeft, Sparkles } from "lucide-react";
 import clsx from "clsx";
 import { allNav } from "./nav";
-import { properties, bookings, guests, getGuest, getProperty } from "@/lib/app/data";
+import { useData } from "@/lib/app/store";
 import { range } from "@/lib/app/format";
 import { useAiDrawer } from "./AiDrawer";
 
@@ -15,6 +15,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const [sel, setSel] = useState(0);
   const router = useRouter();
   const ai = useAiDrawer();
+  const { properties, bookings, guests, guestFor, getProperty } = useData();
 
   const hits = useMemo<Hit[]>(() => {
     const s = q.trim().toLowerCase();
@@ -30,11 +31,11 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       .slice(0, 5)
       .map((g) => ({ id: g.id, label: g.name, sub: `${g.flag} ${g.country}`, href: `/app/gjester?g=${g.id}`, icon: <User className="h-4 w-4" /> }));
     const bs: Hit[] = bookings
-      .filter((b) => b.code.toLowerCase().includes(s) || getGuest(b.guestId).name.toLowerCase().includes(s))
+      .filter((b) => b.code.toLowerCase().includes(s) || guestFor(b).name.toLowerCase().includes(s))
       .slice(0, 5)
       .map((b) => ({
         id: b.id,
-        label: `${b.code} · ${getGuest(b.guestId).name}`,
+        label: `${b.code} · ${guestFor(b).name}`,
         sub: `${getProperty(b.propertyId).nickname} · ${range(b.checkIn, b.checkOut)}`,
         href: `/app/bookinger/${b.id}`,
         icon: <BookOpenCheck className="h-4 w-4" />,
@@ -46,7 +47,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       ...gs,
       { id: "ai", label: `Spør Fjordly AI: «${q}»`, sub: "AI", icon: <Sparkles className="h-4 w-4 text-nordlys" />, ai: q },
     ];
-  }, [q]);
+  }, [q, properties, bookings, guests, guestFor, getProperty]);
 
   useEffect(() => {
     setSel(0);
