@@ -256,6 +256,7 @@ function mapBooking(r: Row<"bookings">, today: Date): Booking {
     kind: r.kind,
     source: r.source,
     currency: r.currency,
+    hold: r.status === "pending",
   };
 }
 

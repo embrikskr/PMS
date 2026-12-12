@@ -74,3 +74,23 @@ describe("DemoRepo", () => {
     expect(await repo.busyNights(p.id, addDays(new Date(), 299), addDays(new Date(), 302))).not.toContain(day(300));
   });
 });
+
+describe("forespørsel med hold", () => {
+  it("holder datoene mens gjesten betaler, og slipper dem ved avbestilling", async () => {
+    const repo = new DemoRepo();
+    const [, p] = await repo.listProperties();
+    let start = 260;
+    while (!(await repo.quote(p.id, day(start), day(start + 4), 2)).available) start += 5;
+    const { id } = await repo.createBooking({ propertyId: p.id, checkIn: day(start), checkOut: day(start + 4), adults: 2, status: "forespørsel", source: "website", guest: { name: "Betaler" } });
+    expect((await repo.quote(p.id, day(start), day(start + 4), 2)).reason).toBe(NOT_AVAILABLE);
+    await repo.cancelBooking(id);
+    expect((await repo.quote(p.id, day(start), day(start + 4), 2)).available).toBe(true);
+  });
+
+  it("en ren forespørsel uten hold blokkerer ikke", () => {
+    const today = new Date(new Date().setHours(0, 0, 0, 0));
+    const b = { id: "i", propertyId: "x", checkIn: addDays(today, 40), checkOut: addDays(today, 43), status: "forespørsel" } as Booking;
+    expect(buildQuote({ property: prop, checkIn: day(40), checkOut: day(43), bookings: [b], calendar: {} }).available).toBe(true);
+    expect(buildQuote({ property: prop, checkIn: day(40), checkOut: day(43), bookings: [{ ...b, hold: true }], calendar: {} }).reason).toBe(NOT_AVAILABLE);
+  });
+});
