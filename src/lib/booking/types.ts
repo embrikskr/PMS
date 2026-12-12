@@ -43,6 +43,7 @@ export interface BookingSite {
 
 export interface CreateDirectBookingInput {
   organizationId: string;
+  siteSlug: string;
   listingId: string;
   checkIn: string;
   checkOut: string;

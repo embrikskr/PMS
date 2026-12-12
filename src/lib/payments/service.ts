@@ -98,6 +98,26 @@ export async function createPaymentRequest(input: CreatePaymentRequestInput): Pr
   return store.savePayment(payment);
 }
 
+/**
+ * Betalinger knyttet til en booking som ikke er betalt innen fristen, markeres som utløpt slik at
+ * datoene frigis. Kalles før ledighet sjekkes (og bør også kjøres av en cron-jobb).
+ */
+export async function expireStaleHolds(organizationId: string): Promise<number> {
+  const store = getPaymentStore();
+  const now = Date.now();
+  let n = 0;
+  for (const p of await store.listPayments(organizationId)) {
+    if (!p.bookingId || !p.expiresAt) continue;
+    // Gjesten kan stå midt i Vipps/kortbetalingen: gi 15 minutter ekstra før vi frigir.
+    const grace = p.status === "pending" ? 15 * 60_000 : 0;
+    if (Date.parse(p.expiresAt) + grace >= now) continue;
+    if (p.status !== "requires_payment" && p.status !== "pending") continue;
+    await notifyBooking(await store.savePayment({ ...p, status: "expired" }));
+    n++;
+  }
+  return n;
+}
+
 export async function startCheckout(paymentId: string, choice: "vipps" | "stripe"): Promise<{ redirectUrl: string }> {
   const store = getPaymentStore();
   const payment = await store.getPayment(paymentId);

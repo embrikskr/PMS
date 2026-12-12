@@ -4,7 +4,7 @@
  */
 import { formatMoney } from "@/lib/billing/money";
 import type { StayLineInput, StayQuote } from "@/lib/billing/tax";
-import { buildQuote, createPaymentRequest } from "@/lib/payments/service";
+import { buildQuote, createPaymentRequest, expireStaleHolds } from "@/lib/payments/service";
 import { HOLD_MINUTES } from "./demo-repo";
 import { eachNight, isIsoDate, nightsBetween, todayIso } from "./dates";
 import { getBookingRepo, type Listing } from "./index";
@@ -38,6 +38,7 @@ async function load(slug: string, listingId: string) {
 
 export async function quoteDirect(slug: string, listingId: string, checkIn: string, checkOut: string, guests: number): Promise<DirectQuote> {
   const { site, listing } = await load(slug, listingId);
+  await expireStaleHolds(site.organizationId);
   const fail = (reason: string, nights = 0): DirectQuote => ({ available: false, reason, nights, nightly: [], quote: null, lines: [] });
   if (!isIsoDate(checkIn) || !isIsoDate(checkOut)) return fail("Velg datoer");
   const nights = nightsBetween(checkIn, checkOut);
@@ -103,6 +104,7 @@ export async function reserve(input: ReserveInput): Promise<{ paymentId: string;
   const repo = getBookingRepo();
   const booking = await repo.createPendingBooking({
     organizationId: site.organizationId,
+    siteSlug: site.slug,
     listingId: listing.id,
     checkIn: input.checkIn,
     checkOut: input.checkOut,
