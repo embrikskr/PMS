@@ -146,6 +146,209 @@ export type Database = {
           },
         ]
       }
+      automation_runs: {
+        Row: {
+          id: string
+          organization_id: string
+          automation_id: string
+          automation_name: string
+          booking_id: string | null
+          dedupe_key: string
+          status: Database["public"]["Enums"]["automation_run_status"]
+          due_at: string
+          executed_at: string
+          reason: string | null
+          results: Json
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          automation_id: string
+          automation_name: string
+          booking_id?: string | null
+          dedupe_key: string
+          status: Database["public"]["Enums"]["automation_run_status"]
+          due_at: string
+          executed_at?: string
+          reason?: string | null
+          results?: Json
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          automation_id?: string
+          automation_name?: string
+          booking_id?: string | null
+          dedupe_key?: string
+          status?: Database["public"]["Enums"]["automation_run_status"]
+          due_at?: string
+          executed_at?: string
+          reason?: string | null
+          results?: Json
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_runs_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "automations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_runs_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_runs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automations: {
+        Row: {
+          id: string
+          organization_id: string
+          name: string
+          description: string | null
+          enabled: boolean
+          preset: string | null
+          trigger: Json
+          conditions: Json
+          actions: Json
+          property_ids: string[] | null
+          active_since: string
+          run_count: number
+          last_run_at: string | null
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          name: string
+          description?: string | null
+          enabled?: boolean
+          preset?: string | null
+          trigger: Json
+          conditions?: Json
+          actions?: Json
+          property_ids?: string[] | null
+          active_since?: string
+          run_count?: number
+          last_run_at?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          name?: string
+          description?: string | null
+          enabled?: boolean
+          preset?: string | null
+          trigger?: Json
+          conditions?: Json
+          actions?: Json
+          property_ids?: string[] | null
+          active_since?: string
+          run_count?: number
+          last_run_at?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      booking_conflicts: {
+        Row: {
+          id: string
+          organization_id: string
+          unit_id: string
+          booking_a_id: string
+          booking_b_id: string
+          severity: string
+          overlap_from: string
+          overlap_to: string
+          status: string
+          detected_at: string
+          resolved_at: string | null
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          unit_id: string
+          booking_a_id: string
+          booking_b_id: string
+          severity: string
+          overlap_from: string
+          overlap_to: string
+          status?: string
+          detected_at?: string
+          resolved_at?: string | null
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          unit_id?: string
+          booking_a_id?: string
+          booking_b_id?: string
+          severity?: string
+          overlap_from?: string
+          overlap_to?: string
+          status?: string
+          detected_at?: string
+          resolved_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_conflicts_booking_a_id_fkey"
+            columns: ["booking_a_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_conflicts_booking_b_id_fkey"
+            columns: ["booking_b_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_conflicts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "booking_conflicts_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bookings: {
         Row: {
           id: string
@@ -316,6 +519,212 @@ export type Database = {
             columns: ["unit_id"]
             isOneToOne: false
             referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      channel_connections: {
+        Row: {
+          id: string
+          organization_id: string
+          property_id: string | null
+          unit_id: string
+          provider: string
+          channel: Database["public"]["Enums"]["channel_id"]
+          enabled: boolean
+          ical_import_url: string | null
+          channex_property_id: string | null
+          channex_room_type_id: string | null
+          channex_rate_plan_id: string | null
+          etag: string | null
+          last_modified: string | null
+          last_synced_at: string | null
+          last_error: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          property_id?: string | null
+          unit_id: string
+          provider: string
+          channel: Database["public"]["Enums"]["channel_id"]
+          enabled?: boolean
+          ical_import_url?: string | null
+          channex_property_id?: string | null
+          channex_room_type_id?: string | null
+          channex_rate_plan_id?: string | null
+          etag?: string | null
+          last_modified?: string | null
+          last_synced_at?: string | null
+          last_error?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          property_id?: string | null
+          unit_id?: string
+          provider?: string
+          channel?: Database["public"]["Enums"]["channel_id"]
+          enabled?: boolean
+          ical_import_url?: string | null
+          channex_property_id?: string | null
+          channex_room_type_id?: string | null
+          channex_rate_plan_id?: string | null
+          etag?: string | null
+          last_modified?: string | null
+          last_synced_at?: string | null
+          last_error?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "channel_connections_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_connections_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_connections_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      channel_external_events: {
+        Row: {
+          connection_id: string
+          uid: string
+          organization_id: string
+          check_in: string
+          check_out: string
+          summary: string | null
+          description: string | null
+          kind: Database["public"]["Enums"]["booking_kind"]
+          hash: string
+          booking_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          connection_id: string
+          uid: string
+          organization_id: string
+          check_in: string
+          check_out: string
+          summary?: string | null
+          description?: string | null
+          kind?: Database["public"]["Enums"]["booking_kind"]
+          hash: string
+          booking_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          connection_id?: string
+          uid?: string
+          organization_id?: string
+          check_in?: string
+          check_out?: string
+          summary?: string | null
+          description?: string | null
+          kind?: Database["public"]["Enums"]["booking_kind"]
+          hash?: string
+          booking_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "channel_external_events_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_external_events_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "channel_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_external_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      channel_sync_runs: {
+        Row: {
+          id: number
+          organization_id: string
+          connection_id: string
+          provider: string
+          started_at: string
+          finished_at: string
+          ok: boolean
+          created_count: number
+          updated_count: number
+          cancelled_count: number
+          conflict_count: number
+          error: string | null
+        }
+        Insert: {
+          id?: never
+          organization_id: string
+          connection_id: string
+          provider: string
+          started_at: string
+          finished_at: string
+          ok: boolean
+          created_count?: number
+          updated_count?: number
+          cancelled_count?: number
+          conflict_count?: number
+          error?: string | null
+        }
+        Update: {
+          id?: never
+          organization_id?: string
+          connection_id?: string
+          provider?: string
+          started_at?: string
+          finished_at?: string
+          ok?: boolean
+          created_count?: number
+          updated_count?: number
+          cancelled_count?: number
+          conflict_count?: number
+          error?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "channel_sync_runs_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "channel_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "channel_sync_runs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -566,6 +975,130 @@ export type Database = {
           },
         ]
       }
+      guidebooks: {
+        Row: {
+          id: string
+          organization_id: string
+          property_id: string
+          title: string
+          intro: string | null
+          cover_image_url: string | null
+          language: string
+          facts: Json
+          sections: Json
+          published: boolean
+          share_token: string
+          view_count: number
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          property_id: string
+          title: string
+          intro?: string | null
+          cover_image_url?: string | null
+          language?: string
+          facts?: Json
+          sections?: Json
+          published?: boolean
+          share_token?: string
+          view_count?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          property_id?: string
+          title?: string
+          intro?: string | null
+          cover_image_url?: string | null
+          language?: string
+          facts?: Json
+          sections?: Json
+          published?: boolean
+          share_token?: string
+          view_count?: number
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "guidebooks_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "guidebooks_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: true
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ical_export_tokens: {
+        Row: {
+          id: string
+          organization_id: string
+          unit_id: string
+          connection_id: string | null
+          token: string
+          label: string | null
+          exclude_channel: Database["public"]["Enums"]["channel_id"] | null
+          created_at: string
+          revoked_at: string | null
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          unit_id: string
+          connection_id?: string | null
+          token?: string
+          label?: string | null
+          exclude_channel?: Database["public"]["Enums"]["channel_id"] | null
+          created_at?: string
+          revoked_at?: string | null
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          unit_id?: string
+          connection_id?: string | null
+          token?: string
+          label?: string | null
+          exclude_channel?: Database["public"]["Enums"]["channel_id"] | null
+          created_at?: string
+          revoked_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ical_export_tokens_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "channel_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ical_export_tokens_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ical_export_tokens_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       message_templates: {
         Row: {
           id: string
@@ -718,6 +1251,86 @@ export type Database = {
             columns: ["template_id"]
             isOneToOne: false
             referencedRelation: "message_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          id: string
+          organization_id: string
+          user_id: string | null
+          recipient: string
+          via: string
+          title: string
+          body: string
+          link: string | null
+          booking_id: string | null
+          property_id: string | null
+          automation_id: string | null
+          status: string
+          read_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          user_id?: string | null
+          recipient: string
+          via?: string
+          title: string
+          body: string
+          link?: string | null
+          booking_id?: string | null
+          property_id?: string | null
+          automation_id?: string | null
+          status?: string
+          read_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          user_id?: string | null
+          recipient?: string
+          via?: string
+          title?: string
+          body?: string
+          link?: string | null
+          booking_id?: string | null
+          property_id?: string | null
+          automation_id?: string | null
+          status?: string
+          read_at?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "automations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
             referencedColumns: ["id"]
           },
         ]
@@ -1709,6 +2322,7 @@ export type Database = {
       can_manage: { Args: { org: string }; Returns: boolean }
       create_organization: { Args: { org_name: string; org_slug?: string }; Returns: Database["public"]["Tables"]["organizations"]["Row"] }
       generate_confirmation_code: { Args: Record<PropertyKey, never>; Returns: string }
+      get_published_guidebook: { Args: { token: string }; Returns: Json }
       has_org_role: { Args: { org: string; roles: Database["public"]["Enums"]["org_role"][] }; Returns: boolean }
       is_org_member: { Args: { org: string }; Returns: boolean }
       slugify: { Args: { input: string }; Returns: string }
@@ -1716,6 +2330,7 @@ export type Database = {
       user_org_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
     }
     Enums: {
+      automation_run_status: "success" | "skipped" | "failed" | "dry_run"
       booking_kind: "reservation" | "block" | "owner_stay"
       booking_source: "manual" | "ical" | "channex" | "api" | "website"
       booking_status: "inquiry" | "pending" | "confirmed" | "checked_in" | "checked_out" | "cancelled" | "no_show"

@@ -1,0 +1,118 @@
+import "server-only";
+/**
+ * Inngangen til automasjonene for sider, API-ruter og cron.
+ * Velger demo (i minnet) eller live (Supabase) ut fra miljøet.
+ */
+import { getCurrentOrg, canManage } from "@/lib/auth";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { isSupabaseConfigured, siteUrl } from "@/lib/supabase/env";
+import { personalizeWithAi } from "./ai";
+import { demoContext, demoSink, getDemoState } from "./demo";
+import { DEFAULT_LOOKBACK_MS, executeRun, planDue, planUpcoming, skippedRun, type AutomationSink } from "./engine";
+import { newId } from "./memory-store";
+import type { AutomationStore } from "./store";
+import { SupabaseAutomationStore } from "./supabase-store";
+import { loadLiveContext, SupabaseSink } from "./supabase-live";
+import type { AutomationContext, AutomationRun } from "./types";
+
+export interface AutomationService {
+  mode: "demo" | "live";
+  orgId: string;
+  canEdit: boolean;
+  store: AutomationStore;
+  loadContext(now: Date, lookbackMs?: number): Promise<AutomationContext>;
+  sink: AutomationSink;
+}
+
+/** For innlogget bruker (eller demo). Null hvis ikke innlogget i live-modus. */
+export async function getAutomationService(): Promise<AutomationService | null> {
+  if (!isSupabaseConfigured) {
+    const state = await getDemoState();
+    return {
+      mode: "demo",
+      orgId: "demo-org",
+      canEdit: true,
+      store: state.automations,
+      loadContext: async () => demoContext(state.guides.books),
+      sink: demoSink(state.automations),
+    };
+  }
+  const current = await getCurrentOrg();
+  if (!current) return null;
+  const db = await createClient();
+  const orgId = current.organization.id;
+  return {
+    mode: "live",
+    orgId,
+    canEdit: canManage(current.role),
+    store: new SupabaseAutomationStore(db, orgId, db, current.user.id),
+    loadContext: (now, lookbackMs = DEFAULT_LOOKBACK_MS) => loadLiveContext(db, orgId, { now, lookbackMs, siteUrl: siteUrl() }),
+    sink: new SupabaseSink(db, orgId, (text, run) => personalizeWithAi(text, run, orgId)),
+  };
+}
+
+export interface RunSummary {
+  orgId: string;
+  executed: number;
+  failed: number;
+  skipped: number;
+  runs: AutomationRun[];
+}
+
+/** Kjør alt som har forfalt for én organisasjon. */
+export async function runDueForService(svc: Pick<AutomationService, "orgId" | "store" | "loadContext" | "sink">, now = new Date(), opts: { dryRun?: boolean; lookbackMs?: number } = {}): Promise<RunSummary> {
+  const lookbackMs = opts.lookbackMs ?? DEFAULT_LOOKBACK_MS;
+  const [automations, ctx] = await Promise.all([svc.store.listAutomations(), svc.loadContext(now, lookbackMs)]);
+  const first = planDue(automations, ctx, { now, lookbackMs });
+  const keys = [...first.due, ...first.skipped.map((s) => s.run)].map((r) => r.dedupeKey);
+  const done = await svc.store.doneKeys(keys);
+  const plan = planDue(automations, ctx, { now, lookbackMs, done });
+
+  const runs: AutomationRun[] = [];
+  for (const run of plan.due) {
+    runs.push(await executeRun(run, ctx, svc.sink, { now, dryRun: opts.dryRun, newId: () => newId("r_") }));
+  }
+  for (const s of plan.skipped) runs.push(skippedRun(s, now, newId("r_")));
+  if (!opts.dryRun) await svc.store.recordRuns(runs);
+  return {
+    orgId: svc.orgId,
+    executed: runs.filter((r) => r.status === "success" || r.status === "dry_run").length,
+    failed: runs.filter((r) => r.status === "failed").length,
+    skipped: runs.filter((r) => r.status === "skipped").length,
+    runs,
+  };
+}
+
+/** Cron: alle organisasjoner med minst én aktiv automasjon. */
+export async function runCron(now = new Date()): Promise<RunSummary[]> {
+  if (!isSupabaseConfigured) {
+    const svc = await getAutomationService();
+    return svc ? [await runDueForService(svc, now)] : [];
+  }
+  const admin = createAdminClient();
+  const { data, error } = await admin.from("automations").select("organization_id").eq("enabled", true);
+  if (error) throw new Error(error.message);
+  const orgIds = [...new Set((data ?? []).map((r) => r.organization_id))];
+  const out: RunSummary[] = [];
+  for (const orgId of orgIds) {
+    try {
+      out.push(
+        await runDueForService(
+          {
+            orgId,
+            store: new SupabaseAutomationStore(admin, orgId),
+            loadContext: (n, lookbackMs = DEFAULT_LOOKBACK_MS) => loadLiveContext(admin, orgId, { now: n, lookbackMs, siteUrl: siteUrl() }),
+            sink: new SupabaseSink(admin, orgId, (text, run) => personalizeWithAi(text, run, orgId)),
+          },
+          now,
+        ),
+      );
+    } catch (e) {
+      console.error(`[automations] org ${orgId} feilet`, e);
+      out.push({ orgId, executed: 0, failed: 1, skipped: 0, runs: [] });
+    }
+  }
+  return out;
+}
+
+export { planUpcoming };
