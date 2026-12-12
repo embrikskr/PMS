@@ -178,7 +178,7 @@ function PricingRules({ id }: { id: string }) {
             ["Maks netter", "28"],
             ["Forhåndsvarsel", "1 dag"],
             ["Bookingvindu", "365 dager"],
-            ["Avbestilling", "Moderat – full refusjon inntil 5 dager før"],
+            ["Avbestilling", "Moderat – full refusjon inntil 14 dager før, 50 % inntil 7 dager før"],
           ].map(([l, v]) => (
             <div key={l} className="flex items-center justify-between border-b border-sand-100 pb-3 last:border-0"><span className="text-muted">{l}</span><span className="font-medium">{v}</span></div>
           ))}
