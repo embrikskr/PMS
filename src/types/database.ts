@@ -278,6 +278,72 @@ export type Database = {
           },
         ]
       }
+      autopilot_settings: {
+        Row: {
+          id: string
+          organization_id: string
+          property_id: string | null
+          mode: Database["public"]["Enums"]["autopilot_mode"]
+          min_confidence: string
+          reply_delay_minutes: number
+          quiet_hours_start: string | null
+          quiet_hours_end: string | null
+          max_auto_replies_per_day: number
+          share_access_info_days_before: number
+          signature: string | null
+          updated_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          property_id?: string | null
+          mode?: Database["public"]["Enums"]["autopilot_mode"]
+          min_confidence?: string
+          reply_delay_minutes?: number
+          quiet_hours_start?: string | null
+          quiet_hours_end?: string | null
+          max_auto_replies_per_day?: number
+          share_access_info_days_before?: number
+          signature?: string | null
+          updated_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          property_id?: string | null
+          mode?: Database["public"]["Enums"]["autopilot_mode"]
+          min_confidence?: string
+          reply_delay_minutes?: number
+          quiet_hours_start?: string | null
+          quiet_hours_end?: string | null
+          max_auto_replies_per_day?: number
+          share_access_info_days_before?: number
+          signature?: string | null
+          updated_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "autopilot_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "autopilot_settings_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       billing_offers: {
         Row: {
           id: string
@@ -2012,6 +2078,129 @@ export type Database = {
           },
         ]
       }
+      price_suggestions: {
+        Row: {
+          id: string
+          organization_id: string
+          unit_id: string
+          date: string
+          current_price: number | null
+          suggested_price: number
+          suggested_min_stay: number | null
+          currency: string
+          source: string
+          reasons: string[]
+          status: Database["public"]["Enums"]["price_suggestion_status"]
+          decided_by: string | null
+          decided_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          unit_id: string
+          date: string
+          current_price?: number | null
+          suggested_price: number
+          suggested_min_stay?: number | null
+          currency?: string
+          source?: string
+          reasons?: string[]
+          status?: Database["public"]["Enums"]["price_suggestion_status"]
+          decided_by?: string | null
+          decided_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          unit_id?: string
+          date?: string
+          current_price?: number | null
+          suggested_price?: number
+          suggested_min_stay?: number | null
+          currency?: string
+          source?: string
+          reasons?: string[]
+          status?: Database["public"]["Enums"]["price_suggestion_status"]
+          decided_by?: string | null
+          decided_at?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_suggestions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_suggestions_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: false
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pricing_settings: {
+        Row: {
+          unit_id: string
+          organization_id: string
+          mode: Database["public"]["Enums"]["pricing_mode"]
+          use_ai: boolean
+          min_price: number | null
+          max_price: number | null
+          rules: Json
+          last_run_at: string | null
+          updated_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          unit_id: string
+          organization_id: string
+          mode?: Database["public"]["Enums"]["pricing_mode"]
+          use_ai?: boolean
+          min_price?: number | null
+          max_price?: number | null
+          rules?: Json
+          last_run_at?: string | null
+          updated_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          unit_id?: string
+          organization_id?: string
+          mode?: Database["public"]["Enums"]["pricing_mode"]
+          use_ai?: boolean
+          min_price?: number | null
+          max_price?: number | null
+          rules?: Json
+          last_run_at?: string | null
+          updated_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pricing_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pricing_settings_unit_id_fkey"
+            columns: ["unit_id"]
+            isOneToOne: true
+            referencedRelation: "units"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           id: string
@@ -2981,6 +3170,7 @@ export type Database = {
     }
     Enums: {
       automation_run_status: "success" | "skipped" | "failed" | "dry_run"
+      autopilot_mode: "off" | "draft" | "auto"
       booking_kind: "reservation" | "block" | "owner_stay"
       booking_source: "manual" | "ical" | "channex" | "api" | "website"
       booking_status: "inquiry" | "pending" | "confirmed" | "checked_in" | "checked_out" | "cancelled" | "no_show"
@@ -2995,6 +3185,8 @@ export type Database = {
       org_role: "owner" | "admin" | "manager" | "staff" | "cleaner"
       payment_provider: "stripe" | "vipps" | "swish" | "demo" | "manual"
       payment_status: "requires_payment" | "pending" | "authorized" | "paid" | "partially_refunded" | "refunded" | "cancelled" | "failed" | "expired"
+      price_suggestion_status: "pending" | "applied" | "rejected" | "expired"
+      pricing_mode: "off" | "suggest" | "auto"
       property_status: "draft" | "active" | "inactive" | "archived"
       property_type: "cabin" | "apartment" | "house" | "room" | "villa" | "studio" | "other"
       subscription_plan: "trial" | "starter" | "pro" | "business"
