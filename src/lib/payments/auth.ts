@@ -4,13 +4,14 @@
  * innloggingen er på plass, så refusjoner o.l. aldri er åpne.
  */
 import { DEMO_ORG_ID } from "./store";
+import { demoAuthAllowed } from "@/lib/demo-mode";
 
 export class UnauthorizedError extends Error {
   status = 401;
 }
 
 export async function requireOrganizationId(): Promise<string> {
-  const allowDemo = process.env.NODE_ENV !== "production" || process.env.FJORDLY_ALLOW_DEMO_AUTH === "on";
+  const allowDemo = demoAuthAllowed();
   // TODO(auth): hent organisasjon fra Supabase-sesjonen og sjekk can_manage(org).
   if (allowDemo) return DEMO_ORG_ID;
   throw new UnauthorizedError("Ikke innlogget");

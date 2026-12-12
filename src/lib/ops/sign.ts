@@ -3,11 +3,12 @@
  * HMAC-SHA256 med FJORDLY_LINK_SECRET. Lenkene utløper, og kan ikke endres uten å bli ugyldige.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { demoAuthAllowed } from "@/lib/demo-mode";
 
 function secret(): string {
   const s = process.env.FJORDLY_LINK_SECRET ?? "";
   if (s.length >= 24) return s;
-  if (process.env.NODE_ENV === "production" && process.env.FJORDLY_ALLOW_DEMO_AUTH !== "on") {
+  if (!demoAuthAllowed()) {
     throw new Error("FJORDLY_LINK_SECRET må være satt (minst 24 tegn)");
   }
   return "fjordly-demo-lenkehemmelighet-ikke-for-produksjon";
