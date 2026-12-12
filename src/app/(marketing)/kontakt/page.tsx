@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Kontakt oss", description: "Spørsm�
 export default function ContactPage() {
   return (
     <>
-      <PageHero eyebrow="Kontakt" title="Vi svarer, og vi er mennesker." text="Vanligvis innen en time på hverdager mellom 08 og 20. Om natta tar Los imot, og sender videre til oss." />
+      <PageHero eyebrow="Kontakt" title="Snakk med oss." text="Vanligvis innen en time på hverdager mellom 08 og 20. Om natta tar Los imot, og sender videre til oss." />
       <section className="py-16 sm:py-24">
         <Container className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
           <div className="space-y-4">

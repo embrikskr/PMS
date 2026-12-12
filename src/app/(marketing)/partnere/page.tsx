@@ -18,7 +18,7 @@ export default function PartnersPage() {
               { icon: Building2, t: "Eiendomsmeglere og byråer", d: "Anbefal Fjordly og få provisjon på hver kunde." },
               { icon: Plug, t: "Teknologipartnere", d: "Bygg en integrasjon og nå nordiske utleiere." },
             ].map(({ icon: Icon, t, d }) => (
-              <div key={t} className="rounded-3xl bg-white p-7 ring-1 ring-fjord-800/5">
+              <div key={t} className="rounded-xl bg-white p-7 ring-1 ring-fjord-800/5">
                 <Icon className="h-7 w-7 text-fjord-600" aria-hidden />
                 <h3 className="mt-5 font-display text-xl font-semibold text-fjord-900">{t}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{d}</p>

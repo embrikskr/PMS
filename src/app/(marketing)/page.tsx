@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, Clock, Globe2, Languages, Leaf, ShieldCheck, Sparkles, Wallet } from "lucide-react";
+import { ArrowRight, Check, Clock, Languages, ShieldCheck, Wallet } from "lucide-react";
 import { Button, Container, Eyebrow, Photo, SectionHeading } from "@/components/marketing/ui";
 import { ProductMock } from "@/components/marketing/ProductMock";
 import { AiDemo } from "@/components/marketing/AiDemo";
@@ -16,44 +16,49 @@ export default function Home() {
   return (
     <>
       {/* HERO */}
-      <section className="relative overflow-hidden">
+      <section className="relative">
         <div className="topo-lines pointer-events-none absolute inset-0" aria-hidden />
-        <div className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-fjord-200/40 blur-3xl" aria-hidden />
-        <Container className="relative grid items-center gap-14 pt-14 pb-24 lg:grid-cols-[0.95fr_1.05fr] lg:pt-20 lg:pb-32">
-          <div className="animate-rise-in">
-            <Link
-              href="/ai"
-              className="inline-flex items-center gap-2 rounded-full border border-nordlys/20 bg-white/70 py-1 pr-3 pl-1 text-sm text-fjord-900 shadow-sm backdrop-blur hover:border-nordlys/40"
-            >
-              <span className="rounded-full bg-nordlys px-2 py-0.5 text-xs font-semibold text-white">Nyhet</span>
-              Møt Los, AI-assistenten for utleiere
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </Link>
-            <h1 className="mt-7 font-display text-5xl leading-[1.02] font-semibold tracking-tight text-balance text-fjord-900 sm:text-7xl">
-              Utleie som går av seg selv.
-              <span className="block text-fjord-500 italic">Nesten.</span>
+        <Container className="relative grid items-end gap-12 pt-12 pb-16 lg:grid-cols-[1fr_0.85fr] lg:pt-16">
+          <div className="pb-4">
+            <p className="text-sm font-medium text-fjord-600">Utleiesystem for hytter og leiligheter i Norden</p>
+            <h1 className="mt-5 font-display text-5xl leading-[1.02] font-semibold tracking-tight text-balance text-fjord-900 sm:text-7xl">
+              Hytta leies ut. Telefonen kan ligge.
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-relaxed text-pretty text-muted sm:text-xl">
-              Fjordly samler Airbnb, Booking.com og Vrbo i én kalender, lar AI svare gjestene dine, og tar betalt med Vipps. Laget for hytter og
-              leiligheter i Norden.
+              Fjordly samler bookingene fra Airbnb, Booking.com og Vrbo i én kalender, svarer gjestene for deg og tar betalt med Vipps.
             </p>
-            <div className="mt-9 flex flex-wrap gap-3">
+            <div className="mt-9 flex flex-wrap items-center gap-3">
               <Button href="/registrer" size="lg" arrow>
                 Prøv gratis i 30 dager
               </Button>
-              <Button href="/demo" size="lg" variant="secondary">
-                Se en demo
+              <Button href="/demo" size="lg" variant="ghost">
+                eller book en demo
               </Button>
             </div>
-            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
-              {["Ingen kort nødvendig", "Oppsett samme dag", "Norsk support"].map((t) => (
-                <li key={t} className="flex items-center gap-1.5">
-                  <Check className="h-4 w-4 text-fjord-500" aria-hidden /> {t}
-                </li>
-              ))}
-            </ul>
+            <p className="mt-6 text-sm text-muted">Du trenger ikke betalingskort for å prøve.</p>
           </div>
-          <ProductMock className="animate-rise-in pb-16 [animation-delay:150ms] sm:pb-20" />
+          <div className="relative">
+            <Photo name="fjordCabins" priority className="aspect-[4/5] sm:aspect-[5/4] lg:aspect-[4/5]" sizes="(min-width:1024px) 40vw, 100vw" />
+            <p className="absolute bottom-3 left-3 rounded-md bg-black/40 px-2 py-1 text-[11px] text-white/90 backdrop-blur-sm">
+              Utleiehytter ved fjorden
+            </p>
+          </div>
+        </Container>
+      </section>
+
+      {/* PRODUKT */}
+      <section className="relative bg-fjord-900 pt-20 pb-28 sm:pt-24">
+        <Container className="grid gap-12 lg:grid-cols-[0.7fr_1.3fr] lg:items-center">
+          <div className="text-white">
+            <h2 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Hele sesongen på én skjerm.</h2>
+            <p className="mt-4 leading-relaxed text-fjord-100">
+              Alle enhetene i én tidslinje, med fargekode for hver kanal. Ser du et hull i februar, ser du det samtidig som prisforslaget.
+            </p>
+            <Link href="/funksjoner/kalender" className="mt-6 inline-flex items-center gap-1 text-sm font-semibold text-sol-300 hover:underline">
+              Om kalenderen <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+          </div>
+          <ProductMock className="pb-16 sm:pb-20" />
         </Container>
       </section>
 
@@ -78,8 +83,8 @@ export default function Home() {
           <div>
             <SectionHeading
               eyebrow="Hvorfor Fjordly"
-              title="Du leier ut for å tjene penger, ikke for å sitte med telefonen."
-              text="De fleste utleiere bruker timer hver uke på å svare på de samme spørsmålene, flytte bookinger mellom kalendere og koordinere vask. Fjordly tar den jobben."
+              title="Mindre tid på meldinger og regneark."
+              text="Mye av tiden går til de samme spørsmålene fra gjester, kalendere som skal holdes like og vask som skal avtales. Det meste av det kan gå automatisk."
             />
             <dl className="mt-10 grid gap-6 sm:grid-cols-2">
               {[
@@ -88,10 +93,8 @@ export default function Home() {
                 { icon: Languages, t: "Gjester fra hele verden", d: "Los svarer på gjestens språk, døgnet rundt." },
                 { icon: ShieldCheck, t: "Trygt og lokalt", d: "Data i EU, nordiske betalinger og norsk support." },
               ].map(({ icon: Icon, t, d }) => (
-                <div key={t} className="flex gap-4">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sol-100 text-sol-600">
-                    <Icon className="h-5 w-5" aria-hidden />
-                  </span>
+                <div key={t} className="flex gap-3">
+                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-sol-500" aria-hidden />
                   <div>
                     <dt className="font-semibold text-fjord-900">{t}</dt>
                     <dd className="mt-1 text-sm leading-relaxed text-muted">{d}</dd>
@@ -105,58 +108,52 @@ export default function Home() {
 
       {/* FUNKSJONER */}
       <section className="bg-sand-100 py-24 sm:py-32">
-        <Container>
-          <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-            <SectionHeading eyebrow="Plattformen" title="Alt du trenger for å drive utleie, i ett system." />
-            <Button href="/funksjoner" variant="secondary" arrow>
-              Se alle funksjoner
-            </Button>
+        <Container className="grid gap-14 lg:grid-cols-[0.8fr_1.2fr]">
+          <div className="lg:sticky lg:top-28 lg:self-start">
+            <SectionHeading eyebrow="Plattformen" title="Det du bruker hver dag." text="Seks av tolv moduler. Resten finner du under funksjoner." />
+            <div className="mt-8">
+              <Button href="/funksjoner" variant="secondary" arrow>
+                Alle funksjoner
+              </Button>
+            </div>
           </div>
-          <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="divide-y divide-fjord-800/10 border-y border-fjord-800/10">
             {core.map((f) => (
-              <Link
-                key={f.slug}
-                href={`/funksjoner/${f.slug}`}
-                className="group relative flex flex-col overflow-hidden rounded-3xl bg-white p-7 ring-1 ring-fjord-800/5 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-fjord-900/5"
-              >
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-fjord-800 text-sol-300">
-                  <FeatureIcon name={f.icon} className="h-5 w-5" />
-                </span>
-                <h3 className="mt-6 font-display text-2xl font-semibold text-fjord-900">{f.name}</h3>
-                <p className="mt-2 leading-relaxed text-muted">{f.summary}</p>
-                <span className="mt-6 inline-flex items-center gap-1 text-sm font-semibold text-fjord-600">
-                  Les mer <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden />
-                </span>
-              </Link>
+              <li key={f.slug}>
+                <Link href={`/funksjoner/${f.slug}`} className="group grid grid-cols-[auto_1fr_auto] items-start gap-5 py-7">
+                  <FeatureIcon name={f.icon} className="mt-1.5 h-5 w-5 text-fjord-500" />
+                  <div>
+                    <h3 className="font-display text-2xl font-semibold text-fjord-900">{f.name}</h3>
+                    <p className="mt-1.5 max-w-xl leading-relaxed text-muted">{f.summary}</p>
+                  </div>
+                  <ArrowRight className="mt-2 h-5 w-5 text-fjord-300 transition group-hover:translate-x-1 group-hover:text-fjord-700" aria-hidden />
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </Container>
       </section>
 
       {/* LOS AI */}
       <section className="relative overflow-hidden bg-fjord-950 py-24 text-white sm:py-32">
-        <div className="pointer-events-none absolute inset-0 opacity-50" aria-hidden>
-          <div className="absolute -top-20 left-1/4 h-96 w-[600px] -rotate-12 rounded-full bg-nordlys/30 blur-[100px]" />
-          <div className="absolute top-20 right-0 h-80 w-[500px] rotate-12 rounded-full bg-fjord-400/40 blur-[100px]" />
-        </div>
         <Container className="relative grid items-center gap-14 lg:grid-cols-2">
           <div>
             <Eyebrow className="text-sol-300">Los AI</Eyebrow>
             <h2 className="mt-4 font-display text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
-              En los som kjenner farvannet ditt.
+              Svar til gjestene, på deres språk.
             </h2>
             <p className="mt-6 text-lg leading-relaxed text-fjord-100">
-              Los er AI-assistenten bygget inn i hele Fjordly. Den svarer gjester med fakta fra dine egne guider, foreslår priser og holder
-              oversikt over driften. Du bestemmer hvor mye den gjør selv.
+              Los er assistenten i Fjordly. Den skriver svar basert på gjesteguiden og husreglene dine, og du velger om den skal sende selv
+              eller vente på deg.
             </p>
             <ul className="mt-8 space-y-3">
               {[
-                "Svarer på over 30 språk, døgnet rundt",
-                "Finner aldri på ting: sier fra når den ikke vet",
-                "Data behandles i EU og brukes ikke til trening",
+                "Skriver på gjestens språk, også midt på natta",
+                "Sier fra når den ikke vet svaret",
+                "Gjestedata brukes ikke til å trene modeller",
               ].map((t) => (
                 <li key={t} className="flex items-start gap-3 text-fjord-50">
-                  <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-sol-300" aria-hidden /> {t}
+                  <Check className="mt-0.5 h-5 w-5 shrink-0 text-sol-300" aria-hidden /> {t}
                 </li>
               ))}
             </ul>
@@ -172,40 +169,33 @@ export default function Home() {
 
       {/* NORDISK */}
       <section className="py-24 sm:py-32">
-        <Container>
-          <SectionHeading
-            align="center"
-            eyebrow="Laget for Norden"
-            title="De store systemene er laget for Miami. Fjordly er laget for Hemsedal."
-            text="Vi har bygget det du savner i amerikanske verktøy, fra Vipps til vinterferie."
-          />
-          <div className="mt-16 grid gap-5 lg:grid-cols-3">
-            <div className="rounded-3xl bg-white p-8 ring-1 ring-fjord-800/5">
-              <div className="flex items-center gap-3 text-xl">
-                <Wordmark name="Vipps" color="#FF5B24" />
-                <Wordmark name="MobilePay" color="#5A78FF" />
-                <Wordmark name="Swish" color="#1E8A3C" />
+        <Container className="grid items-center gap-14 lg:grid-cols-2">
+          <Photo name="snowCabin" className="aspect-[4/5] lg:order-2" />
+          <div>
+            <SectionHeading
+              eyebrow="Laget for Norden"
+              title="Vinterferie, Vipps og vedovn."
+              text="De store utleiesystemene er laget for det amerikanske markedet. Fjordly er laget for hvordan vi leier ut her."
+            />
+            <dl className="mt-10 space-y-7">
+              <div>
+                <dt className="flex flex-wrap items-center gap-x-3 font-semibold text-fjord-900">
+                  Nordiske betalinger
+                  <span className="text-sm">
+                    <Wordmark name="Vipps" color="#FF5B24" /> · <Wordmark name="MobilePay" color="#5A78FF" /> · <Wordmark name="Swish" color="#1E8A3C" />
+                  </span>
+                </dt>
+                <dd className="mt-1 leading-relaxed text-muted">For direktebookinger, depositum og tillegg som sengetøy og ved.</dd>
               </div>
-              <h3 className="mt-6 font-display text-2xl font-semibold text-fjord-900">Betaling gjestene kjenner</h3>
-              <p className="mt-2 leading-relaxed text-muted">Vipps MobilePay og Swish for direktebookinger, depositum og tillegg, i tillegg til kort.</p>
-            </div>
-            <div className="rounded-3xl bg-white p-8 ring-1 ring-fjord-800/5">
-              <div className="flex gap-2 text-2xl" aria-hidden>
-                🇳🇴 🇸🇪 🇩🇰 🇫🇮 🇮🇸
+              <div>
+                <dt className="font-semibold text-fjord-900">Norsk, svensk, dansk og finsk</dt>
+                <dd className="mt-1 leading-relaxed text-muted">Helligdager og ferieuker ligger inne, og rapportene passer skattemeldingen.</dd>
               </div>
-              <h3 className="mt-6 font-display text-2xl font-semibold text-fjord-900">Ditt språk, dine regler</h3>
-              <p className="mt-2 leading-relaxed text-muted">
-                Norsk, svensk, dansk og finsk. Helligdager, ferieuker, MVA og rapporter som passer skattemeldingen.
-              </p>
-            </div>
-            <div className="rounded-3xl bg-white p-8 ring-1 ring-fjord-800/5">
-              <div className="flex items-center gap-2 text-fjord-600">
-                <Globe2 className="h-7 w-7" aria-hidden />
-                <Leaf className="h-7 w-7" aria-hidden />
+              <div>
+                <dt className="font-semibold text-fjord-900">Data i EU</dt>
+                <dd className="mt-1 leading-relaxed text-muted">Alt lagres i EU. Vi selger ikke data, og gjestedata brukes ikke til AI-trening.</dd>
               </div>
-              <h3 className="mt-6 font-display text-2xl font-semibold text-fjord-900">Data i EU</h3>
-              <p className="mt-2 leading-relaxed text-muted">Alt lagres i EU, og vi følger GDPR. Gjestedata selges aldri og brukes aldri til AI-trening.</p>
-            </div>
+            </dl>
           </div>
         </Container>
       </section>
@@ -213,10 +203,10 @@ export default function Home() {
       {/* LØSNINGER */}
       <section className="bg-sand-100 py-24 sm:py-32">
         <Container>
-          <SectionHeading eyebrow="Løsninger" title="Fra én hytte til hundre enheter." />
+          <SectionHeading eyebrow="Hvem bruker Fjordly" title="Fra én hytte til hundre enheter." />
           <div className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             {solutions.map((s) => (
-              <Link key={s.slug} href={`/losninger/${s.slug}`} className="group overflow-hidden rounded-3xl bg-white ring-1 ring-fjord-800/5">
+              <Link key={s.slug} href={`/losninger/${s.slug}`} className="group overflow-hidden rounded-xl bg-white ring-1 ring-fjord-800/5">
                 <Photo name={s.photo} rounded={false} className="aspect-[4/3] transition duration-500 group-hover:scale-[1.03]" sizes="(min-width:1024px) 25vw, 50vw" />
                 <div className="p-6">
                   <h3 className="font-display text-xl font-semibold text-fjord-900">{s.name}</h3>
@@ -234,20 +224,20 @@ export default function Home() {
           <div className="lg:sticky lg:top-28 lg:self-start">
             <SectionHeading
               eyebrow="Kom i gang"
-              title="I gang før kaffen er kald."
+              title="Slik kommer du i gang."
               text="Start med kalenderlenker i dag, og gå over til full tilkobling når du vil. Vi flytter dataene dine gratis."
             />
             <Photo name="hostLaptop" className="mt-10 aspect-[16/10]" />
           </div>
           <ol className="space-y-5">
             {[
-              { t: "Opprett konto", d: "Navn, e-post og antall enheter. Ingen kort." },
+              { t: "Opprett konto", d: "Du trenger bare navn, e-post og antall enheter." },
               { t: "Koble kanalene", d: "Lim inn iCal-lenker fra Airbnb, Booking.com og Vrbo, eller koble direkte med API." },
               { t: "Hent bookinger og gjester", d: "Fremtidige opphold dukker opp i kalenderen og innboksen med én gang." },
               { t: "Lær opp Los", d: "Last opp husregler og gjesteguide. Los foreslår svar fra første melding." },
               { t: "Len deg tilbake", d: "Meldinger, vask og betaling går av seg selv. Du følger med fra mobilen." },
             ].map((s, i) => (
-              <li key={s.t} className="flex gap-6 rounded-3xl bg-white p-7 ring-1 ring-fjord-800/5">
+              <li key={s.t} className="flex gap-6 rounded-xl bg-white p-7 ring-1 ring-fjord-800/5">
                 <span className="font-display text-4xl font-semibold text-sol-400">{String(i + 1).padStart(2, "0")}</span>
                 <div>
                   <h3 className="text-lg font-semibold text-fjord-900">{s.t}</h3>
@@ -286,7 +276,7 @@ export default function Home() {
         <Container className="grid items-center gap-14 lg:grid-cols-[0.9fr_1.1fr]">
           <SectionHeading
             eyebrow="Integrasjoner"
-            title="Spiller godt med verktøyene du har."
+            title="Koblinger til det du allerede bruker."
             text="Kanaler, betaling, regnskap, smartlåser og automatisering. Og et åpent API for alt annet."
           />
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">

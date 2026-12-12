@@ -13,8 +13,8 @@ export default function PricingPage() {
     <>
       <PageHero
         eyebrow="Priser"
-        title="Betal per enhet. Ikke for ting du ikke bruker."
-        text="Ingen oppstartsgebyr, ingen binding og ingen provisjon på bookingene dine. 30 dager gratis på alle pakker."
+        title="Du betaler per enhet."
+        text="Det er ingen oppstartsgebyr, og vi tar ikke provisjon på bookingene dine. Alle pakker kan prøves gratis i 30 dager."
       />
       <section className="py-16 sm:py-24">
         <Container>

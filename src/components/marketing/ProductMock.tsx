@@ -35,7 +35,7 @@ export function ProductMock({ className }: { className?: string }) {
           {/* sidemeny */}
           <aside className="hidden w-40 shrink-0 border-r border-fjord-900/5 bg-fjord-950 p-3 text-fjord-100 sm:block">
             <div className="mb-5 flex items-center gap-2">
-              <LogoMark className="h-6 w-6" />
+              <LogoMark tone="light" className="h-6 w-6" />
               <span className="text-sm font-semibold text-white">Fjordly</span>
             </div>
             {[
@@ -116,7 +116,7 @@ export function ProductMock({ className }: { className?: string }) {
           Hei Jonas! Ja, Bjørkelia er klar fra kl. 13. Koden til døra kommer på SMS samme morgen. God tur!
         </p>
         <div className="mt-3 flex gap-2">
-          <span className="rounded-full bg-fjord-800 px-3 py-1 text-[11px] font-medium text-white">Send</span>
+          <span className="rounded-lg bg-fjord-800 px-3 py-1 text-[11px] font-medium text-white">Send</span>
           <span className="rounded-full bg-sand-100 px-3 py-1 text-[11px] font-medium text-fjord-800">Rediger</span>
         </div>
       </div>

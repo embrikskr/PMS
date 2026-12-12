@@ -4,16 +4,14 @@ import { faqs as defaultFaqs } from "@/lib/marketing/content";
 
 export function CtaBand({
   title = "Klar for en roligere sesong?",
-  text = "Prøv Fjordly gratis i 30 dager. Ingen kort, ingen binding, og vi hjelper deg med oppsettet.",
+  text = "Prøv Fjordly gratis i 30 dager. Vi hjelper deg med oppsettet hvis du vil.",
 }: {
   title?: string;
   text?: string;
 }) {
   return (
     <section className="px-5 py-20 sm:px-8">
-      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-fjord-800 px-6 py-16 text-center sm:px-16 sm:py-20">
-        <div className="pointer-events-none absolute -top-24 right-10 h-72 w-72 rounded-full bg-sol-400/30 blur-3xl" aria-hidden />
-        <div className="pointer-events-none absolute -bottom-32 -left-10 h-80 w-80 rounded-full bg-nordlys/25 blur-3xl" aria-hidden />
+      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl bg-fjord-800 px-6 py-16 text-center sm:px-16 sm:py-20">
         <svg className="pointer-events-none absolute inset-x-0 bottom-0 w-full text-fjord-700" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden>
           <path d="M0 120 L0 80 L160 30 L260 70 L420 10 L560 75 L700 35 L840 80 L980 20 L1100 60 L1200 40 L1200 120 Z" fill="currentColor" opacity="0.6" />
         </svg>

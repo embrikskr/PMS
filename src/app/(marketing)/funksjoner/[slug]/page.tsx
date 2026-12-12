@@ -51,7 +51,7 @@ export default async function FeaturePage({ params }: Props) {
           <SectionHeading eyebrow="Dette får du" title={`${f.name}, gjort enkelt.`} />
           <div className="mt-12 grid gap-5 md:grid-cols-2">
             {f.highlights.map((h) => (
-              <div key={h.title} className="rounded-3xl bg-white p-8 ring-1 ring-fjord-800/5">
+              <div key={h.title} className="rounded-xl bg-white p-8 ring-1 ring-fjord-800/5">
                 <Check className="h-6 w-6 rounded-full bg-sol-100 p-1 text-sol-600" aria-hidden />
                 <h3 className="mt-5 text-xl font-semibold text-fjord-900">{h.title}</h3>
                 <p className="mt-2 leading-relaxed text-muted">{h.text}</p>
@@ -67,7 +67,7 @@ export default async function FeaturePage({ params }: Props) {
             <SectionHeading tone="light" eyebrow="Slik fungerer det" title="Fra oppsett til autopilot." />
             <ol className="mt-12 grid gap-5 md:grid-cols-4">
               {f.steps.map((s, i) => (
-                <li key={s} className="rounded-3xl bg-white/5 p-6 ring-1 ring-white/10">
+                <li key={s} className="rounded-xl bg-white/5 p-6 ring-1 ring-white/10">
                   <span className="font-display text-4xl font-semibold text-sol-300">{i + 1}</span>
                   <p className="mt-4 text-lg font-medium">{s}</p>
                 </li>

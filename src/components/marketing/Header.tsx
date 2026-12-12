@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import { ChevronDown, Menu, Sparkles, X } from "lucide-react";
+import Image from "next/image";
+import { ChevronDown, Menu, X } from "lucide-react";
+import { photos } from "@/lib/marketing/images";
 import { Logo } from "@/components/brand/Logo";
 import { features, featureGroups } from "@/lib/marketing/features";
 import { solutions } from "@/lib/marketing/content";
@@ -68,26 +70,26 @@ export function Header() {
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Hovedmeny">
           <NavButton label="Plattform" active={open === "plattform"} onClick={() => toggle("plattform")} />
           <NavButton label="Løsninger" active={open === "losninger"} onClick={() => toggle("losninger")} />
-          <Link href="/ai" className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
-            <Sparkles className="h-4 w-4 text-nordlys" aria-hidden /> Los AI
+          <Link href="/ai" className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
+            Los AI
           </Link>
-          <Link href="/integrasjoner" className="rounded-full px-3.5 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
+          <Link href="/integrasjoner" className="rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
             Integrasjoner
           </Link>
-          <Link href="/priser" className="rounded-full px-3.5 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
+          <Link href="/priser" className="rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
             Priser
           </Link>
           <NavButton label="Ressurser" active={open === "ressurser"} onClick={() => toggle("ressurser")} />
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
-          <Link href="/logg-inn" className="rounded-full px-4 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
+          <Link href="/logg-inn" className="rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
             Logg inn
           </Link>
-          <Link href="/demo" className="rounded-full border border-fjord-800/15 bg-white px-4 py-2 text-sm font-medium text-fjord-800 hover:border-fjord-800/30">
+          <Link href="/demo" className="rounded-lg border border-fjord-800/15 bg-white px-4 py-2 text-sm font-medium text-fjord-800 hover:border-fjord-800/30">
             Bestill demo
           </Link>
-          <Link href="/registrer" className="rounded-full bg-fjord-800 px-4 py-2 text-sm font-medium text-white hover:bg-fjord-700">
+          <Link href="/registrer" className="rounded-lg bg-fjord-800 px-4 py-2 text-sm font-medium text-white hover:bg-fjord-700">
             Prøv gratis
           </Link>
         </div>
@@ -131,10 +133,11 @@ export function Header() {
                     </ul>
                   </div>
                 ))}
-                <Link href="/funksjoner" className="group flex flex-col justify-end rounded-2xl bg-fjord-800 p-6 text-white">
-                  <Sparkles className="mb-auto h-6 w-6 text-sol-300" aria-hidden />
-                  <p className="font-display text-2xl font-semibold">Alt i én plattform</p>
-                  <p className="mt-2 text-sm text-fjord-100">Se hele oversikten over funksjoner →</p>
+                <Link href="/funksjoner" className="group relative flex flex-col justify-end overflow-hidden rounded-xl p-6 text-white">
+                  <Image src={photos.snowCabin.src} alt="" fill sizes="300px" className="-z-10 object-cover" />
+                  <span className="absolute inset-0 -z-10 bg-gradient-to-t from-fjord-950/90 to-fjord-950/10" />
+                  <p className="font-display text-2xl font-semibold">Alle funksjoner</p>
+                  <p className="mt-1 text-sm text-fjord-100">Se hele oversikten →</p>
                 </Link>
               </div>
             )}
@@ -179,8 +182,8 @@ export function Header() {
             ]}
           />
           <div className="mt-6 grid gap-3">
-            <Link href="/registrer" className="rounded-full bg-fjord-800 px-4 py-3 text-center font-medium text-white">Prøv gratis i 30 dager</Link>
-            <Link href="/logg-inn" className="rounded-full border border-fjord-800/15 bg-white px-4 py-3 text-center font-medium text-fjord-800">Logg inn</Link>
+            <Link href="/registrer" className="rounded-lg bg-fjord-800 px-4 py-3 text-center font-medium text-white">Prøv gratis i 30 dager</Link>
+            <Link href="/logg-inn" className="rounded-lg border border-fjord-800/15 bg-white px-4 py-3 text-center font-medium text-fjord-800">Logg inn</Link>
           </div>
         </div>
       )}
@@ -198,7 +201,7 @@ function NavButton({ label, active, onClick }: { label: string; active: boolean;
       }}
       aria-expanded={active}
       className={clsx(
-        "inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50",
+        "inline-flex items-center gap-1 rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50",
         active && "bg-fjord-50",
       )}
     >

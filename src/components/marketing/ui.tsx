@@ -22,7 +22,7 @@ export function Button({ href, children, variant = "primary", size = "md", class
     <Link
       href={href}
       className={clsx(
-        "group inline-flex items-center justify-center gap-2 rounded-full font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sol-400",
+        "group inline-flex items-center justify-center gap-2 rounded-lg font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sol-400",
         size === "lg" ? "px-6 py-3.5 text-base" : "px-4.5 py-2.5 text-sm",
         variant === "primary" && "bg-fjord-800 text-white shadow-sm hover:bg-fjord-700",
         variant === "secondary" && "border border-fjord-800/15 bg-white text-fjord-800 hover:border-fjord-800/30 hover:bg-sand-100",
@@ -39,10 +39,7 @@ export function Button({ href, children, variant = "primary", size = "md", class
 
 export function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <p className={clsx("inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-fjord-500", className)}>
-      <span className="h-px w-6 bg-current" aria-hidden />
-      {children}
-    </p>
+    <p className={clsx("text-sm font-semibold text-fjord-500", className)}>{children}</p>
   );
 }
 
@@ -94,7 +91,7 @@ export function Photo({
 }) {
   const p = photos[name];
   return (
-    <div className={clsx("relative overflow-hidden bg-fjord-100", rounded && "rounded-3xl", className)}>
+    <div className={clsx("relative overflow-hidden bg-fjord-100", rounded && "rounded-xl", className)}>
       <Image src={p.src} alt={p.alt} fill sizes={sizes} priority={priority} className="object-cover" />
     </div>
   );

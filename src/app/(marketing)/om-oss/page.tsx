@@ -41,7 +41,7 @@ export default function AboutPage() {
               { icon: ShieldCheck, t: "Ærlig og trygt", d: "Ingen skjulte gebyrer. Data i EU. Klar tale om hva AI gjør." },
               { icon: Compass, t: "Nordisk i hjertet", d: "Bygget her, for her, med folk som selv leier ut." },
             ].map(({ icon: Icon, t, d }) => (
-              <div key={t} className="rounded-3xl bg-white p-7 ring-1 ring-fjord-800/5">
+              <div key={t} className="rounded-xl bg-white p-7 ring-1 ring-fjord-800/5">
                 <Icon className="h-7 w-7 text-sol-500" aria-hidden />
                 <h3 className="mt-5 font-display text-xl font-semibold text-fjord-900">{t}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{d}</p>

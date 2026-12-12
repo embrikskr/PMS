@@ -16,7 +16,7 @@ export default function FeaturesPage() {
     <>
       <PageHero
         eyebrow="Plattformen"
-        title="Alt utleien din trenger. Ingenting den ikke trenger."
+        title="Tolv moduler som snakker sammen."
         text="Tolv moduler som henger sammen, slik at en booking på Airbnb automatisk blir til en velkomstmelding, en vaskeoppgave og en linje i eieroppgjøret."
       >
         <Button href="/registrer" size="lg" arrow>Prøv gratis</Button>
@@ -34,7 +34,7 @@ export default function FeaturesPage() {
                   <Link
                     key={f.slug}
                     href={`/funksjoner/${f.slug}`}
-                    className="group flex gap-5 rounded-3xl bg-white p-7 ring-1 ring-fjord-800/5 transition hover:shadow-xl hover:shadow-fjord-900/5"
+                    className="group flex gap-5 rounded-xl bg-white p-7 ring-1 ring-fjord-800/5 transition hover:shadow-xl hover:shadow-fjord-900/5"
                   >
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-fjord-800 text-sol-300">
                       <FeatureIcon name={f.icon} className="h-5 w-5" />

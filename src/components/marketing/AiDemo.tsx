@@ -62,7 +62,7 @@ export function AiDemo() {
   }, [active, s.los.length]);
 
   return (
-    <div className="rounded-3xl bg-fjord-900/60 p-2 ring-1 ring-white/10 backdrop-blur">
+    <div className="rounded-xl bg-fjord-900/60 p-2 ring-1 ring-white/10 backdrop-blur">
       <div className="flex flex-wrap gap-1 p-1">
         {scenarios.map((sc, i) => (
           <button
@@ -79,7 +79,7 @@ export function AiDemo() {
           </button>
         ))}
       </div>
-      <div className="mt-1 min-h-[300px] rounded-[1.25rem] bg-white p-5 sm:p-6">
+      <div className="mt-1 min-h-[300px] rounded-lg bg-white p-5 sm:p-6">
         <p className="text-xs font-medium text-muted">{s.user.who}</p>
         <p className="mt-1.5 max-w-[85%] rounded-2xl rounded-tl-sm bg-sand-100 px-4 py-3 text-ink">{s.user.text}</p>
         <div className="mt-5 flex justify-end">

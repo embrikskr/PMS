@@ -53,7 +53,7 @@ export function IntegrationGrid() {
 
 function Card({ i }: { i: Integration }) {
   return (
-    <div className="flex gap-4 rounded-3xl bg-white p-6 ring-1 ring-fjord-800/5">
+    <div className="flex gap-4 rounded-xl bg-white p-6 ring-1 ring-fjord-800/5">
       <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-sand-100">
         {i.icon ? (
           <BrandIcon name={i.icon} className="h-8 w-8" />

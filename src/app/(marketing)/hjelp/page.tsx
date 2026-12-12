@@ -25,7 +25,7 @@ export default function HelpPage() {
         <Container>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {helpTopics.map((t) => (
-              <div key={t.title} className="rounded-3xl bg-white p-7 ring-1 ring-fjord-800/5">
+              <div key={t.title} className="rounded-xl bg-white p-7 ring-1 ring-fjord-800/5">
                 <BookOpen className="h-6 w-6 text-fjord-500" aria-hidden />
                 <h2 className="mt-4 font-display text-xl font-semibold text-fjord-900">{t.title}</h2>
                 <p className="mt-1 text-sm text-muted">{t.text}</p>
@@ -37,11 +37,11 @@ export default function HelpPage() {
               </div>
             ))}
           </div>
-          <div className="mt-14 flex flex-col items-center gap-4 rounded-3xl bg-sand-100 p-10 text-center">
+          <div className="mt-14 flex flex-col items-center gap-4 rounded-xl bg-sand-100 p-10 text-center">
             <MessageCircle className="h-8 w-8 text-fjord-600" aria-hidden />
             <p className="font-display text-2xl font-semibold text-fjord-900">Fant du ikke svaret?</p>
             <p className="text-muted">Skriv til oss, så hjelper vi deg.</p>
-            <Link href="/kontakt?emne=support" className="rounded-full bg-fjord-800 px-6 py-3 font-medium text-white hover:bg-fjord-700">Kontakt support</Link>
+            <Link href="/kontakt?emne=support" className="rounded-lg bg-fjord-800 px-6 py-3 font-medium text-white hover:bg-fjord-700">Kontakt support</Link>
           </div>
         </Container>
       </section>
