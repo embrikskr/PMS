@@ -201,12 +201,12 @@ export const en: Messages = {
         features: ["Calendar sync with Airbnb, Booking.com and Vrbo", "Multi-calendar", "Unified inbox and automated messages", "Digital guidebook", "Los suggests replies to guests", "Email support"],
       },
       proff: {
-        who: "4–19 units",
+        who: "3–100 units",
         text: "For hosts who run rentals as a business, with their own team or outsourced cleaning.",
         features: ["Everything in Start", "API connection to channels", "Los answers simple questions itself", "Dynamic pricing", "Direct booking with Vipps and cards", "Cleaning and tasks with mobile app", "Smart lock codes", "Chat support"],
       },
       byra: {
-        who: "20 units or more",
+        who: "3–500+ units",
         text: "For rental agencies managing properties for many owners.",
         features: ["Everything in Pro", "Owner portal and automated statements", "Team roles and permissions", "Open API and webhooks", "Accounting integrations", "Dedicated contact person", "Free migration and training"],
       },
@@ -219,7 +219,7 @@ export const en: Messages = {
     notIncluded: "Not included",
     compare: [
       { name: "Channels and calendar", rows: [
-        ["Number of units", "1–3", "4–19", "20 or more"],
+        ["Number of units", "1–3", "3–100", "3–500+"],
         ["Calendar sync via iCal", true, true, true],
         ["API connection to Airbnb, Booking.com and Vrbo", false, true, true],
         ["Multi-calendar with drag and drop", true, true, true],

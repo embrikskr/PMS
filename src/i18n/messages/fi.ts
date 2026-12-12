@@ -201,12 +201,12 @@ export const fi: Messages = {
         features: ["Kalenterisynkronointi Airbnb:n, Booking.comin ja Vrbon kanssa", "Monikalenteri", "Yhteinen saapuneet-kansio ja automaattiset viestit", "Digitaalinen vierasopas", "Los ehdottaa vastauksia vieraille", "Tuki sähköpostitse"],
       },
       proff: {
-        who: "4–19 kohdetta",
+        who: "3–100 kohdetta",
         text: "Kun vuokraustoiminta on yritys, jolla on oma tiimi tai ulkoistettu siivous.",
         features: ["Kaikki Start-paketista", "API-yhteys kanaviin", "Los vastaa itse yksinkertaisiin kysymyksiin", "Dynaaminen hinnoittelu", "Suoravaraus MobilePaylla ja kortilla", "Siivous ja tehtävät mobiilisovelluksella", "Älylukkokoodit", "Tuki chatissa"],
       },
       byra: {
-        who: "20 kohdetta tai enemmän",
+        who: "3–500+ kohdetta",
         text: "Vuokrausyrityksille, jotka hoitavat kohteita monille omistajille.",
         features: ["Kaikki Pro-paketista", "Omistajaportaali ja automaattiset tilitykset", "Roolit ja käyttöoikeudet tiimille", "Avoin API ja webhookit", "Kirjanpitointegraatiot", "Oma yhteyshenkilö", "Maksuton siirto ja koulutus"],
       },
@@ -219,7 +219,7 @@ export const fi: Messages = {
     notIncluded: "Ei sisälly",
     compare: [
       { name: "Kanavat ja kalenteri", rows: [
-        ["Kohteiden määrä", "1–3", "4–19", "20 tai enemmän"],
+        ["Kohteiden määrä", "1–3", "3–100", "3–500+"],
         ["Kalenterisynkronointi iCalilla", true, true, true],
         ["API-yhteys Airbnb:hen, Booking.comiin ja Vrboon", false, true, true],
         ["Monikalenteri vedä ja pudota -toiminnolla", true, true, true],

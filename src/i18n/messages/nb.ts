@@ -187,12 +187,12 @@ export const nb = {
         features: ["Kalendersynk med Airbnb, Booking.com og Vrbo", "Multikalender", "Felles innboks og automatiske meldinger", "Digital gjesteguide", "Los foreslår svar til gjestene", "Support på e-post"],
       },
       proff: {
-        who: "4–19 enheter",
+        who: "3–100 enheter",
         text: "For deg som driver utleie som en bedrift, med eget team eller innleid renhold.",
         features: ["Alt i Start", "API-tilkobling til kanalene", "Los svarer selv på enkle spørsmål", "Dynamisk prising", "Direktebooking med Vipps og kort", "Renhold og oppgaver med mobilapp", "Smartlås-koder", "Support på chat"],
       },
       byra: {
-        who: "20 enheter eller flere",
+        who: "3–500+ enheter",
         text: "For utleiebyråer som drifter for mange eiere.",
         features: ["Alt i Proff", "Eierportal og automatiske oppgjør", "Roller og tilganger for teamet", "Åpent API og webhooks", "Regnskapsintegrasjoner", "Egen kontaktperson", "Gratis flytting og opplæring"],
       },
@@ -205,7 +205,7 @@ export const nb = {
     notIncluded: "Ikke inkludert",
     compare: [
       { name: "Kanaler og kalender", rows: [
-        ["Antall enheter", "1–3", "4–19", "20 eller flere"],
+        ["Antall enheter", "1–3", "3–100", "3–500+"],
         ["Kalendersynk med iCal", true, true, true],
         ["API-tilkobling til Airbnb, Booking.com og Vrbo", false, true, true],
         ["Multikalender med dra og slipp", true, true, true],

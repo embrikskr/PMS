@@ -201,12 +201,12 @@ export const da: Messages = {
         features: ["Kalendersynk med Airbnb, Booking.com og Vrbo", "Multikalender", "Fælles indbakke og automatiske beskeder", "Digital gæsteguide", "Los foreslår svar til gæsterne", "Support på e-mail"],
       },
       proff: {
-        who: "4–19 enheder",
+        who: "3–100 enheder",
         text: "Til dig, der driver udlejning som en virksomhed, med eget team eller ekstern rengøring.",
         features: ["Alt i Start", "API-forbindelse til kanalerne", "Los svarer selv på enkle spørgsmål", "Dynamisk prissætning", "Direkte booking med MobilePay og kort", "Rengøring og opgaver med mobilapp", "Smartlåskoder", "Support på chat"],
       },
       byra: {
-        who: "20 enheder eller flere",
+        who: "3–500+ enheder",
         text: "Til udlejningsbureauer, der driver boliger for mange ejere.",
         features: ["Alt i Proff", "Ejerportal og automatiske afregninger", "Roller og adgange for teamet", "Åbent API og webhooks", "Regnskabsintegrationer", "Egen kontaktperson", "Gratis flytning og oplæring"],
       },
@@ -219,7 +219,7 @@ export const da: Messages = {
     notIncluded: "Ikke inkluderet",
     compare: [
       { name: "Kanaler og kalender", rows: [
-        ["Antal enheder", "1–3", "4–19", "20 eller flere"],
+        ["Antal enheder", "1–3", "3–100", "3–500+"],
         ["Kalendersynk med iCal", true, true, true],
         ["API-forbindelse til Airbnb, Booking.com og Vrbo", false, true, true],
         ["Multikalender med træk og slip", true, true, true],
