@@ -2,8 +2,23 @@
 
 import { useState } from "react";
 import clsx from "clsx";
+import Link from "next/link";
 import {
+  ArrowRight,
+  BookOpen,
+  BookOpenCheck,
+  Building2,
   CalendarDays,
+  CreditCard,
+  Globe,
+  Handshake,
+  KeyRound,
+  Settings,
+  Share2,
+  Star,
+  Users,
+  Wallet,
+  Workflow,
   Check,
   Home,
   Inbox,
@@ -100,6 +115,51 @@ const icons: Record<View, typeof Home> = {
   reports: LineChart,
 };
 const views: View[] = ["overview", "calendar", "inbox", "pricing", "cleaning", "reports"];
+
+type ExtraKey =
+  | "bookings"
+  | "locks"
+  | "properties"
+  | "guests"
+  | "reviews"
+  | "finance"
+  | "owners"
+  | "payments"
+  | "channels"
+  | "direct"
+  | "automations"
+  | "guidebook"
+  | "ai"
+  | "settings";
+type Sel = View | ExtraKey;
+
+/** Resten av dashbordet: vises som et kort med lenke til funksjonssiden. */
+const extras: Record<ExtraKey, { icon: typeof Home; href: string; path: string }> = {
+  bookings: { icon: BookOpenCheck, href: "/funksjoner/kanalstyring", path: "bookinger" },
+  locks: { icon: KeyRound, href: "/funksjoner/smartlas", path: "smartlas" },
+  properties: { icon: Building2, href: "/funksjoner/kalender", path: "eiendommer" },
+  guests: { icon: Users, href: "/funksjoner/innboks", path: "gjester" },
+  reviews: { icon: Star, href: "/funksjoner/ai", path: "anmeldelser" },
+  finance: { icon: Wallet, href: "/funksjoner/rapporter", path: "okonomi" },
+  owners: { icon: Handshake, href: "/funksjoner/eierportal", path: "eiere" },
+  payments: { icon: CreditCard, href: "/funksjoner/betaling", path: "betalinger" },
+  channels: { icon: Share2, href: "/funksjoner/kanalstyring", path: "kanaler" },
+  direct: { icon: Globe, href: "/funksjoner/direktebooking", path: "direktebooking" },
+  automations: { icon: Workflow, href: "/funksjoner/renhold-og-oppgaver", path: "automatisering" },
+  guidebook: { icon: BookOpen, href: "/funksjoner/gjesteguide", path: "gjesteguide" },
+  ai: { icon: Sparkles, href: "/ai", path: "ai" },
+  settings: { icon: Settings, href: "/funksjoner", path: "innstillinger" },
+};
+
+/** Samme oppsett som menyen i det ekte dashbordet. */
+const menu: { group: number | null; items: Sel[] }[] = [
+  { group: 0, items: ["overview", "calendar", "bookings", "inbox", "cleaning", "locks"] },
+  { group: 1, items: ["properties", "guests", "reviews"] },
+  { group: 2, items: ["pricing", "finance", "owners", "payments", "reports"] },
+  { group: 3, items: ["channels", "direct", "automations", "guidebook"] },
+  { group: null, items: ["ai", "settings"] },
+];
+
 const paths: Record<View, string> = {
   overview: "oversikt",
   calendar: "kalender",
@@ -109,81 +169,91 @@ const paths: Record<View, string> = {
   reports: "rapporter",
 };
 
-const kr = (n: number) => `${n.toLocaleString("nb-NO").replace(/ /g, " ")} kr`;
+const isView = (s: Sel): s is View => (views as string[]).includes(s);
+
+const kr = (n: number) => `${n.toLocaleString("nb-NO").replace(/\u00a0/g, " ")} kr`;
 
 /** Klikkbar forhåndsvisning av dashbordet med demodata. */
 export function ProductMock({ className, withGuide }: { className?: string; withGuide?: boolean }) {
   const { t } = useI18n();
   const m = t.mock;
-  const [view, setView] = useState<View>("calendar");
+  const [sel, setSel] = useState<Sel>("calendar");
   const guest = (g: string) => (g === "@berg" ? m.berg : g === "@hansen" ? m.hansen : g);
+  const label = (s: Sel) => (isView(s) ? m.nav[views.indexOf(s)] : m.extra[s].name);
+  const iconOf = (s: Sel) => (isView(s) ? icons[s] : extras[s].icon);
+  const all = menu.flatMap((g) => g.items);
+
+  const item = (s: Sel) => {
+    const Icon = iconOf(s);
+    return (
+      <button
+        key={s}
+        type="button"
+        role="tab"
+        aria-selected={sel === s}
+        onClick={() => setSel(s)}
+        className={clsx(
+          "flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] transition-colors",
+          sel === s ? "bg-white/10 text-white" : "text-fjord-200 hover:bg-white/5 hover:text-white",
+        )}
+      >
+        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        <span className="truncate">{label(s)}</span>
+        {s === "inbox" && <span className="ml-auto rounded-full bg-sol-400 px-1.5 text-[9px] font-bold text-fjord-950">3</span>}
+      </button>
+    );
+  };
 
   const app = (
       <div className="flex min-w-0 flex-col overflow-hidden rounded-lg bg-white shadow-2xl shadow-fjord-950/25 ring-1 ring-fjord-900/10">
         {/* vindu */}
         <div className="flex items-center gap-2 border-b border-fjord-900/5 bg-sand-100 px-4 py-2.5">
           <span className="rounded-md bg-white px-3 py-0.5 text-[10px] text-muted ring-1 ring-fjord-900/5">
-            app.fjordly.no/{paths[view]}
+            app.fjordly.no/{isView(sel) ? paths[sel] : extras[sel].path}
           </span>
         </div>
         {/* faner på mobil */}
         <div className="flex gap-1 overflow-x-auto border-b border-fjord-900/5 bg-fjord-950 p-2 sm:hidden" role="tablist">
-          {views.map((v, idx) => (
+          {all.map((s) => (
             <button
-              key={v}
+              key={s}
               type="button"
               role="tab"
-              aria-selected={view === v}
-              onClick={() => setView(v)}
-              className={clsx(
-                "shrink-0 rounded-md px-2.5 py-1 text-[11px]",
-                view === v ? "bg-white/15 text-white" : "text-fjord-200",
-              )}
+              aria-selected={sel === s}
+              onClick={() => setSel(s)}
+              className={clsx("shrink-0 rounded-md px-2.5 py-1 text-[11px]", sel === s ? "bg-white/15 text-white" : "text-fjord-200")}
             >
-              {m.nav[idx]}
+              {label(s)}
             </button>
           ))}
         </div>
-        <div className="flex flex-1">
-          {/* sidemeny */}
-          <aside className="hidden w-40 shrink-0 border-r border-fjord-900/5 bg-fjord-950 p-3 text-fjord-100 sm:block">
-            <div className="mb-5 flex items-center gap-2">
+        <div className={clsx("flex", withGuide ? "h-[520px]" : "h-[400px]")}>
+          {/* sidemeny, som i det ekte dashbordet */}
+          <aside className="hidden w-44 shrink-0 overflow-y-auto border-r border-fjord-900/5 bg-fjord-950 p-3 text-fjord-100 sm:block">
+            <div className="mb-3 flex items-center gap-2">
               <LogoMark tone="light" className="h-6 w-6" />
               <span className="text-sm font-semibold text-white">Fjordly</span>
             </div>
             <div role="tablist" aria-orientation="vertical">
-              {views.map((v, idx) => {
-                const Icon = icons[v];
-                return (
-                  <button
-                    key={v}
-                    type="button"
-                    role="tab"
-                    aria-selected={view === v}
-                    onClick={() => setView(v)}
-                    className={clsx(
-                      "mb-0.5 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] transition-colors",
-                      view === v ? "bg-white/10 text-white" : "text-fjord-200 hover:bg-white/5 hover:text-white",
-                    )}
-                  >
-                    <Icon className="h-3.5 w-3.5" aria-hidden />
-                    {m.nav[idx]}
-                    {v === "inbox" && (
-                      <span className="ml-auto rounded-full bg-sol-400 px-1.5 text-[9px] font-bold text-fjord-950">3</span>
-                    )}
-                  </button>
-                );
-              })}
+              {menu.map((g, gi) => (
+                <div key={gi} className={clsx(gi > 0 && "mt-2.5", g.group === null && "border-t border-white/10 pt-2.5")}>
+                  {g.group !== null && (
+                    <p className="mb-1 px-2 text-[8.5px] font-semibold tracking-wider text-fjord-400 uppercase">{m.groups[g.group]}</p>
+                  )}
+                  {g.items.map(item)}
+                </div>
+              ))}
             </div>
           </aside>
           {/* innhold */}
-          <div className={clsx("min-w-0 flex-1 overflow-hidden p-4", withGuide ? "h-[380px] sm:p-5" : "h-[340px]")} role="tabpanel">
-            {view === "overview" && <Overview guest={guest} />}
-            {view === "calendar" && <CalendarView guest={guest} />}
-            {view === "inbox" && <InboxView guest={guest} />}
-            {view === "pricing" && <PricingView />}
-            {view === "cleaning" && <CleaningView />}
-            {view === "reports" && <ReportsView />}
+          <div className="min-w-0 flex-1 overflow-hidden p-4 sm:p-5" role="tabpanel">
+            {sel === "overview" && <Overview guest={guest} />}
+            {sel === "calendar" && <CalendarView guest={guest} />}
+            {sel === "inbox" && <InboxView guest={guest} />}
+            {sel === "pricing" && <PricingView />}
+            {sel === "cleaning" && <CleaningView />}
+            {sel === "reports" && <ReportsView />}
+            {!isView(sel) && <ExtraView k={sel} />}
           </div>
         </div>
       </div>
@@ -200,25 +270,23 @@ export function ProductMock({ className, withGuide }: { className?: string; with
     );
 
   return (
-    <div className={clsx("grid min-w-0 gap-4 lg:grid-cols-[260px_minmax(0,1fr)]", className)}>
-      <div className="rounded-lg bg-sand-100 p-5 shadow-2xl shadow-fjord-950/20 ring-1 ring-fjord-900/5">
-        <p className="font-display text-xl font-semibold text-fjord-900">{m.guideTitle}</p>
-        <p className="mt-1 text-sm text-muted">{m.guideText}</p>
-        <ol className="mt-5 hidden space-y-1 lg:block">
+    <div className={clsx("grid min-w-0 gap-4 lg:grid-cols-[250px_minmax(0,1fr)]", className)}>
+      <div className="hidden rounded-lg bg-sand-100 p-3 shadow-2xl shadow-fjord-950/20 ring-1 ring-fjord-900/5 lg:block">
+        <ol className="space-y-1">
           {views.map((v, idx) => {
             const Icon = icons[v];
             return (
               <li key={v}>
                 <button
                   type="button"
-                  onClick={() => setView(v)}
-                  aria-pressed={view === v}
+                  onClick={() => setSel(v)}
+                  aria-pressed={sel === v}
                   className={clsx(
-                    "flex w-full items-start gap-3 rounded-md px-3 py-2 text-left transition-colors",
-                    view === v ? "bg-white shadow-sm ring-1 ring-fjord-900/5" : "hover:bg-white/60",
+                    "flex w-full items-start gap-3 rounded-md px-3 py-2.5 text-left transition-colors",
+                    sel === v ? "bg-white shadow-sm ring-1 ring-fjord-900/5" : "hover:bg-white/60",
                   )}
                 >
-                  <Icon className={clsx("mt-0.5 h-4 w-4 shrink-0", view === v ? "text-fjord-700" : "text-fjord-400")} aria-hidden />
+                  <Icon className={clsx("mt-0.5 h-4 w-4 shrink-0", sel === v ? "text-fjord-700" : "text-fjord-400")} aria-hidden />
                   <span>
                     <span className="block text-sm font-semibold text-fjord-900">{m.nav[idx]}</span>
                     <span className="block text-xs text-muted">{m.guide[idx]}</span>
@@ -230,6 +298,27 @@ export function ProductMock({ className, withGuide }: { className?: string; with
         </ol>
       </div>
       {app}
+    </div>
+  );
+}
+
+function ExtraView({ k }: { k: ExtraKey }) {
+  const { t } = useI18n();
+  const m = t.mock;
+  const Icon = extras[k].icon;
+  return (
+    <div className="flex h-full items-center justify-center">
+      <div className="max-w-sm rounded-lg bg-sand-50 p-6 text-center ring-1 ring-fjord-900/5">
+        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg bg-fjord-800 text-white">
+          <Icon className="h-5 w-5" aria-hidden />
+        </span>
+        <p className="mt-4 font-display text-lg font-semibold text-fjord-900">{m.extra[k].name}</p>
+        <p className="mt-1 text-sm text-muted">{m.extra[k].text}</p>
+        <p className="mt-4 text-xs text-muted">{m.previewNote}</p>
+        <Link href={extras[k].href} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-fjord-700 hover:underline">
+          {m.more} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+        </Link>
+      </div>
     </div>
   );
 }

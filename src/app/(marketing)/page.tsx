@@ -10,7 +10,12 @@ import { features } from "@/lib/marketing/features";
 import { solutions, posts } from "@/lib/marketing/content";
 import { getI18n } from "@/i18n/server";
 
-export default async function Home() {
+// Bilder å velge mellom i toppen. Test med /?bilde=2 eller /?bilde=3.
+const heroPhotos = ["heroKitchen", "heroLiving", "heroPlant"] as const;
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ bilde?: string }> }) {
+  const { bilde } = await searchParams;
+  const heroPhoto = heroPhotos[Math.min(Math.max(Number(bilde) || 1, 1), heroPhotos.length) - 1];
   const { locale, t } = await getI18n();
   const h = t.home;
   const core = features.filter((f) =>
@@ -21,17 +26,17 @@ export default async function Home() {
       {/* HERO */}
       <section className="relative isolate overflow-hidden bg-fjord-950">
         <div className="absolute inset-0 -z-20">
-          <Photo name="modernLiving" rounded={false} priority sizes="100vw" className="h-full w-full !bg-fjord-950" />
+          <Photo name={heroPhoto} rounded={false} priority sizes="100vw" className="h-full w-full !bg-fjord-950" />
         </div>
-        <div className="absolute inset-0 -z-10 bg-fjord-950/55" aria-hidden />
-        <Container className="pt-20 pb-40 sm:pt-28 sm:pb-48">
+        <div className="absolute inset-0 -z-10 bg-fjord-950/60" aria-hidden />
+        <Container className="pt-12 pb-32 sm:pt-16 sm:pb-36">
           <div className="max-w-3xl">
             <p className="text-sm font-medium text-sol-300">{h.eyebrow}</p>
-            <h1 className="mt-5 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-balance break-words hyphens-auto text-white sm:text-7xl">
+            <h1 className="mt-5 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-balance break-words hyphens-auto text-white sm:text-6xl">
               {h.title}
             </h1>
-            <p className="mt-7 max-w-2xl text-lg leading-relaxed text-pretty text-fjord-100 sm:text-xl">{h.lead}</p>
-            <div className="mt-9 flex flex-wrap items-center gap-3">
+            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-pretty text-fjord-100">{h.lead}</p>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
                 href="/registrer"
                 className="inline-flex items-center gap-2 rounded-lg bg-sol-400 px-6 py-3.5 text-base font-semibold text-fjord-950 transition-colors hover:bg-sol-300"
@@ -46,15 +51,15 @@ export default async function Home() {
               </Link>
             </div>
           </div>
-          <div className="mt-16 border-t border-white/15 pt-8">
+          <div className="mt-10 border-t border-white/15 pt-6">
             <p className="text-sm text-fjord-200">{h.channels}</p>
-            <ChannelStrip mono light className="mt-5 !justify-start" />
+            <ChannelStrip tiles className="mt-4 !justify-start" />
           </div>
         </Container>
       </section>
 
       {/* KLIKKBAR DEMO */}
-      <section className="relative -mt-28 pb-8 sm:-mt-32">
+      <section className="relative -mt-24 pb-8 sm:-mt-28">
         <Container>
           <ProductMock withGuide />
         </Container>
