@@ -22,3 +22,11 @@ export const initials = (name: string) =>
     .slice(0, 2)
     .join("")
     .toUpperCase();
+
+export const statusTone = {
+  bekreftet: "green",
+  forespørsel: "amber",
+  avbestilt: "red",
+  innsjekket: "blue",
+  fullført: "neutral",
+} as const;

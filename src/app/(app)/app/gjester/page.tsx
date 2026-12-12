@@ -1,0 +1,110 @@
+"use client";
+import Link from "next/link";
+import { Suspense, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import clsx from "clsx";
+import { Download, Gift, Mail, Phone, Search, Star, Users } from "lucide-react";
+import { Avatar, Badge, Button, Card, CardHeader, PageHeader } from "@/components/app/ui";
+import { ChannelIcon } from "@/components/app/ChannelIcon";
+import { bookings, getProperty, guests } from "@/lib/app/data";
+import { kr, range } from "@/lib/app/format";
+
+function Guests() {
+  const params = useSearchParams();
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState(params.get("g") ?? guests[0].id);
+  const list = useMemo(
+    () => guests.filter((g) => !q || (g.name + g.country + g.email).toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.totalSpent - a.totalSpent),
+    [q],
+  );
+  const g = guests.find((x) => x.id === sel) ?? guests[0];
+  const history = bookings.filter((b) => b.guestId === g.id);
+  const countries = new Map<string, number>();
+  guests.forEach((x) => countries.set(x.flag, (countries.get(x.flag) ?? 0) + 1));
+
+  return (
+    <div>
+      <PageHeader
+        title="Gjester"
+        subtitle={`${guests.length} gjester · ${guests.filter((x) => x.stays > 2).length} stamgjester`}
+        actions={<><Button><Download className="h-4 w-4" />Eksporter</Button><Button variant="primary"><Mail className="h-4 w-4" />Send kampanje</Button></>}
+      />
+      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+        <Card>
+          <div className="flex flex-wrap items-center gap-3 border-b border-sand-200 p-4">
+            <div className="flex h-9 flex-1 items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-sand-300">
+              <Search className="h-4 w-4 text-muted" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Søk etter navn, land eller e-post" className="w-full bg-transparent text-sm outline-none" />
+            </div>
+            <div className="flex gap-1 text-lg" title="Gjester per land">{[...countries.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([f]) => <span key={f}>{f}</span>)}</div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-sm">
+              <thead><tr className="border-b border-sand-200 text-left text-xs text-muted">
+                <th className="px-4 py-2.5 font-medium">Gjest</th><th className="px-4 py-2.5 font-medium">Land</th><th className="px-4 py-2.5 font-medium">Opphold</th><th className="px-4 py-2.5 font-medium">Merker</th><th className="px-4 py-2.5 text-right font-medium">Totalt brukt</th>
+              </tr></thead>
+              <tbody>
+                {list.map((x) => (
+                  <tr key={x.id} onClick={() => setSel(x.id)} className={clsx("cursor-pointer border-b border-sand-100", x.id === g.id ? "bg-fjord-50" : "hover:bg-sand-50")}>
+                    <td className="px-4 py-3"><div className="flex items-center gap-3"><Avatar name={x.name} color={x.avatar} size={32} /><div><p className="font-medium">{x.name}</p><p className="text-xs text-muted">{x.email}</p></div></div></td>
+                    <td className="px-4 py-3">{x.flag} {x.country}</td>
+                    <td className="px-4 py-3 tabular-nums">{x.stays}</td>
+                    <td className="px-4 py-3"><div className="flex flex-wrap gap-1">{x.tags.map((t) => <Badge key={t} tone="fjord">{t}</Badge>)}</div></td>
+                    <td className="px-4 py-3 text-right font-medium tabular-nums">{kr(x.totalSpent)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+
+        <div className="space-y-6">
+          <Card className="p-5">
+            <div className="flex items-center gap-4">
+              <Avatar name={g.name} color={g.avatar} size={56} />
+              <div>
+                <p className="font-display text-xl font-semibold">{g.name}</p>
+                <p className="text-sm text-muted">{g.flag} {g.country} · språk {g.language.toUpperCase()}</p>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-sand-50 p-3"><p className="text-lg font-semibold">{g.stays}</p><p className="text-[11px] text-muted">opphold</p></div>
+              <div className="rounded-xl bg-sand-50 p-3"><p className="text-lg font-semibold">{Math.round(g.totalSpent / 1000)}k</p><p className="text-[11px] text-muted">kr totalt</p></div>
+              <div className="rounded-xl bg-sand-50 p-3"><p className="flex items-center justify-center gap-1 text-lg font-semibold"><Star className="h-4 w-4 fill-sol-400 text-sol-400" />{g.rating}</p><p className="text-[11px] text-muted">vertsvurdering</p></div>
+            </div>
+            <ul className="mt-4 space-y-2 text-sm">
+              <li className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted" />{g.email}</li>
+              <li className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted" />{g.phone}</li>
+            </ul>
+            <div className="mt-4 rounded-xl bg-sol-50 p-3 text-sm text-sol-600">
+              <p className="flex items-center gap-1.5 font-semibold"><Gift className="h-4 w-4" />Gjenkjøpstilbud</p>
+              <p className="mt-0.5 text-xs">Send 10 % rabatt på direktebooking – gjester som har bodd her før, booker 3× oftere direkte.</p>
+            </div>
+          </Card>
+          <Card>
+            <CardHeader title="Opphold" icon={<Users className="h-4 w-4 text-fjord-500" />} />
+            <ul className="px-3 pb-3">
+              {history.map((b) => (
+                <li key={b.id}>
+                  <Link href={`/app/bookinger/${b.id}`} className="flex items-center gap-3 rounded-xl p-2 text-sm hover:bg-sand-50">
+                    <ChannelIcon channel={b.channel} size={22} />
+                    <span className="flex-1">{getProperty(b.propertyId).nickname}</span>
+                    <span className="text-xs text-muted">{range(b.checkIn, b.checkOut)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function GuestsPage() {
+  return (
+    <Suspense>
+      <Guests />
+    </Suspense>
+  );
+}

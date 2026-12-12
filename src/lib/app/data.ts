@@ -639,7 +639,7 @@ export const monthlyRevenue = Array.from({ length: 12 }, (_, i) => {
   const r = rng(500 + d.getMonth());
   const m = d.getMonth();
   const season = [1.1, 1.15, 1.1, 0.95, 0.75, 1.05, 1.35, 1.3, 0.9, 0.75, 0.8, 1.2][m];
-  const revenue = Math.round((260_000 + r() * 50_000) * season);
+  const revenue = Math.round((430_000 + r() * 70_000) * season);
   return {
     month: d,
     revenue,

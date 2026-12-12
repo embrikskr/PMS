@@ -1,6 +1,6 @@
 "use client";
 import clsx from "clsx";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImageOff } from "lucide-react";
 import { initials } from "@/lib/app/format";
 
@@ -97,6 +97,11 @@ export function Avatar({ name, color, size = 32, className }: { name: string; co
 /** Bilde med pen fallback hvis bildet ikke laster. */
 export function Photo({ src, alt, className }: { src: string; alt: string; className?: string }) {
   const [failed, setFailed] = useState(false);
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (el && el.complete && el.naturalWidth === 0) setFailed(true);
+  }, [src]);
   if (failed)
     return (
       <div className={clsx("flex items-center justify-center bg-[linear-gradient(135deg,#a9d2ce,#0f3d3e)] text-white/70", className)}>
@@ -104,7 +109,7 @@ export function Photo({ src, alt, className }: { src: string; alt: string; class
       </div>
     );
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} className={clsx("object-cover", className)} />;
+  return <img ref={ref} src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} className={clsx("object-cover", className)} />;
 }
 
 export function PageHeader({
