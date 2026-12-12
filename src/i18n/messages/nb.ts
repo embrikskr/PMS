@@ -243,7 +243,6 @@ export const nb = {
         ["Automatiske meldinger og maler", true, true, true],
         ["Los AI", "Forslag", "Halvautomatisk", "Halvautomatisk"],
         ["Digital gjesteguide", true, true, true],
-        ["ID-sjekk med BankID og MitID", false, true, true],
         ["Salg av tillegg (sengetøy, sen utsjekk)", false, true, true],
       ] },
       { name: "Booking og betaling", rows: [

@@ -257,7 +257,6 @@ export const en: Messages = {
         ["Automated messages and templates", true, true, true],
         ["Los AI", "Suggestions", "Semi-automatic", "Semi-automatic"],
         ["Digital guidebook", true, true, true],
-        ["ID check with BankID and MitID", false, true, true],
         ["Add-on sales (bed linen, late check-out)", false, true, true],
       ] },
       { name: "Booking and payments", rows: [

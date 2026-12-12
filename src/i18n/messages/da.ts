@@ -257,7 +257,6 @@ export const da: Messages = {
         ["Automatiske beskeder og skabeloner", true, true, true],
         ["Los AI", "Forslag", "Halvautomatisk", "Halvautomatisk"],
         ["Digital gæsteguide", true, true, true],
-        ["ID-tjek med MitID og BankID", false, true, true],
         ["Salg af tillæg (sengetøj, sen udtjekning)", false, true, true],
       ] },
       { name: "Booking og betaling", rows: [

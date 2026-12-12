@@ -257,7 +257,6 @@ export const fi: Messages = {
         ["Automaattiset viestit ja pohjat", true, true, true],
         ["Los AI", "Ehdotukset", "Puoliautomaattinen", "Puoliautomaattinen"],
         ["Digitaalinen vierasopas", true, true, true],
-        ["Henkilöllisyyden tarkistus pankkitunnuksilla", false, true, true],
         ["Lisäpalveluiden myynti (liinavaatteet, myöhäinen uloskirjautuminen)", false, true, true],
       ] },
       { name: "Varaukset ja maksut", rows: [

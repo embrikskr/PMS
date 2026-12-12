@@ -257,7 +257,6 @@ export const sv: Messages = {
         ["Automatiska meddelanden och mallar", true, true, true],
         ["Los AI", "Förslag", "Halvautomatisk", "Halvautomatisk"],
         ["Digital gästguide", true, true, true],
-        ["ID-kontroll med BankID och MitID", false, true, true],
         ["Försäljning av tillägg (sängkläder, sen utcheckning)", false, true, true],
       ] },
       { name: "Bokning och betalning", rows: [
