@@ -3,12 +3,14 @@ import { useState } from "react";
 import { Copy, ExternalLink, Globe, Palette, Percent, Star, Tag, Code2 } from "lucide-react";
 import { Badge, Button, Card, CardHeader, PageHeader, Photo, Toggle } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
-import { img, properties } from "@/lib/app/data";
 import { kr } from "@/lib/app/format";
+import { img } from "@/lib/app/data";
+import { useData } from "@/lib/app/store";
 
 const accents = ["#0f3d3e", "#7c5cff", "#b2701f", "#1A4FA3", "#be123c"];
 
 export default function DirectBookingPage() {
+  const { properties, org } = useData();
   const [accent, setAccent] = useState(accents[0]);
   const [title, setTitle] = useState("Nordic Hosts");
   return (
@@ -16,13 +18,13 @@ export default function DirectBookingPage() {
       <PageHeader
         title="Direktebooking"
         subtitle="Din egen bookingside uten provisjon. Gjestene betaler med Vipps, kort eller faktura."
-        actions={<><Button><ExternalLink className="h-4 w-4" />Åpne siden</Button><Button variant="primary">Publiser endringer</Button></>}
+        actions={<><a href={`/book/${org.slug}`} target="_blank" rel="noreferrer"><Button><ExternalLink className="h-4 w-4" />Åpne siden</Button></a><Button variant="primary">Publiser endringer</Button></>}
       />
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <Card className="overflow-hidden">
           <div className="flex items-center gap-2 border-b border-sand-200 bg-sand-50 px-4 py-2">
             <span className="h-2.5 w-2.5 rounded-full bg-rose-300" /><span className="h-2.5 w-2.5 rounded-full bg-sol-300" /><span className="h-2.5 w-2.5 rounded-full bg-emerald-300" />
-            <span className="ml-3 flex-1 rounded-md bg-white px-3 py-1 text-xs text-muted ring-1 ring-sand-200">nordichosts.fjordly.no</span>
+            <span className="ml-3 flex-1 rounded-md bg-white px-3 py-1 text-xs text-muted ring-1 ring-sand-200">{`fjordly.no/book/${org.slug}`}</span>
           </div>
           <div className="relative h-64">
             <Photo src={img("1506974210756-8e1b8985d348", 1600)} alt="" className="absolute inset-0 h-full w-full" />
@@ -81,7 +83,7 @@ export default function DirectBookingPage() {
             <p className="flex items-center gap-2 text-sm font-semibold"><Code2 className="h-4 w-4 text-fjord-500" />Bookingwidget</p>
             <p className="mt-1 text-xs text-muted">Lim inn på din egen nettside (WordPress, Wix, Squarespace).</p>
             <div className="mt-3 flex items-center gap-2 rounded-lg bg-ink p-3 font-mono text-[11px] text-emerald-200">
-              <span className="flex-1 truncate">{`<script src="https://fjordly.no/widget.js" data-org="nordichosts"></script>`}</span>
+              <span className="flex-1 truncate">{`<script src="https://fjordly.no/widget.js" data-org="${org.slug}"></script>`}</span>
               <Copy className="h-3.5 w-3.5 cursor-pointer text-white/60" />
             </div>
           </Card>

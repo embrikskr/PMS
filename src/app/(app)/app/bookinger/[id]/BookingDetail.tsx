@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { addDays } from "date-fns";
 import {
   ArrowLeft,
@@ -17,17 +17,23 @@ import {
   CheckCircle2,
   Circle,
   Send,
+  X,
+  Ban,
+  Wallet,
 } from "lucide-react";
 import { Avatar, Badge, Button, Card, CardHeader, Photo } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
-import { channelName, conversations, getBooking, getGuest, getProperty, img, tasks } from "@/lib/app/data";
 import { d, kr, statusTone } from "@/lib/app/format";
 import { useAi } from "@/lib/app/ai-client";
+import { channelName, img } from "@/lib/app/data";
+import { useData } from "@/lib/app/store";
+import { cancelBookingAction, updateBookingAction } from "../../actions";
 
 export function BookingDetail({ id }: { id: string }) {
+  const { guestFor, conversations, getBooking, getProperty, tasks } = useData();
   const b = getBooking(id)!;
   const p = getProperty(b.propertyId);
-  const g = getGuest(b.guestId);
+  const g = guestFor(b);
   const convo = conversations.find((c) => c.bookingId === b.id);
   const related = tasks.filter((t) => t.bookingId === b.id);
   const summary = useAi("summary");
@@ -74,8 +80,7 @@ export function BookingDetail({ id }: { id: string }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href={convo ? `/app/innboks?c=${convo.id}` : "/app/innboks"}><Button><MessageSquare className="h-4 w-4" />Melding</Button></Link>
-          <Button><CalendarDays className="h-4 w-4" />Endre datoer</Button>
-          <Button variant="primary"><CreditCard className="h-4 w-4" />Send betalingslenke</Button>
+          <BookingActions id={b.id} />
         </div>
       </div>
 
@@ -201,5 +206,115 @@ export function BookingDetail({ id }: { id: string }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Endre datoer, avbestille, registrere betaling og sende betalingslenke. */
+function BookingActions({ id }: { id: string }) {
+  const { getBooking, getProperty, guestFor, mode } = useData();
+  const b = getBooking(id)!;
+  const p = getProperty(b.propertyId);
+  const [open, setOpen] = useState<null | "datoer" | "avbestill">(null);
+  const [checkIn, setCheckIn] = useState(b.checkIn.toISOString().slice(0, 10));
+  const [checkOut, setCheckOut] = useState(b.checkOut.toISOString().slice(0, 10));
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ tone: "ok" | "err"; text: string; href?: string } | null>(null);
+  const cancelled = b.status === "avbestilt";
+  const due = Math.max(0, b.total - b.paid);
+
+  async function run(fn: () => Promise<{ ok: boolean; error?: string }>, ok: string) {
+    setBusy(true);
+    setMsg(null);
+    const r = await fn();
+    setBusy(false);
+    if (r.ok) {
+      setOpen(null);
+      setMsg({ tone: "ok", text: ok });
+    } else setMsg({ tone: "err", text: r.error ?? "Noe gikk galt" });
+  }
+
+  async function paymentLink() {
+    setBusy(true);
+    setMsg(null);
+    const g = guestFor(b);
+    const ore = (n: number) => Math.round(n * 100);
+    const lines = [
+      { kind: "accommodation", description: `${b.nights} netter`, amount: ore(b.accommodation) },
+      ...(b.cleaningFee ? [{ kind: "cleaning", description: "Sluttrengjøring", amount: ore(b.cleaningFee) }] : []),
+    ];
+    const res = await fetch("/api/payments", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        bookingId: mode === "live" ? b.id : null,
+        propertyId: mode === "live" ? b.propertyId : null,
+        guest: { name: g.name, email: g.email || undefined, phone: g.phone || undefined },
+        stay: { propertyName: p.name, checkIn: b.checkIn.toISOString().slice(0, 10), checkOut: b.checkOut.toISOString().slice(0, 10), nights: b.nights, guests: b.adults + b.children, imageUrl: img(p.images[0], 800) },
+        lines,
+        description: `Booking ${b.code}`,
+      }),
+    }).catch(() => null);
+    setBusy(false);
+    const data = (await res?.json().catch(() => null)) as { url?: string; error?: string } | null;
+    if (res?.ok && data?.url) {
+      await navigator.clipboard?.writeText(data.url).catch(() => undefined);
+      setMsg({ tone: "ok", text: "Betalingslenke laget og kopiert. Send den til gjesten, eller åpne den her:", href: data.url });
+    } else setMsg({ tone: "err", text: data?.error ?? "Kunne ikke lage betalingslenke" });
+  }
+
+  const input = "mt-1 h-10 w-full rounded-xl bg-white px-3 ring-1 ring-sand-300";
+
+  return (
+    <>
+      {!cancelled && (
+        <>
+          <Button onClick={() => setOpen("datoer")}><CalendarDays className="h-4 w-4" />Endre datoer</Button>
+          {due > 0 && <Button disabled={busy} onClick={() => run(() => updateBookingAction(b.id, { paid: b.total }), "Registrert som betalt.")}><Wallet className="h-4 w-4" />Marker betalt</Button>}
+          <Button onClick={() => setOpen("avbestill")}><Ban className="h-4 w-4" />Avbestill</Button>
+          {due > 0 && <Button variant="primary" disabled={busy} onClick={paymentLink}><CreditCard className="h-4 w-4" />Send betalingslenke</Button>}
+        </>
+      )}
+      {msg && (
+        <p className={msg.tone === "ok" ? "w-full rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800" : "w-full rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700"}>
+          {msg.text} {msg.href && <a href={msg.href} target="_blank" rel="noreferrer" className="font-medium underline">{msg.href}</a>}
+        </p>
+      )}
+      {open && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-fjord-950/40 p-4 backdrop-blur-sm" onClick={() => setOpen(null)}>
+          <div className="w-full max-w-md rounded-3xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-sand-200 px-6 py-4">
+              <h2 className="font-display text-lg font-semibold">{open === "datoer" ? "Endre datoer" : "Avbestill booking"}</h2>
+              <button onClick={() => setOpen(null)} className="rounded-lg p-1.5 text-muted hover:bg-sand-100" aria-label="Lukk"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="space-y-4 p-6">
+              {open === "datoer" ? (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="block text-sm"><span className="text-xs font-medium text-muted">Innsjekk</span><input type="date" value={checkIn} onChange={(e) => setCheckIn(e.target.value)} className={input} /></label>
+                    <label className="block text-sm"><span className="text-xs font-medium text-muted">Utsjekk</span><input type="date" value={checkOut} min={checkIn} onChange={(e) => setCheckOut(e.target.value)} className={input} /></label>
+                  </div>
+                  <p className="text-xs text-muted">Prisen for overnatting regnes ut på nytt, og kalenderen oppdateres på alle kanaler.</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm">Datoene blir ledige igjen på alle kanaler, og vasken som er lagt inn blir fjernet. Refusjon gjør du under Betalinger.</p>
+                  <label className="block text-sm"><span className="text-xs font-medium text-muted">Årsak (valgfritt)</span><input value={reason} onChange={(e) => setReason(e.target.value)} className={input} /></label>
+                </>
+              )}
+              {msg?.tone === "err" && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{msg.text}</p>}
+              <div className="flex justify-end gap-2">
+                <Button onClick={() => setOpen(null)}>Tilbake</Button>
+                {open === "datoer" ? (
+                  <Button variant="primary" disabled={busy || checkOut <= checkIn} onClick={() => run(() => updateBookingAction(b.id, { checkIn, checkOut }), "Datoene er endret.")}>{busy ? "Lagrer …" : "Lagre"}</Button>
+                ) : (
+                  <Button variant="primary" className="bg-rose-600 hover:bg-rose-700" disabled={busy} onClick={() => run(() => cancelBookingAction(b.id, reason || undefined), "Bookingen er avbestilt.")}>{busy ? "Avbestiller …" : "Avbestill"}</Button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

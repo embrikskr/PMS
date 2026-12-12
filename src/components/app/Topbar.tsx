@@ -5,6 +5,7 @@ import { Bell, Menu, Plus, Search, Sparkles, CalendarPlus, MessageSquareWarning,
 import { Avatar, Button } from "./ui";
 import { CommandPalette } from "./CommandPalette";
 import { useAiDrawer } from "./AiDrawer";
+import { useData } from "@/lib/app/store";
 
 const notifications = [
   { icon: <CalendarPlus className="h-4 w-4 text-emerald-600" />, text: "Ny booking fra Airbnb – Trysil Ski-in Lodge, 5 netter", time: "4 min siden" },
@@ -17,6 +18,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   const [palette, setPalette] = useState(false);
   const [bell, setBell] = useState(false);
   const ai = useAiDrawer();
+  const { user } = useData();
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -76,7 +78,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           )}
         </div>
         <Link href="/app/innstillinger" className="hidden sm:block">
-          <Avatar name="Embrik" color="#0f3d3e" size={32} />
+          <Avatar name={user.name || "Deg"} color="#0f3d3e" size={32} />
         </Link>
       </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} />

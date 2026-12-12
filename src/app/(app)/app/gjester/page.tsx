@@ -6,16 +6,17 @@ import clsx from "clsx";
 import { Download, Gift, Mail, Phone, Search, Star, Users } from "lucide-react";
 import { Avatar, Badge, Button, Card, CardHeader, PageHeader } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
-import { bookings, getProperty, guests } from "@/lib/app/data";
 import { kr, range } from "@/lib/app/format";
+import { useData } from "@/lib/app/store";
 
 function Guests() {
+  const { bookings, getProperty, guests } = useData();
   const params = useSearchParams();
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(params.get("g") ?? guests[0].id);
   const list = useMemo(
     () => guests.filter((g) => !q || (g.name + g.country + g.email).toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.totalSpent - a.totalSpent),
-    [q],
+    [q, guests],
   );
   const g = guests.find((x) => x.id === sel) ?? guests[0];
   const history = bookings.filter((b) => b.guestId === g.id);

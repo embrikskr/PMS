@@ -18,13 +18,16 @@ import {
   KeyRound,
   CreditCard,
   ClipboardPlus,
+  MessagesSquare,
 } from "lucide-react";
-import { Avatar, Badge, Button, Card, Photo, Tabs, Toggle } from "@/components/app/ui";
+import { Avatar, Badge, Button, Card, Empty, PageHeader, Photo, Tabs, Toggle } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
-import { channelName, conversations as seed, getBooking, getGuest, getProperty, img } from "@/lib/app/data";
 import { ago, d, kr, range } from "@/lib/app/format";
 import { detectLanguage, useAi } from "@/lib/app/ai-client";
 import type { Conversation, Message } from "@/lib/app/types";
+import { channelName, img } from "@/lib/app/data";
+import { useData } from "@/lib/app/store";
+import { markReadAction, sendMessageAction, updateOrgSettingsAction } from "../actions";
 
 const templates = [
   { t: "Dørkode", c: "Her er dørkoden din: {kode}#. Den virker fra kl {inn} på ankomstdagen." },
@@ -34,32 +37,71 @@ const templates = [
 ];
 
 function Inbox() {
+  const { conversations: seed, conversationBooking, getGuest, getProperty, mode, org } = useData();
   const params = useSearchParams();
   const [convos, setConvos] = useState<Conversation[]>(seed);
-  const [activeId, setActiveId] = useState<string>(params.get("c") ?? seed[0].id);
+  const [activeId, setActiveId] = useState<string>(params.get("c") ?? seed[0]?.id ?? "");
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => setConvos(seed), [seed]);
   const [filter, setFilter] = useState<"alle" | "ulest" | "haster">("alle");
   const [q, setQ] = useState("");
   const [mobileThread, setMobileThread] = useState(!!params.get("c"));
-  const [autopilot, setAutopilot] = useState(true);
+  const [autopilot, setAutopilotState] = useState(org.settings.ai_autopilot === true);
+
+  async function setAutopilot(on: boolean) {
+    setAutopilotState(on);
+    // AI-tråden eier /api/autopilot/settings; faller tilbake til org-innstillingen.
+    const res = await fetch("/api/autopilot/settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: on ? "auto" : "off" }) }).catch(() => null);
+    if (!res?.ok) await updateOrgSettingsAction({ ai_autopilot: on });
+  }
 
   const list = useMemo(
     () =>
       convos
         .filter((c) => (filter === "ulest" ? c.unread : filter === "haster" ? c.priority === "høy" : true))
         .filter((c) => !q || getGuest(c.guestId).name.toLowerCase().includes(q.toLowerCase())),
-    [convos, filter, q],
+    [convos, filter, q, getGuest],
   );
   const active = convos.find((c) => c.id === activeId) ?? convos[0];
 
   function open(id: string) {
     setActiveId(id);
     setMobileThread(true);
+    const c = convos.find((x) => x.id === id);
     setConvos((cs) => cs.map((c) => (c.id === id ? { ...c, unread: false } : c)));
+    if (c?.unread) void markReadAction(id);
   }
 
-  function send(text: string, from: Message["from"] = "host") {
+  async function send(text: string, from: Message["from"] = "host") {
+    const convId = active.id;
+    const tempId = `new-${Date.now()}`;
+    setError(null);
     setConvos((cs) =>
-      cs.map((c) => (c.id === active.id ? { ...c, unread: false, messages: [...c.messages, { id: `new-${Date.now()}`, from, text, at: new Date() }] } : c)),
+      cs.map((c) => (c.id === convId ? { ...c, unread: false, messages: [...c.messages, { id: tempId, from, text, at: new Date(), status: "queued" }] } : c)),
+    );
+    let failed: string | null = null;
+    if (mode === "live") {
+      // Innboks-laget sender via riktig kanal (Airbnb/Booking/e-post/SMS).
+      const res = await fetch(`/api/inbox/conversations/${convId}/messages`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) }).catch(() => null);
+      if (res && res.status !== 404) {
+        if (!res.ok) failed = ((await res.json().catch(() => null)) as { message?: { error?: string } } | null)?.message?.error ?? "Sending feilet";
+        setConvos((cs) => cs.map((c) => (c.id === convId ? { ...c, messages: c.messages.map((m) => (m.id === tempId ? { ...m, status: failed ? "failed" : "sent", error: failed ?? undefined } : m)) } : c)));
+        if (failed) setError(failed);
+        return;
+      }
+    }
+    const r = await sendMessageAction(convId, text, from === "ai");
+    if (!r.ok) failed = r.error;
+    setConvos((cs) => cs.map((c) => (c.id === convId ? { ...c, messages: c.messages.map((m) => (m.id === tempId ? { ...m, status: failed ? "failed" : "sent", error: failed ?? undefined } : m)) } : c)));
+    if (failed) setError(failed);
+  }
+
+  if (!active) {
+    return (
+      <div>
+        <PageHeader title="Innboks" subtitle="Alle meldinger fra Airbnb, Booking.com, Vrbo, e-post og SMS samlet på ett sted." />
+        <Empty icon={<MessagesSquare className="h-6 w-6" />} title="Ingen samtaler ennå" text="Når gjester skriver via kanalene dine eller direktebooking, dukker samtalene opp her." />
+      </div>
     );
   }
 
@@ -93,7 +135,7 @@ function Inbox() {
           <ul className="flex-1 overflow-y-auto">
             {list.map((c) => {
               const g = getGuest(c.guestId);
-              const p = getProperty(getBooking(c.bookingId)!.propertyId);
+              const p = getProperty(conversationBooking(c).propertyId);
               const last = c.messages[c.messages.length - 1];
               return (
                 <li key={c.id}>
@@ -108,12 +150,12 @@ function Inbox() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <p className={clsx("truncate text-sm", c.unread ? "font-semibold" : "font-medium")}>{g.name}</p>
-                        <span className="ml-auto shrink-0 text-[11px] text-muted">{ago(last.at)}</span>
+                        <span className="ml-auto shrink-0 text-[11px] text-muted" suppressHydrationWarning>{last ? ago(last.at) : ""}</span>
                       </div>
                       <p className="truncate text-xs text-muted">{p.nickname} · {c.topic}</p>
                       <p className={clsx("mt-0.5 truncate text-xs", c.unread ? "text-ink" : "text-muted")}>
-                        {last.from !== "guest" && <span className="text-muted">Du: </span>}
-                        {last.translated ?? last.text}
+                        {last && last.from !== "guest" && <span className="text-muted">Du: </span>}
+                        {last ? (last.translated ?? last.text) : "Ingen meldinger ennå"}
                       </p>
                     </div>
                     <div className="flex flex-col items-end gap-1">
@@ -127,6 +169,11 @@ function Inbox() {
           </ul>
         </aside>
 
+        {error && (
+          <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-rose-600 px-4 py-2 text-sm text-white shadow-lg" role="alert">
+            Meldingen ble ikke sendt: {error}
+          </div>
+        )}
         {/* Tråd */}
         <Thread key={active.id} c={active} onBack={() => setMobileThread(false)} hidden={!mobileThread} onSend={send} />
 
@@ -138,8 +185,9 @@ function Inbox() {
 }
 
 function Thread({ c, onBack, hidden, onSend }: { c: Conversation; onBack: () => void; hidden: boolean; onSend: (t: string) => void }) {
+  const { conversationBooking, getGuest, getProperty } = useData();
   const g = getGuest(c.guestId);
-  const b = getBooking(c.bookingId)!;
+  const b = conversationBooking(c);
   const p = getProperty(b.propertyId);
   const [translate, setTranslate] = useState(true);
   const [draft, setDraft] = useState("");
@@ -200,7 +248,13 @@ function Thread({ c, onBack, hidden, onSend }: { c: Conversation; onBack: () => 
                 <p className={clsx("mt-1 flex items-center gap-1 text-[10px] text-muted", mine && "justify-end")}>
                   {m.from === "ai" && <><Sparkles className="h-3 w-3 text-nordlys" />Sendt automatisk ·</>}
                   {d(m.at, "d. MMM HH:mm")}
-                  {mine && <Check className="h-3 w-3" />}
+                  {mine && m.status === "failed" ? (
+                    <span className="font-medium text-rose-600" title={m.error}>Ikke sendt</span>
+                  ) : mine && (m.status === "queued" || m.status === "scheduled") ? (
+                    <span>{m.status === "scheduled" ? "Planlagt" : "Sender …"}</span>
+                  ) : (
+                    mine && <Check className="h-3 w-3" />
+                  )}
                 </p>
               </div>
             </div>
@@ -247,7 +301,7 @@ function Thread({ c, onBack, hidden, onSend }: { c: Conversation; onBack: () => 
           className="flex items-end gap-2 rounded-2xl bg-sand-50 p-2 ring-1 ring-sand-200 focus-within:ring-fjord-300"
         >
           <button type="button" className="p-1.5 text-muted" aria-label="Vedlegg"><Paperclip className="h-4 w-4" /></button>
-          <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} placeholder={`Svar ${g.name.split(" ")[0]} via ${channelName(c.channel)} …`} className="flex-1 resize-none bg-transparent text-sm outline-none" />
+          <textarea value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} rows={2} placeholder={`Svar ${g.name.split(" ")[0]} via ${channelName(c.channel)} …`} className="flex-1 resize-none bg-transparent text-sm outline-none" />
           {!ai.result && !ai.loading && (
             <Button type="button" size="sm" variant="ghost" onClick={runAi} className="text-nordlys"><Sparkles className="h-3.5 w-3.5" />AI</Button>
           )}
@@ -259,8 +313,9 @@ function Thread({ c, onBack, hidden, onSend }: { c: Conversation; onBack: () => 
 }
 
 function Context({ c }: { c: Conversation }) {
+  const { conversationBooking, getGuest, getProperty } = useData();
   const g = getGuest(c.guestId);
-  const b = getBooking(c.bookingId)!;
+  const b = conversationBooking(c);
   const p = getProperty(b.propertyId);
   return (
     <aside className="hidden min-h-0 overflow-y-auto border-l border-sand-200 bg-white xl:block">

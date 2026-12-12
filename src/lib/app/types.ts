@@ -29,6 +29,17 @@ export interface Property {
   checkOutTime: string;
   lockType: string;
   description: string;
+  /** Standardenhet (units.id) i databasen. Demo: samme som id. */
+  unitId?: string;
+  ownerId?: string | null;
+  weekendRate?: number | null;
+  minNights?: number;
+  extraGuestFee?: number;
+  wifiName?: string | null;
+  wifiPassword?: string | null;
+  accessInstructions?: string | null;
+  houseRules?: string | null;
+  currency?: string;
 }
 
 export type BookingStatus = "bekreftet" | "forespørsel" | "avbestilt" | "innsjekket" | "fullført";
@@ -53,6 +64,10 @@ export interface Booking {
   paid: number;
   createdAt: Date;
   notes?: string;
+  unitId?: string;
+  kind?: "reservation" | "block" | "owner_stay";
+  source?: "manual" | "ical" | "channex" | "api" | "website";
+  currency?: string;
 }
 
 export interface Guest {
@@ -76,6 +91,8 @@ export interface Message {
   text: string;
   at: Date;
   translated?: string;
+  status?: "draft" | "scheduled" | "queued" | "sent" | "delivered" | "read" | "failed";
+  error?: string;
 }
 
 export interface Conversation {
@@ -87,10 +104,12 @@ export interface Conversation {
   priority: "høy" | "normal" | "lav";
   topic: string;
   messages: Message[];
+  propertyId?: string;
+  autopilot?: boolean;
 }
 
 export type TaskStatus = "todo" | "doing" | "done";
-export type TaskType = "Vask" | "Vedlikehold" | "Inspeksjon" | "Brøyting" | "Påfyll" | "Innsjekk";
+export type TaskType = "Vask" | "Vedlikehold" | "Inspeksjon" | "Brøyting" | "Påfyll" | "Innsjekk" | "Annet";
 
 export interface Task {
   id: string;
@@ -133,6 +152,12 @@ export interface Expense {
   date: Date;
   propertyId: string;
   category: string;
+  /** DB-kategori (cleaning, maintenance, …) når dataene kommer fra Supabase. */
+  categoryId?: string;
   description: string;
   amount: number;
+  vatAmount?: number;
+  billableToOwner?: boolean;
+  bookingId?: string;
+  vendor?: string;
 }
