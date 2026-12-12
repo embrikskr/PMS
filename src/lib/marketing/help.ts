@@ -102,7 +102,7 @@ export const helpArticles: HelpArticle[] = [
     intro: "Los kan foreslå svar som du godkjenner, eller svare gjestene selv. Du bestemmer.",
     sections: [
       { h: "Forslag", p: "Los skriver et utkast til hvert svar. Du ser det i innboksen og trykker «Send» eller endrer det først. Dette er standard." },
-      { h: "Autopilot", p: "Los svarer selv på vanlige spørsmål, som innsjekk, wifi og parkering. Er den usikker, eller gjelder det penger, avbestilling eller klager, venter den på deg." },
+      { h: "Halvautomatisk", p: "Los svarer selv på enkle spørsmål, som innsjekk, wifi og parkering. Alt annet, og alt den er usikker på, venter på deg." },
       { h: "Av", p: "Los skriver ingenting. Automatiske meldinger fra malene dine sendes fortsatt." },
     ],
     tip: "Los svarer bare ut fra det som står i gjesteguiden og husreglene dine. Vet den ikke svaret, sier den fra i stedet for å gjette.",

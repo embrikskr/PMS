@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Bot, BrainCircuit, Eye, FileText, Gauge, Languages, Lock, MessageSquareReply, Sparkles, TrendingUp } from "lucide-react";
+import { BrainCircuit, Eye, FileText, Gauge, Languages, Lock, MessageSquareReply, Sparkles, TrendingUp } from "lucide-react";
 import { Button, Container, Eyebrow, Photo, SectionHeading } from "@/components/marketing/ui";
 import { AiDemo } from "@/components/marketing/AiDemo";
 import { CtaBand, Faq } from "@/components/marketing/sections";
@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 const levels = [
   { icon: Eye, name: "Forslag", text: "Los skriver utkast. Du leser, justerer og sender. Perfekt for å bli trygg.", tag: "Standard" },
   { icon: MessageSquareReply, name: "Halvautomatisk", text: "Enkle spørsmål om wifi, parkering og innsjekk besvares selv. Resten venter på deg.", tag: "Mest populær" },
-  { icon: Bot, name: "Autopilot", text: "Los svarer på alt den har fakta om, også om natta. Klager og refusjoner går alltid til deg.", tag: "For erfarne" },
 ];
 
 const skills = [
@@ -69,7 +68,7 @@ export default function AiPage() {
       <section className="bg-sand-100 py-20 sm:py-28">
         <Container>
           <SectionHeading eyebrow="Du har kontrollen" title="Velg hvor mye Los skal gjøre selv." text="Start forsiktig, og skru opp når du ser at svarene sitter. Du kan velge nivå per enhet og per type melding." />
-          <div className="mt-12 grid gap-5 lg:grid-cols-3">
+          <div className="mt-12 grid gap-5 lg:grid-cols-2">
             {levels.map(({ icon: Icon, name, text, tag }, i) => (
               <div key={name} className={i === 1 ? "rounded-lg bg-fjord-800 p-8 text-white" : "rounded-lg bg-white p-8 ring-1 ring-fjord-800/5"}>
                 <div className="flex items-center justify-between">
@@ -114,7 +113,7 @@ export default function AiPage() {
           { q: "Koster Los ekstra?", a: "Los er inkludert i Proff- og Byrå-pakkene. I Start-pakken får du AI-forslag til meldinger." },
           { q: "Hvilken AI-modell bruker dere?", a: "Vi bruker ledende språkmodeller med databehandling i EU, og bytter til den som gir best og tryggest svar. Leverandører er listet i personvernerklæringen." },
           { q: "Kan Los sende meldinger på Airbnb?", a: "Ja, når Airbnb er koblet med API. Med iCal-tilkobling kan Los skrive forslag som du limer inn." },
-          { q: "Hva hvis Los svarer feil?", a: "Du kan rette svaret, og Los lærer av rettelsen. I autopilot sendes usikre svar alltid til deg først." },
+          { q: "Hva hvis Los svarer feil?", a: "Du kan rette svaret, og Los lærer av rettelsen. I halvautomatisk modus svarer Los bare på enkle spørsmål selv, og usikre svar går alltid til deg først." },
         ]}
       />
       <CtaBand title="Prøv Los på dine egne gjester." />

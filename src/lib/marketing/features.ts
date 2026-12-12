@@ -93,12 +93,12 @@ export const features: Feature[] = [
     name: "Los – AI-assistenten",
     tagline: "En los som kjenner utleiestedene dine like godt som deg.",
     summary:
-      "Los svarer gjester, foreslår priser, skriver annonsetekster og oppsummerer driften. Du godkjenner, eller lar den kjøre selv.",
+      "Los svarer gjester, foreslår priser, skriver annonsetekster og oppsummerer driften. Du godkjenner, eller lar den svare selv på enkle spørsmål.",
     photo: "auroraCabin",
     group: "gjester",
     highlights: [
       { title: "Svarer med dine fakta", text: "Los leser husreglene, gjesteguiden og tidligere svar, og finner ikke på ting den ikke vet." },
-      { title: "Du bestemmer nivået", text: "Forslag du godkjenner, automatisk svar på enkle spørsmål, eller full autopilot om natta." },
+      { title: "Du bestemmer nivået", text: "Forslag du godkjenner, eller automatisk svar på enkle spørsmål som wifi og innsjekk." },
       { title: "Spør om driften", text: "«Hvor mye tjente Løkka 3B i juli?» eller «Hvem vasker før helgen?» Los svarer fra dataene dine." },
       { title: "Personvern først", text: "Data behandles i EU, og gjesteopplysninger brukes aldri til å trene modeller." },
     ],

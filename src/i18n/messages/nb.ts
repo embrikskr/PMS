@@ -189,7 +189,7 @@ export const nb = {
       proff: {
         who: "4–19 enheter",
         text: "For deg som driver utleie som en bedrift, med eget team eller innleid renhold.",
-        features: ["Alt i Start", "API-tilkobling til kanalene", "Los med autopilot", "Dynamisk prising", "Direktebooking med Vipps og kort", "Renhold og oppgaver med mobilapp", "Smartlås-koder", "Support på chat"],
+        features: ["Alt i Start", "API-tilkobling til kanalene", "Los svarer selv på enkle spørsmål", "Dynamisk prising", "Direktebooking med Vipps og kort", "Renhold og oppgaver med mobilapp", "Smartlås-koder", "Support på chat"],
       },
       byra: {
         who: "20 enheter eller flere",
@@ -209,7 +209,7 @@ export const nb = {
       ["API-tilkobling til kanaler", false, true, true],
       ["Felles innboks", true, true, true],
       ["Automatiske meldinger", true, true, true],
-      ["Los AI", "Forslag", "Full", "Full"],
+      ["Los AI", "Forslag", "Halvautomatisk", "Halvautomatisk"],
       ["Dynamisk prising", false, true, true],
       ["Direktebooking-side", false, true, true],
       ["Vipps, MobilePay, Swish og kort", false, true, true],

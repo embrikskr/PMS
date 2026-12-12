@@ -56,7 +56,7 @@ export const en: Messages = {
     kanalstyring: { name: "Channel manager", tagline: "One calendar. Every channel. Zero double bookings.", summary: "Connect Airbnb, Booking.com, Vrbo, Expedia and your own website. Rates, availability and bookings sync automatically." },
     kalender: { name: "Multi-calendar", tagline: "The whole season for every unit, on one screen.", summary: "See all your units on one timeline. Drag to move stays, block dates and see cleaning in the same place." },
     innboks: { name: "Unified inbox", tagline: "Every guest message in one place, whatever the channel.", summary: "Airbnb messages, Booking.com chat, email, SMS and WhatsApp in one inbox, with Los suggesting replies in the guest's own language." },
-    ai: { name: "Los – the AI assistant", tagline: "An assistant that knows your properties as well as you do.", summary: "Los answers guests, suggests prices, writes listing copy and summarises operations. You approve, or let it run on its own." },
+    ai: { name: "Los – the AI assistant", tagline: "An assistant that knows your properties as well as you do.", summary: "Los answers guests, suggests prices, writes listing copy and summarises operations. You approve, or let it answer simple questions itself." },
     "dynamisk-prising": { name: "Dynamic pricing", tagline: "The right price every night, without spreadsheets.", summary: "Price suggestions based on season, weekends, local events and demand in the area, with rules you control." },
     direktebooking: { name: "Direct booking", tagline: "Your own booking site. No commission.", summary: "Get a good-looking website with booking and payment on your own domain, and keep the full amount yourself." },
     betaling: { name: "Payments and payouts", tagline: "Vipps, MobilePay, Swish and cards in one place.", summary: "Take payments, hold deposits and create owner statements automatically. Every amount is linked to the right booking." },
@@ -203,7 +203,7 @@ export const en: Messages = {
       proff: {
         who: "4–19 units",
         text: "For hosts who run rentals as a business, with their own team or outsourced cleaning.",
-        features: ["Everything in Start", "API connection to channels", "Los on autopilot", "Dynamic pricing", "Direct booking with Vipps and cards", "Cleaning and tasks with mobile app", "Smart lock codes", "Chat support"],
+        features: ["Everything in Start", "API connection to channels", "Los answers simple questions itself", "Dynamic pricing", "Direct booking with Vipps and cards", "Cleaning and tasks with mobile app", "Smart lock codes", "Chat support"],
       },
       byra: {
         who: "20 units or more",
@@ -223,7 +223,7 @@ export const en: Messages = {
       ["API connection to channels", false, true, true],
       ["Unified inbox", true, true, true],
       ["Automated messages", true, true, true],
-      ["Los AI", "Suggestions", "Full", "Full"],
+      ["Los AI", "Suggestions", "Semi-automatic", "Semi-automatic"],
       ["Dynamic pricing", false, true, true],
       ["Direct booking site", false, true, true],
       ["Vipps, MobilePay, Swish and cards", false, true, true],

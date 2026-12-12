@@ -56,7 +56,7 @@ export const fi: Messages = {
     kanalstyring: { name: "Kanavanhallinta", tagline: "Yksi kalenteri. Kaikki kanavat. Ei päällekkäisiä varauksia.", summary: "Yhdistä Airbnb, Booking.com, Vrbo, Expedia ja oma verkkosivusi. Hinnat, saatavuus ja varaukset synkronoidaan automaattisesti." },
     kalender: { name: "Monikalenteri", tagline: "Koko kausi kaikille kohteille yhdellä näkymällä.", summary: "Näe kaikki kohteesi yhdellä aikajanalla. Siirrä varauksia vetämällä, estä päiviä ja näe siivoukset samassa paikassa." },
     innboks: { name: "Yhteinen saapuneet-kansio", tagline: "Kaikki vieraiden viestit yhdessä, kanavasta riippumatta.", summary: "Airbnb-viestit, Booking.com-chat, sähköposti, tekstiviestit ja WhatsApp samassa kansiossa, ja Los ehdottaa vastauksia vieraan omalla kielellä." },
-    ai: { name: "Los – tekoälyavustaja", tagline: "Avustaja, joka tuntee kohteesi yhtä hyvin kuin sinä.", summary: "Los vastaa vieraille, ehdottaa hintoja, kirjoittaa ilmoitustekstejä ja tekee yhteenvedon toiminnasta. Sinä hyväksyt, tai annat sen hoitaa asiat itse." },
+    ai: { name: "Los – tekoälyavustaja", tagline: "Avustaja, joka tuntee kohteesi yhtä hyvin kuin sinä.", summary: "Los vastaa vieraille, ehdottaa hintoja, kirjoittaa ilmoitustekstejä ja tekee yhteenvedon toiminnasta. Sinä hyväksyt, tai annat sen vastata itse yksinkertaisiin kysymyksiin." },
     "dynamisk-prising": { name: "Dynaaminen hinnoittelu", tagline: "Oikea hinta joka yölle, ilman taulukoita.", summary: "Hintaehdotukset kauden, viikonloppujen, paikallisten tapahtumien ja alueen kysynnän perusteella, itse määrittämilläsi säännöillä." },
     direktebooking: { name: "Suoravaraus", tagline: "Oma varaussivu. Ei provisiota.", summary: "Saat siistin verkkosivun varauksineen ja maksuineen omaan verkkotunnukseesi, ja koko summa jää sinulle." },
     betaling: { name: "Maksut ja tilitykset", tagline: "MobilePay, Vipps, Swish ja kortit yhdessä.", summary: "Ota vastaan maksuja, pidä vakuuksia ja tee tilitykset omistajille automaattisesti. Jokainen summa liitetään oikeaan varaukseen." },
@@ -203,7 +203,7 @@ export const fi: Messages = {
       proff: {
         who: "4–19 kohdetta",
         text: "Kun vuokraustoiminta on yritys, jolla on oma tiimi tai ulkoistettu siivous.",
-        features: ["Kaikki Start-paketista", "API-yhteys kanaviin", "Los autopilotilla", "Dynaaminen hinnoittelu", "Suoravaraus MobilePaylla ja kortilla", "Siivous ja tehtävät mobiilisovelluksella", "Älylukkokoodit", "Tuki chatissa"],
+        features: ["Kaikki Start-paketista", "API-yhteys kanaviin", "Los vastaa itse yksinkertaisiin kysymyksiin", "Dynaaminen hinnoittelu", "Suoravaraus MobilePaylla ja kortilla", "Siivous ja tehtävät mobiilisovelluksella", "Älylukkokoodit", "Tuki chatissa"],
       },
       byra: {
         who: "20 kohdetta tai enemmän",
@@ -223,7 +223,7 @@ export const fi: Messages = {
       ["API-yhteys kanaviin", false, true, true],
       ["Yhteinen saapuneet-kansio", true, true, true],
       ["Automaattiset viestit", true, true, true],
-      ["Los AI", "Ehdotukset", "Täysi", "Täysi"],
+      ["Los AI", "Ehdotukset", "Puoliautomaattinen", "Puoliautomaattinen"],
       ["Dynaaminen hinnoittelu", false, true, true],
       ["Suoravaraussivu", false, true, true],
       ["MobilePay, Vipps, Swish ja kortit", false, true, true],

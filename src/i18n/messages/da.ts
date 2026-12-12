@@ -56,7 +56,7 @@ export const da: Messages = {
     kanalstyring: { name: "Kanalstyring", tagline: "Én kalender. Alle kanaler. Nul dobbeltbookinger.", summary: "Forbind Airbnb, Booking.com, Vrbo, Expedia og din egen hjemmeside. Priser, tilgængelighed og bookinger synkroniseres automatisk." },
     kalender: { name: "Multikalender", tagline: "Hele sæsonen for alle enheder på én skærm.", summary: "Se alle dine enheder på én tidslinje. Træk for at flytte ophold, bloker datoer og se rengøringen samme sted." },
     innboks: { name: "Fælles indbakke", tagline: "Alle gæstebeskeder samlet, uanset kanal.", summary: "Airbnb-beskeder, Booking.com-chat, e-mail, sms og WhatsApp i én indbakke, hvor Los foreslår svar på gæstens eget sprog." },
-    ai: { name: "Los – AI-assistenten", tagline: "En assistent, der kender dine boliger lige så godt som dig.", summary: "Los svarer gæster, foreslår priser, skriver annoncetekster og opsummerer driften. Du godkender, eller lader den klare det selv." },
+    ai: { name: "Los – AI-assistenten", tagline: "En assistent, der kender dine boliger lige så godt som dig.", summary: "Los svarer gæster, foreslår priser, skriver annoncetekster og opsummerer driften. Du godkender, eller lader den svare selv på enkle spørgsmål." },
     "dynamisk-prising": { name: "Dynamisk prissætning", tagline: "Den rigtige pris hver nat, uden regneark.", summary: "Prisforslag baseret på sæson, weekender, lokale begivenheder og efterspørgsel i området, med regler du selv styrer." },
     direktebooking: { name: "Direkte booking", tagline: "Din egen bookingside. Ingen provision.", summary: "Få en flot hjemmeside med booking og betaling på dit eget domæne, og behold hele beløbet selv." },
     betaling: { name: "Betaling og afregning", tagline: "MobilePay, Vipps, Swish og kort samlet.", summary: "Tag imod betaling, hold depositum og lav afregninger til ejere automatisk. Alle beløb kobles til den rigtige booking." },
@@ -203,7 +203,7 @@ export const da: Messages = {
       proff: {
         who: "4–19 enheder",
         text: "Til dig, der driver udlejning som en virksomhed, med eget team eller ekstern rengøring.",
-        features: ["Alt i Start", "API-forbindelse til kanalerne", "Los med autopilot", "Dynamisk prissætning", "Direkte booking med MobilePay og kort", "Rengøring og opgaver med mobilapp", "Smartlåskoder", "Support på chat"],
+        features: ["Alt i Start", "API-forbindelse til kanalerne", "Los svarer selv på enkle spørgsmål", "Dynamisk prissætning", "Direkte booking med MobilePay og kort", "Rengøring og opgaver med mobilapp", "Smartlåskoder", "Support på chat"],
       },
       byra: {
         who: "20 enheder eller flere",
@@ -223,7 +223,7 @@ export const da: Messages = {
       ["API-forbindelse til kanaler", false, true, true],
       ["Fælles indbakke", true, true, true],
       ["Automatiske beskeder", true, true, true],
-      ["Los AI", "Forslag", "Fuld", "Fuld"],
+      ["Los AI", "Forslag", "Halvautomatisk", "Halvautomatisk"],
       ["Dynamisk prissætning", false, true, true],
       ["Direkte bookingside", false, true, true],
       ["MobilePay, Vipps, Swish og kort", false, true, true],
