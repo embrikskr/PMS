@@ -3,7 +3,7 @@
  * leverandøren i demomodus slik at hele flyten kan testes lokalt uten kontoer.
  */
 export function appUrl(): string {
-  return (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  return (process.env.NEXT_PUBLIC_APP_URL ?? process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 }
 
 export function stripeConfig() {

@@ -75,3 +75,17 @@ Admin-endepunktene er åpne lokalt. I produksjon krever de `FJORDLY_ADMIN_TOKEN`
 4. `npm test` kjører enhetstestene.
 
 Stripe-hendelser å abonnere på: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `charge.refunded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `account.updated` (Connect).
+
+## Direktebooking
+
+Offentlig bookingside per utleier: `/book/[org]` (søk på sted, datoer og gjester) og `/book/[org]/[eiendom]` (bilder, fasiliteter, kalender med pris per natt og opptatte datoer, prisoppsett med mva og besøksbidrag). Demo: `/book/nordichosts`.
+
+Flyt: gjesten velger datoer → `POST /api/book/[org]/[eiendom]/reserve` regner prisen på nytt på serveren, lager en ubetalt booking (status «forespørsel») som holder datoene i 30 minutter, og en betaling med `bookingId` → gjesten sendes til `/betal/[id]` (Vipps MobilePay eller kort). Når betalingen er trukket, bekreftes bookingen med innbetalt beløp. Utløper eller avbrytes betalingen, avbestilles bookingen og datoene frigis (`expireStaleHolds`, kjøres før hver ledighetssjekk; bør også kjøres av cron).
+
+| Metode | Rute | |
+| --- | --- | --- |
+| GET | `/api/book/[org]/[eiendom]/availability?from&to` | Opptatte netter og pris per natt (øre), maks 120 dager |
+| POST | `/api/book/[org]/[eiendom]/quote` | `{ checkIn, checkOut, guests }` → tilgjengelig, årsak, prisoppsett |
+| POST | `/api/book/[org]/[eiendom]/reserve` | `{ checkIn, checkOut, adults, children, guest: { name, email, phone }, note }` → `payUrl`. Begrenset til 10 forsøk per minutt per IP. |
+
+Datakilde: `getBookingRepo()` i `src/lib/booking`. I dag demo-adapteren (dashboardets demodata). `createDataBookingRepo(getPublicRepo())` i `src/lib/booking/data-repo.ts` er adapteren mot det felles datalaget, og kobles inn i `index.ts` når `src/lib/data` er på main.
