@@ -114,11 +114,11 @@ function Inbox() {
             <div className="flex items-center justify-between">
               <h1 className="font-display text-xl font-semibold text-fjord-900">Innboks</h1>
               <label className="flex items-center gap-2 text-[11px] font-medium text-muted" title="AI svarer selv på enkle spørsmål">
-                <Bot className="h-3.5 w-3.5 text-nordlys" />Autopilot
+                <Bot className="h-3.5 w-3.5 text-sol-500" />Autopilot
                 <Toggle on={autopilot} onChange={setAutopilot} label="Autopilot" />
               </label>
             </div>
-            <div className="flex h-9 items-center gap-2 rounded-xl bg-sand-50 px-3 ring-1 ring-sand-200">
+            <div className="flex h-9 items-center gap-2 rounded-md bg-sand-50 px-3 ring-1 ring-sand-200">
               <Search className="h-4 w-4 text-muted" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Søk i samtaler" className="w-full bg-transparent text-sm outline-none" />
             </div>
@@ -170,7 +170,7 @@ function Inbox() {
         </aside>
 
         {error && (
-          <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-rose-600 px-4 py-2 text-sm text-white shadow-lg" role="alert">
+          <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-md bg-rose-600 px-4 py-2 text-sm text-white shadow-lg" role="alert">
             Meldingen ble ikke sendt: {error}
           </div>
         )}
@@ -239,14 +239,14 @@ function Thread({ c, onBack, hidden, onSend }: { c: Conversation; onBack: () => 
           return (
             <div key={m.id} className={clsx("flex", mine ? "justify-end" : "justify-start")}>
               <div className="max-w-[78%]">
-                <div className={clsx("rounded-2xl px-4 py-2.5 text-sm leading-relaxed", mine ? "rounded-br-md bg-fjord-800 text-white" : "rounded-bl-md bg-white ring-1 ring-sand-200")}>
+                <div className={clsx("rounded-lg px-4 py-2.5 text-sm leading-relaxed", mine ? "rounded-br-md bg-fjord-800 text-white" : "rounded-bl-md bg-white ring-1 ring-sand-200")}>
                   {translate && m.translated ? m.translated : m.text}
                   {translate && m.translated && (
                     <p className="mt-1.5 border-t border-sand-200 pt-1.5 text-[11px] italic text-muted">Original: {m.text}</p>
                   )}
                 </div>
                 <p className={clsx("mt-1 flex items-center gap-1 text-[10px] text-muted", mine && "justify-end")}>
-                  {m.from === "ai" && <><Sparkles className="h-3 w-3 text-nordlys" />Sendt automatisk ·</>}
+                  {m.from === "ai" && <><Sparkles className="h-3 w-3 text-sol-500" />Sendt automatisk ·</>}
                   {d(m.at, "d. MMM HH:mm")}
                   {mine && m.status === "failed" ? (
                     <span className="font-medium text-rose-600" title={m.error}>Ikke sendt</span>
@@ -264,13 +264,13 @@ function Thread({ c, onBack, hidden, onSend }: { c: Conversation; onBack: () => 
 
       <div className="border-t border-sand-200 bg-white p-3 lg:p-4">
         {(ai.loading || ai.result) && (
-          <div className="mb-3 rounded-2xl bg-[linear-gradient(135deg,#f3f0ff,#eef6f5)] p-3 ring-1 ring-violet-200">
-            <div className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-violet-800">
+          <div className="mb-3 rounded-lg bg-sand-50 p-3 ring-1 ring-fjord-900/[0.08]">
+            <div className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-ink">
               <Sparkles className="h-3.5 w-3.5" /> AI-forslag {lang !== "nb" && <Badge tone="violet">på gjestens språk ({lang.toUpperCase()})</Badge>}
               {ai.result?.data?.needsHost === true && <Badge tone="amber">Bør sjekkes av deg</Badge>}
             </div>
             {ai.loading ? (
-              <div className="space-y-1.5"><div className="h-3 w-full animate-pulse rounded bg-violet-100" /><div className="h-3 w-2/3 animate-pulse rounded bg-violet-100" /></div>
+              <div className="space-y-1.5"><div className="h-3 w-full animate-pulse rounded bg-sand-200" /><div className="h-3 w-2/3 animate-pulse rounded bg-sand-200" /></div>
             ) : (
               <>
                 <p className="text-sm leading-relaxed text-ink/85">{ai.result?.text}</p>
@@ -298,12 +298,12 @@ function Thread({ c, onBack, hidden, onSend }: { c: Conversation; onBack: () => 
               setDraft("");
             }
           }}
-          className="flex items-end gap-2 rounded-2xl bg-sand-50 p-2 ring-1 ring-sand-200 focus-within:ring-fjord-300"
+          className="flex items-end gap-2 rounded-lg bg-sand-50 p-2 ring-1 ring-sand-200 focus-within:ring-fjord-300"
         >
           <button type="button" className="p-1.5 text-muted" aria-label="Vedlegg"><Paperclip className="h-4 w-4" /></button>
           <textarea value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} rows={2} placeholder={`Svar ${g.name.split(" ")[0]} via ${channelName(c.channel)} …`} className="flex-1 resize-none bg-transparent text-sm outline-none" />
           {!ai.result && !ai.loading && (
-            <Button type="button" size="sm" variant="ghost" onClick={runAi} className="text-nordlys"><Sparkles className="h-3.5 w-3.5" />AI</Button>
+            <Button type="button" size="sm" variant="ghost" onClick={runAi} className="text-sol-500"><Sparkles className="h-3.5 w-3.5" />AI</Button>
           )}
           <Button type="submit" size="sm" variant="primary" disabled={!draft.trim()}><Send className="h-3.5 w-3.5" />Send</Button>
         </form>
@@ -341,7 +341,7 @@ function Context({ c }: { c: Conversation }) {
               { i: <CreditCard className="h-4 w-4" />, l: "Tilleggssalg" },
               { i: <ClipboardPlus className="h-4 w-4" />, l: "Ny oppgave" },
             ].map((a) => (
-              <button key={a.l} className="flex flex-col items-start gap-1.5 rounded-xl bg-sand-50 p-3 text-xs font-medium ring-1 ring-sand-200 hover:bg-fjord-50 cursor-pointer">
+              <button key={a.l} className="flex flex-col items-start gap-1.5 rounded-md bg-sand-50 p-3 text-xs font-medium ring-1 ring-sand-200 hover:bg-fjord-50 cursor-pointer">
                 <span className="text-fjord-500">{a.i}</span>{a.l}
               </button>
             ))}
@@ -358,7 +358,7 @@ function Context({ c }: { c: Conversation }) {
           </div>
           <div className="mt-2 flex flex-wrap gap-1">{g.tags.map((t) => <Badge key={t} tone="fjord">{t}</Badge>)}</div>
         </div>
-        <div className="rounded-2xl bg-violet-50 p-4 text-xs text-violet-900 ring-1 ring-violet-200">
+        <div className="rounded-lg bg-sand-50 p-4 text-xs text-ink ring-1 ring-fjord-900/[0.08]">
           <p className="mb-1 flex items-center gap-1.5 font-semibold"><Sparkles className="h-3.5 w-3.5" />Mersalg-mulighet</p>
           Gjesten kommer tidlig. Tilby tidlig innsjekk for 300 kr – 64 % av gjester i lignende situasjoner takker ja.
         </div>

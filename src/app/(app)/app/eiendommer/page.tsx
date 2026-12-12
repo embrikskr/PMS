@@ -72,7 +72,7 @@ export default function Properties() {
               </Link>
             );
           })}
-          <button className="flex min-h-[340px] flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-sand-300 text-muted hover:border-fjord-300 hover:text-fjord-600 cursor-pointer">
+          <button className="flex min-h-[340px] flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-sand-300 text-muted hover:border-fjord-300 hover:text-fjord-600 cursor-pointer">
             <Plus className="h-6 w-6" />
             <span className="text-sm font-medium">Importer fra Airbnb eller Booking.com</span>
             <span className="text-xs">Bilder, tekst og priser hentes automatisk</span>

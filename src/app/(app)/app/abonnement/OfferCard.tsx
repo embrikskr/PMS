@@ -25,7 +25,7 @@ export function OfferCard({ offer }: { offer: BillingOffer }) {
   }
 
   return (
-    <div className="mb-8 overflow-hidden rounded-2xl border border-fjord-300 bg-white shadow-sm">
+    <div className="mb-8 overflow-hidden rounded-lg border border-fjord-300 bg-white shadow-sm">
       <div className="flex items-center gap-2 bg-fjord-800 px-6 py-3 text-white">
         <FileSignature className="h-4 w-4" />
         <span className="text-sm font-medium">Tilbud til {offer.customerName}</span>
@@ -53,13 +53,13 @@ export function OfferCard({ offer }: { offer: BillingOffer }) {
             )}
             {offer.trialDays > 0 && <Pill tone="green">{offer.trialDays} dager gratis først</Pill>}
           </div>
-          {offer.note && <p className="mt-4 whitespace-pre-line rounded-xl bg-sand-50 p-3 text-sm text-ink">{offer.note}</p>}
+          {offer.note && <p className="mt-4 whitespace-pre-line rounded-md bg-sand-50 p-3 text-sm text-ink">{offer.note}</p>}
         </div>
         <Btn variant="primary" className="h-11 px-6" onClick={accept} disabled={busy}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Godta tilbudet"}
         </Btn>
       </div>
-      {error && <p className="mx-6 mb-6 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+      {error && <p className="mx-6 mb-6 rounded-md bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
     </div>
   );
 }

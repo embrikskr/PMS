@@ -14,7 +14,7 @@ export function NewPropertyModal({ onClose }: { onClose: () => void }) {
   const [f, setF] = useState({ name: "", type: "Hytte" as PropertyType, city: "", region: "", bedrooms: 2, maxGuests: 4, baseRate: 1800, cleaningFee: 900, minNights: 2 });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const input = "mt-1 h-10 w-full rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300";
+  const input = "mt-1 h-10 w-full rounded-md bg-white px-3 text-sm ring-1 ring-sand-300";
   const num = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: Math.max(0, Number(e.target.value) || 0) });
 
   async function save() {

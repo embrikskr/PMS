@@ -33,7 +33,7 @@ function Guests() {
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <Card>
           <div className="flex flex-wrap items-center gap-3 border-b border-sand-200 p-4">
-            <div className="flex h-9 flex-1 items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-sand-300">
+            <div className="flex h-9 flex-1 items-center gap-2 rounded-md bg-white px-3 ring-1 ring-sand-300">
               <Search className="h-4 w-4 text-muted" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Søk etter navn, land eller e-post" className="w-full bg-transparent text-sm outline-none" />
             </div>
@@ -69,15 +69,15 @@ function Guests() {
               </div>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-sand-50 p-3"><p className="text-lg font-semibold">{g.stays}</p><p className="text-[11px] text-muted">opphold</p></div>
-              <div className="rounded-xl bg-sand-50 p-3"><p className="text-lg font-semibold">{Math.round(g.totalSpent / 1000)}k</p><p className="text-[11px] text-muted">kr totalt</p></div>
-              <div className="rounded-xl bg-sand-50 p-3"><p className="flex items-center justify-center gap-1 text-lg font-semibold"><Star className="h-4 w-4 fill-sol-400 text-sol-400" />{g.rating}</p><p className="text-[11px] text-muted">vertsvurdering</p></div>
+              <div className="rounded-md bg-sand-50 p-3"><p className="text-lg font-semibold">{g.stays}</p><p className="text-[11px] text-muted">opphold</p></div>
+              <div className="rounded-md bg-sand-50 p-3"><p className="text-lg font-semibold">{Math.round(g.totalSpent / 1000)}k</p><p className="text-[11px] text-muted">kr totalt</p></div>
+              <div className="rounded-md bg-sand-50 p-3"><p className="flex items-center justify-center gap-1 text-lg font-semibold"><Star className="h-4 w-4 fill-sol-400 text-sol-400" />{g.rating}</p><p className="text-[11px] text-muted">vertsvurdering</p></div>
             </div>
             <ul className="mt-4 space-y-2 text-sm">
               <li className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted" />{g.email}</li>
               <li className="flex items-center gap-2"><Phone className="h-4 w-4 text-muted" />{g.phone}</li>
             </ul>
-            <div className="mt-4 rounded-xl bg-sol-50 p-3 text-sm text-sol-600">
+            <div className="mt-4 rounded-md bg-sol-50 p-3 text-sm text-sol-600">
               <p className="flex items-center gap-1.5 font-semibold"><Gift className="h-4 w-4" />Gjenkjøpstilbud</p>
               <p className="mt-0.5 text-xs">Send 10 % rabatt på direktebooking – gjester som har bodd her før, booker 3× oftere direkte.</p>
             </div>
@@ -87,7 +87,7 @@ function Guests() {
             <ul className="px-3 pb-3">
               {history.map((b) => (
                 <li key={b.id}>
-                  <Link href={`/app/bookinger/${b.id}`} className="flex items-center gap-3 rounded-xl p-2 text-sm hover:bg-sand-50">
+                  <Link href={`/app/bookinger/${b.id}`} className="flex items-center gap-3 rounded-md p-2 text-sm hover:bg-sand-50">
                     <ChannelIcon channel={b.channel} size={22} />
                     <span className="flex-1">{getProperty(b.propertyId).nickname}</span>
                     <span className="text-xs text-muted">{range(b.checkIn, b.checkOut)}</span>

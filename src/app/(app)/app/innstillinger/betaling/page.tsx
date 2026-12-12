@@ -17,7 +17,7 @@ export default async function PaymentSettingsPage({ searchParams }: { searchPara
     <div className="mx-auto max-w-4xl p-4 sm:p-6 lg:p-8">
       <PageTitle title="Betalingsoppsett" subtitle="Hvordan gjestene betaler, og hvordan mva og besøksbidrag beregnes." />
       {stripe === "retur" && (
-        <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
+        <div className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
           Takk! Stripe sjekker opplysningene dine. Status oppdateres her automatisk.
         </div>
       )}

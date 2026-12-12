@@ -137,7 +137,7 @@ export default function Calendar() {
                         )}
                       >
                         {showPrices && !isBlocked(p, day) && (
-                          <span className={clsx("absolute bottom-1 left-1/2 -translate-x-1/2", gap ? "font-semibold text-nordlys" : "text-muted/80", overrides[k] && "text-fjord-600 font-semibold")}>
+                          <span className={clsx("absolute bottom-1 left-1/2 -translate-x-1/2", gap ? "font-semibold text-sol-500" : "text-muted/80", overrides[k] && "text-fjord-600 font-semibold")}>
                             {gap && <Sparkles className="mr-0.5 inline h-2.5 w-2.5" />}
                             {cell >= 56 ? Math.round(priceOf(p, day)).toLocaleString("nb-NO") : `${Math.round(priceOf(p, day) / 100) / 10}k`}
                           </span>
@@ -188,7 +188,7 @@ export default function Calendar() {
           {(["airbnb", "booking", "vrbo", "expedia", "direct"] as const).map((c) => (
             <span key={c} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: channelColor[c] }} />{channelName(c)}</span>
           ))}
-          <span className="flex items-center gap-1.5"><Sparkles className="h-3 w-3 text-nordlys" />AI-prisforslag på ledig hull</span>
+          <span className="flex items-center gap-1.5"><Sparkles className="h-3 w-3 text-sol-500" />AI-prisforslag på ledig hull</span>
           <span className="flex items-center gap-1.5"><Lock className="h-3 w-3" />Blokkert</span>
         </div>
       </Card>
@@ -226,7 +226,7 @@ function BookingPanel({ b }: { b: Booking }) {
   const g = guestFor(b);
   return (
     <div className="space-y-5 p-5">
-      <Photo src={img(p.images[0], 700)} alt={p.name} className="h-36 w-full rounded-xl" />
+      <Photo src={img(p.images[0], 700)} alt={p.name} className="h-36 w-full rounded-md" />
       <div className="flex items-center gap-3">
         <Avatar name={g.name} color={g.avatar} size={40} />
         <div className="min-w-0 flex-1">
@@ -236,17 +236,17 @@ function BookingPanel({ b }: { b: Booking }) {
         <ChannelIcon channel={b.channel} size={28} />
       </div>
       <dl className="grid grid-cols-2 gap-3 text-sm">
-        <div className="rounded-xl bg-sand-50 p-3"><dt className="text-[11px] text-muted">Innsjekk</dt><dd className="font-medium">{d(b.checkIn, "EEE d. MMM")}</dd></div>
-        <div className="rounded-xl bg-sand-50 p-3"><dt className="text-[11px] text-muted">Utsjekk</dt><dd className="font-medium">{d(b.checkOut, "EEE d. MMM")}</dd></div>
-        <div className="rounded-xl bg-sand-50 p-3"><dt className="text-[11px] text-muted">Gjester</dt><dd className="font-medium">{b.adults} voksne{b.children ? `, ${b.children} barn` : ""}</dd></div>
-        <div className="rounded-xl bg-sand-50 p-3"><dt className="text-[11px] text-muted">Totalt</dt><dd className="font-medium">{kr(b.total)}</dd></div>
+        <div className="rounded-md bg-sand-50 p-3"><dt className="text-[11px] text-muted">Innsjekk</dt><dd className="font-medium">{d(b.checkIn, "EEE d. MMM")}</dd></div>
+        <div className="rounded-md bg-sand-50 p-3"><dt className="text-[11px] text-muted">Utsjekk</dt><dd className="font-medium">{d(b.checkOut, "EEE d. MMM")}</dd></div>
+        <div className="rounded-md bg-sand-50 p-3"><dt className="text-[11px] text-muted">Gjester</dt><dd className="font-medium">{b.adults} voksne{b.children ? `, ${b.children} barn` : ""}</dd></div>
+        <div className="rounded-md bg-sand-50 p-3"><dt className="text-[11px] text-muted">Totalt</dt><dd className="font-medium">{kr(b.total)}</dd></div>
       </dl>
       <div className="flex flex-wrap gap-2">
         <Badge tone={b.status === "forespørsel" ? "amber" : b.status === "innsjekket" ? "blue" : "green"}>{b.status}</Badge>
         <Badge tone={b.paid >= b.total ? "green" : "amber"}>{b.paid >= b.total ? "Betalt" : `Utestående ${kr(b.total - b.paid)}`}</Badge>
         <Badge>{b.code}</Badge>
       </div>
-      {b.notes && <p className="rounded-xl bg-sol-50 p-3 text-sm text-sol-600">📝 {b.notes}</p>}
+      {b.notes && <p className="rounded-md bg-sol-50 p-3 text-sm text-sol-600">📝 {b.notes}</p>}
       <div className="grid grid-cols-2 gap-2">
         <Link href={`/app/bookinger/${b.id}`}><Button variant="primary" className="w-full">Åpne booking</Button></Link>
         <Link href={`/app/innboks`}><Button className="w-full">Send melding</Button></Link>
@@ -284,16 +284,16 @@ function DayPanel({
   return (
     <div className="space-y-5 p-5">
       <div className="flex items-center gap-3">
-        <Photo src={img(p.images[0], 200)} alt="" className="h-12 w-12 rounded-xl" />
+        <Photo src={img(p.images[0], 200)} alt="" className="h-12 w-12 rounded-md" />
         <div>
           <p className="font-semibold">{p.name}</p>
           <p className="text-xs capitalize text-muted">{d(day, "EEEE d. MMMM")}</p>
         </div>
       </div>
       {gap && (
-        <div className="rounded-xl bg-violet-50 p-4 ring-1 ring-violet-200">
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-violet-800"><Sparkles className="h-4 w-4" />AI-forslag</p>
-          <p className="mt-1 text-sm text-violet-900/80">
+        <div className="rounded-md bg-sand-50 p-4 ring-1 ring-fjord-900/[0.08]">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Sparkles className="h-4 w-4" />AI-forslag</p>
+          <p className="mt-1 text-sm text-ink/80">
             Dette er et kort hull mellom to bookinger. Sammenlignbare {p.type.toLowerCase()}r i {p.city} er 12 % billigere disse datoene. Senk til {kr(suggested)} og tillat 1 natts opphold.
           </p>
           <Button size="sm" variant="ai" className="mt-3" onClick={() => { onPrice(suggested, 1); setVal(String(suggested)); setMs("1"); }}>Bruk {kr(suggested)}</Button>
@@ -302,7 +302,7 @@ function DayPanel({
       <label className="block">
         <span className="text-xs font-medium text-muted">Pris for natten</span>
         <div className="mt-1 flex gap-2">
-          <div className="flex flex-1 items-center rounded-xl bg-white ring-1 ring-sand-300 focus-within:ring-fjord-400">
+          <div className="flex flex-1 items-center rounded-md bg-white ring-1 ring-sand-300 focus-within:ring-fjord-400">
             <Tag className="ml-3 h-4 w-4 text-muted" />
             <input value={val} onChange={(e) => setVal(e.target.value.replace(/\D/g, ""))} className="w-full bg-transparent px-2 py-2 text-sm outline-none" />
             <span className="pr-3 text-xs text-muted">kr</span>
@@ -314,12 +314,12 @@ function DayPanel({
       <label className="block">
         <span className="text-xs font-medium text-muted">Minimum antall netter fra denne datoen</span>
         <div className="mt-1 flex gap-2">
-          <input value={ms} onChange={(e) => setMs(e.target.value.replace(/\D/g, ""))} className="w-full rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-sand-300 outline-none focus:ring-fjord-400" />
+          <input value={ms} onChange={(e) => setMs(e.target.value.replace(/\D/g, ""))} className="w-full rounded-md bg-white px-3 py-2 text-sm ring-1 ring-sand-300 outline-none focus:ring-fjord-400" />
           <Button onClick={() => onMinStay(Math.max(1, Number(ms) || 1))}>Lagre</Button>
         </div>
       </label>
-      {error && <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
-      <div className="flex items-center justify-between rounded-xl bg-sand-50 p-3">
+      {error && <p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
+      <div className="flex items-center justify-between rounded-md bg-sand-50 p-3">
         <div>
           <p className="text-sm font-medium">Blokker datoen</p>
           <p className="text-xs text-muted">Eget bruk, vedlikehold e.l.</p>

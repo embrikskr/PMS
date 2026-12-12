@@ -33,7 +33,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         </Link>
         <PrintButton />
       </div>
-      <article className="rounded-2xl border border-sand-200 bg-white p-8 text-sm print:border-0 print:p-0">
+      <article className="rounded-lg border border-sand-200 bg-white p-8 text-sm print:border-0 print:p-0">
         <header className="flex items-start justify-between gap-6">
           <div>
             <h1 className="font-display text-3xl font-semibold text-fjord-900">{TITLE[inv.kind]}</h1>
@@ -118,7 +118,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
 
         {!inv.seller.vatRegistered && <p className="mt-6 text-xs text-muted">Selger er ikke registrert i Merverdiavgiftsregisteret.</p>}
         {inv.kind === "invoice" && inv.seller.bankAccount && (
-          <p className="mt-6 rounded-xl bg-sand-50 p-3">Betal til konto {inv.seller.bankAccount}, merk betalingen med {inv.number}.</p>
+          <p className="mt-6 rounded-md bg-sand-50 p-3">Betal til konto {inv.seller.bankAccount}, merk betalingen med {inv.number}.</p>
         )}
         <footer className="mt-10 flex items-center justify-between border-t border-sand-200 pt-4 text-xs text-muted">
           <span>Laget med</span>

@@ -50,7 +50,7 @@ export function PaymentsTable({ payments, invoiceByPayment }: { payments: Paymen
           <CreditCard className="h-4 w-4 text-fjord-400" />
           <h2 className="text-[15px] font-semibold">Gjestebetalinger</h2>
         </div>
-        <div className="inline-flex rounded-xl bg-sand-100 p-1 ring-1 ring-sand-200">
+        <div className="inline-flex rounded-md bg-sand-100 p-1 ring-1 ring-sand-200">
           {tabs.map((t) => (
             <button
               key={t.id}
@@ -100,13 +100,13 @@ export function PaymentsTable({ payments, invoiceByPayment }: { payments: Paymen
                         <Btn variant="ghost" className="!h-8 !px-2" title="Kopier betalingslenke" onClick={() => copyLink(p.id)}>
                           <Copy className="h-4 w-4" /> {copied === p.id ? "Kopiert" : ""}
                         </Btn>
-                        <Link href={`/betal/${p.id}`} target="_blank" className="inline-flex h-8 items-center rounded-xl px-2 text-muted hover:bg-sand-100" title="Åpne betalingssiden">
+                        <Link href={`/betal/${p.id}`} target="_blank" className="inline-flex h-8 items-center rounded-md px-2 text-muted hover:bg-sand-100" title="Åpne betalingssiden">
                           <ExternalLink className="h-4 w-4" />
                         </Link>
                       </>
                     )}
                     {invoiceByPayment[p.id] && (
-                      <Link href={`/app/fakturaer/${invoiceByPayment[p.id]}`} className="inline-flex h-8 items-center rounded-xl px-2 text-muted hover:bg-sand-100" title="Kvittering">
+                      <Link href={`/app/fakturaer/${invoiceByPayment[p.id]}`} className="inline-flex h-8 items-center rounded-md px-2 text-muted hover:bg-sand-100" title="Kvittering">
                         <FileText className="h-4 w-4" />
                       </Link>
                     )}
@@ -162,7 +162,7 @@ function RefundDialog({ payment, onClose }: { payment: Payment; onClose: () => v
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" role="dialog" aria-modal="true" onClick={onClose}>
-      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
         <h3 className="font-display text-lg font-semibold text-fjord-900">Refunder {payment.guest.name}</h3>
         <p className="mt-1 text-sm text-muted">
           Pengene sendes tilbake til {payment.provider === "vipps" ? "Vipps MobilePay" : "kortet"}. Det lages en kreditnota med riktig mva automatisk.
@@ -176,7 +176,7 @@ function RefundDialog({ payment, onClose }: { payment: Payment; onClose: () => v
           Årsak
           <input className={`${inputClass} mt-1`} value={reason} onChange={(e) => setReason(e.target.value)} />
         </label>
-        {error && <p className="mt-3 rounded-xl bg-rose-50 p-2 text-sm text-rose-700">{error}</p>}
+        {error && <p className="mt-3 rounded-md bg-rose-50 p-2 text-sm text-rose-700">{error}</p>}
         <div className="mt-6 flex justify-end gap-2">
           <Btn type="button" onClick={onClose}>Avbryt</Btn>
           <Btn type="submit" variant="danger" disabled={busy}>{busy ? "Refunderer…" : "Refunder"}</Btn>

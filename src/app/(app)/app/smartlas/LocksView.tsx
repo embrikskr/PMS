@@ -251,7 +251,7 @@ export function LocksView({
       {msg && (
         <div
           className={clsx(
-            "mb-4 flex items-start justify-between gap-3 rounded-xl px-4 py-3 text-sm",
+            "mb-4 flex items-start justify-between gap-3 rounded-md px-4 py-3 text-sm",
             msg.tone === "ok"
               ? "bg-emerald-50 text-emerald-800"
               : "bg-rose-50 text-rose-800",
@@ -478,7 +478,7 @@ export function LocksView({
               <Card key={l.id} className="p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <div className="rounded-xl bg-fjord-50 p-2 text-fjord-600">
+                    <div className="rounded-md bg-fjord-50 p-2 text-fjord-600">
                       <Lock className="h-5 w-5" />
                     </div>
                     <div>
@@ -692,7 +692,7 @@ function ConnectPanel({
       <p className="mb-4 font-semibold">Koble til låser</p>
       <div className="grid gap-4 md:grid-cols-2">
         {providers.map((p) => (
-          <div key={p.id} className="rounded-xl p-4 ring-1 ring-sand-200">
+          <div key={p.id} className="rounded-md p-4 ring-1 ring-sand-200">
             <div className="flex items-center justify-between">
               <p className="font-medium">{info[p.id].title}</p>
               {p.configured ? (
@@ -782,7 +782,7 @@ function NewCodeForm({
         <select
           value={v.lockId}
           onChange={(e) => setV({ ...v, lockId: e.target.value })}
-          className="h-9 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300"
+          className="h-9 rounded-md bg-white px-3 text-sm ring-1 ring-sand-300"
           aria-label="Lås"
         >
           {locks.map((l) => (
@@ -797,20 +797,20 @@ function NewCodeForm({
           placeholder="Navn (f.eks. Rørlegger)"
           value={v.name}
           onChange={(e) => setV({ ...v, name: e.target.value })}
-          className="h-9 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300"
+          className="h-9 rounded-md bg-white px-3 text-sm ring-1 ring-sand-300"
         />
         <input
           type="datetime-local"
           value={v.startsAt}
           onChange={(e) => setV({ ...v, startsAt: e.target.value })}
-          className="h-9 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300"
+          className="h-9 rounded-md bg-white px-3 text-sm ring-1 ring-sand-300"
           aria-label="Fra"
         />
         <input
           type="datetime-local"
           value={v.endsAt}
           onChange={(e) => setV({ ...v, endsAt: e.target.value })}
-          className="h-9 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300"
+          className="h-9 rounded-md bg-white px-3 text-sm ring-1 ring-sand-300"
           aria-label="Til"
         />
         <div className="flex gap-2">
@@ -822,7 +822,7 @@ function NewCodeForm({
             onChange={(e) =>
               setV({ ...v, code: e.target.value.replace(/\D/g, "") })
             }
-            className="h-9 min-w-0 flex-1 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300"
+            className="h-9 min-w-0 flex-1 rounded-md bg-white px-3 text-sm ring-1 ring-sand-300"
           />
           <Button variant="primary" type="submit" disabled={busy || !v.name}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Lag"}

@@ -32,18 +32,18 @@ export default function DirectBookingPage() {
             <div className="absolute inset-x-0 bottom-0 p-6 text-white">
               <p className="font-display text-3xl font-semibold">{title}</p>
               <p className="text-sm text-white/85">Hytter og leiligheter fra Lofoten til Stockholm – book direkte og få beste pris</p>
-              <div className="mt-4 flex max-w-xl flex-wrap gap-2 rounded-2xl bg-white p-2 text-sm text-ink">
-                <span className="flex-1 rounded-xl px-3 py-2 text-muted">Hvor vil du?</span>
-                <span className="rounded-xl px-3 py-2 text-muted">Datoer</span>
-                <span className="rounded-xl px-3 py-2 text-muted">2 gjester</span>
-                <span className="rounded-xl px-4 py-2 font-medium text-white" style={{ background: accent }}>Søk</span>
+              <div className="mt-4 flex max-w-xl flex-wrap gap-2 rounded-lg bg-white p-2 text-sm text-ink">
+                <span className="flex-1 rounded-md px-3 py-2 text-muted">Hvor vil du?</span>
+                <span className="rounded-md px-3 py-2 text-muted">Datoer</span>
+                <span className="rounded-md px-3 py-2 text-muted">2 gjester</span>
+                <span className="rounded-md px-4 py-2 font-medium text-white" style={{ background: accent }}>Søk</span>
               </div>
             </div>
           </div>
           <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
             {properties.slice(0, 6).map((p) => (
               <div key={p.id}>
-                <Photo src={img(p.images[0], 500)} alt={p.name} className="h-36 w-full rounded-xl" />
+                <Photo src={img(p.images[0], 500)} alt={p.name} className="h-36 w-full rounded-md" />
                 <div className="mt-2 flex items-start justify-between gap-2">
                   <div><p className="text-sm font-semibold">{p.name}</p><p className="text-xs text-muted">{p.city} · {p.maxGuests} gjester</p></div>
                   <span className="flex items-center gap-0.5 text-xs"><Star className="h-3 w-3 fill-current" style={{ color: accent }} />{p.rating.toFixed(2)}</span>
@@ -58,9 +58,9 @@ export default function DirectBookingPage() {
           <Card>
             <CardHeader title="Utseende" icon={<Palette className="h-4 w-4 text-fjord-500" />} />
             <div className="space-y-4 px-5 pb-5">
-              <label className="block"><span className="text-xs font-medium text-muted">Navn på siden</span><input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 h-10 w-full rounded-xl px-3 text-sm ring-1 ring-sand-300" /></label>
+              <label className="block"><span className="text-xs font-medium text-muted">Navn på siden</span><input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 h-10 w-full rounded-md px-3 text-sm ring-1 ring-sand-300" /></label>
               <div><span className="text-xs font-medium text-muted">Aksentfarge</span><div className="mt-1 flex gap-2">{accents.map((a) => <button key={a} onClick={() => setAccent(a)} className="h-8 w-8 rounded-full ring-2 ring-offset-2 cursor-pointer" style={{ background: a, ["--tw-ring-color" as string]: accent === a ? a : "transparent" }} aria-label={a} />)}</div></div>
-              <label className="block"><span className="text-xs font-medium text-muted">Eget domene</span><div className="mt-1 flex items-center gap-2"><Globe className="h-4 w-4 text-muted" /><input defaultValue="book.nordichosts.no" className="h-10 flex-1 rounded-xl px-3 text-sm ring-1 ring-sand-300" /></div></label>
+              <label className="block"><span className="text-xs font-medium text-muted">Eget domene</span><div className="mt-1 flex items-center gap-2"><Globe className="h-4 w-4 text-muted" /><input defaultValue="book.nordichosts.no" className="h-10 flex-1 rounded-md px-3 text-sm ring-1 ring-sand-300" /></div></label>
             </div>
           </Card>
           <Card>

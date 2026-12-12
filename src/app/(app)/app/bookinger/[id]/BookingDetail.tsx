@@ -99,14 +99,14 @@ export function BookingDetail({ id }: { id: string }) {
                     { l: "Netter", v: String(b.nights), s: "" },
                     { l: "Gjester", v: `${b.adults + b.children}`, s: `${b.adults} voksne${b.children ? `, ${b.children} barn` : ""}` },
                   ].map((x) => (
-                    <div key={x.l} className="rounded-xl bg-sand-50 p-3">
+                    <div key={x.l} className="rounded-md bg-sand-50 p-3">
                       <p className="text-[11px] text-muted">{x.l}</p>
                       <p className="text-sm font-semibold first-letter:uppercase">{x.v}</p>
                       {x.s && <p className="text-[11px] text-muted">{x.s}</p>}
                     </div>
                   ))}
                 </div>
-                <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-fjord-50 p-3 text-sm">
+                <div className="mt-4 flex flex-wrap items-center gap-3 rounded-md bg-fjord-50 p-3 text-sm">
                   <KeyRound className="h-4 w-4 text-fjord-600" />
                   <span className="text-fjord-900">{p.lockType} · kode <b className="tabular-nums">{(4000 + Number(b.id.slice(1)) * 7).toString().slice(-4)}#</b></span>
                   <span className="text-xs text-fjord-700/80">Gyldig {d(b.checkIn)} kl {p.checkInTime} – {d(b.checkOut)} kl {p.checkOutTime}</span>
@@ -115,15 +115,15 @@ export function BookingDetail({ id }: { id: string }) {
             </div>
           </Card>
 
-          <Card className="border-violet-200 bg-[linear-gradient(180deg,#f6f3ff,white)]">
-            <CardHeader title="AI-oppsummering" subtitle="Alt du trenger å vite om gjesten og oppholdet" icon={<Sparkles className="h-4 w-4 text-nordlys" />} />
+          <Card className="border-fjord-900/[0.08] bg-sand-50">
+            <CardHeader title="AI-oppsummering" subtitle="Alt du trenger å vite om gjesten og oppholdet" icon={<Sparkles className="h-4 w-4 text-sol-500" />} />
             <div className="px-5 pb-5 text-sm leading-relaxed text-ink/85">
               {summary.loading ? (
-                <div className="space-y-2"><div className="h-3 w-full animate-pulse rounded bg-violet-100" /><div className="h-3 w-4/5 animate-pulse rounded bg-violet-100" /></div>
+                <div className="space-y-2"><div className="h-3 w-full animate-pulse rounded bg-sand-200" /><div className="h-3 w-4/5 animate-pulse rounded bg-sand-200" /></div>
               ) : (
                 summary.result?.text
               )}
-              {b.notes && <p className="mt-3 rounded-xl bg-sol-50 p-3 text-sol-600">📝 Notat fra gjesten: {b.notes}</p>}
+              {b.notes && <p className="mt-3 rounded-md bg-sol-50 p-3 text-sol-600">📝 Notat fra gjesten: {b.notes}</p>}
             </div>
           </Card>
 
@@ -150,7 +150,7 @@ export function BookingDetail({ id }: { id: string }) {
               <CardHeader title="Oppgaver" subtitle="Opprettet automatisk fra bookingen" />
               <ul className="px-5 pb-5 space-y-2">
                 {related.map((t) => (
-                  <li key={t.id} className="flex items-center gap-3 rounded-xl bg-sand-50 p-3 text-sm">
+                  <li key={t.id} className="flex items-center gap-3 rounded-md bg-sand-50 p-3 text-sm">
                     <Badge tone="fjord">{t.type}</Badge>
                     <span className="flex-1">{t.title}</span>
                     <span className="text-xs text-muted">{t.assignee} · {d(t.due)}</span>
@@ -170,7 +170,7 @@ export function BookingDetail({ id }: { id: string }) {
               {b.taxes > 0 && <div className="flex justify-between"><dt className="text-muted">Moms og avgifter</dt><dd className="tabular-nums">{kr(b.taxes)}</dd></div>}
               <div className="flex justify-between border-t border-sand-200 pt-2 font-semibold"><dt>Gjesten betaler</dt><dd className="tabular-nums">{kr(b.total)}</dd></div>
               <div className="flex justify-between text-rose-600"><dt>Provisjon {channelName(b.channel)}</dt><dd className="tabular-nums">−{kr(b.channelFee)}</dd></div>
-              <div className="flex justify-between rounded-xl bg-emerald-50 p-2 font-semibold text-emerald-800"><dt>Din utbetaling</dt><dd className="tabular-nums">{kr(payout)}</dd></div>
+              <div className="flex justify-between rounded-md bg-emerald-50 p-2 font-semibold text-emerald-800"><dt>Din utbetaling</dt><dd className="tabular-nums">{kr(payout)}</dd></div>
             </dl>
             <div className="p-5">
               <div className="flex items-center justify-between text-xs">
@@ -198,7 +198,7 @@ export function BookingDetail({ id }: { id: string }) {
             <Card>
               <CardHeader title="Siste melding" icon={<MessageSquare className="h-4 w-4 text-fjord-500" />} />
               <div className="px-5 pb-5">
-                <p className="rounded-2xl rounded-bl-md bg-sand-50 p-3 text-sm ring-1 ring-sand-200">{convo.messages[convo.messages.length - 1].translated ?? convo.messages[convo.messages.length - 1].text}</p>
+                <p className="rounded-lg rounded-bl-md bg-sand-50 p-3 text-sm ring-1 ring-sand-200">{convo.messages[convo.messages.length - 1].translated ?? convo.messages[convo.messages.length - 1].text}</p>
                 <Link href={`/app/innboks?c=${convo.id}`}><Button variant="ai" size="sm" className="mt-3"><Send className="h-3.5 w-3.5" />Svar med AI-utkast</Button></Link>
               </div>
             </Card>
@@ -263,7 +263,7 @@ function BookingActions({ id }: { id: string }) {
     } else setMsg({ tone: "err", text: data?.error ?? "Kunne ikke lage betalingslenke" });
   }
 
-  const input = "mt-1 h-10 w-full rounded-xl bg-white px-3 ring-1 ring-sand-300";
+  const input = "mt-1 h-10 w-full rounded-md bg-white px-3 ring-1 ring-sand-300";
 
   return (
     <>
@@ -276,7 +276,7 @@ function BookingActions({ id }: { id: string }) {
         </>
       )}
       {msg && (
-        <p className={msg.tone === "ok" ? "w-full rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800" : "w-full rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700"}>
+        <p className={msg.tone === "ok" ? "w-full rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800" : "w-full rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700"}>
           {msg.text} {msg.href && <a href={msg.href} target="_blank" rel="noreferrer" className="font-medium underline">{msg.href}</a>}
         </p>
       )}

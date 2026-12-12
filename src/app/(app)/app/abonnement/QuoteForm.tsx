@@ -25,7 +25,7 @@ export function QuoteForm({ defaultUnits, onClose, onSent }: { defaultUnits: num
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4" role="dialog" aria-modal="true" onClick={onClose}>
-      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full max-w-lg rounded-lg bg-white p-6 shadow-xl">
         <h3 className="font-display text-lg font-semibold text-fjord-900">Be om tilbud</h3>
         <p className="mt-1 text-sm text-muted">Fortell litt om dere, så lager vi en pris som passer. Dere hører fra oss innen én arbeidsdag.</p>
         <div className="mt-4 grid grid-cols-2 gap-3">
@@ -39,7 +39,7 @@ export function QuoteForm({ defaultUnits, onClose, onSent }: { defaultUnits: num
             </Field>
           </div>
         </div>
-        {error && <p className="mt-3 rounded-xl bg-rose-50 p-2 text-sm text-rose-700">{error}</p>}
+        {error && <p className="mt-3 rounded-md bg-rose-50 p-2 text-sm text-rose-700">{error}</p>}
         <div className="mt-6 flex justify-end gap-2">
           <Btn type="button" onClick={onClose}>Avbryt</Btn>
           <Btn type="submit" variant="primary" disabled={busy}>{busy ? "Sender…" : "Send forespørsel"}</Btn>

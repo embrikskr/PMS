@@ -92,7 +92,7 @@ export function CabinView({
           </>
         }
       />
-      {msg && <p className={clsx("mb-4 rounded-xl px-4 py-3 text-sm", msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800")}>{msg.text}</p>}
+      {msg && <p className={clsx("mb-4 rounded-md px-4 py-3 text-sm", msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800")}>{msg.text}</p>}
 
       <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {shown.map((c) => {
@@ -124,7 +124,7 @@ export function CabinView({
                   <Droplets className="h-3.5 w-3.5" /> {WATER_LABEL[s.waterType]} · Brøyting: {s.plowAssignee || c.property.cleaner} ved {s.plowThresholdCm} cm
                 </p>
                 {c.nextArrival ? (
-                  <div className="flex items-center justify-between gap-2 rounded-xl bg-sand-50 px-3 py-2 ring-1 ring-sand-200">
+                  <div className="flex items-center justify-between gap-2 rounded-md bg-sand-50 px-3 py-2 ring-1 ring-sand-200">
                     <span className="text-xs">
                       Neste ankomst <span className="font-medium">{when(c.nextArrival.at)}</span> · {c.nextArrival.code}
                     </span>
@@ -175,7 +175,7 @@ export function CabinView({
                       {copied === `staff-${p.name}` ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
                       Kopier
                     </Button>
-                    <a href={p.link} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center rounded-xl px-3 text-xs text-muted hover:bg-sand-100">
+                    <a href={p.link} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center rounded-md px-3 text-xs text-muted hover:bg-sand-100">
                       Åpne
                     </a>
                   </div>
@@ -211,7 +211,7 @@ export function CabinView({
 
 function Fact({ icon: Icon, label, value, tone }: { icon: typeof Flame; label: string; value: string; tone?: "warn" }) {
   return (
-    <div className={clsx("rounded-xl px-3 py-2 ring-1", tone ? "bg-sol-50 ring-sol-200" : "bg-white ring-sand-200")}>
+    <div className={clsx("rounded-md px-3 py-2 ring-1", tone ? "bg-sol-50 ring-sol-200" : "bg-white ring-sand-200")}>
       <p className="flex items-center gap-1.5 text-[11px] text-muted">
         <Icon className={clsx("h-3.5 w-3.5", tone && "text-sol-600")} />
         {label}
@@ -231,7 +231,7 @@ function SettingsForm({ s, busy, onSave }: { s: CabinSettings; busy: boolean; on
   );
   return (
     <form
-      className="space-y-2 rounded-xl bg-sand-50 p-3 ring-1 ring-sand-200"
+      className="space-y-2 rounded-md bg-sand-50 p-3 ring-1 ring-sand-200"
       onSubmit={(e) => {
         e.preventDefault();
         onSave(v);
@@ -295,7 +295,7 @@ function AddonCatalog({ addons, propName, busy, act }: { addons: Addon[]; propNa
       />
       {draft && (
         <form
-          className="mx-5 mb-4 grid gap-2 rounded-xl bg-sand-50 p-3 ring-1 ring-sand-200 md:grid-cols-[1fr_100px_140px_auto]"
+          className="mx-5 mb-4 grid gap-2 rounded-md bg-sand-50 p-3 ring-1 ring-sand-200 md:grid-cols-[1fr_100px_140px_auto]"
           onSubmit={(e) => {
             e.preventDefault();
             act("addon-new", { action: "addon", addon: { name: draft.name, price: Number(draft.price.replace(",", ".")), unit: draft.unit, description: draft.description } }, () => "Tillegget er lagt til.").then(() => setDraft(null));
@@ -321,7 +321,7 @@ function AddonCatalog({ addons, propName, busy, act }: { addons: Addon[]; propNa
           const Icon = ICONS[a.icon] ?? Sparkles;
           return (
             <li key={a.id} className={clsx("flex items-center gap-3 px-5 py-3", !a.active && "opacity-50")}>
-              <div className="rounded-xl bg-fjord-50 p-2 text-fjord-600">
+              <div className="rounded-md bg-fjord-50 p-2 text-fjord-600">
                 <Icon className="h-4 w-4" />
               </div>
               <div className="min-w-0 flex-1">

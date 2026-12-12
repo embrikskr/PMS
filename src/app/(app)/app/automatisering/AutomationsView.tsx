@@ -128,10 +128,10 @@ function NaturalLanguage({ canEdit }: { canEdit: boolean }) {
     });
   if (!canEdit) return null;
   return (
-    <Card className="mb-6 overflow-hidden border-violet-200">
+    <Card className="mb-6 overflow-hidden border-fjord-900/[0.08]">
       <div className="bg-[linear-gradient(120deg,#f3f0ff,#eef6f5)] p-5">
         <p className="flex items-center gap-2 font-display text-lg font-semibold text-fjord-900">
-          <Bot className="h-5 w-5 text-nordlys" />
+          <Bot className="h-5 w-5 text-sol-500" />
           Lag automatisering med vanlige ord
         </p>
         <p className="mt-1 text-sm text-ink/70">Beskriv hva som skal skje og når. Du får et utkast du kan se over før det slås på.</p>
@@ -146,7 +146,7 @@ function NaturalLanguage({ canEdit }: { canEdit: boolean }) {
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="F.eks. «Send påminnelse om å fyre i peisen dagen før innsjekk kl 18»"
-            className="h-10 flex-1 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300 focus:outline-none focus:ring-2 focus:ring-nordlys"
+            className="h-10 flex-1 rounded-md bg-white px-3 text-sm ring-1 ring-sand-300 focus:outline-none focus:ring-2 focus:ring-sol-400"
           />
           <Button variant="ai" type="submit" disabled={pending || text.trim().length < 5}>
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
@@ -188,7 +188,7 @@ function FlowList({ automations, presets, canEdit }: { automations: (Automation 
           <ul className="divide-y divide-sand-100">
             {automations.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center gap-4 px-5 py-4">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-fjord-50 text-fjord-600">{a.actions[0] ? actionIcon(a.actions[0]) : <Zap className="h-4 w-4" />}</span>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-fjord-50 text-fjord-600">{a.actions[0] ? actionIcon(a.actions[0]) : <Zap className="h-4 w-4" />}</span>
                 <Link href={`/app/automatisering/${a.id}`} className="min-w-[180px] flex-1 group">
                   <p className="text-sm font-semibold group-hover:underline">{a.name}</p>
                   <p className="text-xs text-muted">
@@ -234,7 +234,7 @@ function FlowList({ automations, presets, canEdit }: { automations: (Automation 
       {canEdit && presets.length > 0 && (
         <div>
           <h3 className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-ink">
-            <Sparkles className="h-4 w-4 text-nordlys" />
+            <Sparkles className="h-4 w-4 text-sol-500" />
             Oppskrifter
           </h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -426,7 +426,7 @@ function Templates({ templates, canEdit }: { templates: MessageTemplate[]; canEd
           }
         />
         {editing && (
-          <div className="mx-5 mb-4 rounded-xl bg-sand-50 p-4 ring-1 ring-sand-200">
+          <div className="mx-5 mb-4 rounded-md bg-sand-50 p-4 ring-1 ring-sand-200">
             <input
               value={editing.name ?? ""}
               onChange={(e) => setEditing({ ...editing, name: e.target.value })}

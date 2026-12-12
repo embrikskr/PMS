@@ -20,7 +20,7 @@ export default async function GuidebookListPage() {
         subtitle="En digital velkomstperm per eiendom: innsjekk, Wi-Fi, husregler og lokale tips. Lenken sendes automatisk før ankomst."
       />
       <Card className="mb-6 flex flex-wrap items-center gap-4 p-5">
-        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-fjord-50 text-fjord-600">
+        <span className="flex h-10 w-10 items-center justify-center rounded-md bg-fjord-50 text-fjord-600">
           <BookOpen className="h-5 w-5" />
         </span>
         <div className="min-w-[200px] flex-1 text-sm">

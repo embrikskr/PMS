@@ -58,9 +58,9 @@ export default function ChannelsPage() {
                 <Badge tone="green">Tilkoblet</Badge>
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
-                <div className="rounded-xl bg-sand-50 p-2"><p className="text-base font-semibold">{connected.length}</p><p className="text-muted">eiendommer</p></div>
-                <div className="rounded-xl bg-sand-50 p-2"><p className="text-base font-semibold">{count}</p><p className="text-muted">bookinger</p></div>
-                <div className="rounded-xl bg-sand-50 p-2"><p className="text-base font-semibold">{c.markup}</p><p className="text-muted">påslag</p></div>
+                <div className="rounded-md bg-sand-50 p-2"><p className="text-base font-semibold">{connected.length}</p><p className="text-muted">eiendommer</p></div>
+                <div className="rounded-md bg-sand-50 p-2"><p className="text-base font-semibold">{count}</p><p className="text-muted">bookinger</p></div>
+                <div className="rounded-md bg-sand-50 p-2"><p className="text-base font-semibold">{c.markup}</p><p className="text-muted">påslag</p></div>
               </div>
               <div className="mt-4 flex items-center justify-between">
                 <div className="flex -space-x-2">

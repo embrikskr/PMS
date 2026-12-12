@@ -149,10 +149,10 @@ export function Builder(props: {
       </div>
 
       {props.fromText && (
-        <div className="mb-4 flex items-start gap-2 rounded-xl bg-violet-50 p-3 text-sm text-violet-900 ring-1 ring-violet-200">
+        <div className="mb-4 flex items-start gap-2 rounded-md bg-sand-50 p-3 text-sm text-ink ring-1 ring-fjord-900/[0.08]">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
           <p>
-            Utkast laget {props.fromText === "ai" ? "av Fjordly AI" : "fra beskrivelsen din"}. Se over tidspunkt, betingelser og tekst, test med «Forhåndsvis», og slå den på når du er fornøyd.
+            Utkast laget {props.fromText === "ai" ? "av Los" : "fra beskrivelsen din"}. Se over tidspunkt, betingelser og tekst, test med «Forhåndsvis», og slå den på når du er fornøyd.
           </p>
         </div>
       )}
@@ -466,7 +466,7 @@ function ConditionRow({ c, properties, onChange, disabled }: { c: Condition; pro
   const def = CONDITION_FIELDS.find((f) => f.field === c.field)!;
   const list = Array.isArray(c.value) ? c.value : typeof c.value === "string" && c.value ? c.value.split(",").map((s) => s.trim()) : [];
   return (
-    <div className="flex flex-wrap items-start gap-2 rounded-xl bg-sand-50 p-3 ring-1 ring-sand-200">
+    <div className="flex flex-wrap items-start gap-2 rounded-md bg-sand-50 p-3 ring-1 ring-sand-200">
       <select
         className={input}
         value={c.field}
@@ -553,7 +553,7 @@ function TemplateText({ value, onChange, disabled, rows = 6 }: { value: string; 
 
 function ActionEditor({ action, templates, onChange, disabled, canRemove }: { action: Action; templates: MessageTemplate[]; onChange: (a: Action | null) => void; disabled?: boolean; canRemove: boolean }) {
   return (
-    <div className="rounded-xl ring-1 ring-sand-200">
+    <div className="rounded-md ring-1 ring-sand-200">
       <div className="flex items-center gap-2 border-b border-sand-100 bg-sand-50 px-4 py-2 text-sm font-medium">
         <span className="text-fjord-600">{actionIcon(action)}</span>
         {action.type === "send_message" ? "Send melding til gjesten" : action.type === "create_task" ? "Lag oppgave" : action.type === "notify" ? "Varsle teamet" : "Merk"}

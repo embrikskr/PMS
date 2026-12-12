@@ -73,14 +73,14 @@ export default function ReviewsPage() {
             ))}
           </div>
         </Card>
-        <Card className="border-violet-200 bg-[linear-gradient(180deg,#f6f3ff,white)] p-5">
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-violet-900"><Sparkles className="h-4 w-4" />AI-innsikt</p>
-          <p className="mt-2 text-sm text-violet-950/80"><ThumbsUp className="mr-1 inline h-3.5 w-3.5" />Gjester elsker badstue og utsikt.</p>
-          <p className="mt-1 text-sm text-violet-950/80"><AlertTriangle className="mr-1 inline h-3.5 w-3.5" />Wi-Fi nevnt negativt 3 ganger i det siste.</p>
+        <Card className="border-fjord-900/[0.08] bg-sand-50 p-5">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Sparkles className="h-4 w-4" />AI-innsikt</p>
+          <p className="mt-2 text-sm text-ink/80"><ThumbsUp className="mr-1 inline h-3.5 w-3.5" />Gjester elsker badstue og utsikt.</p>
+          <p className="mt-1 text-sm text-ink/80"><AlertTriangle className="mr-1 inline h-3.5 w-3.5" />Wi-Fi nevnt negativt 3 ganger i det siste.</p>
         </Card>
       </div>
 
-      {error && <p className="mb-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
+      {error && <p className="mb-4 rounded-md bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
       <Tabs className="mb-4" value={tab} onChange={setTab} tabs={[{ id: "alle", label: "Alle", count: items.length }, { id: "ubesvart", label: "Ubesvart", count: items.filter((r) => !r.response).length }, { id: "lav", label: "3 stjerner og lavere" }]} />
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -103,9 +103,9 @@ export default function ReviewsPage() {
               <p className="mt-3 text-sol-500">{"★".repeat(r.rating)}<span className="text-sand-300">{"★".repeat(5 - r.rating)}</span>{r.rating <= 3 && <Badge tone="red" className="ml-2">Følg opp</Badge>}</p>
               <p className="mt-1 text-sm leading-relaxed text-ink/85">{r.text}</p>
               {r.response ? (
-                <div className="mt-3 rounded-xl bg-sand-50 p-3 text-sm ring-1 ring-sand-200"><p className="mb-1 text-xs font-semibold text-muted">Ditt svar</p>{r.response}</div>
+                <div className="mt-3 rounded-md bg-sand-50 p-3 text-sm ring-1 ring-sand-200"><p className="mb-1 text-xs font-semibold text-muted">Ditt svar</p>{r.response}</div>
               ) : drafts[r.id] ? (
-                <div className="mt-3 rounded-xl bg-violet-50 p-3 ring-1 ring-violet-200">
+                <div className="mt-3 rounded-md bg-sand-50 p-3 ring-1 ring-fjord-900/[0.08]">
                   <textarea value={drafts[r.id]} onChange={(e) => setDrafts((s) => ({ ...s, [r.id]: e.target.value }))} rows={3} className="w-full resize-none bg-transparent text-sm outline-none" />
                   <Button size="sm" variant="primary" onClick={() => publish(r)}><Send className="h-3.5 w-3.5" />Publiser svar</Button>
                 </div>

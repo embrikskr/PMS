@@ -281,7 +281,7 @@ function SectionEditor({ s, ro, first, last, onChange, onMove }: { s: GuideSecti
           <div className="space-y-2">
             <p className="text-xs font-medium text-muted">Steder</p>
             {(s.items ?? []).map((it, i) => (
-              <div key={i} className="grid gap-2 rounded-xl bg-sand-50 p-3 ring-1 ring-sand-200 sm:grid-cols-[1fr_140px_auto]">
+              <div key={i} className="grid gap-2 rounded-md bg-sand-50 p-3 ring-1 ring-sand-200 sm:grid-cols-[1fr_140px_auto]">
                 <input className={input} placeholder="Navn" value={it.name} disabled={ro} onChange={(e) => setItem(i, { ...it, name: e.target.value })} />
                 <input className={input} placeholder="Kategori" value={it.category ?? ""} disabled={ro} onChange={(e) => setItem(i, { ...it, category: e.target.value })} />
                 {!ro && (

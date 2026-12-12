@@ -63,7 +63,7 @@ export default function InsightsPage() {
                 <YAxis yAxisId="r" orientation="right" tickLine={false} axisLine={false} width={44} tick={{ fontSize: 11, fill: "#5b6b69" }} />
                 <Tooltip contentStyle={tooltip} />
                 <Line yAxisId="l" dataKey="Belegg" stroke="#23716c" strokeWidth={2.5} dot={false} />
-                <Line yAxisId="r" dataKey="ADR" stroke="#7c5cff" strokeWidth={2} dot={false} />
+                <Line yAxisId="r" dataKey="ADR" stroke="#e2634a" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>

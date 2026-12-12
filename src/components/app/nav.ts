@@ -75,7 +75,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
 ];
 
 export const bottomNav: NavItem[] = [
-  { href: "/app/ai", label: "Fjordly AI", icon: Sparkles },
+  { href: "/app/ai", label: "Los", icon: Sparkles },
   { href: "/app/innstillinger", label: "Innstillinger", icon: Settings },
 ];
 

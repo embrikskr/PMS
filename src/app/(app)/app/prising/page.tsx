@@ -150,7 +150,7 @@ export default function PricingPage() {
         actions={<Button variant="ai" disabled={!!busy} onClick={() => apply(properties.map((x) => x.id))}><Zap className="h-4 w-4" />{busy === "all" ? "Lagrer …" : "Bruk alle forslag"}</Button>}
       />
 
-      {notice && <div className="mb-4 rounded-xl bg-fjord-50 px-4 py-3 text-sm text-fjord-900 ring-1 ring-fjord-100">{notice}</div>}
+      {notice && <div className="mb-4 rounded-md bg-fjord-50 px-4 py-3 text-sm text-fjord-900 ring-1 ring-fjord-100">{notice}</div>}
       <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="p-4"><p className="text-xs text-muted">Ekstra inntekt fra AI (30 d)</p><p className="mt-1 text-2xl font-semibold text-emerald-600">+{kr(38_400)}</p></Card>
         <Card className="p-4"><p className="text-xs text-muted">Prisendringer synket i dag</p><p className="mt-1 text-2xl font-semibold">126</p></Card>
@@ -222,16 +222,16 @@ export default function PricingPage() {
                 <Tooltip formatter={(v) => kr(Number(v))} contentStyle={{ borderRadius: 12, border: "1px solid #ede7db", fontSize: 12 }} />
                 <Line type="stepAfter" dataKey="Grunnpris" stroke="#ddd3c1" strokeWidth={2} dot={false} />
                 <Line type="monotone" dataKey="Marked" stroke="#e8b04b" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
-                <Line type="monotone" dataKey="Anbefalt" stroke="#7c5cff" strokeWidth={2.5} dot={false} />
+                <Line type="monotone" dataKey="Anbefalt" stroke="#e2634a" strokeWidth={2.5} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
         </Card>
         <div className="space-y-6">
-          <Card className="border-violet-200 bg-[linear-gradient(180deg,#f6f3ff,white)] p-5">
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-violet-900"><Sparkles className="h-4 w-4" />Hvorfor denne prisen?</p>
+          <Card className="border-fjord-900/[0.08] bg-sand-50 p-5">
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Sparkles className="h-4 w-4" />Hvorfor denne prisen?</p>
             {server[p.id]?.aiUsed ? (
-              <div className="mt-2 space-y-2 text-sm leading-relaxed text-violet-950/85">
+              <div className="mt-2 space-y-2 text-sm leading-relaxed text-ink/85">
                 {server[p.id].summary && <p>{server[p.id].summary}</p>}
                 <ul className="space-y-1 text-xs">
                   {Object.values(server[p.id].byDate)
@@ -246,9 +246,9 @@ export default function PricingPage() {
                 </ul>
               </div>
             ) : ai.result ? (
-              <p className="mt-2 text-sm leading-relaxed text-violet-950/85">{ai.result.text}</p>
+              <p className="mt-2 text-sm leading-relaxed text-ink/85">{ai.result.text}</p>
             ) : (
-              <p className="mt-2 text-sm text-violet-950/70">
+              <p className="mt-2 text-sm text-ink/70">
                 Prisene over følger reglene dine (helg, høytider, belegg, siste liten og hull mellom bookinger). La AI se over {p.nickname} for arrangementer og lokale topper.
               </p>
             )}
@@ -256,7 +256,7 @@ export default function PricingPage() {
             <Button size="sm" variant="ai" className="mt-3" disabled={aiBusy || ai.loading} onClick={optimizeWithAi}>
               <Sparkles className="h-3.5 w-3.5" />{aiBusy || ai.loading ? "Analyserer …" : "Optimaliser med AI"}
             </Button>
-            <div className="mt-4 space-y-2 text-xs text-violet-950/75">
+            <div className="mt-4 space-y-2 text-xs text-ink/75">
               <p className="flex items-center gap-2"><TrendingUp className="h-3.5 w-3.5 text-emerald-600" />Bookingtempo 18 % over normalen</p>
               <p className="flex items-center gap-2"><TrendingDown className="h-3.5 w-3.5 text-rose-600" />3 nye konkurrenter i {p.city} siste måned</p>
             </div>
@@ -265,7 +265,7 @@ export default function PricingPage() {
             <CardHeader title="Arrangementer og høytider" icon={<CalendarHeart className="h-4 w-4 text-fjord-500" />} />
             <ul className="space-y-2 px-5 pb-5">
               {events.map((e) => (
-                <li key={e.name} className="flex items-center gap-3 rounded-xl bg-sand-50 p-3 text-sm">
+                <li key={e.name} className="flex items-center gap-3 rounded-md bg-sand-50 p-3 text-sm">
                   <div className="min-w-0 flex-1"><p className="font-medium">{e.name}</p><p className="text-xs text-muted">{e.where} · {e.when}</p></div>
                   <Badge tone="green">{e.impact}</Badge>
                 </li>

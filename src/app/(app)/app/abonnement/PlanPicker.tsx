@@ -63,7 +63,7 @@ export function PlanPicker({
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center gap-4">
-        <div className="inline-flex rounded-xl bg-sand-100 p-1 ring-1 ring-sand-200">
+        <div className="inline-flex rounded-md bg-sand-100 p-1 ring-1 ring-sand-200">
           {(["month", "year"] as const).map((i) => (
             <button
               key={i}
@@ -81,7 +81,7 @@ export function PlanPicker({
             min={1}
             value={units}
             onChange={(e) => setUnits(Math.max(1, Number(e.target.value) || 1))}
-            className="w-20 rounded-xl border border-sand-300 px-2 py-1.5 text-sm tabular-nums"
+            className="w-20 rounded-md border border-sand-300 px-2 py-1.5 text-sm tabular-nums"
           />
         </label>
         {(subscription.stripeCustomerId || demo) && (
@@ -156,9 +156,9 @@ export function PlanPicker({
           );
         })}
       </div>
-      {error && <p className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+      {error && <p className="mt-4 rounded-md bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
       {requested && (
-        <p className="mt-4 rounded-xl bg-fjord-50 p-3 text-sm text-fjord-800">
+        <p className="mt-4 rounded-md bg-fjord-50 p-3 text-sm text-fjord-800">
           Takk! Vi har fått forespørselen. Tilbudet dukker opp her når det er klart.
         </p>
       )}

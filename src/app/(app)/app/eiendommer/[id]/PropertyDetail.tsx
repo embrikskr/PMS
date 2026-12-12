@@ -96,7 +96,7 @@ export function PropertyDetail({ id }: { id: string }) {
                   const g = guestFor(b);
                   return (
                     <li key={b.id}>
-                      <Link href={`/app/bookinger/${b.id}`} className="flex items-center gap-3 rounded-xl p-2 text-sm hover:bg-sand-50">
+                      <Link href={`/app/bookinger/${b.id}`} className="flex items-center gap-3 rounded-md p-2 text-sm hover:bg-sand-50">
                         <ChannelIcon channel={b.channel} size={24} />
                         <span className="flex-1 font-medium">{g.flag} {g.name}</span>
                         <span className="text-muted">{range(b.checkIn, b.checkOut)}</span>
@@ -165,7 +165,7 @@ function PricingRules({ id }: { id: string }) {
           ].map(([l, v]) => (
             <label key={String(l)} className="block">
               <span className="text-xs font-medium text-muted">{l}</span>
-              <input defaultValue={typeof v === "number" ? v.toLocaleString("nb-NO") : v} className="mt-1 h-10 w-full rounded-xl px-3 text-sm ring-1 ring-sand-300" />
+              <input defaultValue={typeof v === "number" ? v.toLocaleString("nb-NO") : v} className="mt-1 h-10 w-full rounded-md px-3 text-sm ring-1 ring-sand-300" />
             </label>
           ))}
         </div>
@@ -182,10 +182,10 @@ function PricingRules({ id }: { id: string }) {
           ].map(([l, v]) => (
             <div key={l} className="flex items-center justify-between border-b border-sand-100 pb-3 last:border-0"><span className="text-muted">{l}</span><span className="font-medium">{v}</span></div>
           ))}
-          <div className="flex items-center justify-between rounded-xl bg-violet-50 p-3 ring-1 ring-violet-200">
+          <div className="flex items-center justify-between rounded-md bg-sand-50 p-3 ring-1 ring-fjord-900/[0.08]">
             <div>
-              <p className="flex items-center gap-1.5 font-medium text-violet-900"><Sparkles className="h-4 w-4" />Smart prising med AI</p>
-              <p className="text-xs text-violet-900/70">Justerer pris daglig etter etterspørsel, sesong, arrangementer og konkurrenter.</p>
+              <p className="flex items-center gap-1.5 font-medium text-ink"><Sparkles className="h-4 w-4" />Smart prising med AI</p>
+              <p className="text-xs text-ink/70">Justerer pris daglig etter etterspørsel, sesong, arrangementer og konkurrenter.</p>
             </div>
             <Toggle on={smart} onChange={setSmart} label="Smart prising" />
           </div>
@@ -250,17 +250,17 @@ function ListingTab({ id }: { id: string }) {
           action={<Button variant="ai" size="sm" disabled={ai.loading} onClick={() => ai.run({ property: p, language: "nb", tone: "varm", channel: "airbnb" })}><Sparkles className="h-3.5 w-3.5" />{ai.loading ? "Skriver …" : "Forbedre med AI"}</Button>}
         />
         <div className="space-y-4 px-5 pb-5">
-          <label className="block"><span className="text-xs font-medium text-muted">Tittel</span><input defaultValue={p.name} className="mt-1 h-10 w-full rounded-xl px-3 text-sm ring-1 ring-sand-300" /></label>
-          <label className="block"><span className="text-xs font-medium text-muted">Beskrivelse</span><textarea defaultValue={p.description} rows={5} className="mt-1 w-full rounded-xl p-3 text-sm ring-1 ring-sand-300" /></label>
+          <label className="block"><span className="text-xs font-medium text-muted">Tittel</span><input defaultValue={p.name} className="mt-1 h-10 w-full rounded-md px-3 text-sm ring-1 ring-sand-300" /></label>
+          <label className="block"><span className="text-xs font-medium text-muted">Beskrivelse</span><textarea defaultValue={p.description} rows={5} className="mt-1 w-full rounded-md p-3 text-sm ring-1 ring-sand-300" /></label>
           {ai.result && (
-            <div className="rounded-2xl bg-violet-50 p-4 ring-1 ring-violet-200">
+            <div className="rounded-lg bg-sand-50 p-4 ring-1 ring-fjord-900/[0.08]">
               <div className="mb-2 flex items-center justify-between">
-                <p className="flex items-center gap-1.5 text-sm font-semibold text-violet-900"><Sparkles className="h-4 w-4" />AI-forslag</p>
-                <button onClick={() => { void navigator.clipboard?.writeText(ai.result!.text); setCopied(true); }} className="flex items-center gap-1 text-xs text-violet-800">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Sparkles className="h-4 w-4" />AI-forslag</p>
+                <button onClick={() => { void navigator.clipboard?.writeText(ai.result!.text); setCopied(true); }} className="flex items-center gap-1 text-xs text-ink">
                   {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}{copied ? "Kopiert" : "Kopier"}
                 </button>
               </div>
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-violet-950/85">{ai.result.text}</p>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink/85">{ai.result.text}</p>
               <div className="mt-3 flex gap-2"><Button size="sm" variant="primary">Bruk på alle kanaler</Button><Button size="sm">Bare Airbnb</Button></div>
             </div>
           )}
@@ -298,7 +298,7 @@ function GuideTab({ id }: { id: string }) {
         <CardHeader title="Digital gjesteguide" subtitle="Sendes automatisk 3 dager før ankomst, oversatt til gjestens språk" icon={<BookOpen className="h-4 w-4 text-fjord-500" />} action={<Link href={`/app/guidebok/${id}`} className="text-xs font-medium text-fjord-600 hover:underline">Rediger guiden →</Link>} />
         <div className="grid gap-3 px-5 pb-5 md:grid-cols-2">
           {sections.map((s) => (
-            <div key={s.t} className="rounded-2xl bg-sand-50 p-4 ring-1 ring-sand-200">
+            <div key={s.t} className="rounded-lg bg-sand-50 p-4 ring-1 ring-sand-200">
               <p className="text-sm font-semibold">{s.t}</p>
               <p className="mt-1 text-sm text-ink/75">{s.c}</p>
             </div>
@@ -312,7 +312,7 @@ function GuideTab({ id }: { id: string }) {
             <p className="text-xs text-muted">Velkommen til</p>
             <p className="font-display text-lg font-semibold">{p.name}</p>
             <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-              {["🔑 Dørkode", "📶 Wi-Fi", "🧖 Badstue", "🗺️ Tips"].map((x) => <div key={x} className="rounded-xl bg-sand-50 p-3 ring-1 ring-sand-200">{x}</div>)}
+              {["🔑 Dørkode", "📶 Wi-Fi", "🧖 Badstue", "🗺️ Tips"].map((x) => <div key={x} className="rounded-md bg-sand-50 p-3 ring-1 ring-sand-200">{x}</div>)}
             </div>
             <p className="mt-3 text-center text-[10px] text-muted">guide.fjordly.no/{p.nickname.toLowerCase()}</p>
           </div>

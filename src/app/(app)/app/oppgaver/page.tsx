@@ -57,7 +57,7 @@ export default function TasksPage() {
         actions={
           <>
             <Tabs value={view} onChange={setView} tabs={[{ id: "tavle", label: "Tavle" }, { id: "vaskeplan", label: "Vaskeplan" }]} />
-            <select value={who} onChange={(e) => setWho(e.target.value)} className="h-9 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300">
+            <select value={who} onChange={(e) => setWho(e.target.value)} className="h-9 rounded-md bg-white px-3 text-sm ring-1 ring-sand-300">
               <option value="alle">Alle personer</option>
               {assignees.map((a) => <option key={a}>{a}</option>)}
             </select>
@@ -83,7 +83,7 @@ export default function TasksPage() {
           {cols.map((col) => {
             const list = filtered.filter((t) => t.status === col.id).sort((a, b) => +a.due - +b.due);
             return (
-              <div key={col.id} className="rounded-2xl bg-sand-100/70 p-3 ring-1 ring-sand-200">
+              <div key={col.id} className="rounded-lg bg-sand-100/70 p-3 ring-1 ring-sand-200">
                 <div className="mb-3 flex items-center justify-between px-1">
                   <p className="text-sm font-semibold">{col.label}</p>
                   <span className="rounded-full bg-white px-2 text-xs text-muted ring-1 ring-sand-200">{list.length}</span>
@@ -165,7 +165,7 @@ function CleaningPlan() {
                     const p = getProperty(b.propertyId);
                     const next = activeBookings.find((x) => x.propertyId === p.id && isSameDay(x.checkIn, day));
                     return (
-                      <div key={b.id} className={clsx("flex flex-wrap items-center gap-3 rounded-xl p-3 ring-1", next ? "bg-rose-50/60 ring-rose-200" : "bg-sand-50 ring-sand-200")}>
+                      <div key={b.id} className={clsx("flex flex-wrap items-center gap-3 rounded-md p-3 ring-1", next ? "bg-rose-50/60 ring-rose-200" : "bg-sand-50 ring-sand-200")}>
                         <Photo src={img(p.images[0], 120)} alt="" className="h-9 w-9 rounded-lg" />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium">{p.name}</p>
@@ -183,9 +183,9 @@ function CleaningPlan() {
         </div>
       </Card>
       <div className="space-y-6">
-        <Card className="border-violet-200 bg-[linear-gradient(180deg,#f6f3ff,white)] p-5">
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-violet-900"><Sparkles className="h-4 w-4" />AI-planlegger</p>
-          <p className="mt-2 text-sm text-violet-950/80">Kari har tre tette bytter på samme dag i ulike byer. Jeg foreslår å flytte Hafjell til Rent & Pent AS og gi Kari kjøretid mellom Trysil og Balestrand.</p>
+        <Card className="border-fjord-900/[0.08] bg-sand-50 p-5">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-ink"><Sparkles className="h-4 w-4" />AI-planlegger</p>
+          <p className="mt-2 text-sm text-ink/80">Kari har tre tette bytter på samme dag i ulike byer. Jeg foreslår å flytte Hafjell til Rent & Pent AS og gi Kari kjøretid mellom Trysil og Balestrand.</p>
           <Button size="sm" variant="ai" className="mt-3">Bruk forslaget</Button>
         </Card>
         <Card className="p-5">
@@ -217,7 +217,7 @@ function NewTask({ onClose }: { onClose: () => void }) {
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const input = "mt-1 h-10 w-full rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300";
+  const input = "mt-1 h-10 w-full rounded-md bg-white px-3 text-sm ring-1 ring-sand-300";
 
   async function save() {
     setSaving(true);
@@ -273,7 +273,7 @@ function NewTask({ onClose }: { onClose: () => void }) {
             <label className="block text-sm"><span className="text-xs font-medium text-muted">Kostnad (kr)</span><input type="number" min={0} value={form.cost} onChange={(e) => setForm({ ...form, cost: e.target.value })} className={input} /></label>
           </div>
           <label className="block text-sm"><span className="text-xs font-medium text-muted">Sjekkliste (én per linje)</span>
-            <textarea value={form.checklist} onChange={(e) => setForm({ ...form, checklist: e.target.value })} rows={3} className="mt-1 w-full rounded-xl bg-white p-3 text-sm ring-1 ring-sand-300" />
+            <textarea value={form.checklist} onChange={(e) => setForm({ ...form, checklist: e.target.value })} rows={3} className="mt-1 w-full rounded-md bg-white p-3 text-sm ring-1 ring-sand-300" />
           </label>
           {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
           <div className="flex justify-end gap-2">

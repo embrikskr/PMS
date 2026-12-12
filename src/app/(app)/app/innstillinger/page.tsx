@@ -22,7 +22,7 @@ function Field({ label, value }: { label: string; value: string }) {
   return (
     <label className="block">
       <span className="text-xs font-medium text-muted">{label}</span>
-      <input defaultValue={value} className="mt-1 h-10 w-full rounded-xl px-3 text-sm ring-1 ring-sand-300" />
+      <input defaultValue={value} className="mt-1 h-10 w-full rounded-md px-3 text-sm ring-1 ring-sand-300" />
     </label>
   );
 }
@@ -36,7 +36,7 @@ export default function SettingsPage() {
       <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
         <nav className="flex gap-1 overflow-x-auto lg:flex-col">
           {sections.map((x) => (
-            <button key={x.id} onClick={() => setS(x.id)} className={clsx("flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-left text-sm cursor-pointer", s === x.id ? "bg-white font-medium shadow-sm ring-1 ring-sand-200" : "text-muted hover:bg-sand-100")}>
+            <button key={x.id} onClick={() => setS(x.id)} className={clsx("flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-left text-sm cursor-pointer", s === x.id ? "bg-white font-medium shadow-sm ring-1 ring-sand-200" : "text-muted hover:bg-sand-100")}>
               <x.icon className="h-4 w-4" />{x.label}
             </button>
           ))}
@@ -107,10 +107,10 @@ export default function SettingsPage() {
             <Card>
               <CardHeader title="Språk og region" />
               <div className="grid gap-4 px-5 pb-5 sm:grid-cols-2">
-                <label className="block"><span className="text-xs font-medium text-muted">Språk i dashboardet</span><select className="mt-1 h-10 w-full rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300"><option>Norsk (bokmål)</option><option>Nynorsk</option><option>Svenska</option><option>Dansk</option><option>Suomi</option><option>English</option></select></label>
-                <label className="block"><span className="text-xs font-medium text-muted">Valuta</span><select className="mt-1 h-10 w-full rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300"><option>NOK – norske kroner</option><option>SEK</option><option>DKK</option><option>EUR</option></select></label>
-                <label className="block"><span className="text-xs font-medium text-muted">Tidssone</span><select className="mt-1 h-10 w-full rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300"><option>Europe/Oslo</option><option>Europe/Stockholm</option><option>Europe/Copenhagen</option></select></label>
-                <label className="block"><span className="text-xs font-medium text-muted">Gjestemeldinger</span><select className="mt-1 h-10 w-full rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300"><option>Automatisk på gjestens språk</option><option>Alltid engelsk</option></select></label>
+                <label className="block"><span className="text-xs font-medium text-muted">Språk i dashboardet</span><select className="mt-1 h-10 w-full rounded-md bg-white px-3 text-sm ring-1 ring-sand-300"><option>Norsk (bokmål)</option><option>Nynorsk</option><option>Svenska</option><option>Dansk</option><option>Suomi</option><option>English</option></select></label>
+                <label className="block"><span className="text-xs font-medium text-muted">Valuta</span><select className="mt-1 h-10 w-full rounded-md bg-white px-3 text-sm ring-1 ring-sand-300"><option>NOK – norske kroner</option><option>SEK</option><option>DKK</option><option>EUR</option></select></label>
+                <label className="block"><span className="text-xs font-medium text-muted">Tidssone</span><select className="mt-1 h-10 w-full rounded-md bg-white px-3 text-sm ring-1 ring-sand-300"><option>Europe/Oslo</option><option>Europe/Stockholm</option><option>Europe/Copenhagen</option></select></label>
+                <label className="block"><span className="text-xs font-medium text-muted">Gjestemeldinger</span><select className="mt-1 h-10 w-full rounded-md bg-white px-3 text-sm ring-1 ring-sand-300"><option>Automatisk på gjestens språk</option><option>Alltid engelsk</option></select></label>
               </div>
             </Card>
           )}
@@ -121,7 +121,7 @@ export default function SettingsPage() {
                 <CardHeader title="API-nøkler" subtitle="Full REST-API for bookinger, kalender, priser og gjester" action={<Button size="sm" variant="primary"><Plus className="h-3.5 w-3.5" />Ny nøkkel</Button>} />
                 <ul className="space-y-2 px-5 pb-5">
                   {[["Produksjon", "fj_live_••••••••3f9a", "Les og skriv"], ["Regnskap (Fiken)", "fj_live_••••••••a12c", "Bare les"]].map(([n, k, sc]) => (
-                    <li key={n} className="flex items-center gap-3 rounded-xl bg-sand-50 p-3 text-sm ring-1 ring-sand-200">
+                    <li key={n} className="flex items-center gap-3 rounded-md bg-sand-50 p-3 text-sm ring-1 ring-sand-200">
                       <span className="w-36 font-medium">{n}</span>
                       <code className="flex-1 text-xs text-muted">{k}</code>
                       <Badge>{sc}</Badge>
@@ -133,7 +133,7 @@ export default function SettingsPage() {
               <Card>
                 <CardHeader title="Webhooks" subtitle="Få beskjed i ditt eget system når noe skjer" />
                 <ul className="space-y-2 px-5 pb-5 text-sm">
-                  <li className="flex items-center gap-3 rounded-xl bg-sand-50 p-3 ring-1 ring-sand-200"><code className="flex-1 truncate text-xs">https://hooks.nordichosts.no/fjordly</code><Badge tone="blue">booking.created</Badge><Badge tone="blue">booking.cancelled</Badge><Badge tone="green">200 OK</Badge></li>
+                  <li className="flex items-center gap-3 rounded-md bg-sand-50 p-3 ring-1 ring-sand-200"><code className="flex-1 truncate text-xs">https://hooks.nordichosts.no/fjordly</code><Badge tone="blue">booking.created</Badge><Badge tone="blue">booking.cancelled</Badge><Badge tone="green">200 OK</Badge></li>
                 </ul>
               </Card>
             </>

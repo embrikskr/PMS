@@ -16,20 +16,20 @@ const skills = [
 export default function AiPage() {
   return (
     <div>
-      <PageHeader title="Fjordly AI" subtitle="Din digitale driftsassistent. Den kjenner hver booking, hver gjest og hver krone i porteføljen din." />
+      <PageHeader title="Los" subtitle="Din digitale driftsassistent. Den kjenner hver booking, hver gjest og hver krone i porteføljen din." />
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <Card className="h-[calc(100vh-14rem)] min-h-[520px] overflow-hidden bg-sand-50">
           <AiThread />
         </Card>
         <div className="space-y-3">
-          <div className="rounded-2xl bg-[linear-gradient(135deg,#7c5cff,#23716c)] p-5 text-white shadow-lg shadow-violet-500/20">
+          <div className="rounded-lg bg-fjord-900 p-5 text-white">
             <Sparkles className="h-6 w-6" />
             <p className="mt-3 font-display text-lg font-semibold">14 timer spart denne måneden</p>
             <p className="mt-1 text-sm text-white/80">212 gjestesvar, 38 prisjusteringer og 9 anmeldelsessvar.</p>
           </div>
           {skills.map((s) => (
             <Card key={s.t} className="flex items-start gap-3 p-4">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-nordlys">{s.i}</span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sand-50 text-sol-500">{s.i}</span>
               <div><p className="text-sm font-semibold">{s.t}</p><p className="text-xs text-muted">{s.s}</p></div>
             </Card>
           ))}

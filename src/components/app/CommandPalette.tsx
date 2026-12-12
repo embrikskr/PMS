@@ -45,7 +45,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       ...props,
       ...bs,
       ...gs,
-      { id: "ai", label: `Spør Fjordly AI: «${q}»`, sub: "AI", icon: <Sparkles className="h-4 w-4 text-nordlys" />, ai: q },
+      { id: "ai", label: `Spør Los: «${q}»`, sub: "AI", icon: <Sparkles className="h-4 w-4 text-sol-500" />, ai: q },
     ];
   }, [q, properties, bookings, guests, guestFor, getProperty]);
 
@@ -65,7 +65,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[80] flex items-start justify-center bg-fjord-950/40 p-4 pt-[12vh] backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-xl overflow-hidden rounded-lg bg-white shadow-2xl ring-1 ring-black/5" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3 border-b border-sand-200 px-4">
           <Search className="h-4 w-4 text-muted" />
           <input
@@ -95,7 +95,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               <button
                 onMouseEnter={() => setSel(i)}
                 onClick={() => go(h)}
-                className={clsx("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm cursor-pointer", i === sel ? "bg-fjord-50" : "")}
+                className={clsx("flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm cursor-pointer", i === sel ? "bg-fjord-50" : "")}
               >
                 <span className="text-fjord-500">{h.icon}</span>
                 <span className="flex-1 truncate">{h.label}</span>

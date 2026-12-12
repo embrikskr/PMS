@@ -82,8 +82,8 @@ export function IdView({ settings, items, demo }: { settings: IdSettings; items:
         title="ID-sjekk av gjester"
         subtitle="Gjesten bekrefter seg med BankID, MitID eller finsk bank-ID før innsjekk. Vi lagrer bare navn, fødselsdato og metode, aldri fødselsnummer."
       />
-      {demo && <p className="mb-4 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-800">Demo: BankID simuleres til en avtale med Idura eller Signicat er satt opp (IDV_OIDC_ISSUER, IDV_OIDC_CLIENT_ID, IDV_OIDC_CLIENT_SECRET).</p>}
-      {error && <p className="mb-4 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">{error}</p>}
+      {demo && <p className="mb-4 rounded-md bg-sky-50 px-4 py-3 text-sm text-sky-800">Demo: BankID simuleres til en avtale med Idura eller Signicat er satt opp (IDV_OIDC_ISSUER, IDV_OIDC_CLIENT_ID, IDV_OIDC_CLIENT_SECRET).</p>}
+      {error && <p className="mb-4 rounded-md bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">{error}</p>}
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <Card className="p-4">

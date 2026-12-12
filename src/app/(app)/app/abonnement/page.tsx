@@ -30,23 +30,23 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
         subtitle={`Fast pris for 1–${SELF_SERVE_MAX_UNITS} enheter. Har dere flere, lager vi en pris som passer bedriften.`}
       />
       {(sp.session_id || sp.endret || sp.demo) && (
-        <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
+        <div className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700">
           {sp.demo === "portal" ? "Demomodus: kundeportalen åpnes når Stripe-nøkler er satt." : "Abonnementet er oppdatert."}
         </div>
       )}
       {sub.status === "trialing" && daysLeft !== null && !offer && (
-        <div className="mb-6 rounded-2xl border border-fjord-200 bg-fjord-50 p-4 text-sm text-fjord-800">
+        <div className="mb-6 rounded-lg border border-fjord-200 bg-fjord-50 p-4 text-sm text-fjord-800">
           Du prøver Pro gratis i {TRIAL_DAYS} dager. {daysLeft} dager igjen.
         </div>
       )}
       {sub.status === "past_due" && (
-        <div className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+        <div className="mb-6 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
           Siste betaling feilet. Oppdater kortet i kundeportalen for å unngå at kanalsynken stopper.
         </div>
       )}
       {offer && <OfferCard offer={offer} />}
       {accepted && !offer && (
-        <div className="mb-6 rounded-2xl border border-sand-200 bg-white p-4 text-sm">
+        <div className="mb-6 rounded-lg border border-sand-200 bg-white p-4 text-sm">
           Dere har avtalepris på {PLANS.find((p) => p.id === accepted.plan)?.name}, {accepted.units} enheter. Ta kontakt for å endre avtalen.
         </div>
       )}

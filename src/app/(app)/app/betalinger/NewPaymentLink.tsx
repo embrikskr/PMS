@@ -87,7 +87,7 @@ export function NewPaymentLink() {
       </Btn>
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/40 p-4" role="dialog" aria-modal="true" onClick={() => setOpen(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-xl">
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-3xl rounded-lg bg-white p-6 shadow-xl">
             <h3 className="flex items-center gap-2 font-display text-lg font-semibold text-fjord-900">
               <Link2 className="h-5 w-5 text-fjord-400" /> Ny betalingslenke
             </h3>
@@ -99,7 +99,7 @@ export function NewPaymentLink() {
                   <Btn onClick={() => navigator.clipboard.writeText(link)}>Kopier</Btn>
                 </div>
                 <div className="flex justify-end gap-2 pt-2">
-                  <a href={link} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-xl px-3.5 text-sm font-medium ring-1 ring-sand-300 hover:bg-sand-100">Åpne</a>
+                  <a href={link} target="_blank" rel="noreferrer" className="inline-flex h-9 items-center rounded-md px-3.5 text-sm font-medium ring-1 ring-sand-300 hover:bg-sand-100">Åpne</a>
                   <Btn variant="primary" onClick={() => setOpen(false)}>Ferdig</Btn>
                 </div>
               </div>
@@ -116,11 +116,11 @@ export function NewPaymentLink() {
                   <Field label="Rengjøring (kr)"><input inputMode="decimal" className={inputClass} value={form.cleaning} onChange={set("cleaning")} /></Field>
                   <Field label="Gjester"><input inputMode="numeric" className={inputClass} value={form.guests} onChange={set("guests")} /></Field>
                 </div>
-                <div className="rounded-xl bg-sand-50 p-4">
+                <div className="rounded-md bg-sand-50 p-4">
                   <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted">Gjesten betaler</p>
                   {quote ? <PriceBreakdown quote={quote} /> : <p className="text-sm text-muted">Fyll inn datoer og pris.</p>}
                 </div>
-                {error && <p className="rounded-xl bg-rose-50 p-2 text-sm text-rose-700 md:col-span-2">{error}</p>}
+                {error && <p className="rounded-md bg-rose-50 p-2 text-sm text-rose-700 md:col-span-2">{error}</p>}
                 <div className="flex justify-end gap-2 md:col-span-2">
                   <Btn type="button" onClick={() => setOpen(false)}>Avbryt</Btn>
                   <Btn type="submit" variant="primary">Lag lenke</Btn>

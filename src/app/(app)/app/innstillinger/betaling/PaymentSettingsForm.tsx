@@ -71,7 +71,7 @@ export function PaymentSettingsForm({
   return (
     <form onSubmit={save} className="space-y-6">
       {env.demo && (
-        <div className="rounded-2xl border border-sol-200 bg-sol-50 p-4 text-sm text-sol-600">
+        <div className="rounded-lg border border-sol-200 bg-sol-50 p-4 text-sm text-sol-600">
           Demomodus. Legg inn STRIPE_SECRET_KEY (testnøkkel) og VIPPS_*-nøkler fra Vipps MobilePay sitt testmiljø i .env.local for ekte testbetalinger.
         </div>
       )}

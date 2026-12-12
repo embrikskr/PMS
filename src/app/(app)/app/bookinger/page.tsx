@@ -72,15 +72,15 @@ function BookingsInner() {
               { id: "alle", label: "Alle" },
             ]}
           />
-          <div className="flex h-9 flex-1 items-center gap-2 rounded-xl bg-white px-3 ring-1 ring-sand-300 sm:max-w-xs">
+          <div className="flex h-9 flex-1 items-center gap-2 rounded-md bg-white px-3 ring-1 ring-sand-300 sm:max-w-xs">
             <Search className="h-4 w-4 text-muted" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Gjest, kode eller eiendom" className="w-full bg-transparent text-sm outline-none" />
           </div>
-          <select value={channel} onChange={(e) => setChannel(e.target.value as ChannelId | "alle")} className="h-9 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300">
+          <select value={channel} onChange={(e) => setChannel(e.target.value as ChannelId | "alle")} className="h-9 rounded-md bg-white px-3 text-sm ring-1 ring-sand-300">
             <option value="alle">Alle kanaler</option>
             {(["airbnb", "booking", "vrbo", "expedia", "google", "direct"] as ChannelId[]).map((c) => <option key={c} value={c}>{channelName(c)}</option>)}
           </select>
-          <select value={prop} onChange={(e) => setProp(e.target.value)} className="h-9 rounded-xl bg-white px-3 text-sm ring-1 ring-sand-300">
+          <select value={prop} onChange={(e) => setProp(e.target.value)} className="h-9 rounded-md bg-white px-3 text-sm ring-1 ring-sand-300">
             <option value="alle">Alle eiendommer</option>
             {properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
@@ -198,7 +198,7 @@ function NewBooking({ initialProperty, initialFrom, onClose }: { initialProperty
     else setError(r.error);
   }
 
-  const input = "mt-1 h-10 w-full rounded-xl bg-white px-3 ring-1 ring-sand-300";
+  const input = "mt-1 h-10 w-full rounded-md bg-white px-3 ring-1 ring-sand-300";
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-fjord-950/40 p-4 backdrop-blur-sm" onClick={onClose}>
@@ -270,8 +270,8 @@ function NewBooking({ initialProperty, initialFrom, onClose }: { initialProperty
                 <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={reservation ? "F.eks. sen ankomst, hund" : "F.eks. maling av terrasse"} className={input} />
               </label>
             </div>
-            <div className="rounded-2xl bg-sand-50 p-4 ring-1 ring-sand-200">
-              <Photo src={img(p.images[0], 500)} alt="" className="mb-3 h-28 w-full rounded-xl" />
+            <div className="rounded-lg bg-sand-50 p-4 ring-1 ring-sand-200">
+              <Photo src={img(p.images[0], 500)} alt="" className="mb-3 h-28 w-full rounded-md" />
               <p className="text-sm font-semibold">{p.name}</p>
               {quote ? (
                 reservation ? (
