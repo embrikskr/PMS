@@ -108,7 +108,7 @@ export const en: Messages = {
     ],
   },
   home: {
-    eyebrow: "Property management system for short-term rental of apartments, holiday homes and cabins",
+    eyebrow: "For hosts who rent out apartments, holiday homes and cabins short-term",
     title: "The rental system built for the Nordics.",
     lead: "Fjordly brings your bookings from Airbnb, Booking.com and Vrbo into one calendar, suggests replies to guests and keeps track of cleaning and payments.",
     orDemo: "or book a demo",

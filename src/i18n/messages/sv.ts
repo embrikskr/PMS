@@ -108,7 +108,7 @@ export const sv: Messages = {
     ],
   },
   home: {
-    eyebrow: "Property management system för korttidsuthyrning av lägenheter, fritidshus och stugor",
+    eyebrow: "För dig som hyr ut lägenheter, fritidshus och stugor på korttid",
     title: "Uthyrningssystemet gjort för Norden.",
     lead: "Fjordly samlar bokningarna från Airbnb, Booking.com och Vrbo i en kalender, föreslår svar till gästerna och håller ordning på städning och betalning.",
     orDemo: "eller boka en demo",

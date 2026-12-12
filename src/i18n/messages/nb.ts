@@ -93,7 +93,7 @@ export const nb = {
     items: faqs as { q: string; a: string }[],
   },
   home: {
-    eyebrow: "Property management system for korttidsutleie av leiligheter, feriehus og hytter",
+    eyebrow: "For deg som leier ut leiligheter, feriehus og hytter på korttid",
     title: "Utleiesystemet laget for Norden.",
     lead: "Fjordly samler bookingene fra Airbnb, Booking.com og Vrbo i én kalender, foreslår svar til gjestene og holder orden på vask og betaling.",
     orDemo: "eller book en demo",
