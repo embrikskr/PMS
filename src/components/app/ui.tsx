@@ -6,7 +6,14 @@ import { initials } from "@/lib/app/format";
 
 export function Card({ className, children, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={clsx("rounded-2xl border border-sand-200 bg-white shadow-[0_1px_2px_rgba(18,32,31,0.04)]", className)} {...rest}>
+    <div
+      className={clsx(
+        "rounded-2xl border border-sand-200 shadow-[0_1px_2px_rgba(18,32,31,0.04)]",
+        !/(^|\s)bg-(?!\[linear)/.test(className ?? "") && "bg-white",
+        className,
+      )}
+      {...rest}
+    >
       {children}
     </div>
   );

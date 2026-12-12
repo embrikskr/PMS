@@ -56,11 +56,22 @@ export function useAi(task: AiTask) {
 
 const first = (n?: string) => (n ?? "").split(" ")[0];
 
+/** Enkel språkgjetning ut fra selve meldingen (gjestens profil kan være feil). */
+export function detectLanguage(text: string, fallback = "nb") {
+  const t = ` ${text.toLowerCase()} `;
+  if (/ (hej|vår|lilla|väldigt|får vi) /.test(t)) return "sv";
+  if (/ (hallo|wie|und|habt|nordlichter|ihr) /.test(t)) return "de";
+  if (/ (bonjour|pouvons|nous|notre|après) /.test(t)) return "fr";
+  if (/[æøå]| (hei|takk|vi|er|det) /.test(t)) return "nb";
+  if (/ (hi|the|is|we|our|can|what) /.test(t)) return "en";
+  return fallback;
+}
+
 function demo(task: AiTask, i: Input): Omit<AiResult, "source"> {
   switch (task) {
     case "reply": {
       const msg: string = (i.message ?? "").toLowerCase();
-      const lang: string = i.guestLanguage ?? "nb";
+      const lang: string = detectLanguage(i.message ?? "", i.guestLanguage ?? "nb");
       const name = first(i.guestName);
       const facts = i.propertyFacts ?? {};
       if (lang === "en" || lang === "fr" || lang === "nl") {

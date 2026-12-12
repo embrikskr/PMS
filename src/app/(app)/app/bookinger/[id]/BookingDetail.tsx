@@ -96,7 +96,7 @@ export function BookingDetail({ id }: { id: string }) {
                   ].map((x) => (
                     <div key={x.l} className="rounded-xl bg-sand-50 p-3">
                       <p className="text-[11px] text-muted">{x.l}</p>
-                      <p className="text-sm font-semibold capitalize">{x.v}</p>
+                      <p className="text-sm font-semibold first-letter:uppercase">{x.v}</p>
                       {x.s && <p className="text-[11px] text-muted">{x.s}</p>}
                     </div>
                   ))}

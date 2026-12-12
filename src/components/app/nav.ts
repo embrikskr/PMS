@@ -15,6 +15,7 @@ import {
   Workflow,
   Sparkles,
   Settings,
+  CreditCard,
   type LucideIcon,
 } from "lucide-react";
 
@@ -49,6 +50,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/app/prising", label: "Smart prising", icon: TrendingUp },
       { href: "/app/okonomi", label: "Økonomi", icon: Wallet },
+      { href: "/app/betalinger", label: "Betalinger", icon: CreditCard },
       { href: "/app/innsikt", label: "Innsikt", icon: BarChart3 },
     ],
   },

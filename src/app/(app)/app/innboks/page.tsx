@@ -23,7 +23,7 @@ import { Avatar, Badge, Button, Card, Photo, Tabs, Toggle } from "@/components/a
 import { ChannelIcon } from "@/components/app/ChannelIcon";
 import { channelName, conversations as seed, getBooking, getGuest, getProperty, img } from "@/lib/app/data";
 import { ago, d, kr, range } from "@/lib/app/format";
-import { useAi } from "@/lib/app/ai-client";
+import { detectLanguage, useAi } from "@/lib/app/ai-client";
 import type { Conversation, Message } from "@/lib/app/types";
 
 const templates = [
@@ -146,11 +146,12 @@ function Thread({ c, onBack, hidden, onSend }: { c: Conversation; onBack: () => 
   const ai = useAi("reply");
   const lastGuest = [...c.messages].reverse().find((m) => m.from === "guest");
   const needsReply = c.messages[c.messages.length - 1].from === "guest";
+  const lang = detectLanguage(lastGuest?.text ?? "", g.language);
 
   const runAi = () =>
     ai.run({
       guestName: g.name,
-      guestLanguage: g.language,
+      guestLanguage: lang,
       propertyName: p.name,
       message: lastGuest?.text ?? "",
       history: c.messages.map((m) => ({ from: m.from, text: m.text })),
@@ -172,7 +173,7 @@ function Thread({ c, onBack, hidden, onSend }: { c: Conversation; onBack: () => 
           <p className="truncate text-sm font-semibold">{g.flag} {g.name}</p>
           <p className="truncate text-xs text-muted">{p.name} · {range(b.checkIn, b.checkOut)} · via {channelName(c.channel)}</p>
         </div>
-        {g.language !== "nb" && (
+        {c.messages.some((m) => m.translated) && (
           <label className="hidden items-center gap-2 text-xs text-muted sm:flex">
             <Languages className="h-4 w-4" />Oversett
             <Toggle on={translate} onChange={setTranslate} label="Oversett" />
@@ -211,7 +212,7 @@ function Thread({ c, onBack, hidden, onSend }: { c: Conversation; onBack: () => 
         {(ai.loading || ai.result) && (
           <div className="mb-3 rounded-2xl bg-[linear-gradient(135deg,#f3f0ff,#eef6f5)] p-3 ring-1 ring-violet-200">
             <div className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-violet-800">
-              <Sparkles className="h-3.5 w-3.5" /> AI-forslag {g.language !== "nb" && <Badge tone="violet">på gjestens språk</Badge>}
+              <Sparkles className="h-3.5 w-3.5" /> AI-forslag {lang !== "nb" && <Badge tone="violet">på gjestens språk ({lang.toUpperCase()})</Badge>}
               {ai.result?.data?.needsHost === true && <Badge tone="amber">Bør sjekkes av deg</Badge>}
             </div>
             {ai.loading ? (

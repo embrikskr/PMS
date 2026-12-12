@@ -47,8 +47,8 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         <kbd className="hidden rounded bg-sand-100 px-1.5 py-0.5 text-[10px] sm:inline">⌘K</kbd>
       </button>
       <div className="ml-auto flex items-center gap-2">
-        <Button variant="ai" onClick={() => ai.open()} className="hidden sm:inline-flex">
-          <Sparkles className="h-4 w-4" /> Spør AI
+        <Button variant="ai" onClick={() => ai.open()} aria-label="Spør AI" className="px-2.5 sm:px-3.5">
+          <Sparkles className="h-4 w-4" /> <span className="hidden sm:inline">Spør AI</span>
         </Button>
         <Link href="/app/bookinger?ny=1" className="hidden md:block">
           <Button variant="primary">
@@ -75,7 +75,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
             </div>
           )}
         </div>
-        <Link href="/app/innstillinger">
+        <Link href="/app/innstillinger" className="hidden sm:block">
           <Avatar name="Embrik" color="#0f3d3e" size={32} />
         </Link>
       </div>

@@ -27,7 +27,8 @@ export function AiThread({ initial, compact = false }: { initial?: string; compa
     setMsgs((m) => [...m, { role: "user", text }]);
     setQ("");
     setBusy(true);
-    const r = await askAi("chat", { question: text, context: { page: typeof window !== "undefined" ? window.location.pathname : "" } });
+    const history = msgs.map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.text }));
+    const r = await askAi("chat", { question: text, history, context: { page: typeof window !== "undefined" ? window.location.pathname : "" } });
     setMsgs((m) => [...m, { role: "ai", text: r.text }]);
     setBusy(false);
   }

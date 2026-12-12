@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { addDays, differenceInCalendarDays, format } from "date-fns";
@@ -7,7 +6,7 @@ import { Download, Plus, Search, X, CreditCard } from "lucide-react";
 import { Badge, Button, Card, PageHeader, Photo, Tabs, Avatar } from "@/components/app/ui";
 import { ChannelIcon } from "@/components/app/ChannelIcon";
 import { bookings, channelName, getGuest, getProperty, img, nightlyRate, properties, today } from "@/lib/app/data";
-import { d, kr, range } from "@/lib/app/format";
+import { kr, range } from "@/lib/app/format";
 import type { ChannelId } from "@/lib/app/types";
 import { statusTone } from "@/lib/app/format";
 
