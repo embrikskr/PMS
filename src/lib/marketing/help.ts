@@ -140,7 +140,7 @@ export const helpArticles: HelpArticle[] = [
       "Logg inn med BankID og godkjenn tilkoblingen.",
       "Slå på Vipps MobilePay for direktebookingsiden din.",
     ],
-    tip: "Gebyret til Vipps MobilePay trekkes av dem. Fjordly tar ingen provisjon.",
+    tip: "Gebyret til Vipps MobilePay trekkes av dem. Fjordly tar et lite gebyr per direktebooking, lavere jo større pakke.",
   },
   {
     slug: "depositum-ved-ankomst",

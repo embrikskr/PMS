@@ -123,9 +123,9 @@ export const features: Feature[] = [
     slug: "direktebooking",
     icon: "direct",
     name: "Direktebooking",
-    tagline: "Din egen bookingside. Ingen provisjon.",
+    tagline: "Din egen bookingside. Lavt gebyr.",
     summary:
-      "Få en pen nettside med booking og betaling på ditt eget domene, og behold hele beløpet selv.",
+      "Få en pen nettside med booking og betaling på ditt eget domene, uten å betale provisjon til Airbnb eller Booking.com.",
     photo: "stiltHouse",
     group: "gjester",
     highlights: [
