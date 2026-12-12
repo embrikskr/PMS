@@ -5,7 +5,7 @@ Utleiesystem (PMS) for korttidsutleie i Norden. Next.js 15 (App Router), TypeScr
 ## Struktur
 
 - `src/app/(marketing)/` – offentlig nettside (forside, funksjoner, priser, …)
-- `src/app/(auth)/` – innlogging og registrering
+- `src/app/(auth)/` – innlogging og registrering (egen PR)
 - `src/app/(app)/app/` – dashboardet (rute `/app/*`)
 - `src/components/brand/` – logo, delt
 - `src/components/marketing/` – komponenter for nettsiden
