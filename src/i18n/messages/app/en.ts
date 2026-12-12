@@ -43,8 +43,6 @@ export const appEn: AppMessages = {
     closeMenu: "Close menu",
     properties: (n) => pl(n, "property", "properties"),
     demo: "Demo data",
-    aiSavedTitle: "AI saved you 14 h",
-    aiSavedText: "this month on 212 guest replies and 38 price changes.",
     new: "New",
   },
   pageText: {
@@ -147,7 +145,6 @@ export const appEn: AppMessages = {
     checkInsToday: "Check-ins today",
     checkOutsToday: "Check-outs today",
     inHouseToday: "Guests staying today",
-    weather: "Trysil: −9° and 25 cm of fresh snow overnight · Tromsø: aurora index 5/9",
     sections: {
       ops: "Today's operations",
       kpis: "Key figures",
@@ -232,10 +229,8 @@ export const appEn: AppMessages = {
       hint: "Nothing urgent, but these can bring in more revenue",
       hide: "Hide for a week",
       gapsTitle: (n) => `Fill ${n} empty gaps`,
-      gapsText: (list) => `${list}. AI suggests a 15 % lower price on short gaps.`,
       gapsCta: "See price suggestions",
       directTitle: (pct) => `Only ${pct} % book direct`,
-      directText: "Give past guests 10 % off on your own booking site. You save about 15 % in commission per booking.",
       directCta: "Set up discount",
       upsellTitle: "Sell early check-in and late check-out",
       upsellText: "Guests often ask for this. Add it to the guidebook at a fixed price and they pay by card.",
@@ -252,8 +247,6 @@ export const appEn: AppMessages = {
       mix: "Channel mix",
       mixSub: "Share of booking revenue, ±60 days",
       bookings: "bookings",
-      tipLabel: "Tip:",
-      tip: "Direct bookings save you 15 % in commission on average. Turn on a “Welcome back” discount for returning guests.",
     },
     occupancy: {
       legend: "Green = booked · Yellow = AI has a price suggestion for the gap",
@@ -261,7 +254,6 @@ export const appEn: AppMessages = {
       free: "Available",
     },
     reviews: {
-      subtitle: "Average 4.9 · 1,222 reviews in total",
       all: "All",
       replyAi: "Reply with AI",
       prompt: (name) => `Write a reply to the review from ${name}`,

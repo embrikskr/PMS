@@ -258,11 +258,18 @@ export class SupabaseChannelStore implements ChannelStore {
       [c.raw, input.raw],
     ];
     for (const [col, v] of optional) if (v !== undefined && v !== null) row[col] = v;
-    const guestId = await this.upsertGuest(input);
-    if (guestId) row[c.guestId] = guestId;
     // Indeksen på (organisasjon, kanal, ekstern ref) er delvis (where external_ref is not null),
     // og kan derfor ikke brukes som ON CONFLICT-mål via PostgREST. Slå opp først.
     const existing = await this.findBookingByExternalRef(input.organizationId, input.channel, input.externalRef);
+    // Gjesten er slettet/anonymisert (personvern): kanalen skal ikke fylle persondata inn igjen.
+    const anonymized = existing ? await this.guestIsAnonymized(existing) : false;
+    if (anonymized) {
+      delete row[c.guestNote];
+      delete row[c.raw];
+    } else {
+      const guestId = await this.upsertGuest(input);
+      if (guestId) row[c.guestId] = guestId;
+    }
     if (existing) {
       row[c.cancelledAt] = null;
       check(await this.db.from(DB.bookings).update(row).eq(c.id, existing), "upsertBooking");
@@ -278,6 +285,17 @@ export class SupabaseChannelStore implements ChannelStore {
       throw new Error(`upsertBooking: ${res.error.message}`);
     }
     return (res.data as Row)[c.id] as string;
+  }
+
+  /** Er gjesten på denne bookingen anonymisert (guests.anonymized_at satt)? Mangler kolonnen: nei. */
+  private async guestIsAnonymized(bookingId: string): Promise<boolean> {
+    const c = DB.bookingCols;
+    const b = await this.db.from(DB.bookings).select(c.guestId).eq(c.id, bookingId).maybeSingle();
+    const guestId = (b.data as Row | null)?.[c.guestId] as string | null | undefined;
+    if (b.error || !guestId) return false;
+    const g = await this.db.from(DB.guests).select("anonymized_at").eq("id", guestId).maybeSingle();
+    if (g.error) return false;
+    return Boolean((g.data as Row | null)?.anonymized_at);
   }
 
   /** Lager gjest når kanalen gir oss navn/e-post (Channex). iCal gir ingen gjestedata. */

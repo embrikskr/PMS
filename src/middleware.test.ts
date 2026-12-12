@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { NextRequest } from "next/server";
+import { config, middleware } from "./middleware";
+
+/** Uten Supabase-oppsett slipper updateSession alt gjennom, så her testes bare rutingen. */
+const req = (path: string, host = "fjordly.no", headers: Record<string, string> = {}) =>
+  new NextRequest(`https://${host}${path}`, { headers: { host, ...headers } });
+const rewrite = (res: Response) => {
+  const to = res.headers.get("x-middleware-rewrite");
+  return to ? new URL(to).pathname + new URL(to).search : null;
+};
+const lang = (res: Response) => res.headers.get("x-middleware-request-x-fjordly-lang");
+
+describe("middleware: språk i adressen", () => {
+  it("skriver /sv/priser om til /priser med språket i et hode", async () => {
+    const res = await middleware(req("/sv/priser?x=1"));
+    expect(rewrite(res)).toBe("/priser?x=1");
+    expect(lang(res)).toBe("sv");
+  });
+  it("skriver /en om til forsiden", async () => {
+    const res = await middleware(req("/en"));
+    expect(rewrite(res)).toBe("/");
+    expect(lang(res)).toBe("en");
+  });
+  it("markedssider uten prefiks er norske uansett cookie", async () => {
+    const res = await middleware(req("/priser", "fjordly.no", { cookie: "fjordly_lang=sv" }));
+    expect(rewrite(res)).toBeNull();
+    expect(lang(res)).toBe("nb");
+  });
+  it("sender prefiks på norske sider til adressen uten prefiks", async () => {
+    const res = await middleware(req("/sv/personvern"));
+    expect(res.status).toBe(308);
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/personvern");
+  });
+  it("setter ikke språk for appen, og fjerner hodet hvis det kommer utenfra", async () => {
+    const res = await middleware(req("/app", "fjordly.no", { "x-fjordly-lang": "fi" }));
+    expect(rewrite(res)).toBeNull();
+    expect(lang(res)).toBeNull();
+    expect(res.headers.get("x-middleware-override-headers") ?? "").not.toContain("x-fjordly-lang");
+  });
+  it("lar ukjente stier med prefiks gå til 404 på riktig språk", async () => {
+    const res = await middleware(req("/da/finnes-ikke"));
+    expect(rewrite(res)).toBeNull();
+    expect(lang(res)).toBe("da");
+  });
+});
+
+describe("middleware: vertenes nettsider", () => {
+  it("skriver robots.txt og sitemap.xml om på underdomener", async () => {
+    expect(rewrite(await middleware(req("/robots.txt", "hytta.fjordly.site")))).toBe("/s/hytta/robots.txt");
+    expect(rewrite(await middleware(req("/sitemap.xml", "hytta.fjordly.site")))).toBe("/s/hytta/sitemap.xml");
+  });
+  it("bruker ikke språkprefiks på vertenes sider", async () => {
+    const res = await middleware(req("/sv/priser", "hytta.fjordly.site"));
+    expect(rewrite(res)).toBe("/s/hytta/sv/priser");
+    expect(lang(res)).toBeNull();
+  });
+  it("lar plattformens egne robots.txt og sitemap.xml være", async () => {
+    for (const p of ["/robots.txt", "/sitemap.xml"]) {
+      const res = await middleware(req(p));
+      expect(rewrite(res)).toBeNull();
+      expect(res.headers.get("location")).toBeNull();
+    }
+  });
+  it("matcheren slipper .txt og .xml inn, men ikke bilder", () => {
+    const re = new RegExp(`^${config.matcher[0]}$`);
+    expect(re.test("/robots.txt")).toBe(true);
+    expect(re.test("/sitemap.xml")).toBe(true);
+    expect(re.test("/sv/priser")).toBe(true);
+    expect(re.test("/bilde.png")).toBe(false);
+    expect(re.test("/_next/static/x.js")).toBe(false);
+  });
+});

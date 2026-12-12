@@ -208,6 +208,8 @@ export interface TaskInput {
   checklist?: { label: string; done: boolean }[];
   cost?: number;
   description?: string;
+  /** Laget av systemet (automasjon/kanalsynk), ikke av en person. */
+  autoCreated?: boolean;
 }
 
 export interface SendMessageOptions {
@@ -215,6 +217,15 @@ export interface SendMessageOptions {
   /** Planlegg sending (automasjoner). */
   scheduledFor?: Date;
   templateId?: string;
+}
+
+/** Hvor mye som ble ryddet da en gjest ble anonymisert. */
+export interface AnonymizeCounts {
+  bookings: number;
+  conversations: number;
+  messages: number;
+  /** Bare live (databasefunksjonen rydder betalinger selv). */
+  payments?: number;
 }
 
 export interface Repo {
@@ -252,6 +263,11 @@ export interface Repo {
   // Gjester
   listGuests(): Promise<Guest[]>;
   upsertGuest(input: GuestInput & { id?: string }): Promise<Guest>;
+  /**
+   * GDPR-sletting: fjerner navn, kontaktinfo, merker, notater og meldingsinnhold. Bookinger og beløp beholdes.
+   * Sjekker ikke roller eller kommende opphold: bruk anonymizeGuest i @/lib/gdpr fra UI.
+   */
+  anonymizeGuest(id: string): Promise<AnonymizeCounts>;
 
   // Innboks
   listConversations(): Promise<Conversation[]>;
@@ -303,8 +319,6 @@ export interface PublicListing {
 export interface PublicRepo {
   mode: DataMode;
   getOrg(orgSlug: string): Promise<OrgInfo | null>;
-  /** Organisasjonen som har publisert nettsiden sin på dette egne domenet (settings.website.published.customDomain). */
-  getOrgByDomain(host: string): Promise<OrgInfo | null>;
   getPublicListings(orgSlug: string): Promise<PublicListing[]>;
   getPublicListing(orgSlug: string, propertyId: string): Promise<PublicListing | null>;
   busyNights(propertyId: string, from: Date, to: Date): Promise<string[]>;

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 /** GET /api/autopilot/settings[?propertyId=…] → { org, property, effective } */
 export async function GET(req: Request) {
   const propertyId = str(new URL(req.url).searchParams.get("propertyId"));
-  return withOrg({}, async ({ org, db }) => {
+  return withOrg({ permission: "inbox.view" }, async ({ org, db }) => {
     try {
       return NextResponse.json(await getAutopilotSettings(db, org.organization.id, propertyId));
     } catch (err) {

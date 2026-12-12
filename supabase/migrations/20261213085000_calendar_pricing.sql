@@ -34,7 +34,8 @@ create trigger pricing_events_org_check before insert or update on public.pricin
 alter table public.pricing_events enable row level security;
 
 drop policy if exists "medlemmer leser" on public.pricing_events;
-create policy "medlemmer leser" on public.pricing_events for select to authenticated using (public.is_org_member(organization_id));
+drop policy if exists "personale leser" on public.pricing_events;
+create policy "personale leser" on public.pricing_events for select to authenticated using (public.is_staff(organization_id));
 drop policy if exists "ledere oppretter" on public.pricing_events;
 create policy "ledere oppretter" on public.pricing_events for insert to authenticated with check (public.can_manage(organization_id));
 drop policy if exists "ledere endrer" on public.pricing_events;

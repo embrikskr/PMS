@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocalLink } from "./LocalLink";
 import { Logo } from "@/components/brand/Logo";
 import { features } from "@/lib/marketing/features";
 import { solutions } from "@/lib/marketing/content";
@@ -74,9 +74,9 @@ export async function Footer() {
                 <ul className="mt-4 space-y-2.5">
                   {g.links.map((l) => (
                     <li key={l.href}>
-                      <Link href={l.href} className="text-sm text-fjord-200 hover:text-white">
+                      <LocalLink href={l.href} className="text-sm text-fjord-200 hover:text-white">
                         {l.name}
-                      </Link>
+                      </LocalLink>
                     </li>
                   ))}
                 </ul>

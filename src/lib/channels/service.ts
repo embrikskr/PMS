@@ -5,7 +5,7 @@ import { addDays, todayISO } from "./dates";
 import { generateICal } from "./ical/generate";
 import type { ChannelStore } from "./store";
 import { createServiceSupabase, SupabaseChannelStore } from "./supabase-store";
-import { buildAvailability, buildRestrictions } from "./sync/ari";
+import { buildAvailability, buildRestrictions, closedBlocks, type CalendarDay } from "./sync/ari";
 import { syncConnection, syncMany, type SyncResult } from "./sync/engine";
 import type { PushResult } from "./provider";
 
@@ -56,14 +56,16 @@ export async function pushAvailabilityForUnit(
   const to = addDays(from, ARI_HORIZON_DAYS);
   const results: PushResult[] = [];
   let stays: Awaited<ReturnType<ChannelStore["listActiveStays"]>> | null = null;
+  let days: CalendarDay[] | null = null;
   for (const c of connections) {
     const provider = svc.registry.forConnection(c);
     if (!provider?.capabilities.pushAvailability) continue;
     stays ??= await svc.store.listActiveStays(unitId, from, to);
     try {
-      results.push(await provider.pushAvailability(c, buildAvailability(unitId, stays, from, to)));
+      // Manuelt sperrede dager er ikke ledige, selv uten rate plan å sende stoppsalg på.
+      days ??= await svc.store.listCalendar(unitId, from, to);
+      results.push(await provider.pushAvailability(c, buildAvailability(unitId, [...stays, ...closedBlocks(unitId, days, stays)], from, to)));
       if (provider.capabilities.pushRates && c.channexRatePlanId) {
-        const days = await svc.store.listCalendar(unitId, from, to);
         results.push(await provider.pushRestrictions(c, buildRestrictions(unitId, c.channexRatePlanId, days)));
       }
     } catch (err) {
@@ -80,10 +82,20 @@ export async function exportCalendar(svc: ChannelService, token: string, now: Da
   if (!target) return null;
   // Ta med litt historikk så kanalene ikke "glemmer" pågående opphold.
   const from = addDays(todayISO(now), -30);
-  const stays = (await svc.store.listActiveStays(target.unitId, from, addDays(from, ARI_HORIZON_DAYS + 30))).filter(
-    (s) => !target.excludeChannel || s.channel !== target.excludeChannel,
-  );
-  return generateICal(stays, { calendarName: target.unitName, uidDomain: svc.config.icalUidDomain, now });
+  const to = addDays(from, ARI_HORIZON_DAYS + 30);
+  const all = await svc.store.listActiveStays(target.unitId, from, to);
+  const stays = all.filter((s) => !target.excludeChannel || s.channel !== target.excludeChannel);
+  // Dager verten har sperret manuelt eksporteres som opptatt. Dager som dekkes av et opphold
+  // (også kanalens egne, som er utelatt over) lages det ikke egen sperring for, så kanalen
+  // aldri får sin egen booking tilbake som en sperring.
+  let blocks: ReturnType<typeof closedBlocks> = [];
+  try {
+    blocks = closedBlocks(target.unitId, await svc.store.listCalendar(target.unitId, todayISO(now), to), all);
+  } catch (err) {
+    // Uten kalenderdata eksporteres bookingene alene heller enn at kanalen får feil.
+    console.error("[channels] kunne ikke lese sperrede dager for eksport:", (err as Error).message);
+  }
+  return generateICal([...stays, ...blocks], { calendarName: target.unitName, uidDomain: svc.config.icalUidDomain, now });
 }
 
 export type WebhookOutcome = { status: number; body: Record<string, unknown> };

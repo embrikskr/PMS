@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export async function GET() {
   if (!features.idCheck) return Response.json({ error: "ID-sjekk er slått av" }, { status: 404 });
   try {
-    return json(await verificationOverview(await requireOrganizationId()));
+    return json(await verificationOverview(await requireOrganizationId({ write: true })));
   } catch (err) {
     return handleOpsError(err);
   }
@@ -22,7 +22,7 @@ type Action =
 export async function POST(req: Request) {
   if (!features.idCheck) return Response.json({ error: "ID-sjekk er slått av" }, { status: 404 });
   try {
-    const orgId = await requireOrganizationId();
+    const orgId = await requireOrganizationId({ write: true });
     const a = await body<Action>(req);
     if (a.action === "request") {
       const v = await requestVerification(orgId, a.bookingId);

@@ -5,6 +5,7 @@
  */
 import { DEMO_ORG_ID } from "./store";
 import { demoAuthAllowed } from "@/lib/demo-mode";
+import { can, type Permission, type Role } from "@/lib/permissions";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export class UnauthorizedError extends Error {
@@ -23,14 +24,28 @@ export interface OrgContext {
   demo: boolean;
 }
 
+export interface OrgAccessOptions {
+  /** Krever at brukeren kan administrere organisasjonen (eier, admin, leder). */
+  write?: boolean;
+  /** Tillatelse fra src/lib/permissions.ts, f.eks. "payments.view". */
+  permission?: Permission;
+  /** Bare disse rollene slipper inn, f.eks. ["owner", "admin"]. */
+  roles?: readonly Role[];
+}
+
+/** Eier og admin: abonnement, utbetalingskonto og fakturaopplysninger. */
+export const ORG_ADMIN_ROLES = ["owner", "admin"] as const;
+
 /** `write: true` krever at brukeren kan administrere organisasjonen. */
-export async function requireOrgContext(opts: { write?: boolean } = {}): Promise<OrgContext> {
+export async function requireOrgContext(opts: OrgAccessOptions = {}): Promise<OrgContext> {
   if (isSupabaseConfigured) {
     const { getCurrentOrg, canManage } = await import("@/lib/auth");
     const current = await getCurrentOrg();
     if (!current) throw new UnauthorizedError("Ikke innlogget");
     const manage = canManage(current.role);
     if (opts.write && !manage) throw new ForbiddenError("Du har ikke tilgang til å endre dette");
+    if (opts.permission && !can(current.role, opts.permission)) throw new ForbiddenError("Du har ikke tilgang til dette");
+    if (opts.roles && !opts.roles.includes(current.role)) throw new ForbiddenError("Du har ikke tilgang til dette");
     return {
       organizationId: current.organization.id,
       orgName: current.organization.name,
@@ -43,7 +58,7 @@ export async function requireOrgContext(opts: { write?: boolean } = {}): Promise
   throw new UnauthorizedError("Ikke innlogget");
 }
 
-export async function requireOrganizationId(opts: { write?: boolean } = {}): Promise<string> {
+export async function requireOrganizationId(opts: OrgAccessOptions = {}): Promise<string> {
   return (await requireOrgContext(opts)).organizationId;
 }
 

@@ -1,8 +1,12 @@
 import { getInboxAccess, quickReplyStore, unauthorized } from "@/lib/inbox/access";
 import { validateQuickReply } from "@/lib/inbox/quick-replies";
 import { reportError } from "@/lib/observability";
+import { hasPermission } from "@/lib/auth";
 
 export const runtime = "nodejs";
+
+// Innboksen er for personale og oppover (ikke vaskere).
+const noInboxAccess = () => Response.json({ error: "Du har ikke tilgang til innboksen.", code: "forbidden" }, { status: 403 });
 export const dynamic = "force-dynamic";
 
 const fail = (status: number, error: string, code: string) => Response.json({ error, code }, { status });
@@ -12,6 +16,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const { id } = await params;
   const access = await getInboxAccess();
   if (!access) return unauthorized();
+  if (!(await hasPermission("inbox.view"))) return noInboxAccess();
   if (!access.canManage) return fail(403, "Du har ikke tilgang til å endre hurtigsvar.", "forbidden");
   const parsed = validateQuickReply(await req.json().catch(() => null));
   if (!parsed.ok) return fail(400, parsed.error, "invalid_input");
@@ -28,6 +33,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const access = await getInboxAccess();
   if (!access) return unauthorized();
+  if (!(await hasPermission("inbox.view"))) return noInboxAccess();
   if (!access.canManage) return fail(403, "Du har ikke tilgang til å endre hurtigsvar.", "forbidden");
   try {
     await quickReplyStore(access).remove(id);

@@ -47,11 +47,13 @@ drop trigger if exists booking_holds_updated_at on public.booking_holds;
 create trigger booking_holds_updated_at before update on public.booking_holds
   for each row execute function public.set_updated_at();
 
--- Bare serveren (service role) skriver. Medlemmer av organisasjonen kan lese sine egne.
+-- Bare serveren (service role) skriver og leser i praksis. Raden har gjestens kontaktinfo, beløp og
+-- portal_token (nøkkelen til gjestens bookingside), så lesing med egen sesjon er bare for ledere.
 alter table public.booking_holds enable row level security;
 drop policy if exists "medlemmer leser" on public.booking_holds;
-create policy "medlemmer leser" on public.booking_holds for select to authenticated
-  using (public.is_org_member(organization_id));
+drop policy if exists "ledere leser" on public.booking_holds;
+create policy "ledere leser" on public.booking_holds for select to authenticated
+  using (public.can_manage(organization_id));
 
 -- ---------------------------------------------------------------------------
 -- Sperre mot dobbeltbooking

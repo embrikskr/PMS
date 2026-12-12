@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { getAiCaller } from "@/lib/ai/auth";
 import { isAiConfigured } from "@/lib/ai";
 import { generateStructured } from "@/lib/ai/run";
 import { executeRun, planUpcoming } from "@/lib/automations/engine";
@@ -131,7 +133,8 @@ export async function draftFromTextAction(text: string): Promise<Result<{ draft:
         const vars = VARIABLES.map((v) => `{{${v.key}}} (${v.label})`).join(", ");
         const out = await generateStructured({
           task: "automation_draft",
-          caller: null,
+          // Innlogget bruker og organisasjon, så kallet måles og teller mot kvoten.
+          caller: await getAiCaller(new Request("http://internal/app/automatisering", { headers: await headers() })),
           effort: "low",
           maxTokens: 2000,
           schema: AiDraftSchema,

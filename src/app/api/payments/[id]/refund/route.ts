@@ -5,7 +5,8 @@ import { PaymentError, previewPolicyRefund, refundForCancellation, refundPayment
 import { getPaymentStore } from "@/lib/payments/store";
 
 async function load(id: string, write: boolean) {
-  const org = await requireOrganizationId({ write });
+  // Betalingsdata er for ledere: lesing krever payments.view, refusjon payments.manage.
+  const org = await requireOrganizationId(write ? { write: true, permission: "payments.manage" } : { permission: "payments.view" });
   const p = await getPaymentStore().getPayment(id);
   if (!p || p.organizationId !== org) throw new PaymentError("Fant ikke betalingen", 404);
   return p;

@@ -14,6 +14,7 @@ import { useData } from "@/lib/app/store";
 import type { Quote } from "@/lib/data/types";
 import { NOT_AVAILABLE } from "@/lib/data/pricing";
 import { createBookingAction, quoteAction } from "../actions";
+import { isAbandonedHold, withoutAbandonedHolds } from "@/lib/app/holds";
 
 
 type View = "kommende" | "inne" | "tidligere" | "alle";
@@ -26,9 +27,12 @@ function BookingsInner() {
   const [q, setQ] = useState("");
   const [channel, setChannel] = useState<ChannelId | "alle">("alle");
   const [prop, setProp] = useState("alle");
+  // Forlatte betalingsforsøk (utløpte, ubetalte hold) er ikke ekte avbestillinger: skjult til verten ber om dem.
+  const [showAbandoned, setShowAbandoned] = useState(false);
+  const abandonedCount = useMemo(() => bookings.filter(isAbandonedHold).length, [bookings]);
 
   const list = useMemo(() => {
-    return bookings
+    return (showAbandoned ? bookings : withoutAbandonedHolds(bookings))
       .filter((b) => {
         if (view === "kommende") return b.checkIn > today && b.status !== "avbestilt";
         if (view === "inne") return b.status === "innsjekket";
@@ -43,9 +47,30 @@ function BookingsInner() {
         return b.code.toLowerCase().includes(s) || guestFor(b).name.toLowerCase().includes(s) || getProperty(b.propertyId).name.toLowerCase().includes(s);
       })
       .sort((a, b) => (view === "tidligere" ? +b.checkIn - +a.checkIn : +a.checkIn - +b.checkIn));
-  }, [view, q, channel, prop, bookings, getProperty, guestFor, today]);
+  }, [view, q, channel, prop, bookings, getProperty, guestFor, today, showAbandoned]);
 
-  const total = list.reduce((s, b) => s + b.total, 0);
+  // Verdien teller bare bookinger som faktisk gjelder (ikke avbestilte eller forlatte forsøk).
+  const total = list.filter((b) => b.status !== "avbestilt").reduce((s, b) => s + b.total, 0);
+
+  function exportCsv() {
+    const cell = (v: string | number) => {
+      const s = String(v);
+      // Celler som starter med =, +, - eller @ tolkes som formler i regneark: nøytraliser dem.
+      const safe = typeof v === "string" && /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
+    const rows = [
+      ["Kode", "Gjest", "Eiendom", "Innsjekk", "Utsjekk", "Netter", "Gjester", "Kanal", "Status", "Totalt", "Betalt"],
+      ...list.map((b) => [b.code, guestFor(b).name, getProperty(b.propertyId).name, format(b.checkIn, "yyyy-MM-dd"), format(b.checkOut, "yyyy-MM-dd"), b.nights, b.adults + b.children, channelName(b.channel), b.status, b.total, b.paid]),
+    ];
+    const csv = "\uFEFF" + rows.map((r) => r.map(cell).join(";")).join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `bookinger-${format(today, "yyyy-MM-dd")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   return (
     <div>
@@ -54,7 +79,7 @@ function BookingsInner() {
         subtitle={`${list.length} bookinger · ${kr(total)} i verdi`}
         actions={
           <>
-            <Button><Download className="h-4 w-4" />Eksporter CSV</Button>
+            <Button onClick={exportCsv} disabled={list.length === 0}><Download className="h-4 w-4" />Eksporter CSV</Button>
             <Button variant="primary" onClick={() => router.push("/app/bookinger?ny=1")}><Plus className="h-4 w-4" />Ny booking</Button>
           </>
         }
@@ -136,6 +161,12 @@ function BookingsInner() {
             </tbody>
           </table>
           {list.length === 0 && <p className="p-10 text-center text-sm text-muted">Ingen bookinger matcher filteret.</p>}
+          {abandonedCount > 0 && view === "alle" && (
+            <p className="border-t border-sand-100 px-4 py-3 text-xs text-muted">
+              {showAbandoned ? "Viser også" : "Skjuler"} {abandonedCount} betalingsforsøk som ikke ble fullført.{" "}
+              <button type="button" onClick={() => setShowAbandoned((v) => !v)} className="cursor-pointer font-medium text-fjord-700 hover:underline">{showAbandoned ? "Skjul dem" : "Vis dem"}</button>
+            </p>
+          )}
         </div>
       </Card>
 

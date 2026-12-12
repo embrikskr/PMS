@@ -9,6 +9,7 @@ import { headingFont } from "@/components/site/theme";
 import { Gallery } from "@/components/site/Gallery";
 import { SiteShell } from "@/components/site/SiteShell";
 import { BookingWidget } from "@/components/booking/BookingWidget";
+import { bt } from "@/lib/booking/i18n";
 
 type Props = {
   params: Promise<{ site: string; id: string }>;
@@ -40,8 +41,9 @@ export default async function UnitPage({ params, searchParams }: Props) {
   const h = headingFont(c);
   const rounded = c.template === "studio" ? "rounded-md" : c.template === "kveld" ? "rounded-none" : "rounded-3xl";
   // Husreglene ligger på eiendommen i datalaget (ikke i bookingoppføringen).
-  const property = (await getPublicRepo().getPublicListing(s.site.slug, l.propertyId).catch(() => null))?.property as { houseRules?: string | null } | undefined;
+  const property = (await getPublicRepo().getPublicListing(s.site.slug, l.propertyId).catch(() => null))?.property as { houseRules?: string | null; registrationNumber?: string | null } | undefined;
   const houseRules = property?.houseRules?.trim() ?? "";
+  const registrationNumber = property?.registrationNumber?.trim() ?? "";
   const rated = typeof l.rating === "number" && l.reviewCount > 0;
   // Bare omtrentlig posisjon (sted, ikke gateadresse) før gjesten har booket.
   const place = [l.city, l.region].filter(Boolean).join(", ");
@@ -90,6 +92,7 @@ export default async function UnitPage({ params, searchParams }: Props) {
               <li className="flex items-center gap-2"><Clock className="h-4 w-4" />{t.times(l.checkInTime, l.checkOutTime)}</li>
               <li>{t.minNights(l.minNights)}</li>
               <li>{t.priceNote}</li>
+              {registrationNumber && <li>{bt(s.lang).registrationNo}: {registrationNumber}</li>}
             </ul>
             {houseRules && (
               <>
@@ -111,6 +114,7 @@ export default async function UnitPage({ params, searchParams }: Props) {
           <div className="text-[#15171a]">
             <BookingWidget
               slug={s.site.slug}
+              lang={s.lang}
               listing={{ id: l.id, currency: l.currency, maxGuests: l.maxGuests, minNights: l.minNights }}
               accent={c.template === "kveld" ? "#15171a" : c.primary}
               defaults={{ checkIn: inn, checkOut: ut, guests: Math.min(l.maxGuests, Math.max(1, Math.floor(Number(sp.gjester)) || 2)) }}

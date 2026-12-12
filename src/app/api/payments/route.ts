@@ -7,7 +7,7 @@ import type { CreatePaymentRequestInput } from "@/lib/payments/types";
 
 export async function GET() {
   try {
-    const org = await requireOrganizationId();
+    const org = await requireOrganizationId({ permission: "payments.view" });
     return json({ payments: await getPaymentStore().listPayments(org) });
   } catch (err) {
     return handleError(err);
@@ -17,7 +17,7 @@ export async function GET() {
 /** Verten oppretter en betalingslenke for et opphold. */
 export async function POST(req: Request) {
   try {
-    const organizationId = await requireOrganizationId({ write: true });
+    const organizationId = await requireOrganizationId({ write: true, permission: "payments.manage" });
     const body = await readJson<Omit<CreatePaymentRequestInput, "organizationId">>(req);
     if (!body.guest?.name) throw new PaymentError("Gjestens navn mangler");
     if (!body.stay?.checkIn || !body.stay?.checkOut) throw new PaymentError("Datoer mangler");

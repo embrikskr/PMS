@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LocalLink } from "./LocalLink";
 import clsx from "clsx";
 import { Check, Minus } from "lucide-react";
 import { useI18n } from "@/i18n/client";
@@ -50,7 +50,7 @@ export function PricingCards() {
             </div>
           )}
 
-          <Link
+          <LocalLink
             href={p.href}
             className={clsx(
               "mt-8 rounded-lg px-5 py-3 text-center font-medium transition",
@@ -58,7 +58,7 @@ export function PricingCards() {
             )}
           >
             {key === "start" ? t.common.getStarted : pt.requestQuote}
-          </Link>
+          </LocalLink>
           <ul className="mt-8 space-y-3 text-sm">
             {pl.features.map((f) => (
               <li key={f} className="flex gap-3">

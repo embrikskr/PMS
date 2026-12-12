@@ -31,6 +31,8 @@ export interface Listing {
   /** Gateadresse, vises i bekreftelsen etter betaling. */
   address?: string | null;
   houseRules?: string | null;
+  /** Registreringsnummer for korttidsutleie (der kommunen/landet krever det). Vises på bookingsiden. */
+  registrationNumber?: string | null;
 }
 
 export interface BookingSite {
@@ -83,5 +85,7 @@ export interface BookingRepo {
   /** Oppretter en ubetalt booking som holder datoene. */
   createPendingBooking(input: CreateDirectBookingInput): Promise<DirectBookingRef>;
   confirmBooking(bookingId: string, paidAmount: number): Promise<void>;
+  /** Oppdaterer bare betalt beløp (øre), uten å endre status. Brukes ved delvis refusjon. */
+  setPaidAmount(bookingId: string, paidAmount: number): Promise<void>;
   releaseBooking(bookingId: string, reason: string): Promise<void>;
 }

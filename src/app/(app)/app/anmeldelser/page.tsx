@@ -28,7 +28,8 @@ export default function ReviewsPage() {
   }
 
   async function draftAll() {
-    for (const r of items.filter((x) => !x.response && !drafts[x.id])) await draft(r);
+    // Stopp ved første feil, så samme feilmelding ikke hentes for hver anmeldelse.
+    for (const r of items.filter((x) => !x.response && !drafts[x.id])) if (!(await draft(r))) break;
   }
 
   const categories = (() => {
@@ -42,6 +43,8 @@ export default function ReviewsPage() {
   const [tab, setTab] = useState<"alle" | "ubesvart" | "lav">("alle");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  /** Utkast som er eksempler (demo uten AI), ikke laget av AI. */
+  const [examples, setExamples] = useState<Record<string, boolean>>({});
 
   const list = items.filter((r) => (tab === "ubesvart" ? !r.response : tab === "lav" ? r.rating <= 3 : true));
   const avg = items.length ? items.reduce((s, r) => s + r.rating, 0) / items.length : 0;
@@ -51,9 +54,16 @@ export default function ReviewsPage() {
     const g = getGuest(r.guestId);
     const res = await askAi("review", { guestName: g.name, rating: r.rating, text: r.text, language: /[æøå]/i.test(r.text) ? "nb" : "en" });
     // Uten ekte AI-svar brukes ikke ferdigskrevne eksempeltekster for ekte kunder.
-    if (res.source === "demo" && mode !== "demo") setError("AI er ikke tilgjengelig akkurat nå. Skriv svaret selv, eller prøv igjen senere.");
-    else setDrafts((s) => ({ ...s, [r.id]: res.text }));
+    if (res.source === "unavailable" || !res.text || (res.source === "demo" && mode !== "demo")) {
+      setError(res.error ?? "AI er ikke tilgjengelig akkurat nå. Skriv svaret selv, eller prøv igjen senere.");
+      setBusy(null);
+      return false;
+    }
+    setError(null);
+    setDrafts((s) => ({ ...s, [r.id]: res.text }));
+    setExamples((s) => ({ ...s, [r.id]: res.source === "demo" }));
     setBusy(null);
+    return true;
   }
 
   // Ingen anmeldelser: ærlig tom tilstand. Anmeldelser kommer fra kanalene, og iCal har dem ikke.
@@ -119,6 +129,7 @@ export default function ReviewsPage() {
                 <div className="mt-3 rounded-xl bg-sand-50 p-3 text-sm ring-1 ring-sand-200"><p className="mb-1 text-xs font-semibold text-muted">Ditt svar</p>{r.response}</div>
               ) : drafts[r.id] ? (
                 <div className="mt-3 rounded-xl bg-fjord-50 p-3 ring-1 ring-fjord-100">
+                  {examples[r.id] && <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">Eksempel, ikke laget av AI</p>}
                   <textarea aria-label="Svarutkast" value={drafts[r.id]} onChange={(e) => setDrafts((s) => ({ ...s, [r.id]: e.target.value }))} rows={3} className="w-full resize-none bg-transparent text-sm outline-none" />
                   <Button size="sm" variant="primary" onClick={() => publish(r)}><Send className="h-3.5 w-3.5" />Lagre svar</Button>
                   {/* Uten Channex kan vi ikke sende svaret til kanalen. */}

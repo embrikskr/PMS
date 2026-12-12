@@ -1,7 +1,7 @@
 /**
  * Gjester som har booket direkte har ingen kanal å få meldinger gjennom. Automatiske meldinger til dem
  * sendes derfor som e-post (sendEmail), og lagres i samtalen så verten ser hva som gikk ut.
- * Kanalgjester (Airbnb, Booking.com …) går som før via kanalen.
+ * Kanalgjester (Airbnb, Booking.com …) går via kanalen, også når automasjonen ber om e-post.
  */
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
 import type { AutomationSink, SinkMessage } from "./engine";
@@ -20,11 +20,28 @@ export function goesByEmail(m: SinkMessage, smsConfigured = false): boolean {
   return m.medium !== "sms" || !smsConfigured;
 }
 
+/**
+ * Kanalgjest (Airbnb, Booking.com …) der automasjonen ber om e-post. Kanalenes maskerte
+ * e-postadresser er ikke ment for dette, så slike meldinger sendes aldri som e-post.
+ */
+export function isChannelEmail(m: SinkMessage): boolean {
+  return !m.draft && m.medium === "email" && !!m.booking && m.booking.channel !== "direct";
+}
+
 const linkify = (html: string) => html.replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" style="color:#255fac">$1</a>');
 
 export function withGuestEmail<S extends AutomationSink>(sink: S, opts: GuestEmailOptions): S {
   const original = sink.sendMessage.bind(sink);
   sink.sendMessage = async (m) => {
+    if (isChannelEmail(m)) {
+      // Send via kanalen (Channex) i stedet. Går ikke det, hoppes meldingen over med grunn i loggen.
+      try {
+        const res = await original({ ...m, medium: "channel" });
+        return { ...res, note: res.note ?? "Sendt via kanalen (e-post brukes bare til gjester som har booket direkte)" };
+      } catch (err) {
+        return { ref: null, note: `Hoppet over: gjesten har booket via en kanal og kan ikke nås der herfra, og e-post sendes bare til direktegjester (${(err as Error).message})` };
+      }
+    }
     if (!goesByEmail(m, opts.smsConfigured)) return original(m);
     // Direktebookinger får allerede en egen bekreftelse med kvittering når betalingen er gjennomført.
     if (m.preset === "booking_confirmation") return { ref: null, note: "Hoppet over: gjesten har fått bookingbekreftelsen på e-post" };

@@ -8,7 +8,7 @@ import { getStripe } from "@/lib/payments/stripe";
 import { getPaymentStore } from "@/lib/payments/store";
 import type { Subscription } from "@/lib/payments/types";
 import { company } from "@/lib/company";
-import { SELF_SERVE_MAX_UNITS, getPlan, planFromLookupKey, type BillingInterval, type Plan, type PlanId } from "./plans";
+import { SELF_SERVE_MAX_UNITS, getPlan, planFromLookupKey, planIsMissing, type BillingInterval, type Plan, type PlanId } from "./plans";
 
 export class BillingError extends Error {
   constructor(
@@ -242,11 +242,19 @@ export async function syncSubscriptionFromStripe(sub: Stripe.Subscription): Prom
 
 export type SubscriptionState = "none" | "active" | "past_due" | "ending" | "ended";
 
+/** Skal appen vise «abonnement mangler»? (Ingen plan, aldri startet, eller avsluttet.) */
+export function subscriptionMissing(sub: Subscription): boolean {
+  const state = subscriptionState(sub);
+  return state === "none" || state === "ended";
+}
+
 /** Hva abonnementssiden skal si. Ingenting låses ut fra dette ennå. */
 export function subscriptionState(sub: Subscription): SubscriptionState {
   if (sub.status === "past_due" || sub.status === "unpaid") return "past_due";
   if (sub.status === "canceled" || sub.status === "incomplete_expired") return "ended";
-  if (sub.plan === "trial" || sub.status === "incomplete" || sub.status === "paused") return "none";
+  if (planIsMissing(sub.plan) || sub.status === "incomplete" || sub.status === "paused") return "none";
+  // Det finnes ingen prøveperiode: «trialing» uten abonnement i Stripe er bare databasens standardverdi.
+  if (sub.status === "trialing" && !sub.stripeSubscriptionId) return "none";
   if (sub.cancelAtPeriodEnd) return "ending";
   return "active";
 }

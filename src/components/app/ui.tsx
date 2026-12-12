@@ -81,7 +81,8 @@ export function Button({
         variant === "primary" && "bg-fjord-800 text-white hover:bg-fjord-700 shadow-sm",
         variant === "secondary" && "bg-white text-ink ring-1 ring-sand-300 hover:bg-sand-100",
         variant === "ghost" && "text-muted hover:bg-sand-100 hover:text-ink",
-        variant === "ai" && "text-white shadow-sm bg-[linear-gradient(135deg,#7c5cff,#4a82cd)] hover:brightness-110",
+        // Los-knappen: samme fjord-stil som resten, ingen egen «AI-farge».
+        variant === "ai" && "bg-fjord-800 text-white hover:bg-fjord-700 shadow-sm",
         className,
       )}
       {...rest}

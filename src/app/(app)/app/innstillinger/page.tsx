@@ -6,18 +6,20 @@
 import Link from "next/link";
 import { useState } from "react";
 import clsx from "clsx";
-import { Bell, Building2, ChevronRight, CreditCard, Languages, Receipt, UserRound, Users } from "lucide-react";
+import { Bell, Building2, ChevronRight, CreditCard, Globe, Languages, Receipt, UserRound, Users } from "lucide-react";
 import { Badge, Button, Card, CardHeader, PageHeader } from "@/components/app/ui";
 import { ActionError, ComingSoon, InlineError, InlineNotice, SaveButton, useSave } from "@/components/app/ActionFeedback";
 import { useData } from "@/lib/app/store";
 import { saveLocale } from "@/i18n/client";
 import { locales, localeNames, type Locale } from "@/i18n/config";
 import { canManageTeam, ROLE_LABEL, isOrgRole } from "@/lib/data/team";
-import { changePasswordAction, updateOrgAction, updateProfileAction } from "../actions";
+import { changePasswordAction, updateOrgAction, updateOrgSettingsAction, updateProfileAction } from "../actions";
+import { MAX_BOOKING_TERMS } from "@/lib/data/validate";
 
 const sections = [
   { id: "bedrift", label: "Bedrift", icon: Building2 },
   { id: "region", label: "Språk og region", icon: Languages },
+  { id: "booking", label: "Direktebooking", icon: Globe },
   { id: "profil", label: "Min profil", icon: UserRound },
   { id: "varsler", label: "Varsler", icon: Bell },
 ] as const;
@@ -73,9 +75,10 @@ export default function SettingsPage() {
         </nav>
 
         <div className="space-y-6">
-          {!admin && (s === "bedrift" || s === "region") && <InlineNotice>Bare eier og administrator kan endre disse innstillingene.</InlineNotice>}
+          {!admin && (s === "bedrift" || s === "region" || s === "booking") && <InlineNotice>Bare eier og administrator kan endre disse innstillingene.</InlineNotice>}
           {s === "bedrift" && <CompanyForm canEdit={admin} />}
           {s === "region" && <RegionForm canEdit={admin} />}
+          {s === "booking" && <DirectBookingForm canEdit={admin} />}
           {s === "profil" && <ProfileForms />}
           {s === "varsler" && (
             <Card>
@@ -177,6 +180,52 @@ function RegionForm({ canEdit }: { canEdit: boolean }) {
           <span className="hidden sm:block" />
           <Label text="Standard innsjekk fra" hint="Brukes når du legger til nye eiendommer."><input type="time" required {...inp("defaultCheckInTime")} /></Label>
           <Label text="Standard utsjekk innen"><input type="time" required {...inp("defaultCheckOutTime")} /></Label>
+        </div>
+        {canEdit && (
+          <Footer>
+            <ActionError state={save} className="mr-auto" />
+            <SaveButton type="submit" state={save} dirty={dirty} disabled={!dirty} />
+          </Footer>
+        )}
+      </Card>
+    </form>
+  );
+}
+
+// ---------- Direktebooking ----------
+
+function DirectBookingForm({ canEdit }: { canEdit: boolean }) {
+  const { org } = useData();
+  const str = (v: unknown) => (typeof v === "string" ? v : "");
+  const initial = { booking_email: str(org.settings.booking_email), booking_terms: str(org.settings.booking_terms) };
+  const [f, setF] = useState(initial);
+  const [saved, setSaved] = useState(initial);
+  const save = useSave();
+  const dirty = JSON.stringify(f) !== JSON.stringify(saved);
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const snapshot = f;
+        if (await save.run(() => updateOrgSettingsAction(f))) setSaved(snapshot);
+      }}
+    >
+      <Card>
+        <CardHeader title="Direktebooking" />
+        <div className="grid gap-4 px-5 pb-5">
+          <Label text="E-post for varsler om nye bookinger" hint="Hit sendes «Ny direktebooking» når en gjest har betalt. Tomt felt: e-postadressen på nettsiden din brukes, ellers eierens innloggingsadresse." className="sm:max-w-md">
+            <input type="email" value={f.booking_email} disabled={!canEdit} onChange={(e) => setF({ ...f, booking_email: e.target.value })} maxLength={254} className={field} />
+          </Label>
+          <Label text="Egne bookingvilkår (valgfritt)" hint="Vises for gjesten før betaling på bookingsiden din. Tomt felt: standardvilkårene brukes. Skriv ren tekst med en tom linje mellom avsnittene. Teksten vises slik du skriver den, uansett hvilket språk gjesten har valgt. Avbestillingsreglene dine legges til automatisk (de settes under Betaling).">
+            <textarea
+              value={f.booking_terms}
+              disabled={!canEdit}
+              onChange={(e) => setF({ ...f, booking_terms: e.target.value })}
+              rows={14}
+              maxLength={MAX_BOOKING_TERMS}
+              className="mt-1 w-full rounded-xl bg-white px-3 py-2 text-sm leading-relaxed ring-1 ring-sand-300 outline-none focus:ring-fjord-400 disabled:bg-sand-50 disabled:text-muted"
+            />
+          </Label>
         </div>
         {canEdit && (
           <Footer>

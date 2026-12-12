@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/lib/supabase/server";
 import { isCronAuthorized } from "@/lib/server/cron";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { runAutoPricing, type Db } from "@/lib/pricing/service";
 
 export const runtime = "nodejs";
@@ -12,6 +13,7 @@ export const maxDuration = 300;
  */
 async function handle(req: Request) {
   if (!isCronAuthorized(req)) return Response.json({ error: "Ikke autorisert" }, { status: 401 });
+  if (!isSupabaseConfigured) return Response.json({ skipped: "Databasen er ikke satt opp" });
   const results = await runAutoPricing(createAdminClient() as unknown as Db);
   return Response.json({ units: results.length, failed: results.filter((r) => !r.ok).length, results });
 }

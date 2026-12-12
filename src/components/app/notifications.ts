@@ -27,8 +27,8 @@ export interface NotificationInput {
   guestNameById: (guestId: string) => string;
   propertyName: (propertyId: string) => string;
   /**
-   * KOBLING: ekstra varsler fra andre deler, f.eks. mislykket kanalsynk eller
-   * dobbeltbooking fra kanallaget. Legges øverst.
+   * Ekstra varsler fra andre deler, f.eks. dobbeltbooking fra kanallaget
+   * (layouten henter dem). Legges øverst.
    */
   extra?: NotificationItem[];
 }

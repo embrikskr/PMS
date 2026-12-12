@@ -168,3 +168,44 @@ describe("DemoRepo: eiendommer, organisasjon og team", () => {
     await expect(repo.removeMember(other.id)).rejects.toThrow(/Fant ikke/);
   });
 });
+
+describe("DemoRepo: GDPR, oppgaver og avbestilling", () => {
+  it("har en tidligere gjest uten kommende opphold som kan anonymiseres", async () => {
+    const { DEMO_PAST_GUEST_ID, ANON_GUEST_NAME, ERASED_MESSAGE_TEXT } = await import("./demo");
+    const repo = new DemoRepo();
+    const stays = (await repo.listBookings()).filter((b) => b.guestId === DEMO_PAST_GUEST_ID);
+    expect(stays.length).toBeGreaterThan(0);
+    expect(stays.every((b) => b.checkOut < new Date())).toBe(true);
+
+    const counts = await repo.anonymizeGuest(DEMO_PAST_GUEST_ID);
+    expect(counts).toMatchObject({ bookings: 1, conversations: 1, messages: 2 });
+    const guest = (await repo.listGuests()).find((g) => g.id === DEMO_PAST_GUEST_ID)!;
+    expect(guest).toMatchObject({ name: ANON_GUEST_NAME, email: "", phone: "", tags: [] });
+    expect(guest.anonymizedAt).toBeInstanceOf(Date);
+    // Beløp og datoer beholdes, notat og meldingsinnhold fjernes.
+    const after = (await repo.listBookings()).find((b) => b.guestId === DEMO_PAST_GUEST_ID)!;
+    expect(after.total).toBe(stays[0].total);
+    expect(after.notes).toBeUndefined();
+    const convo = (await repo.listConversations()).find((c) => c.guestId === DEMO_PAST_GUEST_ID)!;
+    expect(convo.messages.every((m) => m.text === ERASED_MESSAGE_TEXT)).toBe(true);
+    await expect(repo.anonymizeGuest("finnes-ikke")).rejects.toThrow(/Fant ikke/);
+  });
+
+  it("createTask respekterer autoCreated", async () => {
+    const repo = new DemoRepo();
+    const p = (await repo.listProperties())[0];
+    const auto = await repo.createTask({ title: "Automatisk", type: "Vask", propertyId: p.id, due: day(3), autoCreated: true });
+    const manual = await repo.createTask({ title: "Manuell", type: "Vask", propertyId: p.id, due: day(3) });
+    expect(auto.autoCreated).toBe(true);
+    expect(manual.autoCreated).toBeUndefined();
+  });
+
+  it("avbestilling lagrer grunnen for seg og lar notatet stå", async () => {
+    const repo = new DemoRepo();
+    const b = (await repo.listBookings()).find((x) => x.status === "bekreftet" && x.notes) ?? (await repo.listBookings()).find((x) => x.status === "bekreftet")!;
+    const cancelled = await repo.cancelBooking(b.id, "Betalingen ble ikke fullført i tide");
+    expect(cancelled.status).toBe("avbestilt");
+    expect(cancelled.cancelReason).toBe("Betalingen ble ikke fullført i tide");
+    expect(cancelled.notes).toBe(b.notes);
+  });
+});

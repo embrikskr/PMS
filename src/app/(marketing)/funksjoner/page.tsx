@@ -1,37 +1,41 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Container, PageHero, Button, SectionHeading } from "@/components/marketing/ui";
 import { FeatureIcon } from "@/components/marketing/FeatureIcon";
+import { LocalLink } from "@/components/marketing/LocalLink";
 import { CtaBand } from "@/components/marketing/sections";
-import { features, featureGroups } from "@/lib/marketing/features";
+import { featureGroups } from "@/lib/marketing/features";
+import { getI18n } from "@/i18n/server";
+import { getFeatures, getMarketingText } from "@/lib/marketing/i18n";
+import { pageMetadata } from "@/lib/marketing/seo";
 
-export const metadata: Metadata = {
-  title: "Funksjoner",
-  description: "Kanalstyring, innboks, AI-forslag, dynamisk prising, kortbetaling, renhold og eieroppgjør i ett utleiesystem.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale } = await getI18n();
+  const p = getMarketingText(locale).pages.features;
+  return pageMetadata({ path: "/funksjoner", locale, title: p.metaTitle, description: p.metaDescription });
+}
 
-export default function FeaturesPage() {
+export default async function FeaturesPage() {
+  const { locale, t } = await getI18n();
+  const mt = getMarketingText(locale);
+  const p = mt.pages.features;
+  const features = getFeatures(locale);
   return (
     <>
-      <PageHero
-        eyebrow="Plattformen"
-        title="Moduler som snakker sammen."
-        text="Modulene henger sammen, slik at en booking blir til en velkomstmelding, en vaskeoppgave og en linje i eieroppgjøret."
-      >
-        <Button href="/registrer" size="lg" arrow>Kom i gang</Button>
-        <Button href="/demo" size="lg" variant="secondary">Bestill demo</Button>
+      <PageHero eyebrow={p.eyebrow} title={p.title} text={p.text}>
+        <Button href="/registrer" size="lg" arrow>{t.common.getStarted}</Button>
+        <Button href="/demo" size="lg" variant="secondary">{t.common.bookDemo}</Button>
       </PageHero>
 
       {(Object.keys(featureGroups) as (keyof typeof featureGroups)[]).map((g, gi) => (
         <section key={g} className={gi % 2 ? "bg-sand-100 py-20 sm:py-28" : "py-20 sm:py-28"}>
           <Container>
-            <SectionHeading eyebrow={`0${gi + 1}`} title={featureGroups[g].name} text={featureGroups[g].text} />
+            <SectionHeading eyebrow={`0${gi + 1}`} title={t.featureGroups[g]} text={mt.featureGroupText[g]} />
             <div className="mt-12 grid gap-4 sm:grid-cols-2">
               {features
                 .filter((f) => f.group === g)
                 .map((f) => (
-                  <Link
+                  <LocalLink
                     key={f.slug}
                     href={`/funksjoner/${f.slug}`}
                     className="group flex gap-5 rounded-lg bg-white p-7 ring-1 ring-fjord-800/5 transition hover:ring-fjord-800/20"
@@ -44,10 +48,10 @@ export default function FeaturesPage() {
                       <p className="mt-1 font-medium text-fjord-600">{f.tagline}</p>
                       <p className="mt-3 leading-relaxed text-muted">{f.summary}</p>
                       <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-fjord-700">
-                        Les mer <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden />
+                        {p.readMore} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" aria-hidden />
                       </span>
                     </div>
-                  </Link>
+                  </LocalLink>
                 ))}
             </div>
           </Container>

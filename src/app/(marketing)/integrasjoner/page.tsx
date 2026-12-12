@@ -2,23 +2,27 @@ import type { Metadata } from "next";
 import { Container, PageHero } from "@/components/marketing/ui";
 import { IntegrationGrid } from "@/components/marketing/IntegrationGrid";
 import { CtaBand } from "@/components/marketing/sections";
+import { getI18n } from "@/i18n/server";
+import { getIntegrations, getMarketingText } from "@/lib/marketing/i18n";
+import { pageMetadata } from "@/lib/marketing/seo";
 
-export const metadata: Metadata = {
-  title: "Integrasjoner",
-  description: "Kalendersynk med Airbnb, Booking.com og Vrbo, kortbetaling med Stripe og eksport som CSV-fil til Fiken og Tripletex.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale } = await getI18n();
+  const p = getMarketingText(locale).pages.integrations;
+  return pageMetadata({ path: "/integrasjoner", locale, title: p.metaTitle, description: p.metaDescription });
+}
 
-export default function IntegrationsPage() {
+export default async function IntegrationsPage() {
+  const { locale } = await getI18n();
+  const mt = getMarketingText(locale);
+  const p = mt.pages.integrations;
+  const { all, categories, searchLabel, searchPlaceholder, empty } = mt.integrations;
   return (
     <>
-      <PageHero
-        eyebrow="Integrasjoner"
-        title="Koble til det du allerede bruker."
-        text="Kanaler, betaling og regnskap. Her ser du hva som virker i dag, og hva som kommer."
-      />
+      <PageHero eyebrow={p.eyebrow} title={p.title} text={p.text} />
       <section className="py-16 sm:py-24">
         <Container>
-          <IntegrationGrid />
+          <IntegrationGrid items={getIntegrations(locale)} labels={{ all, categories, searchLabel, searchPlaceholder, empty }} />
         </Container>
       </section>
       <CtaBand />

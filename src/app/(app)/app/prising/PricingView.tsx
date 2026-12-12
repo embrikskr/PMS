@@ -79,9 +79,21 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
   function setAuto(id: string, on: boolean) {
     const next = { ...auto, [id]: on };
     setAutoState(next);
-    void updateOrgSettingsAction({ pricing_autopilot: next });
-    // Halvautomatisk kjøres av den daglige prisjobben på serveren. Finnes ikke i demomodus.
-    void savePricingMode(id, on).catch(() => {});
+    void updateOrgSettingsAction({ pricing_autopilot: next })
+      .then((r) => {
+        if (!r.ok) {
+          // Ikke lagret (f.eks. uten rettigheter): vis det, og sett bryteren tilbake.
+          setAutoState((cur) => ({ ...cur, [id]: !on }));
+          setNotice({ text: `${r.error} Valget ble ikke lagret.`, error: true });
+          return;
+        }
+        // Halvautomatisk kjøres av den daglige prisjobben på serveren. Finnes ikke i demomodus.
+        void savePricingMode(id, on).catch(() => {});
+      })
+      .catch(() => {
+        setAutoState((cur) => ({ ...cur, [id]: !on }));
+        setNotice({ text: "Fikk ikke kontakt med serveren. Valget ble ikke lagret.", error: true });
+      });
   }
 
   /** Skriver anbefalte priser for de neste 14 nettene til kalenderen (samme felt som kalenderen og bookingsiden leser). */

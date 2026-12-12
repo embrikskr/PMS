@@ -391,9 +391,11 @@ function ContentPanel({
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [losNote, setLosNote] = useState<{ tone: "error" | "example"; text: string } | null>(null);
   async function writeWithLos() {
     setBusy(true);
     setDone(false);
+    setLosNote(null);
     const shown = properties.filter((p) => p.status === "aktiv" && (!cfg.units || cfg.units.includes(p.id)));
     const r = await askAi("website", {
       business: { name: cfg.name || org.name },
@@ -401,6 +403,13 @@ function ContentPanel({
       notes: notes || null,
       language: cfg.language,
     });
+    if (r.source === "unavailable") {
+      // Ingen tekst å sette inn: si det som det er, og la feltene stå urørt.
+      setLosNote({ tone: "error", text: r.error ?? "Los fikk ikke skrevet tekstene. Prøv igjen." });
+      setBusy(false);
+      return;
+    }
+    if (r.source === "demo") setLosNote({ tone: "example", text: "Eksempel: tekstene er satt sammen av opplysningene dine uten AI." });
     const d = (r.data ?? {}) as Partial<Pick<SiteConfig, "heroTitle" | "heroSubtitle" | "highlights" | "aboutText" | "seoDescription">>;
     setCfg((c) => ({
       ...c,
@@ -425,6 +434,7 @@ function ContentPanel({
           {busy ? t.losWorking : t.writeWithLos}
         </Button>
         {done && <p className="mt-2 text-xs text-fjord-700">{t.losDone}</p>}
+        {losNote && <p className={`mt-2 text-xs ${losNote.tone === "error" ? "text-rose-700" : "text-muted"}`} role={losNote.tone === "error" ? "alert" : undefined}>{losNote.text}</p>}
       </div>
       <Field label={t.heroTitle}>
         <input value={cfg.heroTitle} onChange={(e) => set("heroTitle", e.target.value)} className={input} maxLength={90} />

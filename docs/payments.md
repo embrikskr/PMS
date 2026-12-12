@@ -25,7 +25,7 @@ Tabeller: `20261212120000_payments.sql` (betalinger, hendelser, fakturaer, refus
 | `/app/abonnement` | Start, «Be om tilbud» for Proff/Byrå, tilbud med «Godta», kundeportal. Banner når abonnement mangler, er forfalt, sagt opp eller avsluttet (ingenting låses). |
 | `/app/avtaler` | Skadedekning (skadegebyr/depositum) og avbestillingsregel: standard og per eiendom. Depositum-reservasjoner med ekte tilstand. |
 | `/app/innstillinger/betaling` | Stripe Connect, mva-registrering, kommune for besøksbidrag, fakturaopplysninger. |
-| `/admin/tilbud` | Plattformadmin: forespørsler og tilbud. Åpent bare lokalt; ellers `FJORDLY_ADMIN_TOKEN` (innlogging på `/admin/logg-inn`). |
+| `/admin/tilbud` | Plattformadmin: forespørsler og tilbud. Krever `FJORDLY_ADMIN_TOKEN`; åpent uten token bare i ren demo uten Supabase (innlogging på `/admin/logg-inn`). |
 
 ## API
 
@@ -66,7 +66,7 @@ Verten velger per organisasjon og eventuelt per eiendom (`protection.ts`): ingen
 - **Skadegebyr**: egen prislinje (`damage_fee`), følger mva-satsen for overnatting, holdes utenfor besøksbidraget og refunderes ikke.
 - **Depositum**: kortet lagres ved bookingen (Stripe Checkout med `setup_future_usage: off_session`). `deposits.ts` lager en `deposit_holds`-rad når betalingen er trukket. Cron legger reservasjonen (PaymentIntent med `capture_method: manual`) N dager før innsjekk, fornyer den etter 6 dager ved lange opphold og frigir den X dager etter utsjekk. Verten kan reservere, frigi og trekke helt eller delvis med begrunnelse på `/app/avtaler`.
 
-Bookingsiden: `const prot = await getDamageProtection(orgId, propertyId, lang)`, legg `prot.lines` til prislinjene før `buildQuote()`, og send `damageProtection: prot` til `createPaymentRequest()`.
+Bookingsiden (`src/lib/booking/service.ts`) henter `getDamageProtection(orgId, propertyId, lang)`, legger `prot.lines` til prislinjene før `buildQuote()`, og sender `damageProtection`, `guestLang` og `sendReceipt: false` til `createPaymentRequest()` (bookingbekreftelsen inneholder betalt beløp, så gjesten får én e-post). Teksten fra `describeProtection()` vises på bookingsiden, i skjemaet og i bekreftelsen.
 
 ## Kvittering på e-post
 
@@ -106,7 +106,11 @@ Lokalt: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`. `npm te
 
 Offentlig bookingside per utleier: `/book/[org]` (søk på sted, datoer og gjester) og `/book/[org]/[eiendom]` (bilder, fasiliteter, kalender med pris per natt og opptatte datoer, prisoppsett med mva og besøksbidrag). Demo: `/book/nordichosts`.
 
-Flyt: gjesten velger datoer → `POST /api/book/[org]/[eiendom]/reserve` regner prisen på nytt på serveren, lager en ubetalt booking (status «forespørsel») som holder datoene i 30 minutter, og en betaling med `bookingId` → gjesten sendes til `/betal/[id]` (kort). Når betalingen er trukket, bekreftes bookingen med innbetalt beløp. Utløper eller avbrytes betalingen, avbestilles bookingen og datoene frigis (`expireStaleHolds`, kjøres før hver ledighetssjekk; bør også kjøres av cron).
+Flyt: gjesten velger datoer → `POST /api/book/[org]/[eiendom]/reserve` regner prisen på nytt på serveren, lager en ubetalt booking (status «forespørsel») som holder datoene i 30 minutter, og en betaling med `bookingId` → gjesten sendes til `/betal/[id]` (kort). Når betalingen er trukket, bekreftes bookingen med innbetalt beløp. Utløper eller avbrytes betalingen, avbestilles bookingen og datoene frigis (`expireStaleHolds`, kjøres før hver ledighetssjekk; bør også kjøres av cron). Kommer betalingen etter at reservasjonen utløp og datoene er tatt av noen andre, refunderes hele beløpet automatisk (`refundLatePayment` i `src/lib/booking/hooks.ts`), og gjest og vert får e-post. Feiler refusjonen, står reservasjonen som `refund_needed`, feilen varsles og verten får beskjed om å refundere selv. En delvis refusjon oppdaterer bare betalt beløp og bekrefter aldri en avbestilt booking på nytt.
+
+Besøksbidrag i gjestens pris følger kommuneregisteret i `src/lib/accounting/levy-registry.ts` (kommuner som er godkjent og har startdato) og vertens egne kommuneregler fra `/app/regler`, altså samme grunnlag som rapporten (`src/lib/billing/levy-rules.ts`).
+
+Er Supabase satt opp uten `SUPABASE_SERVICE_ROLE_KEY` i produksjon, gir betalings- og reservasjonslageret en tydelig feil (`src/lib/payments/persistence.ts`) i stedet for å lagre i minnet. Oppsett av cron og miljøvariabler: `docs/drift.md`.
 
 | Metode | Rute | |
 | --- | --- | --- |

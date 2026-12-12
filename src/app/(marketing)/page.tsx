@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { LocalLink } from "@/components/marketing/LocalLink";
 import { ArrowRight, Check } from "lucide-react";
 import { Button, Container, Eyebrow, Photo, SectionHeading } from "@/components/marketing/ui";
 import { ProductMock } from "@/components/marketing/ProductMock";
@@ -8,7 +8,15 @@ import { FeatureIcon } from "@/components/marketing/FeatureIcon";
 import { CtaBand, Faq } from "@/components/marketing/sections";
 import { features } from "@/lib/marketing/features";
 import { solutions, posts, integrations } from "@/lib/marketing/content";
+import type { Metadata } from "next";
 import { getI18n } from "@/i18n/server";
+import { getMarketingText } from "@/lib/marketing/i18n";
+import { pageMetadata } from "@/lib/marketing/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale, t } = await getI18n();
+  return pageMetadata({ path: "/", locale, title: getMarketingText(locale).meta.siteTitle, description: t.home.lead, absoluteTitle: true });
+}
 
 // Bilder å velge mellom i toppen. Test med /?bilde=2 eller /?bilde=3.
 const heroPhotos = ["heroKitchen", "heroLiving", "heroPlant"] as const;
@@ -37,18 +45,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             </h1>
             <p className="mt-5 max-w-2xl text-lg leading-relaxed text-pretty text-fjord-100">{h.lead}</p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link
+              <LocalLink
                 href="/registrer"
                 className="inline-flex items-center gap-2 rounded-lg bg-sol-400 px-6 py-3.5 text-base font-semibold text-fjord-950 transition-colors hover:bg-sol-300"
               >
                 {t.common.getStarted} <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-              <Link
+              </LocalLink>
+              <LocalLink
                 href="/demo"
                 className="inline-flex items-center rounded-lg px-6 py-3.5 text-base font-medium text-white ring-1 ring-white/40 transition-colors hover:bg-white/10"
               >
                 {h.orDemo}
-              </Link>
+              </LocalLink>
             </div>
           </div>
           <div className="mt-10 border-t border-white/15 pt-6">
@@ -107,14 +115,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
           <ul className="divide-y divide-fjord-800/10 border-y border-fjord-800/10">
             {core.map((f) => (
               <li key={f.slug}>
-                <Link href={`/funksjoner/${f.slug}`} className="group grid grid-cols-[auto_1fr_auto] items-start gap-5 py-7">
+                <LocalLink href={`/funksjoner/${f.slug}`} className="group grid grid-cols-[auto_1fr_auto] items-start gap-5 py-7">
                   <FeatureIcon name={f.icon} className="mt-1.5 h-5 w-5 text-fjord-500" />
                   <div>
                     <h3 className="font-display text-2xl font-semibold text-fjord-900">{t.features[f.slug]?.name ?? f.name}</h3>
                     <p className="mt-1.5 max-w-xl leading-relaxed text-muted">{t.features[f.slug]?.summary ?? f.summary}</p>
                   </div>
                   <ArrowRight className="mt-2 h-5 w-5 text-fjord-300 transition group-hover:translate-x-1 group-hover:text-fjord-700" aria-hidden />
-                </Link>
+                </LocalLink>
               </li>
             ))}
           </ul>
@@ -185,13 +193,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
           <SectionHeading eyebrow={h.whoEyebrow} title={h.whoTitle} />
           <div className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             {solutions.map((s) => (
-              <Link key={s.slug} href={`/losninger/${s.slug}`} className="group overflow-hidden rounded-lg bg-white ring-1 ring-fjord-800/5">
+              <LocalLink key={s.slug} href={`/losninger/${s.slug}`} className="group overflow-hidden rounded-lg bg-white ring-1 ring-fjord-800/5">
                 <Photo name={s.photo} rounded={false} className="aspect-[4/3] transition duration-500 group-hover:scale-[1.03]" sizes="(min-width:1024px) 25vw, 50vw" />
                 <div className="p-6">
                   <h3 className="font-display text-xl font-semibold text-fjord-900">{t.solutions[s.slug]?.name ?? s.name}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted">{t.solutions[s.slug]?.short ?? s.short}</p>
                 </div>
-              </Link>
+              </LocalLink>
             ))}
           </div>
         </Container>
@@ -258,11 +266,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
           </div>
           <div className="mt-12 grid gap-6 md:grid-cols-3">
             {posts.slice(0, 3).map((p) => (
-              <Link key={p.slug} href={`/blogg/${p.slug}`} className="group">
+              <LocalLink key={p.slug} href={`/blogg/${p.slug}`} className="group">
                 <Photo name={p.photo} className="aspect-[16/10]" sizes="(min-width:768px) 33vw, 100vw" />
                 <p className="mt-5 text-xs font-semibold tracking-wide text-fjord-500 uppercase">{p.category}</p>
                 <h3 className="mt-2 font-display text-xl font-semibold text-fjord-900 group-hover:underline">{p.title}</h3>
-              </Link>
+              </LocalLink>
             ))}
           </div>
         </Container>

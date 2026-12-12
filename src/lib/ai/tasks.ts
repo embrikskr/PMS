@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { AiCaller } from "./auth";
+import { AiErasedMessageError, isErasedText } from "./client";
 import { BRAND_VOICE, dataBlock, languageName } from "./prompts";
 import { generateStructured, generateText, streamText } from "./run";
 
@@ -23,6 +24,19 @@ const str = z.string().trim();
 const optStr = z.string().trim().optional().nullable();
 const loose = z.record(z.string(), z.unknown());
 const MAX_TEXT = 20_000;
+
+/** Er dette en slettet (anonymisert) melding? Tåler både ren tekst og objekter med body/text/content. */
+function isErasedMessage(m: unknown): boolean {
+  if (isErasedText(m)) return true;
+  if (!m || typeof m !== "object") return false;
+  const o = m as Record<string, unknown>;
+  return [o.body, o.text, o.content, o.message].some(isErasedText);
+}
+
+/** Slettede meldinger sendes aldri til AI-en. */
+function withoutErased<T>(messages: T[] | undefined): T[] {
+  return (messages ?? []).filter((m) => !isErasedMessage(m));
+}
 
 // ---------------------------------------------------------------------------
 // reply – svarforslag til gjest på gjestens språk
@@ -59,6 +73,8 @@ const reply = defineTask({
       .nullable(),
   }),
   async run(input, ctx) {
+    // Slettet melding: ingen forslag, og ingen AI-kall (heller ikke mot kvoten).
+    if (isErasedText(input.message)) throw new AiErasedMessageError();
     const lang = languageName(input.guestLanguage);
     const known = (v?: string | null) => (v && v.trim() ? v.trim() : UNKNOWN);
     const out = await generateStructured({
@@ -88,7 +104,7 @@ Oppgave: skriv et svarforslag fra verten til gjesten.
               wifiPassord: known(input.access?.wifiPassword),
               adkomst: known(input.access?.instructions),
             }),
-            dataBlock("tidligere_meldinger", input.history ?? []),
+            dataBlock("tidligere_meldinger", withoutErased(input.history)),
             dataBlock("gjest", { navn: input.guestName, språk: input.guestLanguage }),
             input.hostName ? dataBlock("vert", input.hostName) : "",
             input.tone ? `Ønsket tone: ${input.tone}` : "",
@@ -123,6 +139,9 @@ const summary = defineTask({
     messages: z.array(z.unknown()).max(200).optional(),
   }),
   async run(input, ctx) {
+    const messages = withoutErased(input.messages);
+    // Hele samtalen er slettet: ingenting å oppsummere.
+    if ((input.messages?.length ?? 0) > 0 && messages.length === 0) throw new AiErasedMessageError();
     const out = await generateStructured({
       task: "summary",
       caller: ctx.caller,
@@ -137,7 +156,7 @@ Oppgave: oppsummer bookingen og samtalen for verten på norsk bokmål. Ta med de
           content: [
             dataBlock("booking", input.booking ?? {}),
             dataBlock("gjest", input.guest ?? {}),
-            dataBlock("meldinger", input.messages ?? []),
+            dataBlock("meldinger", messages),
           ].join("\n\n"),
         },
       ],
@@ -167,8 +186,6 @@ const pricing = defineTask({
     currentRate: z.number().positive(),
     currency: optStr,
     occupancyNext30: z.number().optional().nullable(),
-    compsAvg: z.number().optional().nullable(),
-    events: z.array(z.unknown()).optional(),
     leadTimeDays: z.number().optional().nullable(),
     minRate: z.number().optional().nullable(),
     maxRate: z.number().optional().nullable(),
@@ -183,7 +200,8 @@ const pricing = defineTask({
       system: `${BRAND_VOICE}
 
 Oppgave: foreslå nattpris for en utleieenhet på en gitt dato, som en erfaren revenue manager for nordisk korttidsutleie.
-Vurder belegg kommende 30 dager, sammenlignbare enheter (compsAvg), ukedag, sesong i Norden (fellesferie, påske, vinterferie, jul/nyttår, hyttesesong), arrangementer og hvor nær datoen er.
+Vurder bare det som står i dataene: enhetens eget belegg kommende 30 dager, ukedag, sesong i Norden (fellesferie, påske, vinterferie, jul/nyttår, hyttesesong) og hvor nær datoen er.
+Du har ikke markedsdata, konkurrentpriser eller noen arrangementskalender. Ikke anta eller nevn konkurrenter, markedssnitt eller arrangementer.
 Hold deg innenfor vertens min/maks-pris hvis de er oppgitt. Rund av til hele 10 kr (eller tilsvarende). Ikke foreslå endringer over ±40 % fra nåpris uten svært tydelig grunn.`,
       messages: [{ role: "user", content: dataBlock("prisdata", input) }],
     });

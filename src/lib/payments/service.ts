@@ -2,6 +2,7 @@
  * Forretningslogikk for gjestebetalinger. API-ruter, webhooks og sider kaller bare dette.
  */
 import { buildCreditNote, buildInvoiceFromPayment } from "@/lib/billing/invoice";
+import { lodgingTaxRulesFor } from "@/lib/billing/levy-rules";
 import { applicationFeeFor, directBookingFeeBps } from "@/lib/billing/plans";
 import { quoteStay, type Country, type StayLineInput, type StayQuote } from "@/lib/billing/tax";
 import { isGuestLang } from "@/lib/guest-lang";
@@ -48,8 +49,9 @@ export async function buildQuote(
   nights: number,
   lines: StayLineInput[],
 ): Promise<StayQuote> {
-  const tax = await getPaymentStore().getTaxSettings(organizationId, propertyId);
+  const [tax, lodgingTaxRules] = await Promise.all([getPaymentStore().getTaxSettings(organizationId, propertyId), lodgingTaxRulesFor(organizationId, checkIn)]);
   return quoteStay({
+    lodgingTaxRules,
     country: overrides?.country ?? tax.country,
     checkIn,
     nights,
@@ -165,6 +167,19 @@ export async function expireAllStaleHolds(): Promise<number> {
   return n;
 }
 
+/**
+ * Direktebookinger kan bare betales mens vertens nettside er publisert. Betalingslenker verten
+ * selv har laget (uten reservasjon fra bookingsiden) berøres ikke.
+ */
+export async function directBookingOpen(payment: Pick<Payment, "bookingId">): Promise<boolean> {
+  if (!payment.bookingId) return true;
+  const { getHoldStore } = await import("@/lib/booking/hold-store");
+  const hold = await getHoldStore().get(payment.bookingId);
+  if (!hold) return true;
+  const { sitePublished } = await import("@/lib/booking/service");
+  return sitePublished(hold.siteSlug);
+}
+
 export async function startCheckout(paymentId: string, choice: CheckoutChoice): Promise<{ redirectUrl: string }> {
   const store = getPaymentStore();
   const payment = await store.getPayment(paymentId);
@@ -175,6 +190,7 @@ export async function startCheckout(paymentId: string, choice: CheckoutChoice): 
     await notifyBooking(await store.savePayment({ ...payment, status: "expired" }));
     throw new PaymentError("Betalingslenken har utløpt", 410);
   }
+  if (!(await directBookingOpen(payment))) throw new PaymentError("Bookingsiden er ikke åpen for betaling", 410);
   const account = await store.getAccount(payment.organizationId);
   const option = checkoutOptions(account, payment.currency).find((o) => o.choice === choice);
   if (!option) throw new PaymentError("Denne betalingsmåten er ikke tilgjengelig");

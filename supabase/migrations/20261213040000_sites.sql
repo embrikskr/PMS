@@ -22,11 +22,12 @@ create index if not exists site_domains_key_idx on public.site_domains (domain_k
 
 alter table public.site_domains enable row level security;
 
--- Medlemmer kan se domenet til egen organisasjon. Alle endringer går via serveren (service_role)
+-- Ledere kan se domenet (og verifiseringstokenet) til egen organisasjon. Alle endringer går via serveren (service_role)
 -- etter at rollen er sjekket (eier/admin), slik at ingen kan sette status = 'verified' selv.
 drop policy if exists "medlemmer ser eget domene" on public.site_domains;
-create policy "medlemmer ser eget domene" on public.site_domains
-  for select to authenticated using (public.is_org_member(organization_id));
+drop policy if exists "ledere ser eget domene" on public.site_domains;
+create policy "ledere ser eget domene" on public.site_domains
+  for select to authenticated using (public.can_manage(organization_id));
 
 -- ---------- Reserverte underdomener ----------
 create or replace function public.is_reserved_slug(candidate text)

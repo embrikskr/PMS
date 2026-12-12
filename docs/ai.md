@@ -42,7 +42,7 @@ Lagres per organisasjon per dag (`ai_briefs`, eller minnet i demo) og lages maks
 |---|---|---|
 | `reply` | `guestName, guestLanguage, propertyName, message, history[], booking, propertyFacts, access{doorCode, wifiName, wifiPassword, instructions}` | `language, needsHost, confidence, topic, reason` |
 | `summary` | `booking, guest, messages[]` | `highlights[], openQuestions[]` |
-| `pricing` | `propertyName, city, date, currentRate, occupancyNext30, compsAvg, minRate?, maxRate?` | `rate, min, max, confidence, recommendation, reasoning` |
+| `pricing` | `propertyName, city, date, currentRate, occupancyNext30, leadTimeDays?, minRate?, maxRate?` (bare egne data: ingen markedstall) | `rate, min, max, confidence, recommendation, reasoning` |
 | `listing` | `property, language?, tone?, channel?` | `title, summary, highlights[]` |
 | `review` | `guestName, rating, text, language` | `sentiment, issues[]` |
 | `brief` | `arrivals, departures, unread, tasks, occupancy` (antall) | `generatedAt, cached` |

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { LocalLink } from "@/components/marketing/LocalLink";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Lightbulb } from "lucide-react";
 import { Container } from "@/components/marketing/ui";
@@ -24,9 +24,9 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ sl
     <section className="py-14 sm:py-20">
       <Container className="grid gap-14 lg:grid-cols-[1fr_18rem]">
         <article className="max-w-2xl">
-          <Link href={`/hjelp#${a.topic}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-fjord-600 hover:underline">
+          <LocalLink href={`/hjelp#${a.topic}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-fjord-600 hover:underline">
             <ArrowLeft className="h-4 w-4" aria-hidden /> Hjelpesenter · {topic?.title}
-          </Link>
+          </LocalLink>
           <h1 className="mt-5 font-display text-4xl font-semibold tracking-tight text-balance text-fjord-900 sm:text-5xl">{a.title}</h1>
           <p className="mt-5 text-lg leading-relaxed text-muted">{a.intro}</p>
           {a.steps && (
@@ -51,7 +51,7 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ sl
             </p>
           )}
           <p className="mt-12 border-t border-fjord-800/10 pt-6 text-sm text-muted">
-            Står du fast? <Link href="/kontakt?emne=support" className="font-medium text-fjord-700 underline">Skriv til support</Link>, så hjelper vi deg.
+            Står du fast? <LocalLink href="/kontakt?emne=support" className="font-medium text-fjord-700 underline">Skriv til support</LocalLink>, så hjelper vi deg.
           </p>
         </article>
         {related.length > 0 && (
@@ -60,9 +60,9 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ sl
             <ul className="mt-4 space-y-3">
               {related.map((r) => (
                 <li key={r.slug}>
-                  <Link href={`/hjelp/${r.slug}`} className="text-sm text-fjord-700 hover:underline">
+                  <LocalLink href={`/hjelp/${r.slug}`} className="text-sm text-fjord-700 hover:underline">
                     {r.title}
-                  </Link>
+                  </LocalLink>
                 </li>
               ))}
             </ul>

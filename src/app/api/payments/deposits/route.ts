@@ -6,7 +6,7 @@ import { getPaymentStore } from "@/lib/payments/store";
 /** Depositum-reservasjoner for organisasjonen (ekte tilstand; i demo fra minnet). */
 export async function GET() {
   try {
-    const org = await requireOrganizationId();
+    const org = await requireOrganizationId({ permission: "payments.view" });
     const holds = await getPaymentStore().listDepositHolds(org);
     // Stripe-id-er trengs ikke i nettleseren.
     return json({

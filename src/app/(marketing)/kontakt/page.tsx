@@ -1,26 +1,35 @@
 import type { Metadata } from "next";
 import { Mail, MapPin, LifeBuoy } from "lucide-react";
-import Link from "next/link";
 import { Container, PageHero } from "@/components/marketing/ui";
 import { LeadForm } from "@/components/marketing/LeadForm";
+import { LocalLink } from "@/components/marketing/LocalLink";
 import { company } from "@/lib/company";
+import { getI18n } from "@/i18n/server";
+import { getMarketingText } from "@/lib/marketing/i18n";
+import { pageMetadata } from "@/lib/marketing/seo";
 
-export const metadata: Metadata = { title: "Kontakt oss", description: `Spørsmål om ${company.product}? Skriv til oss.` };
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale } = await getI18n();
+  const p = getMarketingText(locale).pages.contact;
+  return pageMetadata({ path: "/kontakt", locale, title: p.metaTitle, description: p.metaDescription });
+}
 
-const topics = ["Spørsmål om produktet", "Support", "Salg og byrå", "Integrasjoner", "Jobb", "Presse", "Annet"];
-// Lenker som /kontakt?emne=support velger emnet på forhånd.
+// Lenker som /kontakt?emne=support velger emnet på forhånd. Verdiene er de norske emnene (sendes inn på norsk).
 const topicFromQuery: Record<string, string> = { support: "Support", jobb: "Jobb", api: "Integrasjoner", salg: "Salg og byrå" };
 
 export default async function ContactPage({ searchParams }: { searchParams: Promise<{ emne?: string }> }) {
   const { emne } = await searchParams;
+  const { locale } = await getI18n();
+  const p = getMarketingText(locale).pages.contact;
+  const nbTopics = getMarketingText("nb").pages.contact.topics;
   const cards = [
-    ...(company.email ? [{ icon: Mail, t: "E-post", d: company.email, href: `mailto:${company.email}` }] : []),
-    { icon: LifeBuoy, t: "Hjelpesenter", d: "Svar på de vanligste spørsmålene", href: "/hjelp" },
-    ...(company.address ? [{ icon: MapPin, t: "Adresse", d: company.address, href: undefined }] : []),
+    ...(company.email ? [{ icon: Mail, t: p.email, d: company.email, href: `mailto:${company.email}` }] : []),
+    { icon: LifeBuoy, t: p.helpCenter, d: p.helpCenterText, href: "/hjelp" },
+    ...(company.address ? [{ icon: MapPin, t: p.address, d: company.address, href: undefined }] : []),
   ];
   return (
     <>
-      <PageHero eyebrow="Kontakt" title="Snakk med oss." text="Send oss en melding, så svarer vi på e-post så snart vi kan." />
+      <PageHero eyebrow={p.eyebrow} title={p.title} text={p.text} />
       <section className="py-16 sm:py-24">
         <Container className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
           <div className="space-y-4">
@@ -37,7 +46,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
                 </>
               );
               return href ? (
-                <Link key={t} href={href} className="flex items-center gap-4 rounded-lg bg-white p-5 ring-1 ring-fjord-800/5 hover:ring-fjord-800/20">{inner}</Link>
+                <LocalLink key={t} href={href} className="flex items-center gap-4 rounded-lg bg-white p-5 ring-1 ring-fjord-800/5 hover:ring-fjord-800/20">{inner}</LocalLink>
               ) : (
                 <div key={t} className="flex items-center gap-4 rounded-lg bg-white p-5 ring-1 ring-fjord-800/5">{inner}</div>
               );
@@ -45,14 +54,14 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
           </div>
           <LeadForm
             kind="kontakt"
-            submitLabel="Send melding"
-            success="Vi har fått meldingen din og svarer så snart vi kan."
+            submitLabel={p.submit}
+            success={p.success}
             defaults={emne && topicFromQuery[emne] ? { emne: topicFromQuery[emne] } : undefined}
             fields={[
-              { name: "navn", label: "Navn", required: true, half: true },
-              { name: "epost", label: "E-post", type: "email", required: true, half: true },
-              { name: "emne", label: "Hva gjelder det?", type: "select", options: topics, required: true },
-              { name: "melding", label: "Melding", type: "textarea", required: true },
+              { name: "navn", label: p.fields.navn, required: true, half: true },
+              { name: "epost", label: p.fields.epost, type: "email", required: true, half: true },
+              { name: "emne", label: p.fields.emne, type: "select", options: nbTopics.map((value, i) => ({ value, label: p.topics[i] ?? value })), required: true },
+              { name: "melding", label: p.fields.melding, type: "textarea", required: true },
             ]}
           />
         </Container>

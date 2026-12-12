@@ -23,6 +23,8 @@ export const fi: Messages = {
     seeOverview: "Katso koko yleiskatsaus →",
     language: "Kieli",
     notTranslated: "Tämä sivu on toistaiseksi saatavilla vain norjaksi.",
+    /** Lenke i «bare på norsk»-merknaden: tilbake til forsiden på besøkerens språk. */
+    backToLocale: "Suomenkieliselle etusivulle",
   },
   nav: {
     blog: "Blogi",
@@ -50,6 +52,18 @@ export const fi: Messages = {
     madeIn: "Tehty Norjassa",
     rights: "Kaikki oikeudet pidätetään.",
   },
+  leadForm: {
+    thanks: "Kiitos!",
+    choose: "Valitse …",
+    sending: "Lähetetään …",
+    privacyBefore: "Käytämme tietoja vain vastataksemme sinulle. Lue ",
+    privacyLink: "tietosuojaseloste",
+    privacyAfter: " (norjaksi).",
+    errorInvalid: "Tarkista kentät ja yritä uudelleen.",
+    errorRate: "Olet lähettänyt monta lomaketta lyhyessä ajassa. Odota muutama minuutti ja yritä uudelleen.",
+    errorSend: "Lomakkeen lähetys ei onnistunut. Yritä hetken kuluttua uudelleen.",
+    errorNetwork: "Palvelimeen ei saatu yhteyttä. Tarkista verkkoyhteys ja yritä uudelleen.",
+  },
   featureGroups: {
     gjester: "Vieraat ja varaukset",
     drift: "Ylläpito ja jakelu",
@@ -72,7 +86,7 @@ export const fi: Messages = {
   solutions: {
     leiligheter: { name: "Kaupunkiasunnot", short: "Asuntojen lyhytaikaiseen vuokraukseen Helsingissä, Tukholmassa, Oslossa ja Kööpenhaminassa." },
     hytteutleie: { name: "Lomatalot ja mökit", short: "Lomataloille ja mökeille tuntureilla, järven rannalla tai meren äärellä." },
-    utleiebyraer: { name: "Vuokrausyritykset", short: "Kun hoidat vuokrausta muiden omistajien puolesta, 10:stä useaan sataan kohteeseen." },
+    utleiebyraer: { name: "Vuokrausyritykset", short: "Kun hoidat vuokrausta muiden omistajien puolesta." },
     "nye-utleiere": { name: "Uudet vuokraajat", short: "Kun vuokraat ensimmäistä kertaa ja haluat tehdä sen oikein alusta asti." },
   },
   cta: {

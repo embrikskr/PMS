@@ -9,7 +9,7 @@ export interface Property {
   type: PropertyType;
   city: string;
   region: string;
-  country: "Norge" | "Sverige" | "Danmark";
+  country: "Norge" | "Sverige" | "Danmark" | "Finland";
   bedrooms: number;
   beds: number;
   bathrooms: number;
@@ -27,6 +27,7 @@ export interface Property {
   amenities: string[];
   checkInTime: string;
   checkOutTime: string;
+  /** Type lås slik verten har oppgitt den. Tom = ukjent (skjules i UI). */
   lockType: string;
   description: string;
   /** Standardenhet (units.id) i databasen. Demo: samme som id. */
@@ -78,6 +79,8 @@ export interface Booking {
   currency?: string;
   /** Forespørsel som holder datoene (venter på betaling). DB: status pending. */
   hold?: boolean;
+  /** Hvorfor bookingen ble avbestilt (bookings.cancellation_reason). */
+  cancelReason?: string;
 }
 
 export interface Guest {
@@ -93,6 +96,8 @@ export interface Guest {
   totalSpent: number;
   tags: string[];
   rating?: number;
+  /** Satt når gjesten er anonymisert (GDPR-sletting). */
+  anonymizedAt?: Date | null;
 }
 
 export interface Message {

@@ -61,6 +61,37 @@ describe("/api/ai tilgang", () => {
     expect(generated).toHaveLength(0);
   });
 
+  it("slettede meldinger gir ikke AI-forslag og sendes aldri til AI-en", async () => {
+    state.caller = demo();
+    const res = await post({ task: "reply", input: { message: " [Slettet] " } });
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ code: "message_erased" });
+    expect(generated).toHaveLength(0);
+    // Slettede meldinger i historikken tas ut før AI-en får samtalen.
+    state.caller = demo();
+    const ok = await post({ task: "reply", input: { message: "Når er innsjekk?", history: [{ body: "[Slettet]" }, "[Slettet]", { body: "Vi kommer fredag" }] } });
+    expect(ok.status).toBe(200);
+    const sent = JSON.stringify(generated[0].messages);
+    expect(sent).not.toContain("[Slettet]");
+    expect(sent).toContain("Vi kommer fredag");
+    // Sammendrag av en samtale der alt er slettet: ingenting å oppsummere.
+    state.caller = demo();
+    const sum = await post({ task: "summary", input: { messages: [{ body: "[Slettet]" }, { text: "[Slettet]" }] } });
+    expect(sum.status).toBe(422);
+    expect(generated).toHaveLength(1);
+  });
+
+  it("prisoppgaven får bare egne data: ingen markedstall eller arrangementer", async () => {
+    state.caller = demo();
+    const res = await post({ task: "pricing", input: { currentRate: 1500, compsAvg: 1800, events: ["Festival"], occupancyNext30: 0.6 } });
+    expect(res.status).toBe(200);
+    const call = generated[0];
+    expect(call.system).not.toMatch(/compsAvg|sammenlignbare|festival/i);
+    expect(call.system).toMatch(/Du har ikke markedsdata/);
+    const sent = JSON.stringify(call.messages);
+    expect(sent).not.toMatch(/compsAvg|Festival/);
+  });
+
   it("avviser ukjent oppgave og ugyldig input", async () => {
     state.caller = demo();
     expect((await post({ task: "finnes-ikke", input: {} })).status).toBe(400);

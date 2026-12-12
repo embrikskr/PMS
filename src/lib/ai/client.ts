@@ -38,6 +38,20 @@ export class AiRefusalError extends Error {
   }
 }
 
+/** Teksten som står igjen i en melding etter at gjestens data er slettet (samme som i datalaget). */
+export const ERASED_MESSAGE_TEXT = "[Slettet]";
+
+export function isErasedText(v: unknown): boolean {
+  return typeof v === "string" && v.trim() === ERASED_MESSAGE_TEXT;
+}
+
+/** Meldingen er slettet/anonymisert: det finnes ikke noe å lage forslag til, og AI kalles ikke. */
+export class AiErasedMessageError extends Error {
+  constructor() {
+    super("Meldingen er slettet. Det lages ikke AI-forslag til slettede meldinger.");
+  }
+}
+
 /** Månedens AI-kvote (eller demo-grensen) er brukt opp. */
 export class AiQuotaError extends Error {
   constructor(

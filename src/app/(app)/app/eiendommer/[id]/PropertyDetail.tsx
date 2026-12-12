@@ -26,7 +26,7 @@ import { archivePropertyAction, updatePropertyAction } from "../../actions";
 type Tab = "oversikt" | "detaljer" | "priser" | "bilder" | "kanaler";
 
 const TYPES: PropertyType[] = ["Hytte", "Leilighet", "Hus", "Rorbu", "Lodge"];
-const COUNTRIES: Property["country"][] = ["Norge", "Sverige", "Danmark"];
+const COUNTRIES: Property["country"][] = ["Norge", "Sverige", "Danmark", "Finland"];
 const STATUS_LABEL: Record<Property["status"], string> = { aktiv: "Aktiv", pause: "Pauset", utkast: "Utkast" };
 const STATUS_TONE: Record<Property["status"], "green" | "amber" | "neutral"> = { aktiv: "green", pause: "amber", utkast: "neutral" };
 const AMENITY_SUGGESTIONS = ["Wifi", "Parkering", "Kjøkken", "Oppvaskmaskin", "Vaskemaskin", "Peis", "Badstue", "Badestamp", "Elbillader", "Sengetøy inkludert", "Barneseng", "Kjæledyr tillatt"];
@@ -325,9 +325,12 @@ function DetailsForm({ p, canEdit }: { p: Property; canEdit: boolean }) {
                 <Button type="button" size="sm" disabled={ai.loading} onClick={() => ai.run({ property: { ...p, name: f.name, description: f.description, amenities: f.amenities }, language: "nb", tone: "varm", channel: "direct" })}>
                   {ai.loading ? "Skriver …" : "Foreslå tekst"}
                 </Button>
-                {ai.result && (
+                {ai.result?.source === "unavailable" && (
+                  <p className="mt-2 text-sm text-rose-700" role="alert">{ai.result.error ?? "Fikk ikke laget et forslag. Prøv igjen."}</p>
+                )}
+                {ai.result && ai.result.source !== "unavailable" && (
                   <div className="mt-3 rounded-2xl bg-sand-50 p-4 ring-1 ring-sand-200">
-                    <p className="text-xs font-medium text-muted">{ai.result.source === "ai" ? "Forslag fra Los" : "Eksempeltekst (AI er ikke koblet til)"}</p>
+                    <p className="text-xs font-medium text-muted">{ai.result.source === "ai" ? "Forslag fra Los" : "Eksempel (AI er ikke koblet til)"}</p>
                     <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{ai.result.text}</p>
                     <div className="mt-3 flex gap-2">
                       <Button type="button" size="sm" variant="primary" onClick={() => { set("description", ai.result!.text); ai.setResult(null); }}>Bruk teksten</Button>

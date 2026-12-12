@@ -25,14 +25,16 @@ export function CommandPalette({ open, onClose, allowedHrefs }: { open: boolean;
       .filter((n) => !s || (a.nav[n.href] ?? n.label).toLowerCase().includes(s))
       .map((n) => ({ id: n.href, label: a.nav[n.href] ?? n.label, sub: "Side", href: n.href, icon: <n.icon className="h-4 w-4" /> }));
     if (!s) return pages.slice(0, 8);
-    const props: Hit[] = properties
+    // Begrensede roller søker bare i sidene de har tilgang til.
+    const allowed = (href: string) => !allowedHrefs || allowedHrefs.includes(href);
+    const props: Hit[] = (allowed("/app/eiendommer") ? properties : [])
       .filter((p) => (p.name + p.city).toLowerCase().includes(s))
       .map((p) => ({ id: p.id, label: p.name, sub: p.city, href: `/app/eiendommer/${p.id}`, icon: <Home className="h-4 w-4" /> }));
-    const gs: Hit[] = guests
+    const gs: Hit[] = (allowed("/app/gjester") ? guests : [])
       .filter((g) => g.name.toLowerCase().includes(s))
       .slice(0, 5)
       .map((g) => ({ id: g.id, label: g.name, sub: `${g.flag} ${g.country}`, href: `/app/gjester?g=${g.id}`, icon: <User className="h-4 w-4" /> }));
-    const bs: Hit[] = bookings
+    const bs: Hit[] = (allowed("/app/bookinger") ? bookings : [])
       .filter((b) => b.code.toLowerCase().includes(s) || guestFor(b).name.toLowerCase().includes(s))
       .slice(0, 5)
       .map((b) => ({
@@ -47,7 +49,7 @@ export function CommandPalette({ open, onClose, allowedHrefs }: { open: boolean;
       ...props,
       ...bs,
       ...gs,
-      { id: "ai", label: `Spør Fjordly AI: «${q}»`, sub: "AI", icon: <Sparkles className="h-4 w-4" />, ai: q },
+      ...(allowed("/app/ai") ? [{ id: "ai", label: `Spør Fjordly AI: «${q}»`, sub: "AI", icon: <Sparkles className="h-4 w-4" />, ai: q }] : []),
     ];
   }, [q, properties, bookings, guests, guestFor, getProperty, a, allowedHrefs]);
 

@@ -173,6 +173,8 @@ sender `CRON_SECRET` som Bearer-token av seg selv når variabelen er satt.
 { "crons": [{ "path": "/api/channels/sync", "schedule": "*/10 * * * *" }] }
 ```
 
+Alle cron-jobbene i appen samlet (én SQL-snutt): se `docs/drift.md`.
+
 ### Reserve: «lat» synk
 
 `syncIfStale(orgId)` (fra `src/lib/channels`) starter en synk i bakgrunnen
@@ -214,3 +216,7 @@ testet mot staging. Test dette før kunder kobles på.
 heldager, tidssoner), eksport, SSRF-vern og transport, synkmotor (idempotent
 import, endring, fjerning), konflikter, varsler (én gang), demomodus, ARI,
 Channex-klient og webhook.
+
+## Sperrede dager og slettede gjester
+
+Dager verten har sperret manuelt i kalenderen (`unit_calendar.closed`) eksporteres som opptatte perioder i iCal-lenken og sendes som ikke ledige til Channex, sammen med bookingene. Sperringer som er importert fra en kanal lagres som opphold med kanalen på og utelates fra den samme kanalens eksport, så de kommer aldri i retur. Er gjesten på en booking anonymisert (`guests.anonymized_at`), fyller ikke kanalsynken navn, e-post, notat eller rådata inn igjen.

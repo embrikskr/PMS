@@ -43,8 +43,6 @@ export const appFi: AppMessages = {
     closeMenu: "Sulje valikko",
     properties: (n) => pl(n, "kohde", "kohdetta"),
     demo: "Esittelydata",
-    aiSavedTitle: "Tekoäly säästi sinulta 14 h",
-    aiSavedText: "tässä kuussa 212 vierasvastauksella ja 38 hinnanmuutoksella.",
     new: "Uusi",
   },
   pageText: {
@@ -146,7 +144,6 @@ export const appFi: AppMessages = {
     checkInsToday: "Saapuu tänään",
     checkOutsToday: "Lähtee tänään",
     inHouseToday: "Paikalla tänään",
-    weather: "Trysil: −9° ja 25 cm uutta lunta yöllä · Tromssa: revontuli-indeksi 5/9",
     sections: {
       ops: "Päivän toiminta",
       kpis: "Tunnusluvut",
@@ -231,10 +228,8 @@ export const appFi: AppMessages = {
       hint: "Ei kiireellistä, mutta voi tuoda lisää tuloja",
       hide: "Piilota viikoksi",
       gapsTitle: (n) => `Täytä ${n} vapaata väliä`,
-      gapsText: (list) => `${list}. Tekoäly ehdottaa 15 % alempaa hintaa lyhyille väleille.`,
       gapsCta: "Katso hintaehdotukset",
       directTitle: (pct) => `Vain ${pct} % varaa suoraan`,
-      directText: "Anna aiemmille vieraille 10 % alennus omalla varaussivullasi. Säästät noin 15 % provisiota per varaus.",
       directCta: "Luo alennus",
       upsellTitle: "Myy aikainen sisäänkirjautuminen ja myöhäinen lähtö",
       upsellText: "Vieraat kysyvät tätä usein. Lisää se vierasoppaaseen kiinteällä hinnalla, niin he maksavat kortilla.",
@@ -251,8 +246,6 @@ export const appFi: AppMessages = {
       mix: "Kanavajakauma",
       mixSub: "Osuus varaustuloista, ±60 päivää",
       bookings: "varausta",
-      tipLabel: "Vinkki:",
-      tip: "Suoravaraukset säästävät keskimäärin 15 % provisioissa. Ota käyttöön ”Tervetuloa takaisin” -alennus kanta-asiakkaille.",
     },
     occupancy: {
       legend: "Vihreä = varattu · Keltainen = tekoälyllä on hintaehdotus välille",
@@ -260,7 +253,6 @@ export const appFi: AppMessages = {
       free: "Vapaa",
     },
     reviews: {
-      subtitle: "Keskiarvo 4,9 · yhteensä 1 222 arvostelua",
       all: "Kaikki",
       replyAi: "Vastaa tekoälyllä",
       prompt: (name) => `Kirjoita vastaus arvosteluun, jonka kirjoitti ${name}`,

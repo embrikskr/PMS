@@ -8,7 +8,9 @@ import type { GuestLang } from "@/lib/guest-lang";
 import { reportError } from "@/lib/observability";
 import { describePolicy, type CancellationPolicyId } from "@/lib/payments/policies";
 import { getCancellationPolicy } from "@/lib/payments/policy-store";
+import { describeProtection, getDamageProtection, type DamageProtection } from "@/lib/payments/protection";
 import { buildQuote, createPaymentRequest, expireStaleHolds } from "@/lib/payments/service";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { addDaysIso, eachNight, isIsoDate, nightsBetween, todayIso } from "./dates";
 import { getHoldStore, HOLD_MINUTES } from "./hold-store";
 import { releaseExpiredHolds, withListingLock } from "./holds";
@@ -38,8 +40,10 @@ export interface DirectQuote {
   nights: number;
   nightly: { date: string; price: number }[];
   quote: StayQuote | null;
-  /** Prislinjene quote er regnet fra (før mva og besøksbidrag). */
+  /** Prislinjene quote er regnet fra (før mva og besøksbidrag), inkl. skadegebyr/depositum. */
   lines: StayLineInput[];
+  /** Vertens skadedekning (skadegebyr eller depositum) som gjaldt da prisen ble regnet. */
+  protection: DamageProtection | null;
 }
 
 /** Bookingflyten virker bare for organisasjoner med publisert nettside. */
@@ -48,9 +52,10 @@ export async function sitePublished(slug: string): Promise<boolean> {
     const { isSitePublished } = await import("@/lib/site");
     return await isSitePublished(slug);
   } catch (err) {
-    // Nettsidemodulen svarte ikke: heller åpen bookingside enn at alle bookinger stopper.
     await reportError(err, { area: "booking", step: "site-published" });
-    return true;
+    // Lukket ved feil når databasen er satt opp: en upublisert konto skal aldri kunne bookes fordi
+    // oppslaget feilet. Bare demo (ingen database) holdes åpen.
+    return !isSupabaseConfigured;
   }
 }
 
@@ -78,7 +83,7 @@ export async function quoteDirect(slug: string, listingId: string, checkIn: stri
 
 async function quoteLoaded(site: BookingSite, listing: Listing, checkIn: string, checkOut: string, guests: number, lang: GuestLang): Promise<DirectQuote> {
   const t = bt(lang);
-  const fail = (reason: string, nights = 0): DirectQuote => ({ available: false, reason, nights, nightly: [], quote: null, lines: [] });
+  const fail = (reason: string, nights = 0): DirectQuote => ({ available: false, reason, nights, nightly: [], quote: null, lines: [], protection: null });
   if (!isIsoDate(checkIn) || !isIsoDate(checkOut)) return fail(t.errPickDates);
   const nights = nightsBetween(checkIn, checkOut);
   if (checkIn < todayIso()) return fail(t.errPast);
@@ -100,16 +105,19 @@ async function quoteLoaded(site: BookingSite, listing: Listing, checkIn: string,
 
   const accommodation = nightly.reduce((s, n) => s + n.price, 0);
   const avg = Math.round(accommodation / nights);
-  const lines = [
+  // Skadegebyr (inngår i totalen) eller depositum (reserveres på kortet nær innsjekk, utenfor totalen).
+  const protection = await getDamageProtection(site.organizationId, listing.propertyId, lang);
+  const lines: StayLineInput[] = [
     {
       kind: "accommodation" as const,
       description: t.nightsTimes(nights, fmtMoney(avg, listing.currency, lang)),
       amount: accommodation,
     },
     ...(listing.cleaningFee > 0 ? [{ kind: "cleaning" as const, description: t.cleaning, amount: listing.cleaningFee }] : []),
+    ...protection.lines,
   ];
   const quote = await buildQuote(site.organizationId, listing.propertyId, taxOverrides(listing), checkIn, nights, lines);
-  return { available: true, reason: null, nights, nightly, quote, lines };
+  return { available: true, reason: null, nights, nightly, quote, lines, protection };
 }
 
 function taxOverrides(l: Listing) {
@@ -119,16 +127,25 @@ function taxOverrides(l: Listing) {
 export interface CheckoutTerms {
   policy: { id: CancellationPolicyId; lines: string[] };
   houseRules: string[];
+  /** Forklaring av skadegebyr eller depositum på gjestens språk. Tom når verten ikke bruker det. */
+  protection: string[];
   /** Vertens vilkår, på gjestens språk. */
   termsUrl: string;
   holdMinutes: number;
 }
 
 /** Det gjesten må se før betaling: avbestillingsregel, husregler og lenke til vilkårene. */
-export async function checkoutTerms(site: Pick<BookingSite, "organizationId" | "slug">, listing: Pick<Listing, "propertyId" | "houseRules">, lang: GuestLang): Promise<CheckoutTerms> {
-  const policy = await getCancellationPolicy(site.organizationId, listing.propertyId);
+export async function checkoutTerms(site: Pick<BookingSite, "organizationId" | "slug">, listing: Pick<Listing, "propertyId" | "houseRules" | "currency">, lang: GuestLang): Promise<CheckoutTerms> {
+  const [policy, prot] = await Promise.all([
+    getCancellationPolicy(site.organizationId, listing.propertyId),
+    getDamageProtection(site.organizationId, listing.propertyId, lang).catch(async (err) => {
+      await reportError(err, { area: "booking", step: "damage-protection" });
+      return null;
+    }),
+  ]);
   return {
     policy: { id: policy.id, lines: describePolicy(policy, lang) },
+    protection: prot ? describeProtection(prot, lang, listing.currency) : [],
     houseRules: (listing.houseRules ?? "").split(/\r?\n/).map((l) => l.replace(/^[-•*]\s*/, "").trim()).filter(Boolean),
     termsUrl: `/book/${encodeURIComponent(site.slug)}/vilkar?lang=${lang}`,
     holdMinutes: HOLD_MINUTES,
@@ -284,6 +301,10 @@ export async function reserve(input: ReserveInput): Promise<ReserveResult> {
         description: `${listing.name}, ${t.nights(q.nights)} (${booking.code})`,
         expiresInHours: HOLD_MINUTES / 60,
         taxOverrides: taxOverrides(listing),
+        damageProtection: q.protection,
+        guestLang: lang,
+        // Bookingbekreftelsen inneholder betalt beløp: gjesten skal ikke få to e-poster.
+        sendReceipt: false,
       });
       if (payment.amount !== q.quote.grossTotal) {
         // Skal aldri skje: samme beregning to ganger. Vi avbryter heller enn å ta feil beløp.

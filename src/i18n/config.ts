@@ -1,10 +1,12 @@
 /**
  * Språkoppsett for hele appen (nettsiden og /app).
  *
- * Språket lagres i en informasjonskapsel (LOCALE_COOKIE), ikke i URL-en.
+ * Nettsiden: språket står i adressen (norsk uten prefiks, ellers /sv, /da, /fi, /en), se ./routing.ts
+ * og src/middleware.ts. Dashbordet: språket lagres i en informasjonskapsel (LOCALE_COOKIE).
  * Serverkomponenter: `const { locale, t } = await getI18n()` fra "@/i18n/server".
  * Klientkomponenter: `const { locale, t } = useI18n()` fra "@/i18n/client"
  * (krever <I18nProvider> lenger opp, se src/app/(marketing)/layout.tsx).
+ * Lenker på nettsiden: <LocalLink> fra "@/components/marketing/LocalLink" beholder språkprefikset.
  * Tekstene ligger i src/i18n/messages/<språk>.ts. nb.ts er fasiten for formen;
  * de andre filene må ha nøyaktig samme nøkler (TypeScript sjekker det).
  * Ny seksjon for dashboardet: legg til f.eks. `app: { ... }` i alle fem filene.

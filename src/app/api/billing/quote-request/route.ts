@@ -1,4 +1,4 @@
-import { requireOrganizationId } from "@/lib/payments/auth";
+import { ORG_ADMIN_ROLES, requireOrganizationId } from "@/lib/payments/auth";
 import { handleError, json, readJson } from "@/lib/payments/http";
 import { requestQuote } from "@/lib/billing/offers";
 import { internalInbox, sendEmail } from "@/lib/email";
@@ -7,7 +7,7 @@ import { appUrl } from "@/lib/payments/config";
 /** Kunden ber om tilbud (for mer enn 3 enheter). */
 export async function POST(req: Request) {
   try {
-    const organizationId = await requireOrganizationId({ write: true });
+    const organizationId = await requireOrganizationId({ write: true, roles: ORG_ADMIN_ROLES });
     const b = await readJson<{ units: number; contactName: string; email: string; phone?: string; message?: string }>(req);
     const q = await requestQuote({
       organizationId,

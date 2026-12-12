@@ -15,7 +15,7 @@ export function useI18n(): { locale: Locale; t: Messages } {
   return { locale, t: messages[locale] };
 }
 
-/** Lagrer språkvalget i ett år. Kall router.refresh() etterpå. */
+/** Lagrer språkvalget i ett år (brukes av dashbordet; nettsiden har språket i adressen). */
 export function saveLocale(locale: Locale) {
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
 }

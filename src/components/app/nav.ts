@@ -93,7 +93,7 @@ export const allNav = [...navGroups.flatMap((g) => g.items), ...bottomNav];
 
 /**
  * Menyen filtrert på hvilke lenker brukeren får se. allowedHrefs udefinert = alt vises.
- * KOBLING: koordinatoren sender inn resultatet av visibleNav(role, hrefs) fra src/lib/permissions.ts.
+ * Layouten sender inn resultatet av visibleNav(role, hrefs) fra src/lib/permissions.ts.
  */
 export function filterNav(allowedHrefs?: readonly string[]) {
   const ok = (i: NavItem) => !allowedHrefs || allowedHrefs.includes(i.href);

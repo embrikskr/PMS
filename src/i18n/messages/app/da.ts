@@ -43,8 +43,6 @@ export const appDa: AppMessages = {
     closeMenu: "Luk menu",
     properties: (n) => pl(n, "ejendom", "ejendomme"),
     demo: "Demodata",
-    aiSavedTitle: "AI har sparet dig 14 t",
-    aiSavedText: "denne måned på 212 gæstesvar og 38 prisjusteringer.",
     new: "Ny",
   },
   pageText: {
@@ -146,7 +144,6 @@ export const appDa: AppMessages = {
     checkInsToday: "Indtjekninger i dag",
     checkOutsToday: "Udtjekninger i dag",
     inHouseToday: "Gæster på stedet i dag",
-    weather: "Trysil: −9° og 25 cm nysne i nat · Tromsø: nordlysindeks 5/9",
     sections: {
       ops: "Dagens drift",
       kpis: "Nøgletal",
@@ -231,10 +228,8 @@ export const appDa: AppMessages = {
       hint: "Intet der haster, men det kan give flere indtægter",
       hide: "Skjul i en uge",
       gapsTitle: (n) => `Fyld ${n} ledige huller`,
-      gapsText: (list) => `${list}. AI foreslår 15 % lavere pris på korte huller.`,
       gapsCta: "Se prisforslag",
       directTitle: (pct) => `Kun ${pct} % booker direkte`,
-      directText: "Giv tidligere gæster 10 % rabat på din egen bookingside. Du sparer omkring 15 % i provision pr. booking.",
       directCta: "Opret rabat",
       upsellTitle: "Sælg tidlig indtjekning og sen udtjekning",
       upsellText: "Gæster spørger ofte om det. Læg det i gæsteguiden til fast pris, så betaler de med kort.",
@@ -251,8 +246,6 @@ export const appDa: AppMessages = {
       mix: "Kanalmiks",
       mixSub: "Andel af bookingindtægter, ±60 dage",
       bookings: "bookinger",
-      tipLabel: "Tip:",
-      tip: "Direkte bookinger sparer dig i gennemsnit 15 % i provision. Slå rabatten »Velkommen tilbage« til for stamgæster.",
     },
     occupancy: {
       legend: "Grøn = booket · Gul = AI har prisforslag til hullet",
@@ -260,7 +253,6 @@ export const appDa: AppMessages = {
       free: "Ledig",
     },
     reviews: {
-      subtitle: "Gennemsnit 4,9 · 1.222 anmeldelser i alt",
       all: "Alle",
       replyAi: "Svar med AI",
       prompt: (name) => `Skriv et svar på anmeldelsen fra ${name}`,

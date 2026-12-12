@@ -4,7 +4,7 @@ import { Check, Loader2 } from "lucide-react";
 import clsx from "clsx";
 import { Btn, Panel, Pill } from "@/components/payments/ui";
 import { formatMoney } from "@/lib/billing/money";
-import { SELF_SERVE_MAX_UNITS, planPrice, type Plan } from "@/lib/billing/plans";
+import { SELF_SERVE_MAX_UNITS, planIsMissing, planPrice, type Plan } from "@/lib/billing/plans";
 import type { Subscription } from "@/lib/payments/types";
 import { QuoteForm } from "./QuoteForm";
 
@@ -33,7 +33,8 @@ export function PlanPicker({
   const big = billable > SELF_SERVE_MAX_UNITS;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const live = subscription.status === "active" || subscription.status === "past_due" || subscription.status === "trialing";
+  // Det finnes ingen prøveperiode: «trialing» teller bare når Stripe faktisk har et abonnement.
+  const live = !planIsMissing(subscription.plan) && (subscription.status === "active" || subscription.status === "past_due" || (subscription.status === "trialing" && Boolean(subscription.stripeSubscriptionId)));
 
   async function post(url: string, body?: unknown) {
     const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }).catch(() => null);

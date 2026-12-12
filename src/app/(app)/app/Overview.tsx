@@ -98,11 +98,11 @@ export interface ExtraAttention {
 
 /** Tekster som mangler i de felles tekstfilene. Bare det vi faktisk vet: ingen anslag i kroner eller prosent. */
 const EXTRA = {
-  nb: { gaps: (list: string) => `${list}.`, direct: "Bookinger på din egen bookingside går utenom kanalenes provisjon.", reviews: (avg: string, n: number) => `Snitt ${avg} · ${n} ${n === 1 ? "anmeldelse" : "anmeldelser"}`, noRevenue: "Ingen inntekter å vise ennå. Grafen fylles når bookingene kommer inn.", noBookings: "Ingen bookinger i perioden.", occupancyLegend: "Farge = booket (kanal) · Gult = kort hull mellom bookinger" },
-  sv: { gaps: (list: string) => `${list}.`, direct: "Bokningar på din egen bokningssida går utanför kanalernas provision.", reviews: (avg: string, n: number) => `Snitt ${avg} · ${n} ${n === 1 ? "omdöme" : "omdömen"}`, noRevenue: "Inga intäkter att visa ännu. Grafen fylls när bokningarna kommer in.", noBookings: "Inga bokningar under perioden.", occupancyLegend: "Färg = bokat (kanal) · Gult = kort lucka mellan bokningar" },
-  da: { gaps: (list: string) => `${list}.`, direct: "Bookinger på din egen bookingside går uden om kanalernes provision.", reviews: (avg: string, n: number) => `Snit ${avg} · ${n} ${n === 1 ? "anmeldelse" : "anmeldelser"}`, noRevenue: "Ingen indtægter at vise endnu. Grafen fyldes, når bookingerne kommer ind.", noBookings: "Ingen bookinger i perioden.", occupancyLegend: "Farve = booket (kanal) · Gult = kort hul mellem bookinger" },
-  fi: { gaps: (list: string) => `${list}.`, direct: "Oman varaussivun varauksista ei mene kanavien provisiota.", reviews: (avg: string, n: number) => `Keskiarvo ${avg} · ${n} ${n === 1 ? "arvostelu" : "arvostelua"}`, noRevenue: "Ei vielä tuloja näytettäväksi. Kaavio täyttyy, kun varauksia tulee.", noBookings: "Ei varauksia jaksolla.", occupancyLegend: "Väri = varattu (kanava) · Keltainen = lyhyt aukko varausten välissä" },
-  en: { gaps: (list: string) => `${list}.`, direct: "Bookings on your own booking site avoid channel commission.", reviews: (avg: string, n: number) => `Average ${avg} · ${n} ${n === 1 ? "review" : "reviews"}`, noRevenue: "No revenue to show yet. The chart fills in as bookings arrive.", noBookings: "No bookings in the period.", occupancyLegend: "Colour = booked (channel) · Yellow = short gap between bookings" },
+  nb: { facts: "Dagens tall", updated: "Sist oppdatert", gaps: (list: string) => `${list}.`, direct: "Bookinger på din egen bookingside går utenom kanalenes provisjon.", reviews: (avg: string, n: number) => `Snitt ${avg} · ${n} ${n === 1 ? "anmeldelse" : "anmeldelser"}`, noRevenue: "Ingen inntekter å vise ennå. Grafen fylles når bookingene kommer inn.", noBookings: "Ingen bookinger i perioden.", occupancyLegend: "Farge = booket (kanal) · Gult = kort hull mellom bookinger" },
+  sv: { facts: "Dagens siffror", updated: "Senast uppdaterad", gaps: (list: string) => `${list}.`, direct: "Bokningar på din egen bokningssida går utanför kanalernas provision.", reviews: (avg: string, n: number) => `Snitt ${avg} · ${n} ${n === 1 ? "omdöme" : "omdömen"}`, noRevenue: "Inga intäkter att visa ännu. Grafen fylls när bokningarna kommer in.", noBookings: "Inga bokningar under perioden.", occupancyLegend: "Färg = bokat (kanal) · Gult = kort lucka mellan bokningar" },
+  da: { facts: "Dagens tal", updated: "Sidst opdateret", gaps: (list: string) => `${list}.`, direct: "Bookinger på din egen bookingside går uden om kanalernes provision.", reviews: (avg: string, n: number) => `Snit ${avg} · ${n} ${n === 1 ? "anmeldelse" : "anmeldelser"}`, noRevenue: "Ingen indtægter at vise endnu. Grafen fyldes, når bookingerne kommer ind.", noBookings: "Ingen bookinger i perioden.", occupancyLegend: "Farve = booket (kanal) · Gult = kort hul mellem bookinger" },
+  fi: { facts: "Päivän luvut", updated: "Päivitetty viimeksi", gaps: (list: string) => `${list}.`, direct: "Oman varaussivun varauksista ei mene kanavien provisiota.", reviews: (avg: string, n: number) => `Keskiarvo ${avg} · ${n} ${n === 1 ? "arvostelu" : "arvostelua"}`, noRevenue: "Ei vielä tuloja näytettäväksi. Kaavio täyttyy, kun varauksia tulee.", noBookings: "Ei varauksia jaksolla.", occupancyLegend: "Väri = varattu (kanava) · Keltainen = lyhyt aukko varausten välissä" },
+  en: { facts: "Today's numbers", updated: "Last updated", gaps: (list: string) => `${list}.`, direct: "Bookings on your own booking site avoid channel commission.", reviews: (avg: string, n: number) => `Average ${avg} · ${n} ${n === 1 ? "review" : "reviews"}`, noRevenue: "No revenue to show yet. The chart fills in as bookings arrive.", noBookings: "No bookings in the period.", occupancyLegend: "Colour = booked (channel) · Yellow = short gap between bookings" },
 } as const;
 function useExtra() {
   const { locale } = useAppT();
@@ -110,10 +110,10 @@ function useExtra() {
 }
 
 /**
- * Oversikten. KOBLING (koordinator, se page.tsx):
- *  - extraAttention: åpne dobbeltbookinger (listOpenConflicts) og mislykket synk fra kanallaget.
- *  - onboarding: <OnboardingChecklist /> fra dashbord-agenten. Vises øverst, og i stedet for
- *    de innebygde stegene når organisasjonen ikke har eiendommer.
+ * Oversikten. page.tsx (server) sender inn:
+ *  - extraAttention: åpne dobbeltbookinger fra kanallaget og åpne avvik fra renholdet.
+ *  - onboarding: «Kom i gang»-sjekklisten. Vises øverst (skjuler seg selv når alt er gjort), og i
+ *    stedet for de innebygde stegene når organisasjonen ikke har eiendommer.
  */
 export function Overview({ extraAttention = [], onboarding }: { extraAttention?: ExtraAttention[]; onboarding?: React.ReactNode }) {
   const o = useAppT().a.overview;
@@ -322,6 +322,7 @@ function Hero({ onCustomize }: { onCustomize: () => void }) {
   const o = useAppT().a.overview;
   const { user, arrivalsOn, departuresOn, staysOn, conversations, tasks, today, kpis, gaps } = useData();
   const brief = useAi("brief");
+  const x = useExtra();
   const arrivals = arrivalsOn(today);
   const departures = departuresOn(today);
   const inHouse = staysOn(today).filter((b) => !arrivals.includes(b));
@@ -354,7 +355,13 @@ function Hero({ onCustomize }: { onCustomize: () => void }) {
   ]
     .filter(Boolean)
     .join(" ");
-  const briefText = brief.result?.source === "ai" ? brief.result.text : facts;
+  const fromAi = brief.result?.source === "ai";
+  const briefText = fromAi ? brief.result!.text : facts;
+  // Når briefen ble skrevet (lagres per dag på serveren). Vises bare for ekte AI-svar.
+  const generatedAt = fromAi && typeof brief.result?.data?.generatedAt === "string" ? new Date(brief.result.data.generatedAt) : null;
+  const updated = generatedAt && !Number.isNaN(generatedAt.getTime()) ? d(generatedAt, differenceInCalendarDays(generatedAt, today) === 0 ? "HH:mm" : "d. MMM HH:mm") : null;
+  // Ekte feil (ikke «AI er ikke satt opp») sies rett ut; tallene under er uansett riktige.
+  const briefError = brief.result?.source === "unavailable" && brief.result.code !== "ai_not_configured" ? brief.result.error : null;
 
   return (
     <div className="relative overflow-hidden rounded-3xl bg-fjord-900 text-white">
@@ -375,7 +382,7 @@ function Hero({ onCustomize }: { onCustomize: () => void }) {
           </h1>
           <div className="mt-5 max-w-xl rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur">
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-fjord-200">
-              <Sparkles className="h-3.5 w-3.5" /> {o.brief}
+              {fromAi ? <><Sparkles className="h-3.5 w-3.5" /> {o.brief}</> : x.facts}
               <button onClick={() => brief.run(input)} className="ml-auto rounded-md p-1 text-white/60 hover:bg-white/10 hover:text-white" aria-label={o.refresh}>
                 <RefreshCw className={clsx("h-3.5 w-3.5", brief.loading && "animate-spin")} />
               </button>
@@ -389,6 +396,8 @@ function Hero({ onCustomize }: { onCustomize: () => void }) {
             ) : (
               <p className="text-[15px] leading-relaxed text-white/90">{briefText}</p>
             )}
+            {updated && <p className="mt-2 text-xs text-white/60" suppressHydrationWarning>{x.updated} {updated}</p>}
+            {briefError && <p className="mt-2 text-xs text-white/70" role="status">{briefError}</p>}
             <div className="mt-3 flex flex-wrap gap-2">
               {input.unread > 0 && (
                 <Link href="/app/innboks">

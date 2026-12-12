@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { getRepo } from "@/lib/data";
 import { toDay } from "@/lib/data/dates";
 import { reportError } from "@/lib/observability";
+import { requirePermission } from "@/lib/auth";
 import { planBulk, validateBulk, type BulkAction, type BulkSelection } from "./bulk";
 
 export type BulkResult = { ok: true; applied: number; skippedBooked: number } | { ok: false; error: string };
@@ -29,6 +30,9 @@ export async function bulkCalendarAction(selection: BulkSelection, action: BulkA
     }
     const invalid = validateBulk(selection, action);
     if (invalid) return { ok: false, error: invalid };
+
+    // Stenge og åpne kan alle som kan endre bookinger. Pris, minimum netter og nullstilling er prisstyring.
+    await requirePermission(action.type === "block" || action.type === "open" ? "bookings.write" : "pricing.manage");
 
     const repo = await getRepo();
     const from = toDay(selection.from);

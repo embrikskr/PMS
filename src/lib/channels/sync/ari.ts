@@ -70,3 +70,25 @@ export function buildRestrictions(
   }
   return out;
 }
+
+/**
+ * Dager verten har sperret manuelt i kalenderen (unit_calendar.closed), slått sammen til
+ * sammenhengende perioder som «opptatt». Dager som allerede dekkes av et opphold tas ikke med.
+ * Sperringer importert fra en kanal lagres som opphold (kind "block") med kanalen på, ikke som
+ * closed-dager, så disse periodene kan aldri være et ekko av kanalens egen kalender.
+ */
+export function closedBlocks(unitId: string, days: CalendarDay[], stays: StayRecord[] = []): StayRecord[] {
+  const busy = new Set<ISODate>();
+  for (const s of stays) {
+    if (s.unitId !== unitId) continue;
+    for (let d = s.checkIn; d < s.checkOut; d = addDays(d, 1)) busy.add(d);
+  }
+  const closed = [...new Set(days.filter((d) => d.closed && !busy.has(d.date)).map((d) => d.date))].sort();
+  const out: StayRecord[] = [];
+  for (const d of closed) {
+    const last = out[out.length - 1];
+    if (last && last.checkOut === d) last.checkOut = addDays(d, 1);
+    else out.push({ id: `sperret-${unitId}-${d}`, unitId, checkIn: d, checkOut: addDays(d, 1), status: "confirmed", kind: "block", channel: "direct", externalRef: null, source: "manual" });
+  }
+  return out;
+}

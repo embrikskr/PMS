@@ -2,7 +2,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { systemCaller, type AiCaller } from "@/lib/ai/auth";
-import { isAiConfigured } from "@/lib/ai/client";
+import { AiQuotaError, isAiConfigured } from "@/lib/ai/client";
 import { aiAdjustPrices } from "./ai";
 import { addDaysISO, toISO, type ISODate } from "./dates";
 import { occupancy, priceNights, type PricedNight } from "./engine";
@@ -138,6 +138,8 @@ export type PricingRun = {
   occupancyPct: number;
   summary: string | null;
   aiUsed: boolean;
+  /** Hvorfor AI ikke ble brukt selv om det var ønsket (f.eks. månedskvoten er brukt opp). */
+  aiNote?: string | null;
   suggestions: (PricedNight & { changed: boolean })[];
 };
 
@@ -235,6 +237,7 @@ export async function runPricing(
   let summary: string | null = null;
   const wantAi = (opts.useAi ?? settings.useAi) && isAiConfigured();
   let aiUsed = false;
+  let aiNote: string | null = null;
   if (wantAi && nights.length) {
     try {
       const res = await aiAdjustPrices(
@@ -266,8 +269,9 @@ export async function runPricing(
       summary = res.summary || null;
       aiUsed = true;
     } catch (err) {
-      // Regelprisene står seg alene hvis AI feiler.
-      console.error("[pricing] AI-justering feilet, bruker regelpriser", err);
+      // Regelprisene står seg alene hvis AI feiler. Er kvoten brukt opp, sier vi det i svaret (aiNote).
+      if (err instanceof AiQuotaError) aiNote = err.message;
+      else console.error("[pricing] AI-justering feilet, bruker regelpriser", err);
     }
   }
 
@@ -302,7 +306,7 @@ export async function runPricing(
     .from("pricing_settings")
     .upsert({ unit_id: opts.unitId, organization_id: opts.orgId, last_run_at: new Date().toISOString() }, { onConflict: "unit_id", ignoreDuplicates: false });
 
-  return { unitId: opts.unitId, currency: ctx.property.currency, occupancyPct: occPct, summary, aiUsed, suggestions };
+  return { unitId: opts.unitId, currency: ctx.property.currency, occupancyPct: occPct, summary, aiUsed, aiNote, suggestions };
 }
 
 export async function listSuggestions(db: Db, orgId: string, unitId: string) {

@@ -23,6 +23,8 @@ export const da: Messages = {
     seeOverview: "Se hele oversigten →",
     language: "Sprog",
     notTranslated: "Denne side findes indtil videre kun på norsk.",
+    /** Lenke i «bare på norsk»-merknaden: tilbake til forsiden på besøkerens språk. */
+    backToLocale: "Til den danske forside",
   },
   nav: {
     blog: "Blog",
@@ -50,6 +52,18 @@ export const da: Messages = {
     madeIn: "Lavet i Norge",
     rights: "Alle rettigheder forbeholdes.",
   },
+  leadForm: {
+    thanks: "Tak!",
+    choose: "Vælg …",
+    sending: "Sender …",
+    privacyBefore: "Vi bruger kun oplysningerne til at svare dig. Læs ",
+    privacyLink: "privatlivspolitikken",
+    privacyAfter: " (på norsk).",
+    errorInvalid: "Tjek felterne, og prøv igen.",
+    errorRate: "Du har sendt mange formularer på kort tid. Vent et par minutter, og prøv igen.",
+    errorSend: "Vi kunne ikke sende formularen. Prøv igen om lidt.",
+    errorNetwork: "Vi kunne ikke få forbindelse til serveren. Tjek internetforbindelsen, og prøv igen.",
+  },
   featureGroups: {
     gjester: "Gæster og bookinger",
     drift: "Drift og distribution",
@@ -72,7 +86,7 @@ export const da: Messages = {
   solutions: {
     leiligheter: { name: "Bylejligheder", short: "Til korttidsudlejning af lejligheder i København, Aarhus, Oslo og Stockholm." },
     hytteutleie: { name: "Feriehuse og sommerhuse", short: "Til feriehuse og sommerhuse ved kysten eller i fjeldet." },
-    utleiebyraer: { name: "Udlejningsbureauer", short: "Til dig, der driver udlejning for andre ejere, fra 10 til flere hundrede enheder." },
+    utleiebyraer: { name: "Udlejningsbureauer", short: "Til dig, der driver udlejning for andre ejere." },
     "nye-utleiere": { name: "Nye udlejere", short: "Til dig, der skal udleje for første gang og vil gøre det rigtigt fra start." },
   },
   cta: {

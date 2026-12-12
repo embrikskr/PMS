@@ -91,9 +91,26 @@ begin
    where id = any(v_convs);
 
   update public.payments
-     set guest_name = 'Anonymisert gjest', guest_email = null, guest_phone = null
+     set guest_name = 'Anonymisert gjest', guest_email = null, guest_phone = null,
+         stripe_customer_id = null, stripe_payment_method_id = null
    where organization_id = v_org and booking_id = any(v_bookings);
   get diagnostics n_payments = row_count;
+
+  -- Tabeller fra senere migrasjoner (funksjonen kjøres først når alle finnes).
+  -- Depositum på kort: navnet fjernes, beløp og status beholdes.
+  update public.deposit_holds
+     set guest_name = 'Anonymisert gjest', stripe_customer_id = null, stripe_payment_method_id = null
+   where organization_id = v_org and booking_id = any(v_bookings);
+
+  -- Direktebooking: kontaktinfo og ip-hash fjernes, og portal-lenken gjesten fikk slutter å virke.
+  update public.booking_holds
+     set guest_name = 'Anonymisert gjest', guest_email = '', guest_phone = null, ip_hash = null,
+         portal_token = 'slettet-' || pg_catalog.gen_random_uuid()::text
+   where organization_id = v_org and booking_id = any(v_bookings);
+
+  -- AI-sammendrag av samtalene inneholder det gjesten skrev.
+  delete from public.conversation_summaries
+   where organization_id = v_org and conversation_id = any(v_convs);
 
   update public.guest_verifications
      set expected_name = '', verified_name = null, birthdate = null, age_at_check_in = null,

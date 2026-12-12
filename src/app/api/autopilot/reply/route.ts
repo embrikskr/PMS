@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   const body = await readJson(req);
   const conversationId = str(body.conversationId);
   if (!conversationId) return jsonError(400, "conversationId mangler.", "invalid_input");
-  return withOrg({}, async ({ org, db }) => {
+  return withOrg({ permission: "inbox.view" }, async ({ org, db }) => {
     const limit = checkRateLimit(org.user.id);
     if (!limit.ok) return jsonError(429, "For mange AI-forespørsler. Prøv igjen om litt.", "rate_limited");
     try {

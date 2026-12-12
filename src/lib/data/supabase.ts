@@ -9,6 +9,7 @@ import { addDays, differenceInCalendarDays } from "date-fns";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Enums, Json, Tables } from "@/types/database";
 import type {
+  AnonymizeCounts,
   Booking,
   BookingPatch,
   BookingStatus,
@@ -74,8 +75,8 @@ const PROPERTY_STATUS_DB: Record<Property["status"], Enums<"property_status">> =
   pause: "inactive",
   utkast: "draft",
 };
-const COUNTRY: Record<string, Property["country"]> = { NO: "Norge", SE: "Sverige", DK: "Danmark" };
-const COUNTRY_DB: Record<Property["country"], string> = { Norge: "NO", Sverige: "SE", Danmark: "DK" };
+const COUNTRY: Record<string, Property["country"]> = { NO: "Norge", SE: "Sverige", DK: "Danmark", FI: "Finland" };
+const COUNTRY_DB: Record<Property["country"], string> = { Norge: "NO", Sverige: "SE", Danmark: "DK", Finland: "FI" };
 
 const channelOf = (c: Enums<"channel_id">): ChannelId => (c === "other" ? "direct" : c);
 
@@ -197,7 +198,8 @@ function mapProperty(
     amenities: r.amenities ?? [],
     checkInTime: (r.check_in_time ?? "15:00").slice(0, 5),
     checkOutTime: (r.check_out_time ?? "11:00").slice(0, 5),
-    lockType: r.access_instructions ? "Kodelås" : "Nøkkelboks",
+    // Vi vet ikke hva slags lås eiendommen har: tomt, så UI skjuler feltet i stedet for å gjette.
+    lockType: "",
     description: r.description ?? "",
     unitId: extra.unitId,
     wifiName: r.wifi_name,
@@ -275,6 +277,7 @@ function mapBooking(r: Row<"bookings">, today: Date): Booking {
     source: r.source,
     currency: r.currency,
     hold: r.status === "pending",
+    cancelReason: r.cancellation_reason ?? undefined,
   };
 }
 
@@ -282,6 +285,8 @@ function mapGuest(r: Row<"guests">, stats?: { stays: number; spent: number }): G
   const name = r.full_name || [r.first_name, r.last_name].filter(Boolean).join(" ") || r.email || "Gjest";
   const cc = (r.country ?? "").toUpperCase();
   const lang = (r.language ?? "nb").slice(0, 2) as Guest["language"];
+  // Kolonnen kom i 20261213020000_gdpr.sql og står ikke i de genererte typene.
+  const anonymizedAt = (r as { anonymized_at?: string | null }).anonymized_at;
   return {
     id: r.id,
     name,
@@ -294,6 +299,7 @@ function mapGuest(r: Row<"guests">, stats?: { stays: number; spent: number }): G
     stays: stats?.stays ?? 0,
     totalSpent: stats?.spent ?? 0,
     tags: r.tags ?? [],
+    anonymizedAt: anonymizedAt ? new Date(anonymizedAt) : null,
   };
 }
 
@@ -426,12 +432,22 @@ export class SupabaseRepo implements Repo {
   // ----- eiendommer -----
 
   private async propertyContext() {
-    const [units, channels, reviews, owners] = await Promise.all([
+    const loose = this.db as unknown as SupabaseClient;
+    const [units, channels, reviews, owners, cleaning, cleaners] = await Promise.all([
       this.db.from("units").select("id, property_id, position").eq("organization_id", this.orgId).eq("is_active", true).order("position"),
       (this.db as unknown as SupabaseClient).from("channel_connections").select("unit_id, property_id, channel, enabled").eq("organization_id", this.orgId),
       this.db.from("reviews").select("property_id, rating, rating_scale").eq("organization_id", this.orgId),
       this.db.from("owners").select("id, name").eq("organization_id", this.orgId),
+      // Fast vasker per eiendom (20261213100000_ops_persist.sql). Mangler tabellen eller tilgangen, blir feltet tomt.
+      loose.from("property_cleaning").select("property_id, cleaner_id").eq("organization_id", this.orgId),
+      loose.from("cleaners").select("id, name, active").eq("organization_id", this.orgId),
     ]);
+    const cleanerName = new Map(((cleaners.data ?? []) as { id: string; name: string; active: boolean }[]).filter((c) => c.active !== false).map((c) => [c.id, c.name]));
+    const cleanerOf = new Map<string, string>();
+    for (const pc of (cleaning.data ?? []) as { property_id: string; cleaner_id: string | null }[]) {
+      const name = pc.cleaner_id ? cleanerName.get(pc.cleaner_id) : undefined;
+      if (name) cleanerOf.set(pc.property_id, name);
+    }
     const unitOf = new Map<string, string>();
     for (const u of units.data ?? []) if (!unitOf.has(u.property_id)) unitOf.set(u.property_id, u.id);
     const unitToProp = new Map((units.data ?? []).map((u) => [u.id, u.property_id]));
@@ -457,6 +473,7 @@ export class SupabaseRepo implements Repo {
         rating: rs.length ? Math.round((rs.reduce((a, b) => a + b, 0) / rs.length) * 100) / 100 : 0,
         reviewCount: rs.length,
         owner: r.owner_id ? ownerName.get(r.owner_id) : undefined,
+        cleaner: cleanerOf.get(r.id),
       });
     };
   }
@@ -875,6 +892,14 @@ export class SupabaseRepo implements Repo {
     return mapGuest(data);
   }
 
+  async anonymizeGuest(id: string): Promise<AnonymizeCounts> {
+    // Én transaksjon i databasen (20261213020000_gdpr.sql). Funksjonen sjekker selv rolle og kommende opphold.
+    const { data, error } = await (this.db as unknown as SupabaseClient).rpc("gdpr_anonymize_guest", { p_guest: id });
+    fail(error, "Kunne ikke anonymisere gjesten");
+    const r = (data ?? {}) as Partial<AnonymizeCounts>;
+    return { bookings: r.bookings ?? 0, conversations: r.conversations ?? 0, messages: r.messages ?? 0, payments: r.payments ?? 0 };
+  }
+
   // ----- innboks -----
 
   async listConversations(): Promise<Conversation[]> {
@@ -1025,6 +1050,7 @@ export class SupabaseRepo implements Repo {
         assignee_name: input.assignee ?? null,
         checklist: input.checklist ?? [],
         cost: input.cost ?? null,
+        auto_created: input.autoCreated ?? false,
         created_by: this.user?.id ?? null,
       })
       .select("*")
@@ -1292,17 +1318,6 @@ export class SupabasePublicRepo implements PublicRepo {
   async getOrg(slug: string) {
     const r = await this.orgRow(slug);
     return r ? mapOrg(r) : null;
-  }
-
-  async getOrgByDomain(host: string) {
-    if (!host) return null;
-    const { data } = await this.admin
-      .from("organizations")
-      .select("*")
-      .eq("settings->website->published->>customDomain", host.toLowerCase())
-      .limit(1)
-      .maybeSingle();
-    return data ? mapOrg(data) : null;
   }
 
   async getPublicListings(slug: string): Promise<PublicListing[]> {

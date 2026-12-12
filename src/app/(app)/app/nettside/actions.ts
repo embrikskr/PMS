@@ -21,12 +21,12 @@ async function current() {
 }
 
 /** Publisering og domene er forbeholdt eier og administrator. I demomodus er du eier. */
-async function requireAdmin() {
+async function requireAdmin(message = "Bare eier eller administrator kan publisere nettsiden og endre domene.") {
   if (!isSupabaseConfigured) return;
   const { getCurrentOrg } = await import("@/lib/auth");
   const me = await getCurrentOrg();
   if (!me) throw new UserError("Du er ikke logget inn.");
-  if (me.role !== "owner" && me.role !== "admin") throw new UserError("Bare eier eller administrator kan publisere nettsiden og endre domene.");
+  if (me.role !== "owner" && me.role !== "admin") throw new UserError(message);
 }
 
 async function guard<T>(fn: () => Promise<T>): Promise<Result<T>> {
@@ -43,6 +43,8 @@ async function guard<T>(fn: () => Promise<T>): Promise<Result<T>> {
 /** Lagrer utkastet. Gjestene ser det ikke før det publiseres. */
 export async function saveSiteDraft(input: SiteConfig): Promise<Result<WebsiteSettings>> {
   return guard(async () => {
+    // Utkastet lagres på organisasjonen, som bare eier og administrator kan endre (samme som publisering).
+    await requireAdmin("Bare eier eller administrator kan endre nettsiden.");
     const { repo, ws } = await current();
     const next: WebsiteSettings = { ...ws, draft: normalizeSiteConfig(input, ws.draft) };
     await repo.updateOrgSettings({ website: next });

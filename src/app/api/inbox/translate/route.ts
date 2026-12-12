@@ -7,8 +7,12 @@ import { getRepo } from "@/lib/data";
 import { getInboxAccess, unauthorized } from "@/lib/inbox/access";
 import { inboxAiCache } from "@/lib/inbox/ai-cache";
 import { reportError } from "@/lib/observability";
+import { hasPermission } from "@/lib/auth";
 
 export const runtime = "nodejs";
+
+// Innboksen er for personale og oppover (ikke vaskere).
+const noInboxAccess = () => Response.json({ error: "Du har ikke tilgang til innboksen.", code: "forbidden" }, { status: 403 });
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
@@ -22,6 +26,7 @@ const fail = (status: number, error: string, code: string, extra?: Record<string
 export async function POST(req: Request) {
   const access = await getInboxAccess();
   if (!access) return unauthorized();
+  if (!(await hasPermission("inbox.view"))) return noInboxAccess();
   const caller = await getAiCaller(req);
   if (!caller) return unauthorized();
   const body = (await req.json().catch(() => null)) as { conversationId?: unknown; messageId?: unknown; to?: unknown } | null;

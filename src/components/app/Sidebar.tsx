@@ -33,7 +33,7 @@ function Item({ item, badge, onNavigate }: { item: NavItem; badge?: number; onNa
   );
 }
 
-export function Sidebar({ open, onClose, allowedHrefs }: { open: boolean; onClose: () => void; allowedHrefs?: string[] }) {
+export function Sidebar({ open, onClose, allowedHrefs, homeHref = "/app" }: { open: boolean; onClose: () => void; allowedHrefs?: string[]; homeHref?: string }) {
   const { org, properties, mode, bookings, conversations, tasks, today } = useData();
   const { a } = useAppT();
   const nav = filterNav(allowedHrefs);
@@ -51,7 +51,7 @@ export function Sidebar({ open, onClose, allowedHrefs }: { open: boolean; onClos
         )}
       >
         <div className="flex items-center justify-between px-4 pt-4 pb-3">
-          <Link href="/app" className="flex items-center gap-2">
+          <Link href={homeHref} className="flex items-center gap-2">
             <LogoMark className="h-7 w-7 ring-1 ring-white/10 rounded-[9px]" />
             <span className="font-display text-lg font-semibold tracking-tight">{company.product}</span>
           </Link>

@@ -10,6 +10,7 @@ import { describeProtection } from "@/lib/payments/protection";
 import { checkoutOptions } from "@/lib/payments/providers";
 import { hostName } from "@/lib/payments/receipt";
 import { policyForPayment } from "@/lib/payments/refunds";
+import { directBookingOpen } from "@/lib/payments/service";
 import { getPaymentStore } from "@/lib/payments/store";
 import { PayShell } from "../PayShell";
 import { StayCard } from "../StayCard";
@@ -41,7 +42,9 @@ export default async function PayPage({ params, searchParams }: Params) {
   const host = hostName(account);
   const options = checkoutOptions(account, payment.currency);
   const expired = payment.status === "expired" || (payment.expiresAt !== null && payment.expiresAt < new Date().toISOString());
-  const closed = expired || payment.status === "cancelled";
+  // Direktebooking på en nettside som ikke lenger er publisert: betalingen er stengt.
+  const unpublished = !(await directBookingOpen(payment));
+  const closed = expired || unpublished || payment.status === "cancelled";
   const policy = policyForPayment(payment, payment.cancellationPolicyId ? undefined : await getCancellationPolicy(payment.organizationId, payment.propertyId));
   const damageFee = payment.protection?.damageFee ?? 0;
   const protectionLines = describeProtection(

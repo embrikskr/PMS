@@ -23,6 +23,8 @@ export const en: Messages = {
     seeOverview: "See the full overview →",
     language: "Language",
     notTranslated: "This page is only available in Norwegian for now.",
+    /** Lenke i «bare på norsk»-merknaden: tilbake til forsiden på besøkerens språk. */
+    backToLocale: "To the English home page",
   },
   nav: {
     blog: "Blog",
@@ -49,6 +51,18 @@ export const en: Messages = {
     about: "The property management system for short-term rentals in the Nordics: apartments, holiday homes and cabins. Channels, guests, cleaning and payments in one place.",
     madeIn: "Made in Norway",
     rights: "All rights reserved.",
+  },
+  leadForm: {
+    thanks: "Thank you!",
+    choose: "Choose …",
+    sending: "Sending …",
+    privacyBefore: "We only use the information to reply to you. Read the ",
+    privacyLink: "privacy policy",
+    privacyAfter: " (in Norwegian).",
+    errorInvalid: "Check the fields and try again.",
+    errorRate: "You have sent many forms in a short time. Wait a few minutes and try again.",
+    errorSend: "We couldn't send the form. Please try again shortly.",
+    errorNetwork: "We couldn't reach the server. Check your connection and try again.",
   },
   featureGroups: {
     gjester: "Guests and bookings",

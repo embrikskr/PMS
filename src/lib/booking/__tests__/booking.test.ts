@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getBookingRepo } from "../index";
 import { DEMO_SITE_SLUG } from "../demo-repo";
 import { getPublicRepo } from "@/lib/data";
@@ -11,8 +11,10 @@ import { releaseExpiredHolds } from "../holds";
 import { syncBookingWithPayment } from "../hooks";
 import { resetLimits } from "../limits";
 import { BookingError, quoteDirect, quoteWithTerms, reserve, sitePublished, type ReserveInput } from "../service";
-import { completeDemoPayment, startCheckout, cancelPayment } from "@/lib/payments/service";
-import { getPaymentStore } from "@/lib/payments/store";
+import { setDamageProtection } from "@/lib/payments/protection";
+import { PROVIDERS } from "@/lib/payments/providers";
+import { completeDemoPayment, startCheckout, cancelPayment, refundPayment } from "@/lib/payments/service";
+import { DEMO_ORG_ID, getPaymentStore } from "@/lib/payments/store";
 
 beforeEach(() => {
   delete process.env.STRIPE_SECRET_KEY;
@@ -205,10 +207,10 @@ describe("hold som utløper", () => {
     expect(demoOutbox().filter((m) => m.tag === "booking-confirmation")).toHaveLength(1);
   });
 
-  it("betaling etter utløp når datoene er tatt: ikke bekreftet, merket for refusjon og verten varsles", async () => {
+  it("betaling etter utløp når datoene er tatt: ikke bekreftet, refundert automatisk, gjest og vert får e-post", async () => {
     await new DemoRepo().updateOrgSettings({ booking_email: "vert@example.no" });
     const [a, b] = await freeRange("p7", 3, 150);
-    const first = await reserve(input("p7", a, b));
+    const first = await reserve(input("p7", a, b, { lang: "en" }));
     const firstId = await bookingIdOf(first.paymentId);
     await expire(firstId);
     const second = await reserve(input("p7", a, b)); // rydder det utløpte holdet og tar datoene
@@ -216,19 +218,132 @@ describe("hold som utløper", () => {
     clearDemoOutbox();
 
     await pay(first.paymentId);
-    expect((await getHoldStore().get(firstId))?.status).toBe("refund_needed");
+    const p = (await getPaymentStore().getPayment(first.paymentId))!;
+    expect(p.status).toBe("refunded");
+    expect(p.refundedAmount).toBe(p.capturedAmount);
+    expect((await getHoldStore().get(firstId))?.status).toBe("released");
     expect((await getPublicRepo().getBookingByCode(first.bookingCode))?.status).toBe("avbestilt");
     expect((await getPublicRepo().getBookingByCode(second.bookingCode))?.status).toBe("bekreftet");
     const out = demoOutbox();
     expect(out.filter((m) => m.tag === "booking-confirmation")).toHaveLength(0);
-    const alert = out.filter((m) => m.tag === "booking-refund-needed");
+    const guest = out.filter((m) => m.tag === "booking-late-refund");
+    expect(guest).toHaveLength(1);
+    expect(guest[0].subject).toMatch(/has been refunded/);
+    expect(guest[0].text).toContain(first.bookingCode);
+    const host = out.filter((m) => m.tag === "booking-late-refund-host");
+    expect(host).toHaveLength(1);
+    expect(host[0].to).toEqual(["vert@example.no"]);
+    expect(host[0].text).toMatch(/refundert automatisk/);
+    // Gjentatte webhooks: ingen ny refusjon, ingen nye e-poster, og bookingen bekreftes ikke.
+    await syncBookingWithPayment(p);
+    await syncBookingWithPayment({ ...p, status: "paid" });
+    expect((await getPaymentStore().listRefunds(first.paymentId)).length).toBe(1);
+    expect(demoOutbox().filter((m) => m.tag === "booking-late-refund")).toHaveLength(1);
+    expect((await getPublicRepo().getBookingByCode(first.bookingCode))?.status).toBe("avbestilt");
+    await new DemoRepo().updateOrgSettings({ booking_email: undefined });
+  });
+
+  it("feiler den automatiske refusjonen, står holdet som refund_needed og verten varsles", async () => {
+    await new DemoRepo().updateOrgSettings({ booking_email: "vert@example.no" });
+    const [a, b] = await freeRange("p7", 3, 200);
+    const first = await reserve(input("p7", a, b));
+    const firstId = await bookingIdOf(first.paymentId);
+    await expire(firstId);
+    const second = await reserve(input("p7", a, b));
+    await pay(second.paymentId);
+    clearDemoOutbox();
+
+    const spy = vi.spyOn(PROVIDERS.demo, "refund").mockRejectedValue(new Error("Leverandøren svarte ikke"));
+    try {
+      await pay(first.paymentId);
+    } finally {
+      spy.mockRestore();
+    }
+    expect((await getHoldStore().get(firstId))?.status).toBe("refund_needed");
+    expect((await getPaymentStore().getPayment(first.paymentId))?.refundedAmount).toBe(0);
+    expect(recentErrors().some((e) => e.context.step === "late-payment-refund" && e.context.bookingId === firstId)).toBe(true);
+    const alert = demoOutbox().filter((m) => m.tag === "booking-refund-needed");
     expect(alert).toHaveLength(1);
     expect(alert[0].to).toEqual(["vert@example.no"]);
-    expect(recentErrors().some((e) => e.context.area === "booking" && e.context.bookingId === firstId)).toBe(true);
-    // Gjentatt webhook gir ikke nytt varsel
+    expect(demoOutbox().filter((m) => m.tag === "booking-late-refund")).toHaveLength(0);
+    // Ny webhook prøver ikke på nytt av seg selv (ingen dobbel refusjon), og varsler ikke igjen.
     await syncBookingWithPayment((await getPaymentStore().getPayment(first.paymentId))!);
     expect(demoOutbox().filter((m) => m.tag === "booking-refund-needed")).toHaveLength(1);
     await new DemoRepo().updateOrgSettings({ booking_email: undefined });
+  });
+});
+
+describe("refusjon og bookingstatus", () => {
+  it("delvis refusjon bekrefter ikke en avbestilt booking på nytt, men oppdaterer betalt beløp", async () => {
+    const [a, b] = await freeRange("p4", 3, 260);
+    const res = await reserve(input("p4", a, b));
+    const bookingId = await bookingIdOf(res.paymentId);
+    const paid = await pay(res.paymentId);
+    expect((await getPublicRepo().getBookingByCode(res.bookingCode))?.status).toBe("bekreftet");
+    // Verten avbestiller i PMS-et og refunderer halvparten.
+    await getPublicRepo().cancelBooking(bookingId, "Avbestilt av verten");
+    const half = Math.floor(paid.capturedAmount / 2);
+    const r = await refundPayment(res.paymentId, half, "Delvis refusjon");
+    expect(r.payment.status).toBe("partially_refunded");
+    expect((await getPublicRepo().getBookingByCode(res.bookingCode))?.status).toBe("avbestilt");
+    expect((await getHoldStore().get(bookingId))?.paid).toBe(paid.capturedAmount - half);
+    // Samme hendelse fra webhook en gang til: fortsatt avbestilt.
+    await syncBookingWithPayment(r.payment);
+    expect((await getPublicRepo().getBookingByCode(res.bookingCode))?.status).toBe("avbestilt");
+  });
+});
+
+describe("skadegebyr og depositum", () => {
+  it("skadegebyr legges i prisen, forklares før betaling og i bekreftelsen, og gjesten får bare én e-post", async () => {
+    await setDamageProtection(DEMO_ORG_ID, "p1", { mode: "fee", feeAmount: 350_00 });
+    try {
+      const [a, b] = await freeRange("p1", 3, 300);
+      const plain = await quoteWithTerms(DEMO_SITE_SLUG, "p2", a, b, 2, "en");
+      expect(plain.terms.protection).toEqual([]);
+      const q = await quoteWithTerms(DEMO_SITE_SLUG, "p1", a, b, 2, "en");
+      const fee = q.quote!.lines.find((l) => l.kind === "damage_fee")!;
+      expect(fee.gross).toBe(350_00);
+      expect(q.terms.protection).toHaveLength(1);
+      expect(q.terms.protection[0]).toMatch(/not refunded|non-refundable/i);
+
+      const res = await reserve(input("p1", a, b, { lang: "en" }));
+      const payment = (await getPaymentStore().getPayment(res.paymentId))!;
+      expect(payment.amount).toBe(q.quote!.grossTotal);
+      expect(payment.protection).toMatchObject({ damageFee: 350_00, deposit: null });
+      expect(payment.guestLang).toBe("en");
+      expect(payment.sendReceipt).toBe(false);
+      expect(res.payUrl).toBe(`/betal/${res.paymentId}?lang=en`);
+
+      await pay(res.paymentId);
+      const mails = demoOutbox();
+      expect(mails.filter((m) => m.tag === "payment-receipt")).toHaveLength(0);
+      const conf = mails.filter((m) => m.tag === "booking-confirmation");
+      expect(conf).toHaveLength(1);
+      expect(conf[0].text).toContain(q.terms.protection[0]);
+      expect(conf[0].text).toMatch(/Paid: /);
+    } finally {
+      await setDamageProtection(DEMO_ORG_ID, "p1", null);
+    }
+  });
+
+  it("depositum står utenfor totalen og følger med betalingen", async () => {
+    await setDamageProtection(DEMO_ORG_ID, "p1", { mode: "deposit", depositAmount: 3000_00 });
+    try {
+      const [a, b] = await freeRange("p1", 3, 330);
+      const without = (await quoteDirect(DEMO_SITE_SLUG, "p2", a, b, 2)).quote!;
+      expect(without.depositTotal).toBe(0);
+      const q = await quoteWithTerms(DEMO_SITE_SLUG, "p1", a, b, 2);
+      expect(q.quote!.depositTotal).toBe(3000_00);
+      expect(q.quote!.lines.some((l) => l.kind === ("deposit" as string))).toBe(false);
+      expect(q.terms.protection[0]).toMatch(/reserveres på kortet/);
+      const res = await reserve(input("p1", a, b));
+      const payment = (await getPaymentStore().getPayment(res.paymentId))!;
+      expect(payment.amount).toBe(q.quote!.grossTotal);
+      expect(payment.protection?.deposit?.amount).toBe(3000_00);
+      await cancelPayment(res.paymentId);
+    } finally {
+      await setDamageProtection(DEMO_ORG_ID, "p1", null);
+    }
   });
 });
 
@@ -305,5 +420,22 @@ describe("bekreftelse på e-post", () => {
     expect(demoOutbox().filter((m) => m.tag === "booking-confirmation")).toHaveLength(1);
     expect(demoOutbox().filter((m) => m.tag === "booking-host-notice")).toHaveLength(1);
     await new DemoRepo().updateOrgSettings({ booking_email: undefined });
+  });
+});
+
+describe("betaling for upublisert nettside", () => {
+  it("en reservasjon kan ikke betales etter at nettsiden er avpublisert", async () => {
+    const [a, b] = await freeRange("p8", 3, 300);
+    const res = await reserve(input("p8", a, b));
+    const repo = new DemoRepo();
+    const before = (await getPublicRepo().getOrg(DEMO_SITE_SLUG))!.settings.website;
+    await repo.updateOrgSettings({ website: { ...(before as object), published: null, unpublished: true } });
+    try {
+      await expect(startCheckout(res.paymentId, "stripe")).rejects.toMatchObject({ status: 410 });
+    } finally {
+      await repo.updateOrgSettings({ website: before });
+    }
+    await pay(res.paymentId);
+    expect((await getPublicRepo().getBookingByCode(res.bookingCode))?.status).toBe("bekreftet");
   });
 });

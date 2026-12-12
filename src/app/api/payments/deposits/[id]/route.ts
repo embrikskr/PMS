@@ -6,7 +6,7 @@ import { PaymentError } from "@/lib/payments/service";
 /** { action: "place" | "release" | "capture", amount?: øre, reason?: string } */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const org = await requireOrganizationId({ write: true });
+    const org = await requireOrganizationId({ write: true, permission: "payments.manage" });
     const { id } = await params;
     const body = await readJson<{ action?: string; amount?: number; reason?: string }>(req);
     if (body.action === "place") return json({ hold: await placeDepositHold(id, org) });

@@ -56,5 +56,5 @@ language sql stable security definer set search_path = '' as $$
     from public.owners w join public.organizations o on o.id = w.organization_id
    where w.id = p_owner and w.id in (select public.my_owner_ids());
 $$;
-revoke all on function public.owner_portal_org_v2(uuid) from public;
+revoke all on function public.owner_portal_org_v2(uuid) from public, anon;
 grant execute on function public.owner_portal_org_v2(uuid) to authenticated;

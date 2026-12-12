@@ -40,13 +40,14 @@ og trygg å kalle ofte. Andre deler av appen (kanalsynk, innboks, direktebooking
 - Gjester som har booket direkte (kanal `direct`) og har e-postadresse får meldingen som e-post via
   `sendEmail` (`direct-email.ts`), med vertens firmanavn som avsender og vertens e-post som svar-til. Meldingen
   lagres i samtalen som sendt. SMS-maler går også som e-post til dem når Twilio ikke er satt opp. Kanalgjester får
-  meldingen via kanalen som før. Oppskriften «Bookingbekreftelse» hoppes over for direktegjester, fordi de får
+  meldingen via kanalen, også når automasjonen er satt til e-post: kanalenes maskerte e-postadresser brukes aldri.
+  Kan gjesten ikke nås via kanalen herfra, hoppes meldingen over med grunnen i kjøreloggen. Oppskriften «Bookingbekreftelse» hoppes over for direktegjester, fordi de får
   bekreftelse med kvittering når betalingen er gjennomført (`src/lib/booking/emails.ts`).
 - Hver kjøring logges som sendt, feilet eller hoppet over og vises under Kjørelogg. Feil varsles med `reportError`.
 - Vaskeoppgaver lages ikke dobbelt hvis databasen allerede har laget en for bookingen (`auto_cleaning_tasks`).
 - Varsler havner i `notifications` (bjella kan lese derfra).
 
-Eksempel med Supabase pg_cron + pg_net:
+Alle cron-jobbene samlet står i `docs/drift.md`. Eksempel med Supabase pg_cron + pg_net:
 
 ```sql
 select cron.schedule('fjordly-automations', '*/10 * * * *', $$

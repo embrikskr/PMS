@@ -6,6 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { quoteStay } from "@/lib/billing/tax";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { serviceStoreMode } from "./persistence";
 import type { CancellationPolicyId } from "./policies";
 import { SupabasePaymentStore } from "./supabase-store";
 import type {
@@ -572,7 +573,8 @@ export function paymentsPersisted(): boolean {
 
 export function getPaymentStore(): PaymentStore {
   if (!globalForStore.__fjordlyPaymentStore) {
-    if (paymentsPersisted()) {
+    // Kaster i produksjon hvis Supabase er satt opp uten service role-nøkkel: aldri betalinger i minnet der.
+    if (serviceStoreMode("payments", "Betalinger") === "live") {
       globalForStore.__fjordlyPaymentStore = new SupabasePaymentStore();
     } else {
       const store = new MemoryStore();

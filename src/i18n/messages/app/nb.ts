@@ -45,8 +45,6 @@ export const appNb = {
     closeMenu: "Lukk meny",
     properties: (n: number) => pl(n, "eiendom", "eiendommer"),
     demo: "Demodata",
-    aiSavedTitle: "AI har spart deg 14 t",
-    aiSavedText: "denne måneden på 212 gjestesvar og 38 prisjusteringer.",
     new: "Ny",
   },
   /** Sideoverskrifter og undertitler, slått opp med den norske teksten. */
@@ -106,7 +104,6 @@ export const appNb = {
     checkInsToday: "Innsjekk i dag",
     checkOutsToday: "Utsjekk i dag",
     inHouseToday: "Gjester inne i dag",
-    weather: "Trysil: −9° og 25 cm nysnø i natt · Tromsø: nordlysindeks 5/9",
     sections: {
       ops: "Dagens drift",
       kpis: "Nøkkeltall",
@@ -191,10 +188,8 @@ export const appNb = {
       hint: "Ikke noe som haster, men det kan gi mer inntekt",
       hide: "Skjul i en uke",
       gapsTitle: (n: number) => `Fyll ${n} ledige hull`,
-      gapsText: (list: string) => `${list}. AI foreslår 15 % lavere pris på korte hull.`,
       gapsCta: "Se prisforslag",
       directTitle: (pct: number) => `Bare ${pct} % kommer direkte`,
-      directText: "Gi tidligere gjester 10 % rabatt på egen bookingside. Du sparer rundt 15 % i provisjon per booking.",
       directCta: "Sett opp rabatt",
       upsellTitle: "Selg tidlig innsjekk og sen utsjekk",
       upsellText: "Gjester spør ofte om dette. Legg det i gjesteguiden med fast pris, så betaler de med kort.",
@@ -211,8 +206,6 @@ export const appNb = {
       mix: "Kanalmiks",
       mixSub: "Andel av bookinginntekt, ±60 dager",
       bookings: "bookinger",
-      tipLabel: "Tips:",
-      tip: "Direktebookinger sparer deg i snitt 15 % i provisjon. Slå på «Velkommen tilbake»-rabatt for stamgjester.",
     },
     occupancy: {
       legend: "Grønt = booket · Gult = AI har prisforslag for hullet",
@@ -220,7 +213,6 @@ export const appNb = {
       free: "Ledig",
     },
     reviews: {
-      subtitle: "Snitt 4,9 · 1 222 anmeldelser totalt",
       all: "Alle",
       replyAi: "Svar med AI",
       prompt: (name: string) => `Skriv et svar på anmeldelsen fra ${name}`,

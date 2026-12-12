@@ -6,11 +6,12 @@
 import { revalidatePath } from "next/cache";
 import { getRepo } from "@/lib/data";
 import type { BookingPatch, CalendarDay, CreateBookingInput, GuestInput, Invitation, OrgPatch, OrgRoleId, PropertyInput, Quote, Task, TaskInput } from "@/lib/data";
-import { getCurrentOrg } from "@/lib/auth";
+import { getCurrentOrg, requirePermission } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { isSupabaseConfigured, siteUrl } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { canEditProperties, canManageTeam, isOrgRole, ROLE_LABEL } from "@/lib/data/team";
-import { cleanOrgPatch, cleanPropertyInput } from "@/lib/data/validate";
+import { cleanOrgPatch, cleanPropertyInput, cleanSettingsPatch } from "@/lib/data/validate";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
 import { reportError } from "@/lib/observability";
 import { company } from "@/lib/company";
@@ -40,36 +41,54 @@ async function requireRole(allowed: (role: string) => boolean, message: string) 
 }
 const NO_PROPERTY_ACCESS = "Du har ikke tilgang til å endre eiendommer. Spør en eier eller administrator.";
 const NO_ADMIN_ACCESS = "Bare eier og administrator kan gjøre dette.";
+const NO_SETTINGS_ACCESS = "Bare eier og administrator kan endre innstillingene.";
+
+/** Pris og minimum netter er prisstyring (leder). Stenge/åpne og notat kan alle som kan endre bookinger. */
+function calendarPermission(patch: CalendarDay | null) {
+  return patch === null || patch.price !== undefined || patch.minStay !== undefined ? ("pricing.manage" as const) : ("bookings.write" as const);
+}
 
 // Kalender og pris
 export async function quoteAction(propertyId: string, checkIn: string, checkOut: string, guests?: number): Promise<ActionResult<Quote>> {
-  return run(async () => (await getRepo()).quote(propertyId, checkIn, checkOut, guests), false);
+  return run(async () => {
+    await requirePermission("calendar.view");
+    return (await getRepo()).quote(propertyId, checkIn, checkOut, guests);
+  }, false);
 }
 export async function setCalendarAction(propertyId: string, dates: string[], patch: CalendarDay | null) {
-  return run(async () => (await getRepo()).setCalendar(propertyId, dates, patch));
+  return run(async () => {
+    await requirePermission(calendarPermission(patch));
+    await (await getRepo()).setCalendar(propertyId, dates, patch);
+  });
 }
 
 // Bookinger
 export async function createBookingAction(input: CreateBookingInput) {
   return run(async () => {
+    await requirePermission("bookings.write");
     const r = await (await getRepo()).createBooking(input);
     return { id: r.id, code: r.code };
   });
 }
 export async function updateBookingAction(id: string, patch: BookingPatch) {
   return run(async () => {
+    await requirePermission("bookings.write");
     await (await getRepo()).updateBooking(id, patch);
   });
 }
 export async function cancelBookingAction(id: string, reason?: string) {
   return run(async () => {
+    await requirePermission("bookings.write");
     await (await getRepo()).cancelBooking(id, reason);
   });
 }
 
 // Gjester
 export async function upsertGuestAction(input: GuestInput & { id?: string }) {
-  return run(async () => (await (await getRepo()).upsertGuest(input)).id);
+  return run(async () => {
+    await requirePermission("bookings.write");
+    return (await (await getRepo()).upsertGuest(input)).id;
+  });
 }
 
 // Eiendommer
@@ -96,21 +115,47 @@ export async function archivePropertyAction(id: string) {
 
 // Innboks
 export async function sendMessageAction(conversationId: string, text: string, aiGenerated = false) {
-  return run(async () => (await getRepo()).sendMessage(conversationId, text, { aiGenerated }));
+  return run(async () => {
+    await requirePermission("inbox.view");
+    return (await getRepo()).sendMessage(conversationId, text, { aiGenerated });
+  });
 }
 export async function markReadAction(conversationId: string) {
-  return run(async () => (await getRepo()).markConversationRead(conversationId));
+  return run(async () => {
+    await requirePermission("inbox.view");
+    await (await getRepo()).markConversationRead(conversationId);
+  });
 }
 export async function setAutopilotAction(conversationId: string, on: boolean) {
-  return run(async () => (await getRepo()).setAutopilot(conversationId, on));
+  return run(async () => {
+    await requirePermission("inbox.view");
+    await (await getRepo()).setAutopilot(conversationId, on);
+  });
 }
 
 // Oppgaver
 export async function createTaskAction(input: TaskInput) {
-  return run(async () => (await (await getRepo()).createTask(input)).id);
+  return run(async () => {
+    await requirePermission("tasks.manage");
+    // autoCreated settes bare av systemet (automasjoner), aldri fra dashbordet.
+    const { autoCreated: _ignored, ...clean } = input;
+    void _ignored;
+    return (await (await getRepo()).createTask(clean)).id;
+  });
 }
 export async function updateTaskAction(id: string, patch: Partial<Pick<Task, "status" | "assignee" | "due" | "priority" | "checklist" | "title" | "cost">>) {
   return run(async () => {
+    const role = await currentRole();
+    if (!can(role, "tasks.manage")) {
+      // Vasker: bare status og sjekkliste. At oppgaven er tildelt vedkommende håndheves av databasen (RLS).
+      if (!can(role, "tasks.updateOwn")) throw new Error("Du har ikke tilgang til dette.");
+      const allowed: Partial<Pick<Task, "status" | "checklist">> = {};
+      if (patch.status !== undefined) allowed.status = patch.status;
+      if (patch.checklist !== undefined) allowed.checklist = patch.checklist;
+      if (Object.keys(patch).some((k) => k !== "status" && k !== "checklist" && patch[k as keyof typeof patch] !== undefined)) throw new Error("Du kan bare endre status og sjekkliste på oppgavene dine.");
+      await (await getRepo()).updateTask(id, allowed);
+      return;
+    }
     await (await getRepo()).updateTask(id, patch);
   });
 }
@@ -118,13 +163,18 @@ export async function updateTaskAction(id: string, patch: Partial<Pick<Task, "st
 // Anmeldelser
 export async function respondToReviewAction(id: string, response: string) {
   return run(async () => {
+    await requirePermission("reviews.view");
     await (await getRepo()).respondToReview(id, response);
   });
 }
 
 // Organisasjon
 export async function updateOrgSettingsAction(patch: Record<string, unknown>) {
-  return run(async () => (await getRepo()).updateOrgSettings(patch));
+  return run(async () => {
+    // Samme regel som databasen (RLS): bare eier og administrator. Datalaget gir feil hvis ingen rad ble endret.
+    await requirePermission("settings.manage", NO_SETTINGS_ACCESS);
+    await (await getRepo()).updateOrgSettings(cleanSettingsPatch(patch));
+  });
 }
 
 /** Navn, kontaktinfo, land, valuta, språk, tidssone og standard inn-/utsjekk for organisasjonen. */

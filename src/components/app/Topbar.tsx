@@ -46,7 +46,7 @@ export function Topbar({
 }: {
   onMenu: () => void;
   allowedHrefs?: string[];
-  /** KOBLING: varsler fra andre deler (mislykket kanalsynk, dobbeltbooking). */
+  /** Varsler fra andre deler (dobbeltbooking fra kanallaget). */
   extraNotifications?: NotificationItem[];
 }) {
   const [palette, setPalette] = useState(false);
@@ -55,6 +55,9 @@ export function Topbar({
   const { user, bookings, conversations, tasks, today, guestFor, getGuest, getProperty } = useData();
   const { a } = useAppT();
   const [seen, markSeen] = useSeen();
+  // Begrensede roller (vasker) ser ikke Los eller innstillinger.
+  const allowed = (href: string) => !allowedHrefs || allowedHrefs.includes(href);
+  const canAi = allowed("/app/ai");
 
   // Varslene bygges fra ekte hendelser: nye bookinger, forespørsler, uleste meldinger og forfalte oppgaver.
   const notifications = useMemo(
@@ -95,12 +98,12 @@ export function Topbar({
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
         e.preventDefault();
-        ai.open();
+        if (canAi) ai.open();
       }
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
-  }, [ai]);
+  }, [ai, canAi]);
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-sand-200 bg-sand-50/85 px-4 backdrop-blur lg:px-6">
@@ -117,9 +120,11 @@ export function Topbar({
       </button>
       <div className="ml-auto flex items-center gap-2">
         <LanguageSwitcher className="hidden md:inline-flex" />
-        <Button variant="ai" onClick={() => ai.open()} aria-label={a.shell.askAi} className="px-2.5 sm:px-3.5">
-          <Sparkles className="h-4 w-4" /> <span className="hidden sm:inline">{a.shell.askAi}</span>
-        </Button>
+        {canAi && (
+          <Button variant="ai" onClick={() => ai.open()} aria-label={a.shell.askAi} className="px-2.5 sm:px-3.5">
+            <Sparkles className="h-4 w-4" /> <span className="hidden sm:inline">{a.shell.askAi}</span>
+          </Button>
+        )}
         <div className="relative">
           <button onClick={toggleBell} aria-expanded={bell} className="relative rounded-xl p-2 text-muted hover:bg-sand-100 cursor-pointer" aria-label={unseen ? `${a.shell.notifications} (${unseen})` : a.shell.notifications}>
             <Bell className="h-5 w-5" />
@@ -144,9 +149,15 @@ export function Topbar({
             </>
           )}
         </div>
-        <Link href="/app/innstillinger" className="hidden sm:block">
-          <Avatar name={user.name || "Deg"} color="#255fac" size={32} />
-        </Link>
+        {allowed("/app/innstillinger") ? (
+          <Link href="/app/innstillinger" className="hidden sm:block" aria-label={a.nav["/app/innstillinger"] ?? "Innstillinger"}>
+            <Avatar name={user.name || "Deg"} color="#255fac" size={32} />
+          </Link>
+        ) : (
+          <span className="hidden sm:block">
+            <Avatar name={user.name || "Deg"} color="#255fac" size={32} />
+          </span>
+        )}
       </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} allowedHrefs={allowedHrefs} />
     </header>

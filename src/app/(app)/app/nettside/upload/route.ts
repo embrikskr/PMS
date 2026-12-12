@@ -14,10 +14,13 @@ export const runtime = "nodejs";
 export async function POST(req: Request) {
   if (!isSupabaseConfigured) return NextResponse.json({ error: "Opplasting krever at lagring er satt opp." }, { status: 503 });
   try {
-    const { getCurrentOrg, canManage } = await import("@/lib/auth");
+    const { getCurrentOrg } = await import("@/lib/auth");
     const me = await getCurrentOrg();
     if (!me) return NextResponse.json({ error: "Du er ikke logget inn." }, { status: 401 });
-    if (!canManage(me.role)) return NextResponse.json({ error: "Du har ikke tilgang til å endre nettsiden." }, { status: 403 });
+    // Samme rolle som publisering av nettsiden: eier og admin.
+    if (me.role !== "owner" && me.role !== "admin") {
+      return NextResponse.json({ error: "Bare eier og administrator kan endre nettsiden." }, { status: 403 });
+    }
 
     const form = await req.formData().catch(() => null);
     const file = form?.get("file");

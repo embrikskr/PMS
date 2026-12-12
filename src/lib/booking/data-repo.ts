@@ -34,6 +34,7 @@ interface DLProperty {
   minNights?: number;
   address?: string | null;
   houseRules?: string | null;
+  registrationNumber?: string | null;
 }
 
 export interface PublicRepoLike {
@@ -103,6 +104,7 @@ export function createDataBookingRepo(repo: PublicRepoLike): BookingRepo {
       reviewCount: p.reviewCount,
       address: p.address ?? null,
       houseRules: p.houseRules ?? null,
+      registrationNumber: p.registrationNumber?.trim() || null,
     };
   }
 
@@ -173,6 +175,9 @@ export function createDataBookingRepo(repo: PublicRepoLike): BookingRepo {
     },
     async confirmBooking(bookingId, paidAmount) {
       await repo.updateBooking(bookingId, { status: "bekreftet", paid: toMajor(paidAmount) });
+    },
+    async setPaidAmount(bookingId, paidAmount) {
+      await repo.updateBooking(bookingId, { paid: toMajor(paidAmount) });
     },
     async releaseBooking(bookingId, reason) {
       await repo.cancelBooking(bookingId, reason);

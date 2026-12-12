@@ -7,6 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { StayQuote } from "@/lib/billing/tax";
 import type { GuestLang } from "@/lib/guest-lang";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { serviceStoreMode } from "@/lib/payments/persistence";
 import { createAdminClient } from "@/lib/supabase/server";
 
 /** Uten betaling innen dette frigis datoene. */
@@ -294,6 +295,7 @@ export function holdsAreLive() {
 let memory: MemoryHoldStore | null = null;
 
 export function getHoldStore(): HoldStore {
-  if (!holdsAreLive()) return (memory ??= new MemoryHoldStore());
+  // Kaster i produksjon hvis Supabase er satt opp uten service role-nøkkel: aldri reservasjoner i minnet der.
+  if (serviceStoreMode("booking", "Reservasjoner") !== "live") return (memory ??= new MemoryHoldStore());
   return new SupabaseHoldStore(createAdminClient() as unknown as SupabaseClient);
 }

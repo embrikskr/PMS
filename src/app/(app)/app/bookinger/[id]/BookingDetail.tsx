@@ -115,7 +115,7 @@ export function BookingDetail({ id }: { id: string }) {
                     </div>
                   ))}
                 </div>
-                {mode === "demo" && <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-fjord-50 p-3 text-sm">
+                {mode === "demo" && p.lockType && <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-fjord-50 p-3 text-sm">
                   <KeyRound className="h-4 w-4 text-fjord-600" />
                   <span className="text-fjord-900">{p.lockType} · kode <b className="tabular-nums">{(4000 + Number(b.id.slice(1)) * 7).toString().slice(-4)}#</b></span>
                   <span className="text-xs text-fjord-700/80">Gyldig {d(b.checkIn)} kl {p.checkInTime} – {d(b.checkOut)} kl {p.checkOutTime}</span>
@@ -129,8 +129,13 @@ export function BookingDetail({ id }: { id: string }) {
             <div className="px-5 pb-5 text-sm leading-relaxed text-ink/85">
               {summary.loading ? (
                 <div className="space-y-2"><div className="h-3 w-full animate-pulse rounded bg-sand-200" /><div className="h-3 w-4/5 animate-pulse rounded bg-sand-200" /></div>
+              ) : summary.result?.source === "unavailable" ? (
+                <p className="text-muted">{summary.result.error ?? "Fikk ikke laget oppsummering."}</p>
               ) : (
-                summary.result?.text
+                <>
+                  {summary.result?.source === "demo" && <Badge tone="neutral" className="mb-2">Eksempel</Badge>}
+                  <p>{summary.result?.text}</p>
+                </>
               )}
               {b.notes && <p className="mt-3 rounded-xl bg-sol-50 p-3 text-sol-600">Notat fra gjesten: {b.notes}</p>}
             </div>

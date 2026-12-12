@@ -16,7 +16,7 @@ type Props = {
   lang?: GuestLang;
 };
 
-type Terms = { policy: { id: string; lines: string[] }; houseRules: string[]; termsUrl: string; holdMinutes: number };
+type Terms = { policy: { id: string; lines: string[] }; houseRules: string[]; protection?: string[]; termsUrl: string; holdMinutes: number };
 type QuoteState = { available: boolean; reason: string | null; quote: StayQuote | null; terms?: Terms };
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -232,7 +232,7 @@ export function BookingWidget({ slug, listing, accent, defaults, lang: langProp 
           {quote?.quote && (
             <section>
               <h3 className="mb-2 text-sm font-semibold">{t.priceTitle}</h3>
-              <Price quote={quote.quote} lang={lang} t={t} />
+              <Price quote={quote.quote} lang={lang} t={t} protection={terms?.protection} />
             </section>
           )}
           {terms && (
@@ -271,7 +271,7 @@ export function BookingWidget({ slug, listing, accent, defaults, lang: langProp 
 }
 
 /** Full prisoppstilling på gjestens språk: linjer, total, mva og avgifter. */
-function Price({ quote, lang, t, compact }: { quote: StayQuote; lang: GuestLang; t: BookingText; compact?: boolean }) {
+function Price({ quote, lang, t, compact, protection }: { quote: StayQuote; lang: GuestLang; t: BookingText; compact?: boolean; protection?: string[] }) {
   const c = quote.currency;
   const money = (n: number, decimals?: boolean) => fmtMoney(n, c, lang, decimals === undefined ? undefined : { decimals });
   return (
@@ -291,7 +291,8 @@ function Price({ quote, lang, t, compact }: { quote: StayQuote; lang: GuestLang;
       {!compact && (
         <div className="mt-2 space-y-0.5 text-xs text-muted">
           {quote.vatTotal > 0 ? <div>{t.inclVat(quote.vatLabel, money(quote.vatTotal, true))}</div> : <div>{t.noVat}</div>}
-          {quote.depositTotal > 0 && <div>{t.depositNote(money(quote.depositTotal))}</div>}
+          {/* Skadegebyr eller depositum, forklart slik verten har satt det opp. */}
+          {protection?.length ? protection.map((l) => <div key={l}>{l}</div>) : quote.depositTotal > 0 && <div>{t.depositNote(money(quote.depositTotal))}</div>}
         </div>
       )}
     </div>

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app/AppShell";
+import { allNav } from "@/components/app/nav";
+import type { NotificationItem } from "@/components/app/notifications";
 import { DataProvider } from "@/lib/app/store";
 import { getRepo } from "@/lib/data";
 import type { Snapshot } from "@/lib/data";
@@ -7,6 +9,8 @@ import { getLocale } from "@/i18n/server";
 import { AppI18n } from "@/components/app/AppI18n";
 import { company } from "@/lib/company";
 import { reportError } from "@/lib/observability";
+import { can, homePath, parseRole, visibleNav, type Role } from "@/lib/permissions";
+import { DEMO_ORG_ID as CHANNEL_DEMO_ORG_ID, listOpenConflicts, syncIfStale } from "@/lib/channels/server";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +31,25 @@ async function loadSnapshot(): Promise<Snapshot | null> {
   }
 }
 
+/** Åpne dobbeltbookinger som varsler i bjella. Kaster aldri. */
+async function conflictNotifications(orgId: string): Promise<NotificationItem[]> {
+  try {
+    const conflicts = await listOpenConflicts(orgId);
+    return conflicts
+      .filter((c) => c.severity === "double_booking")
+      .slice(0, 5)
+      .map((c) => ({
+        id: `conflict:${c.id}`,
+        kind: "sync" as const,
+        text: `Dobbeltbooking: ${c.propertyName}, ${c.nights} ${c.nights === 1 ? "natt" : "netter"} overlapper`,
+        at: new Date(c.detectedAt),
+        href: "/app/kanaler",
+      }));
+  } catch {
+    return [];
+  }
+}
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const [snapshot, locale] = await Promise.all([loadSnapshot(), getLocale()]);
   if (!snapshot) {
@@ -43,10 +66,23 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </main>
     );
   }
+
+  // Demo: eier. Ellers rollen fra innloggingen; ukjent rolle behandles som den mest begrensede.
+  const demo = snapshot.mode === "demo";
+  const role: Role = demo ? "owner" : (parseRole(snapshot.user.role) ?? "cleaner");
+  const allowedHrefs = visibleNav(role, allNav.map((n) => n.href));
+
+  // Kanallaget: reservesynk i bakgrunnen (venter ikke, kaster aldri) og åpne konflikter som varsler.
+  const channelOrgId = demo ? CHANNEL_DEMO_ORG_ID : snapshot.org.id;
+  syncIfStale(channelOrgId);
+  const extraNotifications = can(role, "channels.manage") ? await conflictNotifications(channelOrgId) : [];
+
   return (
-    <AppI18n locale={locale}>
+    <AppI18n locale={locale} currency={snapshot.org.currency} country={snapshot.org.country}>
       <DataProvider snapshot={snapshot}>
-        <AppShell>{children}</AppShell>
+        <AppShell allowedHrefs={allowedHrefs} extraNotifications={extraNotifications} homeHref={homePath(role)}>
+          {children}
+        </AppShell>
       </DataProvider>
     </AppI18n>
   );

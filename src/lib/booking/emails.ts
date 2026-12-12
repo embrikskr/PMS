@@ -10,6 +10,7 @@ import { guideUrl, publishedGuideToken } from "@/lib/guidebook/public";
 import { reportError } from "@/lib/observability";
 import { CANCELLATION_POLICIES, describePolicy, isPolicyId } from "@/lib/payments/policies";
 import { getCancellationPolicy } from "@/lib/payments/policy-store";
+import { describeProtection } from "@/lib/payments/protection";
 import { siteUrl } from "@/lib/supabase/env";
 import { nightsBetween } from "./dates";
 import { getHoldStore, holdsAreLive, type HoldMailFlag, type HoldRecord } from "./hold-store";
@@ -59,6 +60,19 @@ async function policyLines(h: HoldRecord) {
   return describePolicy(policy, h.lang);
 }
 
+/** Skadegebyr eller depositum slik det ble avtalt på betalingen, forklart på gjestens språk. */
+async function protectionLines(h: HoldRecord): Promise<string[]> {
+  if (!h.paymentId) return [];
+  try {
+    const { getPaymentStore } = await import("@/lib/payments/store");
+    const prot = (await getPaymentStore().getPayment(h.paymentId))?.protection;
+    if (!prot) return [];
+    return describeProtection({ mode: prot.deposit ? "deposit" : prot.damageFee > 0 ? "fee" : "none", deposit: prot.deposit, feeAmount: prot.damageFee }, h.lang, h.currency);
+  } catch {
+    return [];
+  }
+}
+
 interface Ctx {
   site: BookingSite;
   listing: Listing;
@@ -77,6 +91,7 @@ export async function buildConfirmation(h: HoldRecord, ctx: Ctx) {
   const token = await publishedGuideToken(listing.propertyId);
   const guide = token ? guideUrl(token, h.portalToken) : null;
   const policy = await policyLines(h);
+  const protection = await protectionLines(h);
   const place = [listing.address, [listing.city, listing.region].filter(Boolean).join(", ")].filter(Boolean).join(", ");
   const lines = (h.quote?.lines ?? []).map((l) => [l.description, money(l.gross)] as const);
 
@@ -103,6 +118,7 @@ export async function buildConfirmation(h: HoldRecord, ctx: Ctx) {
     "",
     `${t.cancellationTitle}:`,
     ...policy.map((l) => `  ${l}`),
+    ...protection.map((l) => `  ${l}`),
     ...(guide ? ["", `${t.mailGuide}: ${guide}`] : []),
     "",
     `${t.mailContact}: ${contact.join(" · ")}`,
@@ -121,7 +137,7 @@ export async function buildConfirmation(h: HoldRecord, ctx: Ctx) {
       `<table style="border-collapse:collapse;font-size:15px;width:100%">${lines.map(([d, a]) => `<tr><td ${td}>${e(d)}</td><td style="text-align:right">${e(a)}</td></tr>`).join("")}`,
       `<tr><td ${td}><strong>${e(t.total)}</strong></td><td style="text-align:right"><strong>${e(money(h.total))}</strong></td></tr>`,
       `<tr><td ${td}>${e(t.mailPaid)}</td><td style="text-align:right">${e(money(h.paid))}</td></tr></table>`,
-      `<h2 style="font-size:16px;margin:20px 0 6px">${e(t.cancellationTitle)}</h2><ul style="margin:0;padding-left:18px">${policy.map((l) => `<li>${e(l)}</li>`).join("")}</ul>`,
+      `<h2 style="font-size:16px;margin:20px 0 6px">${e(t.cancellationTitle)}</h2><ul style="margin:0;padding-left:18px">${[...policy, ...protection].map((l) => `<li>${e(l)}</li>`).join("")}</ul>`,
       guide ? `<p style="margin-top:20px"><a href="${e(guide)}" style="color:#255fac;font-weight:600">${e(t.mailGuide)}</a></p>` : "",
       `<p style="margin-top:20px">${e(t.mailContact)}: ${contact.map(e).join(" · ")}</p><p>${e(t.mailRegards)}<br>${e(site.name)}</p>`,
     ].join(""),
@@ -191,10 +207,14 @@ export async function sendConfirmationEmails(h: HoldRecord): Promise<void> {
   }
 }
 
-/** Betalingen kom etter at reservasjonen utløp og datoene er tatt: verten må refundere. */
-export async function alertRefundNeeded(h: HoldRecord, paymentId: string): Promise<void> {
+/**
+ * Betalingen kom etter at reservasjonen utløp, datoene er tatt, og den automatiske refusjonen
+ * gikk ikke gjennom: verten må refundere selv. `claimed`: kalleren har allerede tatt flagget.
+ */
+export async function alertRefundNeeded(h: HoldRecord, paymentId: string, opts: { claimed?: boolean } = {}): Promise<void> {
   try {
-    await once(h, "refundAlertAt", "booking-refund-needed", async () => {
+    const run = opts.claimed ? (send: () => Promise<unknown>) => send() : (send: () => Promise<{ ok: boolean; error?: string } | null>) => once(h, "refundAlertAt", "booking-refund-needed", send);
+    await run(async () => {
       await reportError(new Error("Betaling mottatt etter utløpt reservasjon, og datoene er ikke lenger ledige. Må refunderes."), {
         area: "booking",
         bookingId: h.bookingId,
@@ -206,7 +226,7 @@ export async function alertRefundNeeded(h: HoldRecord, paymentId: string): Promi
       const text = [
         `En gjest betalte for ${ctx!.listing.name} etter at reservasjonen var utløpt, og datoene er i mellomtiden booket av noen andre.`,
         "",
-        "Bookingen er IKKE bekreftet. Beløpet må refunderes til gjesten.",
+        "Bookingen er IKKE bekreftet. Den automatiske refusjonen gikk ikke gjennom, så beløpet må refunderes til gjesten manuelt.",
         "",
         `Gjest: ${h.guest.name} (${h.guest.email})`,
         `Datoer: ${fmtDate(h.checkIn, "nb")} til ${fmtDate(h.checkOut, "nb")}`,
@@ -227,5 +247,54 @@ export async function alertRefundNeeded(h: HoldRecord, paymentId: string): Promi
     });
   } catch (err) {
     await reportError(err, { area: "booking", step: "refund-alert", bookingId: h.bookingId });
+  }
+}
+
+/**
+ * Sen betaling er refundert automatisk: gjesten får beskjed på sitt språk, verten får en kort melding.
+ * Kaster aldri (refusjonen er allerede gjort).
+ */
+export async function sendLateRefundEmails(h: HoldRecord, refundedMinor: number): Promise<void> {
+  try {
+    const ctx = await context(h);
+    const hostTo = ctx ? await hostEmail(ctx.site) : null;
+    const name = ctx?.listing.name ?? h.bookingCode;
+    const t = bt(h.lang);
+    const amount = fmtMoney(refundedMinor, h.currency, h.lang, { decimals: refundedMinor % 100 !== 0 });
+    const guestText = [t.mailHi(h.guest.name.split(" ")[0]), "", t.lateRefundBody(name, amount), "", `${t.mailCode}: ${h.bookingCode}`, "", t.mailRegards, ctx?.site.name ?? company.product].join("\n");
+    const guest = await sendEmail({
+      to: h.guest.email,
+      subject: t.lateRefundSubject(name),
+      text: guestText,
+      html: emailLayout(escapeHtml(guestText).replace(/\n/g, "<br>"), { title: t.lateRefundSubject(name), footer: t.poweredBy(company.product) }),
+      replyTo: hostTo ?? undefined,
+      fromName: ctx?.site.name ?? company.product,
+      tag: "booking-late-refund",
+    });
+    if (!guest.ok) await reportError(new Error(guest.error ?? "Sending feilet"), { area: "booking", step: "late-refund-guest-mail", bookingId: h.bookingId });
+    if (!hostTo) return;
+    const hostText = [
+      `En gjest betalte for ${name} etter at reservasjonen var utløpt, og datoene var i mellomtiden booket av noen andre.`,
+      "",
+      `Bookingen er ikke bekreftet, og ${fmtMoney(refundedMinor, h.currency, "nb")} er refundert automatisk til gjesten. Du trenger ikke gjøre noe.`,
+      "",
+      `Gjest: ${h.guest.name} (${h.guest.email})`,
+      `Datoer: ${fmtDate(h.checkIn, "nb")} til ${fmtDate(h.checkOut, "nb")}`,
+      `Bookingkode: ${h.bookingCode}`,
+      "",
+      `Se betalingen: ${siteUrl()}/app/betalinger`,
+    ].join("\n");
+    const host = await sendEmail({
+      to: hostTo,
+      subject: `Refundert automatisk: betaling etter utløpt reservasjon (${h.bookingCode})`,
+      text: hostText,
+      html: emailLayout(escapeHtml(hostText).replace(/\n/g, "<br>"), { title: "Sen betaling er refundert" }),
+      replyTo: h.guest.email,
+      fromName: company.product,
+      tag: "booking-late-refund-host",
+    });
+    if (!host.ok) await reportError(new Error(host.error ?? "Sending feilet"), { area: "booking", step: "late-refund-host-mail", bookingId: h.bookingId });
+  } catch (err) {
+    await reportError(err, { area: "booking", step: "late-refund-emails", bookingId: h.bookingId });
   }
 }

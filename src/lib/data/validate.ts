@@ -7,7 +7,7 @@ import { ORG_COUNTRIES, ORG_CURRENCIES } from "./types";
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TYPES = ["Hytte", "Leilighet", "Rorbu", "Lodge", "Hus"];
-const COUNTRIES = ["Norge", "Sverige", "Danmark"];
+const COUNTRIES = ["Norge", "Sverige", "Danmark", "Finland"];
 const STATUSES = ["aktiv", "pause", "utkast"];
 export const TIMEZONES = ["Europe/Oslo", "Europe/Stockholm", "Europe/Copenhagen", "Europe/Helsinki"];
 export const ORG_LOCALES = ["nb", "sv", "da", "fi", "en"];
@@ -63,7 +63,7 @@ export function cleanPropertyInput(input: Partial<PropertyInput>, opts: { requir
   if (has("city")) out.city = text(input.city, 80, "Sted");
   if (has("region")) out.region = text(input.region, 80, "Region");
   if (has("country")) {
-    if (!COUNTRIES.includes(input.country!)) throw new Error("Velg Norge, Sverige eller Danmark.");
+    if (!COUNTRIES.includes(input.country!)) throw new Error("Velg Norge, Sverige, Danmark eller Finland.");
     out.country = input.country;
   }
   if (has("address")) out.address = text(input.address, 160, "Adressen");
@@ -166,6 +166,52 @@ export function cleanOrgPatch(input: OrgPatch): OrgPatch {
     if (input[k] === undefined) continue;
     if (!TIME.test(input[k]!)) throw new Error("Klokkeslett skrives som 15:00.");
     out[k] = input[k];
+  }
+  return out;
+}
+
+export const MAX_BOOKING_TERMS = 20_000;
+
+/**
+ * Innstillingene dashbordet får lagre med updateOrgSettingsAction. Alt annet i
+ * organizations.settings (nettside, abonnement, interne flagg) har egne veier inn.
+ */
+export function cleanSettingsPatch(input: Record<string, unknown>): Record<string, unknown> {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Ugyldige innstillinger.");
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(input)) {
+    if (v === undefined) continue;
+    switch (k) {
+      case "ai_autopilot":
+      case "inbox_auto_translate":
+      case "auto_cleaning_tasks":
+        if (typeof v !== "boolean") throw new Error("Ugyldig verdi for innstillingen.");
+        out[k] = v;
+        break;
+      case "pricing_autopilot": {
+        // eiendoms-id → av/på
+        if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error("Ugyldig verdi for innstillingen.");
+        const entries = Object.entries(v as Record<string, unknown>);
+        if (entries.length > 1000 || entries.some(([id, on]) => id.length > 100 || typeof on !== "boolean")) throw new Error("Ugyldig verdi for innstillingen.");
+        out[k] = Object.fromEntries(entries);
+        break;
+      }
+      case "booking_terms": {
+        // Tom = standardmalen brukes.
+        const s = String(v ?? "").replace(/\r\n/g, "\n").trim();
+        if (s.length > MAX_BOOKING_TERMS) throw new Error(`Vilkårene kan være maks ${MAX_BOOKING_TERMS} tegn.`);
+        out[k] = s || null;
+        break;
+      }
+      case "booking_email": {
+        const s = text(v, 254, "E-postadressen");
+        if (s && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)) throw new Error("Skriv inn en gyldig e-postadresse.");
+        out[k] = s || null;
+        break;
+      }
+      default:
+        throw new Error("Denne innstillingen kan ikke endres her.");
+    }
   }
   return out;
 }

@@ -23,9 +23,18 @@ alter table public.payments
 
 -- Webhooks: en hendelse er ferdig behandlet først når processed_at er satt. Feiler behandlingen,
 -- slettes raden slik at leverandørens nye forsøk behandles.
-alter table public.payment_events
-  add column if not exists processed_at timestamptz;
-update public.payment_events set processed_at = received_at where processed_at is null;
+-- Eldre hendelser regnes som behandlet, men bare første gang kolonnen legges til (ellers ville en
+-- ny kjøring av migrasjonen merke hendelser som er under behandling som ferdige).
+do $$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+     where table_schema = 'public' and table_name = 'payment_events' and column_name = 'processed_at'
+  ) then
+    alter table public.payment_events add column processed_at timestamptz;
+    update public.payment_events set processed_at = received_at where processed_at is null;
+  end if;
+end $$;
 
 -- ---------- Avbestillingsregler ----------
 -- property_id null = organisasjonens standard. Rad med property_id overstyrer for den eiendommen.
@@ -93,6 +102,7 @@ create trigger deposit_holds_updated_at before update on public.deposit_holds
   for each row execute function public.set_updated_at();
 
 -- ---------- RLS ----------
+-- Betalingsdata: bare ledere (eier/admin/leder), som payments. Vaskere og personale slipper ikke inn.
 alter table public.cancellation_policy_settings enable row level security;
 alter table public.damage_protection_settings enable row level security;
 alter table public.deposit_holds enable row level security;
@@ -103,7 +113,7 @@ begin
   foreach t in array array['cancellation_policy_settings', 'damage_protection_settings', 'deposit_holds']
   loop
     execute format('drop policy if exists %I on public.%I', t || '_select', t);
-    execute format('create policy %I on public.%I for select to authenticated using (public.is_org_member(organization_id))', t || '_select', t);
+    execute format('create policy %I on public.%I for select to authenticated using (public.can_manage(organization_id))', t || '_select', t);
     execute format('drop policy if exists %I on public.%I', t || '_write', t);
     execute format('create policy %I on public.%I for all to authenticated using (public.can_manage(organization_id)) with check (public.can_manage(organization_id))', t || '_write', t);
   end loop;

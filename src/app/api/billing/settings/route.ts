@@ -1,4 +1,4 @@
-import { requireOrganizationId } from "@/lib/payments/auth";
+import { ORG_ADMIN_ROLES, requireOrganizationId } from "@/lib/payments/auth";
 import { handleError, json, readJson } from "@/lib/payments/http";
 import { PaymentError } from "@/lib/payments/service";
 import { getPaymentStore } from "@/lib/payments/store";
@@ -8,7 +8,7 @@ const COUNTRIES: Country[] = ["NO", "SE", "DK", "FI"];
 
 export async function GET() {
   try {
-    const org = await requireOrganizationId();
+    const org = await requireOrganizationId({ permission: "payments.view" });
     const store = getPaymentStore();
     const [account, tax] = await Promise.all([store.getAccount(org), store.getTaxSettings(org, null)]);
     return json({ account, tax });
@@ -19,7 +19,8 @@ export async function GET() {
 
 export async function PUT(req: Request) {
   try {
-    const org = await requireOrganizationId({ write: true });
+    // Fakturaopplysninger, kontonummer og avgiftsoppsett: bare eier og admin.
+    const org = await requireOrganizationId({ write: true, roles: ORG_ADMIN_ROLES });
     const store = getPaymentStore();
     const body = await readJson<{
       legalName?: string;

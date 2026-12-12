@@ -5,6 +5,7 @@
 import { addDays, differenceInCalendarDays } from "date-fns";
 import * as seed from "@/lib/app/data";
 import type {
+  AnonymizeCounts,
   Booking,
   BookingPatch,
   CalendarDay,
@@ -49,6 +50,26 @@ interface State {
   userName: string;
 }
 
+/** Samme tekster som databasefunksjonen gdpr_anonymize_guest setter. */
+export const ANON_GUEST_NAME = "Anonymisert gjest";
+export const ERASED_MESSAGE_TEXT = "[Slettet]";
+
+/** Demo: en tidligere gjest uten kommende opphold, så sletting (anonymisering) kan prøves. */
+export const DEMO_PAST_GUEST_ID = "g9001";
+function pastGuestSeed(properties: Property[]): { guest: Guest; booking: Booking; conversation: Conversation } | null {
+  const p = properties[0];
+  if (!p) return null;
+  // Før de genererte demobookingene starter (28 dager tilbake), så den aldri overlapper.
+  const checkIn = addDays(seed.today, -52);
+  const checkOut = addDays(seed.today, -48);
+  const accommodation = p.baseRate * 4;
+  const total = accommodation + p.cleaningFee;
+  const guest: Guest = { id: DEMO_PAST_GUEST_ID, name: "Kari Eksempel", email: "kari.eksempel@example.com", phone: "+47 900 00 000", country: "Norge", flag: "🇳🇴", language: "nb", avatar: "#3f8f89", stays: 1, totalSpent: total, tags: ["Tidligere gjest"] };
+  const booking: Booking = { id: "b9001", code: "FJ-EKS01", propertyId: p.id, guestId: guest.id, channel: "direct", checkIn, checkOut, nights: 4, adults: 2, children: 0, status: "fullført", accommodation, cleaningFee: p.cleaningFee, channelFee: 0, taxes: 0, total, paid: total, createdAt: addDays(checkIn, -20), notes: "Kom med tog" };
+  const conversation: Conversation = { id: "c9001", bookingId: booking.id, guestId: guest.id, channel: "direct", unread: false, priority: "lav", topic: "Takk for oppholdet", messages: [{ id: "m9001", from: "guest", text: "Takk for et fint opphold!", at: addDays(checkOut, 1) }, { id: "m9002", from: "host", text: "Så hyggelig, velkommen tilbake.", at: addDays(checkOut, 1) }] };
+  return { guest, booking, conversation };
+}
+
 /** Demo: innlogget bruker er første teammedlem (eier). */
 export const DEMO_SELF_ID = "t1";
 const DEMO_ROLES: Record<string, OrgRoleId> = { t1: "owner", t2: "cleaner", t3: "staff", t4: "staff", t5: "cleaner" };
@@ -81,6 +102,13 @@ function state(): State {
       settings: { ai_autopilot: false, auto_cleaning_tasks: true },
       seq: 1000,
     } as unknown as State;
+    const past = pastGuestSeed(seed.properties);
+    if (past) {
+      const s = g.__fjordlyDemo;
+      s.guests.push(past.guest);
+      s.bookings.unshift({ ...past.booking, unitId: past.booking.propertyId, kind: "reservation", source: "website" });
+      s.conversations.push({ ...past.conversation, propertyId: past.booking.propertyId, autopilot: false });
+    }
   }
   return ensure(g.__fjordlyDemo);
 }
@@ -393,7 +421,10 @@ export class DemoRepo implements Repo {
     return clone(doUpdateBooking(bid, patch));
   }
   async cancelBooking(bid: string, reason?: string) {
-    return clone(doUpdateBooking(bid, { status: "avbestilt", notes: reason }));
+    // Grunnen lagres for seg (som i databasen), så gjestens notat ikke overskrives.
+    const b = doUpdateBooking(bid, { status: "avbestilt" });
+    if (reason) b.cancelReason = reason;
+    return clone(b);
   }
 
   async listGuests() {
@@ -403,6 +434,29 @@ export class DemoRepo implements Repo {
     const guest = findOrCreateGuest(input);
     Object.assign(guest, Object.fromEntries(Object.entries(input).filter(([k, v]) => v !== undefined && k !== "id")));
     return clone(guest);
+  }
+
+  async anonymizeGuest(guestId: string): Promise<AnonymizeCounts> {
+    const s = state();
+    const guest = s.guests.find((x) => x.id === guestId);
+    if (!guest) throw new Error("Fant ikke gjesten");
+    Object.assign(guest, { name: ANON_GUEST_NAME, email: "", phone: "", tags: [], anonymizedAt: guest.anonymizedAt ?? new Date() });
+    delete guest.rating;
+    const mine = s.bookings.filter((b) => b.guestId === guestId);
+    const ids = new Set(mine.map((b) => b.id));
+    for (const b of mine) delete b.notes;
+    const out: AnonymizeCounts = { bookings: mine.length, conversations: 0, messages: 0 };
+    for (const c of s.conversations) {
+      if (c.guestId !== guestId && !(c.bookingId && ids.has(c.bookingId))) continue;
+      out.conversations += 1;
+      c.topic = "";
+      for (const m of c.messages) {
+        m.text = ERASED_MESSAGE_TEXT;
+        delete m.translated;
+        out.messages += 1;
+      }
+    }
+    return out;
   }
 
   async listConversations() {
@@ -453,6 +507,7 @@ export class DemoRepo implements Repo {
       priority: input.priority ?? "normal",
       checklist: input.checklist ?? [],
       cost: input.cost,
+      ...(input.autoCreated ? { autoCreated: true } : {}),
     };
     state().tasks.push(t);
     return clone(t);
@@ -544,10 +599,6 @@ export class DemoPublicRepo implements PublicRepo {
   private repo = new DemoRepo();
   async getOrg(slug: string) {
     return slug === "nordichosts" ? clone({ ...state().org, settings: state().settings }) : null;
-  }
-  async getOrgByDomain(host: string) {
-    const site = state().settings.website as { published?: { customDomain?: string } } | undefined;
-    return host && site?.published?.customDomain === host.toLowerCase() ? this.getOrg("nordichosts") : null;
   }
   async getPublicListings(slug: string) {
     if (slug !== "nordichosts") return [];

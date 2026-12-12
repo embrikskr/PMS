@@ -9,10 +9,12 @@
  * - Finland: majoitus 14 % fra 2025, 13,5 % fra 1.1.2026; alminnelig 25,5 % fra 1.9.2024.
  * - Besøksbidrag (lov i kraft 1.7.2026): 3 % av overnattingsprisen ekskl. mva, for opphold under
  *   30 døgn, også privat utleie. Mva beregnes oppå avgiften. Kommunen må ha fått godkjent plan;
- *   tidligst innkreving 1.1.2027. Tromsø, Vågan og Stranda ble godkjent 28.10.2026.
+ *   tidligst innkreving 1.1.2027. Hvilke kommuner som beregnes kommer fra kommuneregisteret i
+ *   accounting/levy-registry.ts (samme kilde som besøksbidragsrapporten).
  *
  * Alt her er beregningslogikk; verten er selv ansvarlig for riktig avgiftsbehandling.
  */
+import { lodgingTaxRules } from "../accounting/visitor-levy";
 import { allocate, roundMinor, type Currency } from "./money";
 
 export type Country = "NO" | "SE" | "DK" | "FI";
@@ -106,41 +108,27 @@ export interface LodgingTaxRule {
 }
 
 /**
- * Kommuner som har fått godkjent besøksbidrag. Satsen er 3 % nasjonalt; startdato og eventuell
- * sesong fastsettes i lokal forskrift, så verifiser mot kommunens forskrift før lansering.
+ * Reglene gjestens pris regnes etter: kommuneregisteret (bare kommuner med status som beregnes og
+ * kjent startdato), så gjesten belastes etter samme register som rapporten viser.
  */
-export const LODGING_TAX_RULES: LodgingTaxRule[] = [
-  {
-    municipalityCode: "5501",
-    municipality: "Tromsø",
-    rate: 0.03,
-    effectiveFrom: "2027-01-01",
-    maxNights: 30,
-    note: "Godkjent 28.10.2026. Startdato i lokal forskrift må bekreftes.",
-  },
-  {
-    municipalityCode: "1865",
-    municipality: "Vågan",
-    rate: 0.03,
-    effectiveFrom: "2027-01-01",
-    maxNights: 30,
-    note: "Godkjent 28.10.2026. Startdato i lokal forskrift må bekreftes.",
-  },
-  {
-    municipalityCode: "1525",
-    municipality: "Stranda",
-    rate: 0.03,
-    effectiveFrom: "2027-01-01",
-    maxNights: 30,
-    note: "Godkjent 28.10.2026. Startdato i lokal forskrift må bekreftes.",
-  },
-];
+export function defaultLodgingTaxRules(): LodgingTaxRule[] {
+  return lodgingTaxRules();
+}
+
+/**
+ * @deprecated Fast liste fra før kommuneregisteret. Brukes ikke i beregning lenger: bruk
+ * defaultLodgingTaxRules() (eller lodgingTaxRules() i accounting/visitor-levy).
+ */
+export const LODGING_TAX_RULES: LodgingTaxRule[] = ["5501:Tromsø", "1865:Vågan", "1525:Stranda"].map((x) => {
+  const [municipalityCode, municipality] = x.split(":");
+  return { municipalityCode, municipality, rate: 0.03, effectiveFrom: "2027-01-01", maxNights: 30 };
+});
 
 export function findLodgingTaxRule(
   municipalityCode: string | null | undefined,
   checkIn: string,
   nights: number,
-  rules: LodgingTaxRule[] = LODGING_TAX_RULES,
+  rules: LodgingTaxRule[] = defaultLodgingTaxRules(),
 ): LodgingTaxRule | null {
   if (!municipalityCode) return null;
   const rule = rules.find((r) => r.municipalityCode === municipalityCode);
@@ -178,6 +166,7 @@ export interface StayTaxInput {
   pricesIncludeVat: boolean;
   municipalityCode?: string | null;
   lines: StayLineInput[];
+  /** Uten denne brukes kommuneregisteret (defaultLodgingTaxRules). */
   lodgingTaxRules?: LodgingTaxRule[];
 }
 

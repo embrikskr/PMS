@@ -60,6 +60,18 @@ export default async function ListingBookingPage({ params, searchParams }: Props
                 </ul>
               </>
             )}
+            {terms.protection.length > 0 && (
+              <ul className="mt-4 space-y-1 text-sm text-ink/80">
+                {terms.protection.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            )}
+            {l.registrationNumber && (
+              <p className="mt-6 text-sm text-muted">
+                {t.registrationNo}: {l.registrationNumber}
+              </p>
+            )}
             <p className="mt-6 text-sm">
               <a href={terms.termsUrl} className="font-medium underline">
                 {t.termsTitle}

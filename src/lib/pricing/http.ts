@@ -1,12 +1,14 @@
 import "server-only";
 
-import Anthropic from "@anthropic-ai/sdk";
+import { aiErrorResponse } from "@/lib/ai/http";
 import { jsonError } from "@/lib/server/org-route";
 import { PricingError } from "./service";
 
 export function pricingErrorResponse(err: unknown): Response {
   if (err instanceof PricingError) return jsonError(err.status, err.message, err.status === 404 ? "not_found" : "pricing_error");
-  if (err instanceof Anthropic.APIError) return jsonError(502, "AI-tjenesten svarte med en feil.", "upstream_error");
+  // Kvote brukt opp (429 med quota), AI ikke satt opp, avslag og feil fra leverandøren: samme svar som /api/ai.
+  const ai = aiErrorResponse(err, "pricing");
+  if (ai) return ai;
   console.error("[pricing]", err);
   return jsonError(500, "Noe gikk galt med prisberegningen.", "internal_error");
 }

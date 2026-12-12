@@ -69,3 +69,36 @@ describe("validering", () => {
     expect(() => cleanOrgPatch({ defaultCheckOutTime: "kl 11" })).toThrow(/Klokkeslett/);
   });
 });
+
+// Rolletekstene i teamsiden skal si det samme som tilgangsreglene.
+describe("ROLE_TEXT stemmer med permissions.ts", () => {
+  it("eier og administrator styrer innstillinger, team og abonnement", async () => {
+    const { can } = await import("@/lib/permissions");
+    const { ROLE_TEXT } = await import("./team");
+    for (const r of ["owner", "admin"] as const) {
+      expect(can(r, "settings.manage") && can(r, "team.manage") && can(r, "billing.manage")).toBe(true);
+      expect(ROLE_TEXT[r]).toMatch(/innstillinger, team og abonnement/);
+    }
+  });
+  it("driftsleder: eiendommer, priser og økonomi, men ikke innstillinger, team eller abonnement", async () => {
+    const { can } = await import("@/lib/permissions");
+    const { ROLE_TEXT } = await import("./team");
+    expect(can("manager", "properties.manage") && can("manager", "pricing.manage") && can("manager", "channels.manage") && can("manager", "automations.manage") && can("manager", "payments.view") && can("manager", "finance.view")).toBe(true);
+    expect(can("manager", "settings.manage") || can("manager", "team.manage") || can("manager", "billing.manage")).toBe(false);
+    expect(ROLE_TEXT.manager).toMatch(/Ikke innstillinger, team eller abonnement/);
+  });
+  it("medarbeider: drift, men ikke betalinger, økonomi, priser eller eiendomsendringer", async () => {
+    const { can } = await import("@/lib/permissions");
+    const { ROLE_TEXT } = await import("./team");
+    expect(can("staff", "calendar.view") && can("staff", "bookings.write") && can("staff", "guests.view") && can("staff", "inbox.view") && can("staff", "tasks.manage")).toBe(true);
+    expect(can("staff", "payments.view") || can("staff", "finance.view") || can("staff", "pricing.manage") || can("staff", "properties.manage")).toBe(false);
+    expect(ROLE_TEXT.staff).toMatch(/Ser ikke betalinger, økonomi eller priser/);
+  });
+  it("vasker: bare egne oppgaver", async () => {
+    const { can } = await import("@/lib/permissions");
+    const { ROLE_TEXT } = await import("./team");
+    expect(can("cleaner", "tasks.view") && can("cleaner", "tasks.updateOwn")).toBe(true);
+    expect(can("cleaner", "tasks.manage") || can("cleaner", "bookings.view") || can("cleaner", "guests.view") || can("cleaner", "finance.view") || can("cleaner", "dashboard.view")).toBe(false);
+    expect(ROLE_TEXT.cleaner).toMatch(/bare oppgavene sine/);
+  });
+});

@@ -5,7 +5,7 @@ import { getPaymentStore } from "@/lib/payments/store";
 
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const org = await requireOrganizationId({ write: true });
+    const org = await requireOrganizationId({ write: true, permission: "payments.manage" });
     const { id } = await params;
     const p = await getPaymentStore().getPayment(id);
     if (!p || p.organizationId !== org) throw new PaymentError("Fant ikke betalingen", 404);

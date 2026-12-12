@@ -27,7 +27,7 @@ async function state(org: string) {
 /** Avbestillingsregel og skadedekning: standard for organisasjonen og overstyring per eiendom. */
 export async function GET() {
   try {
-    return json(await state(await requireOrganizationId()));
+    return json(await state(await requireOrganizationId({ permission: "payments.view" })));
   } catch (err) {
     return handleError(err);
   }
@@ -48,7 +48,7 @@ async function assertProperty(org: string, propertyId: string | null) {
  */
 export async function PUT(req: Request) {
   try {
-    const org = await requireOrganizationId({ write: true });
+    const org = await requireOrganizationId({ write: true, permission: "payments.manage" });
     const body = await readJson<{
       cancellation?: { propertyId: string | null; policyId: CancellationPolicyId | null };
       protection?: { propertyId: string | null; setting: ProtectionSettingInput | null };

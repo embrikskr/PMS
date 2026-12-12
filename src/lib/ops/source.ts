@@ -32,7 +32,7 @@ const DEMO_COORDS: Record<string, [number, number]> = {
   Stockholm: [59.3293, 18.0686],
 };
 
-const COUNTRY: Record<Property["country"], OpsProperty["countryCode"]> = { Norge: "NO", Sverige: "SE", Danmark: "DK" };
+const COUNTRY: Record<Property["country"], OpsProperty["countryCode"]> = { Norge: "NO", Sverige: "SE", Danmark: "DK", Finland: "FI" };
 
 function toOps(p: Property): OpsProperty {
   const c = DEMO_COORDS[p.city];

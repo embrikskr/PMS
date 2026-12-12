@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { Inter, Fraunces } from "next/font/google";
 import "./globals.css";
 import { htmlLang } from "@/i18n/config";
-import { getLocale } from "@/i18n/server";
+import { getI18n, getLocale } from "@/i18n/server";
+import { company } from "@/lib/company";
+import { getMarketingText } from "@/lib/marketing/i18n";
+import { SITE_URL } from "@/lib/marketing/seo";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const fraunces = Fraunces({
@@ -11,15 +14,16 @@ const fraunces = Fraunces({
   axes: ["SOFT", "opsz"],
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL("https://fjordly.no"),
-  title: {
-    default: "Fjordly – utleiesystem for korttidsutleie i Norden",
-    template: "%s · Fjordly",
-  },
-  description:
-    "Fjordly samler bookinger fra Airbnb, Booking.com og Vrbo, automatiserer gjestekommunikasjon med AI og tar betalt med Vipps. Laget for nordiske utleiere.",
-};
+/** Standardtittel og -beskrivelse på språket i adressen. Sidene setter egne titler, canonical og hreflang. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale, t } = await getI18n();
+  const m = getMarketingText(locale).meta;
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: { default: m.siteTitle, template: `%s · ${company.product}` },
+    description: t.home.lead,
+  };
+}
 
 export default async function RootLayout({
   children,

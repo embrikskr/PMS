@@ -23,6 +23,8 @@ export const sv: Messages = {
     seeOverview: "Se hela översikten →",
     language: "Språk",
     notTranslated: "Den här sidan finns än så länge bara på norska.",
+    /** Lenke i «bare på norsk»-merknaden: tilbake til forsiden på besøkerens språk. */
+    backToLocale: "Till den svenska startsidan",
   },
   nav: {
     blog: "Blogg",
@@ -50,6 +52,18 @@ export const sv: Messages = {
     madeIn: "Gjort i Norge",
     rights: "Alla rättigheter förbehållna.",
   },
+  leadForm: {
+    thanks: "Tack!",
+    choose: "Välj …",
+    sending: "Skickar …",
+    privacyBefore: "Vi använder uppgifterna enbart för att svara dig. Läs ",
+    privacyLink: "integritetspolicyn",
+    privacyAfter: " (på norska).",
+    errorInvalid: "Kontrollera fälten och försök igen.",
+    errorRate: "Du har skickat många formulär på kort tid. Vänta några minuter och försök igen.",
+    errorSend: "Vi kunde inte skicka formuläret. Försök igen om en stund.",
+    errorNetwork: "Vi fick ingen kontakt med servern. Kontrollera internetanslutningen och försök igen.",
+  },
   featureGroups: {
     gjester: "Gäster och bokningar",
     drift: "Drift och distribution",
@@ -72,7 +86,7 @@ export const sv: Messages = {
   solutions: {
     leiligheter: { name: "Stadslägenheter", short: "För korttidsuthyrning av lägenheter i Stockholm, Göteborg, Oslo och Köpenhamn." },
     hytteutleie: { name: "Fritidshus och stugor", short: "För fritidshus och stugor i fjällen eller vid havet." },
-    utleiebyraer: { name: "Uthyrningsbyråer", short: "För dig som sköter uthyrning åt andra ägare, från 10 till flera hundra enheter." },
+    utleiebyraer: { name: "Uthyrningsbyråer", short: "För dig som sköter uthyrning åt andra ägare." },
     "nye-utleiere": { name: "Nya uthyrare", short: "För dig som ska hyra ut för första gången och vill göra rätt från start." },
   },
   cta: {

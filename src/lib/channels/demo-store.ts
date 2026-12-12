@@ -60,6 +60,8 @@ export interface DemoDataState {
   guests: DemoGuest[];
   bookings: DemoBooking[];
   seq: number;
+  /** Kalenderoverstyringer per eiendom og dag (YYYY-MM-DD), satt av verten i kalenderen. */
+  calendar?: Record<string, Record<string, { price?: number; minStay?: number; closed?: boolean } | undefined> | undefined>;
 }
 
 const toISO = (d: Date) =>
@@ -109,6 +111,16 @@ export class DemoChannelStore extends MemoryChannelStore {
       source: b.source ?? null,
       code: b.code,
     };
+  }
+
+  /** Sperrede dager og overstyringer fra demokalenderen (samme data som /app/kalender viser). */
+  override async listCalendar(unitId: string, from: string, to: string) {
+    const s = await this.data();
+    const property = s.properties.find((p) => (p.unitId ?? p.id) === unitId);
+    const days = (property && s.calendar?.[property.id]) || {};
+    return Object.entries(days)
+      .filter(([date, d]) => d && date >= from && date < to)
+      .map(([date, d]) => ({ unitId, date, price: d!.price == null ? null : Number(d!.price).toFixed(2), minStay: d!.minStay ?? null, closed: !!d!.closed }));
   }
 
   override async upsertBooking(input: BookingUpsert): Promise<string> {

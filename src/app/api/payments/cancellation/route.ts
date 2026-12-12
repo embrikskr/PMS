@@ -1,4 +1,4 @@
-import { requireOrganizationId } from "@/lib/payments/auth";
+import { requireOrgContext, requireOrganizationId } from "@/lib/payments/auth";
 import { handleError, json, readJson } from "@/lib/payments/http";
 import { describePolicy } from "@/lib/payments/policies";
 import { getCancellationPolicy } from "@/lib/payments/policy-store";
@@ -13,16 +13,18 @@ async function paymentsFor(org: string, bookingId: string) {
 /**
  * Avbestillingsdialogen i bookingdetaljen: regelen som gjelder for bookingen (lagret på betalingen
  * ved kjøp, ellers gjeldende regel for eiendommen) og hva den gir i refusjon i dag.
- * `payment` er null når bookingen ikke er betalt gjennom systemet.
+ * `payment` er null når bookingen ikke er betalt gjennom systemet, og for roller uten innsyn i
+ * betalinger (personale ser regelen, ikke beløpene).
  */
 export async function GET(req: Request) {
   try {
-    const org = await requireOrganizationId();
+    const ctx = await requireOrgContext({ permission: "bookings.view" });
+    const org = ctx.organizationId;
     const q = new URL(req.url).searchParams;
     const bookingId = q.get("bookingId");
     const propertyId = q.get("propertyId");
     const current = await getCancellationPolicy(org, propertyId);
-    const payments = bookingId ? await paymentsFor(org, bookingId) : [];
+    const payments = bookingId && ctx.canManage ? await paymentsFor(org, bookingId) : [];
     const p = payments[0] ?? null;
     const policy = p ? policyForPayment(p, current) : current;
     const preview = p ? await previewPolicyRefund(p) : null;
@@ -51,7 +53,7 @@ export async function GET(req: Request) {
 /** Refunderer etter regelen for en booking. `overrideAmount` (øre) er vertens eksplisitte valg av et annet beløp. */
 export async function POST(req: Request) {
   try {
-    const org = await requireOrganizationId({ write: true });
+    const org = await requireOrganizationId({ write: true, permission: "payments.manage" });
     const body = await readJson<{ bookingId?: string; reason?: string; overrideAmount?: number | null }>(req);
     if (!body.bookingId) throw new PaymentError("bookingId mangler");
     const payments = await paymentsFor(org, body.bookingId);

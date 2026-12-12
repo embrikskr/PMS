@@ -90,6 +90,20 @@ export const PLANS: Plan[] = [
   },
 ];
 
+/**
+ * Mangler organisasjonen abonnement? Sant for plan null, "none", "trial" eller ukjent verdi.
+ * Databasen har hatt "trial" som standard og kan få null/"none": alt betyr «ingen plan valgt»,
+ * aldri gratis prøveperiode. Brukes til banneret «Dere har ikke et aktivt abonnement».
+ */
+export function planIsMissing(plan: string | null | undefined): boolean {
+  return !PLANS.some((p) => p.id === plan);
+}
+
+/** Gjør om databasens planverdi til det appen regner med ("trial" = ingen plan). */
+export function normalizeOrgPlan(plan: string | null | undefined): OrgPlan {
+  return planIsMissing(plan) ? "trial" : (plan as PlanId);
+}
+
 /** Navnet kunden ser for en plan-nøkkel (Start / Proff / Byrå). */
 export function planName(id: string | null | undefined): string {
   return PLANS.find((p) => p.id === id)?.name ?? "Ingen plan";

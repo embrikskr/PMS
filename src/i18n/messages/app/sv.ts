@@ -43,8 +43,6 @@ export const appSv: AppMessages = {
     closeMenu: "Stäng meny",
     properties: (n) => pl(n, "boende", "boenden"),
     demo: "Demodata",
-    aiSavedTitle: "AI har sparat dig 14 h",
-    aiSavedText: "den här månaden på 212 gästsvar och 38 prisjusteringar.",
     new: "Ny",
   },
   pageText: {
@@ -146,7 +144,6 @@ export const appSv: AppMessages = {
     checkInsToday: "Incheckningar i dag",
     checkOutsToday: "Utcheckningar i dag",
     inHouseToday: "Gäster på plats i dag",
-    weather: "Trysil: −9° och 25 cm nysnö i natt · Tromsø: norrskensindex 5/9",
     sections: {
       ops: "Dagens drift",
       kpis: "Nyckeltal",
@@ -231,10 +228,8 @@ export const appSv: AppMessages = {
       hint: "Inget som brådskar, men det kan ge mer intäkter",
       hide: "Dölj i en vecka",
       gapsTitle: (n) => `Fyll ${n} lediga luckor`,
-      gapsText: (list) => `${list}. AI föreslår 15 % lägre pris på korta luckor.`,
       gapsCta: "Se prisförslag",
       directTitle: (pct) => `Bara ${pct} % bokar direkt`,
-      directText: "Ge tidigare gäster 10 % rabatt på din egen bokningssida. Du sparar ungefär 15 % i provision per bokning.",
       directCta: "Ställ in rabatt",
       upsellTitle: "Sälj tidig incheckning och sen utcheckning",
       upsellText: "Gäster frågar ofta om detta. Lägg till det i gästguiden med fast pris, så betalar de direkt.",
@@ -251,8 +246,6 @@ export const appSv: AppMessages = {
       mix: "Kanalmix",
       mixSub: "Andel av bokningsintäkter, ±60 dagar",
       bookings: "bokningar",
-      tipLabel: "Tips:",
-      tip: "Direktbokningar sparar dig i snitt 15 % i provision. Slå på rabatten ”Välkommen tillbaka” för stamgäster.",
     },
     occupancy: {
       legend: "Grönt = bokat · Gult = AI har prisförslag för luckan",
@@ -260,7 +253,6 @@ export const appSv: AppMessages = {
       free: "Ledigt",
     },
     reviews: {
-      subtitle: "Snitt 4,9 · 1 222 omdömen totalt",
       all: "Alla",
       replyAi: "Svara med AI",
       prompt: (name) => `Skriv ett svar på omdömet från ${name}`,

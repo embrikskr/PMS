@@ -5,6 +5,7 @@
  * filtrerer eksplisitt på organization_id eller en uuid som ikke kan gjettes.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { normalizeOrgPlan } from "@/lib/billing/plans";
 import type { Country } from "@/lib/billing/tax";
 import type { CancellationPolicyId } from "./policies";
 import type { PaymentStore } from "./store";
@@ -150,10 +151,11 @@ function toSubscription(r: Row): Subscription {
     organizationId: r.organization_id,
     stripeCustomerId: r.stripe_customer_id,
     stripeSubscriptionId: r.stripe_subscription_id,
-    plan: r.plan,
-    interval: r.billing_interval,
-    status: r.status,
-    units: r.units,
+    // null/"none"/"trial"/ukjent = ingen plan valgt (tåler både gammel og ny standard i databasen).
+    plan: normalizeOrgPlan(r.plan),
+    interval: r.billing_interval === "year" ? "year" : "month",
+    status: r.status ?? "incomplete",
+    units: r.units ?? 0,
     currentPeriodEnd: r.current_period_end ? new Date(r.current_period_end).toISOString() : null,
     cancelAtPeriodEnd: r.cancel_at_period_end,
     trialEndsAt: r.trial_ends_at ? new Date(r.trial_ends_at).toISOString() : null,

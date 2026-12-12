@@ -8,7 +8,8 @@ export const runtime = "nodejs";
 
 export async function GET() {
   try {
-    return json(await cabinOverview((await requireOpsOrg()).orgId));
+    // Personale kan se hyttedrift; endringer (POST) er for ledere.
+    return json(await cabinOverview((await requireOpsOrg({ permission: "cabin.view" })).orgId));
   } catch (err) {
     return handleOpsError(err);
   }

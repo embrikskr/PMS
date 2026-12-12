@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAiCaller, usageOverview, type AiCaller } from "@/lib/ai/auth";
 import { briefDay, getOrCreateBrief, memoryBriefStore, SupabaseBriefStore } from "@/lib/ai/brief-cache";
-import { AiNotConfiguredError, AiQuotaError, AiRefusalError, isAiConfigured } from "@/lib/ai/client";
+import { AiErasedMessageError, AiNotConfiguredError, AiQuotaError, AiRefusalError, isAiConfigured } from "@/lib/ai/client";
 import { buildHostContext } from "@/lib/ai/context";
 import { modelForTask } from "@/lib/ai/models";
 import { normalizePlan, PLAN_LABEL } from "@/lib/ai/quota";
@@ -153,6 +153,9 @@ export async function POST(req: Request) {
     }
     if (err instanceof AiQuotaError) {
       return error(429, err.message, "quota_exceeded", { quota: err.quota, demo: err.demo });
+    }
+    if (err instanceof AiErasedMessageError) {
+      return error(422, err.message, "message_erased");
     }
     if (err instanceof AiRefusalError) {
       return error(422, err.message, "ai_refused", { category: err.category });

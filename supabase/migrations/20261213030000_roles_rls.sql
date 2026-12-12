@@ -243,6 +243,7 @@ create policy "medlem logger egen bruk" on public.ai_usage
 -- ---------- Kanaler og innboks ----------
 drop policy if exists "members read connections" on public.channel_connections;
 drop policy if exists "managers write connections" on public.channel_connections;
+drop policy if exists "managers read connections" on public.channel_connections;
 create policy "managers read connections" on public.channel_connections
   for select to authenticated using (public.can_manage(organization_id));
 create policy "managers write connections" on public.channel_connections
@@ -255,6 +256,7 @@ create policy "members read external events" on public.channel_external_events
 
 drop policy if exists "managers read export tokens" on public.ical_export_tokens;
 drop policy if exists "managers write export tokens" on public.ical_export_tokens;
+drop policy if exists "managers read export tokens" on public.ical_export_tokens;
 create policy "managers read export tokens" on public.ical_export_tokens
   for select to authenticated using (public.can_manage(organization_id));
 create policy "managers write export tokens" on public.ical_export_tokens

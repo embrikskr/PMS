@@ -34,6 +34,8 @@ export const nb = {
     seeOverview: "Se hele oversikten →",
     language: "Språk",
     notTranslated: "Denne siden finnes foreløpig bare på norsk.",
+    /** Lenke i «bare på norsk»-merknaden: tilbake til forsiden på besøkerens språk. */
+    backToLocale: "Til den norske forsiden",
   },
   nav: {
     blog: "Blogg",
@@ -60,6 +62,18 @@ export const nb = {
     about: "Utleiesystemet for korttidsutleie i Norden: leiligheter, feriehus og hytter. Kanaler, gjester, renhold og betaling, samlet på ett sted.",
     madeIn: "Laget i Norge",
     rights: "Alle rettigheter forbeholdt.",
+  },
+  leadForm: {
+    thanks: "Takk!",
+    choose: "Velg …",
+    sending: "Sender …",
+    privacyBefore: "Vi bruker opplysningene bare til å svare deg. Les ",
+    privacyLink: "personvernerklæringen",
+    privacyAfter: ".",
+    errorInvalid: "Sjekk feltene og prøv igjen.",
+    errorRate: "Du har sendt mange skjema på kort tid. Vent noen minutter og prøv igjen.",
+    errorSend: "Vi fikk ikke sendt skjemaet. Prøv igjen om litt.",
+    errorNetwork: "Vi fikk ikke kontakt med serveren. Sjekk nettforbindelsen og prøv igjen.",
   },
   featureGroups: {
     gjester: featureGroups.gjester.name,

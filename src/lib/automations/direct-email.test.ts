@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { clearDemoOutbox, demoOutbox } from "@/lib/email";
-import { goesByEmail, withGuestEmail } from "./direct-email";
+import { goesByEmail, isChannelEmail, withGuestEmail } from "./direct-email";
 import type { AutomationSink, SinkMessage } from "./engine";
 import { MemoryAutomationStore } from "./memory-store";
 import { PRESETS } from "./presets";
@@ -157,5 +157,54 @@ describe("e-post til direktegjester", () => {
     expect(res.failed).toBe(0);
     expect(demoOutbox().filter((m) => m.tag === "automation")).toHaveLength(0);
     expect(viaChannel).toHaveLength(1);
+  });
+
+  it("kanalgjest der automasjonen ber om e-post: sendes via kanalen, aldri til kanalens maskerte e-postadresse", async () => {
+    const c = ctx();
+    const viaChannel: SinkMessage[] = [];
+    const base: AutomationSink = {
+      async sendMessage(m) {
+        viaChannel.push(m);
+        return { ref: "kanal" };
+      },
+      async createTask() {
+        return { ref: "t" };
+      },
+      async notify() {
+        return { ref: "n" };
+      },
+      async addTag() {},
+    };
+    const sink = withGuestEmail(base, { replyTo: async () => undefined, record: async () => ({ ref: "x" }) });
+    const m: SinkMessage = { booking: c.bookings[1], guest: c.guests[1], body: "Velkommen", subject: "Info", medium: "email", draft: false, automationId: "a" };
+    expect(isChannelEmail(m)).toBe(true);
+    expect(isChannelEmail({ ...m, booking: c.bookings[0] })).toBe(false);
+    expect(isChannelEmail({ ...m, medium: "channel" })).toBe(false);
+    const res = await sink.sendMessage(m);
+    expect(viaChannel).toHaveLength(1);
+    expect(viaChannel[0].medium).toBe("channel");
+    expect(res.note).toMatch(/via kanalen/);
+    expect(demoOutbox()).toHaveLength(0);
+  });
+
+  it("kan ikke kanalgjesten nås via kanalen, hoppes meldingen over med grunn, uten e-post", async () => {
+    const c = ctx();
+    const base: AutomationSink = {
+      async sendMessage() {
+        throw new Error("Sending feilet: Svar gjesten i Airbnb.");
+      },
+      async createTask() {
+        return { ref: "t" };
+      },
+      async notify() {
+        return { ref: "n" };
+      },
+      async addTag() {},
+    };
+    const sink = withGuestEmail(base, { replyTo: async () => undefined, record: async () => ({ ref: "x" }) });
+    const res = await sink.sendMessage({ booking: c.bookings[1], guest: c.guests[1], body: "Velkommen", medium: "email", draft: false, automationId: "a" });
+    expect(res.ref).toBeNull();
+    expect(res.note).toMatch(/^Hoppet over: .*Svar gjesten i Airbnb/);
+    expect(demoOutbox()).toHaveLength(0);
   });
 });

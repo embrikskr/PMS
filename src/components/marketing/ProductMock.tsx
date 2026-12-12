@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import clsx from "clsx";
-import Link from "next/link";
+import { LocalLink } from "./LocalLink";
 import {
   ArrowRight,
   BookOpen,
@@ -315,9 +315,9 @@ function ExtraView({ k }: { k: ExtraKey }) {
         <p className="mt-4 font-display text-lg font-semibold text-fjord-900">{m.extra[k].name}</p>
         <p className="mt-1 text-sm text-muted">{m.extra[k].text}</p>
         <p className="mt-4 text-xs text-muted">{m.previewNote}</p>
-        <Link href={extras[k].href} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-fjord-700 hover:underline">
+        <LocalLink href={extras[k].href} className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-fjord-700 hover:underline">
           {m.more} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-        </Link>
+        </LocalLink>
       </div>
     </div>
   );

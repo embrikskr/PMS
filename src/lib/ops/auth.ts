@@ -4,6 +4,7 @@
  * og bare ledere (eier, admin, driftsansvarlig) slipper til.
  */
 import { UnauthorizedError } from "@/lib/payments/auth";
+import { can, type Permission } from "@/lib/permissions";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { DEMO_ORG_ID } from "./source";
 
@@ -13,12 +14,16 @@ export interface OpsOrg {
   demo: boolean;
 }
 
-export async function requireOpsOrg(): Promise<OpsOrg> {
+/**
+ * Standard: bare ledere. Med `permission` slipper alle roller som har tillatelsen inn
+ * (f.eks. "cabin.view" for lesing av hyttedrift, som personale også har).
+ */
+export async function requireOpsOrg(opts: { permission?: Permission } = {}): Promise<OpsOrg> {
   if (!isSupabaseConfigured) return { orgId: DEMO_ORG_ID, orgName: "Demo", demo: true };
   const { getCurrentOrg, canManage } = await import("@/lib/auth");
   const current = await getCurrentOrg();
   if (!current) throw new UnauthorizedError("Ikke innlogget");
-  if (!canManage(current.role)) {
+  if (opts.permission ? !can(current.role, opts.permission) : !canManage(current.role)) {
     const err = new UnauthorizedError("Du har ikke tilgang til dette");
     err.status = 403;
     throw err;

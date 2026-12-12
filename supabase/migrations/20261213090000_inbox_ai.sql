@@ -18,10 +18,11 @@ create trigger quick_replies_updated_at before update on public.quick_replies fo
 
 alter table public.quick_replies enable row level security;
 drop policy if exists "medlemmer leser" on public.quick_replies;
+drop policy if exists "personale leser" on public.quick_replies;
 drop policy if exists "ledere oppretter" on public.quick_replies;
 drop policy if exists "ledere endrer" on public.quick_replies;
 drop policy if exists "ledere sletter" on public.quick_replies;
-create policy "medlemmer leser" on public.quick_replies for select to authenticated using (public.is_org_member(organization_id));
+create policy "personale leser" on public.quick_replies for select to authenticated using (public.is_staff(organization_id));
 create policy "ledere oppretter" on public.quick_replies for insert to authenticated with check (public.can_manage(organization_id));
 create policy "ledere endrer" on public.quick_replies for update to authenticated using (public.can_manage(organization_id)) with check (public.can_manage(organization_id));
 create policy "ledere sletter" on public.quick_replies for delete to authenticated using (public.can_manage(organization_id));
@@ -68,9 +69,13 @@ alter table public.ai_briefs enable row level security;
 drop policy if exists "medlemmer leser" on public.ai_briefs;
 drop policy if exists "medlemmer oppretter" on public.ai_briefs;
 drop policy if exists "medlemmer endrer" on public.ai_briefs;
-create policy "medlemmer leser" on public.ai_briefs for select to authenticated using (public.is_org_member(organization_id));
-create policy "medlemmer oppretter" on public.ai_briefs for insert to authenticated with check (public.is_org_member(organization_id));
-create policy "medlemmer endrer" on public.ai_briefs for update to authenticated using (public.is_org_member(organization_id)) with check (public.is_org_member(organization_id));
+drop policy if exists "personale leser" on public.ai_briefs;
+drop policy if exists "personale oppretter" on public.ai_briefs;
+drop policy if exists "personale endrer" on public.ai_briefs;
+-- Briefen nevner gjester og bookinger: bare personale, ikke vaskere.
+create policy "personale leser" on public.ai_briefs for select to authenticated using (public.is_staff(organization_id));
+create policy "personale oppretter" on public.ai_briefs for insert to authenticated with check (public.is_staff(organization_id));
+create policy "personale endrer" on public.ai_briefs for update to authenticated using (public.is_staff(organization_id)) with check (public.is_staff(organization_id));
 
 -- ---------- Samtale-sammendrag (lages på nytt når det kommer nye meldinger) ----------
 create table if not exists public.conversation_summaries (

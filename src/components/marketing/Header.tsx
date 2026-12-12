@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LocalLink } from "./LocalLink";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
@@ -66,36 +66,36 @@ export function Header() {
       )}
     >
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-6 px-5 sm:px-8">
-        <Link href="/" aria-label={c.homeLabel}>
+        <LocalLink href="/" aria-label={c.homeLabel}>
           <Logo />
-        </Link>
+        </LocalLink>
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label={c.mainMenu}>
           <NavButton label={c.platform} active={open === "plattform"} onClick={() => toggle("plattform")} />
           <NavButton label={c.solutions} active={open === "losninger"} onClick={() => toggle("losninger")} />
-          <Link href="/ai" className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
+          <LocalLink href="/ai" className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
             {c.losAi}
-          </Link>
-          <Link href="/integrasjoner" className="rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
+          </LocalLink>
+          <LocalLink href="/integrasjoner" className="rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
             {c.integrations}
-          </Link>
-          <Link href="/priser" className="rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
+          </LocalLink>
+          <LocalLink href="/priser" className="rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
             {c.pricing}
-          </Link>
+          </LocalLink>
           <NavButton label={c.resources} active={open === "ressurser"} onClick={() => toggle("ressurser")} />
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
           <LanguageSwitcher className="mr-1" />
-          <Link href="/logg-inn" className="rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
+          <LocalLink href="/logg-inn" className="rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
             {c.logIn}
-          </Link>
-          <Link href="/demo" className="rounded-lg border border-fjord-800/15 bg-white px-4 py-2 text-sm font-medium text-fjord-800 hover:border-fjord-800/30">
+          </LocalLink>
+          <LocalLink href="/demo" className="rounded-lg border border-fjord-800/15 bg-white px-4 py-2 text-sm font-medium text-fjord-800 hover:border-fjord-800/30">
             {c.bookDemo}
-          </Link>
-          <Link href="/registrer" className="rounded-lg bg-fjord-800 px-4 py-2 text-sm font-medium text-white hover:bg-fjord-700">
+          </LocalLink>
+          <LocalLink href="/registrer" className="rounded-lg bg-fjord-800 px-4 py-2 text-sm font-medium text-white hover:bg-fjord-700">
             {c.getStarted}
-          </Link>
+          </LocalLink>
         </div>
 
         <button
@@ -123,7 +123,7 @@ export function Header() {
                         .filter((f) => f.group === g)
                         .map((f) => (
                           <li key={f.slug}>
-                            <Link href={`/funksjoner/${f.slug}`} className="flex gap-3 rounded-lg p-2.5 hover:bg-white">
+                            <LocalLink href={`/funksjoner/${f.slug}`} className="flex gap-3 rounded-lg p-2.5 hover:bg-white">
                               <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-fjord-50 text-fjord-700">
                                 <FeatureIcon name={f.icon} className="h-4 w-4" />
                               </span>
@@ -131,37 +131,37 @@ export function Header() {
                                 <span className="block text-sm font-semibold text-fjord-900">{fName(f.slug)}</span>
                                 <span className="block text-xs leading-snug text-muted">{t.features[f.slug]?.tagline ?? f.tagline}</span>
                               </span>
-                            </Link>
+                            </LocalLink>
                           </li>
                         ))}
                     </ul>
                   </div>
                 ))}
-                <Link href="/funksjoner" className="group relative flex flex-col justify-end overflow-hidden rounded-lg p-6 text-white">
+                <LocalLink href="/funksjoner" className="group relative flex flex-col justify-end overflow-hidden rounded-lg p-6 text-white">
                   <Image src={photos.snowCabin.src} alt="" fill sizes="300px" className="-z-10 object-cover" />
                   <span className="absolute inset-0 -z-10 bg-fjord-950/60" />
                   <p className="font-display text-2xl font-semibold">{c.allFeatures}</p>
                   <p className="mt-1 text-sm text-fjord-100">{c.seeOverview}</p>
-                </Link>
+                </LocalLink>
               </div>
             )}
             {open === "losninger" && (
               <div className="grid grid-cols-4 gap-4">
                 {solutions.map((s) => (
-                  <Link key={s.slug} href={`/losninger/${s.slug}`} className="rounded-lg border border-fjord-800/10 bg-white p-5 hover:border-fjord-800/25">
+                  <LocalLink key={s.slug} href={`/losninger/${s.slug}`} className="rounded-lg border border-fjord-800/10 bg-white p-5 hover:border-fjord-800/25">
                     <p className="font-display text-lg font-semibold text-fjord-900">{t.solutions[s.slug]?.name ?? s.name}</p>
                     <p className="mt-1.5 text-sm text-muted">{t.solutions[s.slug]?.short ?? s.short}</p>
-                  </Link>
+                  </LocalLink>
                 ))}
               </div>
             )}
             {open === "ressurser" && (
               <div className="grid grid-cols-3 gap-2">
                 {resources.map((r) => (
-                  <Link key={r.href} href={r.href} className="rounded-lg p-3 hover:bg-white">
+                  <LocalLink key={r.href} href={r.href} className="rounded-lg p-3 hover:bg-white">
                     <p className="text-sm font-semibold text-fjord-900">{r.name}</p>
                     <p className="text-sm text-muted">{r.text}</p>
-                  </Link>
+                  </LocalLink>
                 ))}
               </div>
             )}
@@ -190,8 +190,8 @@ export function Header() {
             <LanguageSwitcher />
           </div>
           <div className="mt-6 grid gap-3">
-            <Link href="/registrer" className="rounded-lg bg-fjord-800 px-4 py-3 text-center font-medium text-white">{c.getStarted}</Link>
-            <Link href="/logg-inn" className="rounded-lg border border-fjord-800/15 bg-white px-4 py-3 text-center font-medium text-fjord-800">{c.logIn}</Link>
+            <LocalLink href="/registrer" className="rounded-lg bg-fjord-800 px-4 py-3 text-center font-medium text-white">{c.getStarted}</LocalLink>
+            <LocalLink href="/logg-inn" className="rounded-lg border border-fjord-800/15 bg-white px-4 py-3 text-center font-medium text-fjord-800">{c.logIn}</LocalLink>
           </div>
         </div>
       )}
@@ -229,9 +229,9 @@ function MobileGroup({ title, links, open }: { title: string; links: { href: str
       <ul className="grid grid-cols-2 gap-1 pb-2">
         {links.map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="block rounded-lg px-2 py-2 text-sm text-fjord-900 hover:bg-white">
+            <LocalLink href={l.href} className="block rounded-lg px-2 py-2 text-sm text-fjord-900 hover:bg-white">
               {l.name}
-            </Link>
+            </LocalLink>
           </li>
         ))}
       </ul>

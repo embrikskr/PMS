@@ -6,7 +6,7 @@ import { quoteStay, type StayLineInput } from "@/lib/billing/tax";
 /** Forhåndsvisning av pris med mva og besøksbidrag, uten å lagre noe. */
 export async function POST(req: Request) {
   try {
-    const org = await requireOrganizationId();
+    const org = await requireOrganizationId({ permission: "bookings.write" });
     const body = await readJson<{ propertyId?: string; checkIn: string; nights: number; lines: StayLineInput[] }>(req);
     const tax = await getPaymentStore().getTaxSettings(org, body.propertyId ?? null);
     return json(

@@ -20,6 +20,7 @@ import {
 import { MemoryChannelStore } from "./memory-store";
 import { exportCalendar } from "./service";
 import { ProviderRegistry } from "./config";
+import { closedBlocks } from "./sync/ari";
 import { findOverlaps } from "./sync/conflicts";
 import type { StayRecord } from "./types";
 
@@ -410,6 +411,46 @@ describe("eksport, oversikt og reservesynk", () => {
     expect(next).not.toBe(token);
     expect(await exportCalendar(svc, token, NOW)).toBeNull();
     expect(await exportCalendar(svc, next, NOW)).toContain("BEGIN:VCALENDAR");
+  });
+
+  it("manuelt sperrede dager eksporteres som opptatt, slått sammen, uten å doble bookinger eller gi kanalen egne sperringer i retur", async () => {
+    const t = setup();
+    const svc = { config: { channex: { enabled: false, apiKey: null, baseUrl: "", webhookSecret: null }, cronSecret: null, icalUidDomain: "fjordly.no" }, store: t.store, registry: new ProviderRegistry([]) };
+    t.store.addBooking({ organizationId: "org", propertyId: "p1", unitId: "u1", channel: "direct", source: "website" as never, externalRef: null as never, checkIn: "2027-02-02", checkOut: "2027-02-06", kind: "reservation", guestName: "Kari Nordmann" });
+    // Sperring importert fra Airbnb ligger som opphold med kanalen på.
+    t.store.addBooking({ organizationId: "org", propertyId: "p1", unitId: "u1", channel: "airbnb", source: "ical" as never, externalRef: "air-1" as never, checkIn: "2027-03-01", checkOut: "2027-03-04", kind: "block", guestName: null as never });
+    const day = (date: string, closed = true) => ({ unitId: "u1", date, price: null, minStay: null, closed });
+    t.store.calendar.push(
+      day("2027-02-10"), day("2027-02-11"), day("2027-02-12"), // tre sperrede dager på rad
+      day("2027-02-20"), // én enkeltdag
+      day("2027-02-03"), // sperret dag som allerede dekkes av en booking
+      day("2027-03-02"), // sperret dag oppå Airbnb-sperringen
+      day("2027-02-15", false), // bare prisoverstyring, ikke sperret
+      { unitId: "u2", date: "2027-02-25", price: null, minStay: null, closed: true }, // annen enhet
+    );
+    expect(closedBlocks("u1", t.store.calendar).map((b) => [b.checkIn, b.checkOut])).toContainEqual(["2027-02-10", "2027-02-13"]);
+
+    const token = await ensureExportToken(t.store, "org", "u1");
+    const ics = (await exportCalendar(svc, token, NOW))!;
+    const events = [...ics.matchAll(/DTSTART;VALUE=DATE:(\d+)\r\nDTEND;VALUE=DATE:(\d+)\r\nSUMMARY:([^\r]+)/g)].map((m) => [m[1], m[2], m[3]]);
+    expect(events).toEqual([
+      ["20270202", "20270206", "Reserved"],
+      ["20270210", "20270213", "Not available"],
+      ["20270220", "20270221", "Not available"],
+      ["20270301", "20270304", "Not available"],
+    ]);
+    expect(ics).not.toContain("20270225");
+    // Stabil UID for sperringen, så kanalen ikke ser en ny hendelse ved hver henting.
+    expect(ics).toContain("UID:sperret-u1-2027-02-10@fjordly.no");
+    expect(await exportCalendar(svc, token, NOW)).toContain("UID:sperret-u1-2027-02-10@fjordly.no");
+
+    // Airbnb sin egen lenke: verken Airbnbs sperring eller en «sperret dag» oppå den kommer i retur.
+    t.store.exportTokens.set("airbnb-token", { connectionId: "c-air" });
+    t.store.addConnection({ id: "c-air", organizationId: "org", propertyId: "p1", unitId: "u1", provider: "ical", channel: "airbnb", enabled: true } as never);
+    const forAirbnb = await exportCalendar(svc, "airbnb-token", NOW);
+    expect(forAirbnb).not.toContain("20270301");
+    expect(forAirbnb).not.toContain("20270302");
+    expect(forAirbnb).toContain("DTSTART;VALUE=DATE:20270210");
   });
 
   it("oversikten viser ærlig status per kalender og advarer etter 30 minutter uten synk", async () => {

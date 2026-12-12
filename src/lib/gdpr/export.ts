@@ -38,8 +38,8 @@ const iso = (d: Date | string | null | undefined) => (d == null ? null : d insta
 const day = (d: Date | string) => (d instanceof Date ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : d.slice(0, 10));
 
 /** Er gjesten allerede anonymisert? */
-export function isAnonymized(guest: Pick<Guest, "name" | "email">): boolean {
-  return guest.name === ANON_NAME && !guest.email;
+export function isAnonymized(guest: Pick<Guest, "name" | "email"> & { anonymizedAt?: Date | string | null }): boolean {
+  return Boolean(guest.anonymizedAt) || (guest.name === ANON_NAME && !guest.email);
 }
 
 /** Pågående eller kommende opphold som ikke er avbestilt: da kan gjesten ikke anonymiseres ennå. */

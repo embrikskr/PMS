@@ -4,7 +4,7 @@
  *
  * Live: leser via getRepo() (RLS), anonymiserer med databasefunksjonen gdpr_anonymize_guest
  * (én transaksjon, se supabase/migrations/20261213020000_gdpr.sql).
- * Demo: alt i minnet, nullstilles ved omstart.
+ * Demo: alt i minnet via datalaget (repo.anonymizeGuest), nullstilles ved omstart.
  */
 import "server-only";
 
@@ -16,7 +16,7 @@ import type { Payment } from "@/lib/payments/types";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { activeStays, ANON_NAME, buildGuestExport, ERASED_MESSAGE, isAnonymized, paymentsForGuest, type GuestExport } from "./export";
+import { activeStays, ANON_NAME, buildGuestExport, isAnonymized, paymentsForGuest, type GuestExport } from "./export";
 import { listGdprRequests, logGdprRequest } from "./store";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -139,8 +139,8 @@ export async function anonymizeGuest(ctx: GdprContext, guestId: string): Promise
   if (!guest) throw new GdprError(404, "not_found", "Fant ikke gjesten.");
   if (activeStays(bookings, guestId, new Date()).length > 0) throw new GdprError(409, "active_booking", ACTIVE_BOOKING_MESSAGE);
   const mine = bookings.filter((b) => b.guestId === guestId);
-  await repo.upsertGuest({ id: guestId, name: ANON_NAME, email: "", phone: "" });
-  const scrubbed = scrubDemo(guestId, mine.map((b) => b.id));
+  const counts = await repo.anonymizeGuest(guestId);
+  const scrubbed = { conversations: counts.conversations, messages: counts.messages, payments: 0 };
   // Betalinger: navn og kontaktopplysninger fjernes, beløp beholdes.
   try {
     const store = getPaymentStore();
@@ -164,38 +164,6 @@ export async function anonymizeGuest(ctx: GdprContext, guestId: string): Promise
 
 const ACTIVE_BOOKING_MESSAGE =
   "Gjesten har et pågående eller kommende opphold. Opplysningene trengs for å gjennomføre oppholdet. Avbestill bookingen, eller vent til oppholdet er over.";
-
-/**
- * Demodata i minnet har ingen metode for å tømme meldinger, notater og merker. Vi rydder derfor
- * direkte i demotilstanden (samme globale objekter som DemoRepo og betalingslageret bruker).
- */
-function scrubDemo(guestId: string, bookingIds: string[]): { conversations: number; messages: number; payments: number } {
-  const out = { conversations: 0, messages: 0, payments: 0 };
-  type DemoShape = {
-    guests?: { id: string; tags?: string[]; rating?: number }[];
-    bookings?: { id: string; notes?: string }[];
-    conversations?: { guestId?: string; bookingId?: string; topic?: string; messages?: { text: string; translated?: string }[] }[];
-  };
-  const demo = (globalThis as unknown as { __fjordlyDemo?: DemoShape }).__fjordlyDemo;
-  if (!demo) return out;
-  const g = demo.guests?.find((x) => x.id === guestId);
-  if (g) {
-    g.tags = [];
-    delete g.rating;
-  }
-  for (const b of demo.bookings ?? []) if (bookingIds.includes(b.id)) delete b.notes;
-  for (const c of demo.conversations ?? []) {
-    if (c.guestId !== guestId && !(c.bookingId && bookingIds.includes(c.bookingId))) continue;
-    out.conversations += 1;
-    c.topic = "";
-    for (const m of c.messages ?? []) {
-      m.text = ERASED_MESSAGE;
-      delete m.translated;
-      out.messages += 1;
-    }
-  }
-  return out;
-}
 
 /** Alt organisasjonen har lagret, som ett JSON-objekt (dataportabilitet og flytting). Logges. */
 export async function exportOrganization(ctx: GdprContext) {

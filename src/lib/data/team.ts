@@ -12,13 +12,13 @@ export const ROLE_LABEL: Record<OrgRoleId, string> = {
   cleaner: "Vasker",
 };
 
-/** Én linje om hva hver rolle ser. */
+/** Én linje om hva hver rolle ser. Hold den i takt med src/lib/permissions.ts (testet i team.test.ts). */
 export const ROLE_TEXT: Record<OrgRoleId, string> = {
-  owner: "Full tilgang, også abonnement, team og eierrollen.",
-  admin: "Full tilgang til drift og innstillinger. Kan invitere og fjerne teammedlemmer.",
-  manager: "Kan endre eiendommer, priser, bookinger og oppgaver. Ikke team og bedriftsinnstillinger.",
-  staff: "Jobber med bookinger, innboks og oppgaver. Kan ikke endre eiendommer eller innstillinger.",
-  cleaner: "For vaskere: jobber med vaskeoppgaver. Kan ikke endre eiendommer eller innstillinger.",
+  owner: "Full tilgang, også innstillinger, team og abonnement. Bare en eier kan gi eller ta bort eierrollen.",
+  admin: "Full tilgang, også innstillinger, team og abonnement. Kan ikke endre hvem som er eier.",
+  manager: "Kan endre eiendommer, priser, kanaler og automatisering, og ser betalinger og økonomi. Ikke innstillinger, team eller abonnement.",
+  staff: "Jobber med kalender, bookinger, gjester, innboks og oppgaver. Ser ikke betalinger, økonomi eller priser, og kan ikke endre eiendommer.",
+  cleaner: "Ser bare oppgavene sine og kan oppdatere status og sjekkliste. Ingen tilgang til bookinger, gjester eller økonomi.",
 };
 
 export const ROLE_ORDER: OrgRoleId[] = ["owner", "admin", "manager", "staff", "cleaner"];
