@@ -28,6 +28,13 @@ export async function reportUsage(event: AiUsageEvent) {
       `[ai] ${event.task} ${event.model} in=${event.inputTokens} out=${event.outputTokens} ${event.durationMs}ms`,
     );
   }
+  if (event.caller?.recordUsage) {
+    try {
+      await event.caller.recordUsage(event);
+    } catch (err) {
+      console.error("[ai] recordUsage failed", err);
+    }
+  }
   for (const hook of hooks) {
     try {
       await hook(event);
