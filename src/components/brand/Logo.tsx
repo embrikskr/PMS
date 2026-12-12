@@ -5,7 +5,7 @@ import clsx from "clsx";
  * Bølgen er skåret ut av huset, så merket fungerer i én farge.
  */
 export function LogoMark({ className, tone = "dark" }: { className?: string; tone?: "dark" | "light" }) {
-  const body = tone === "dark" ? "#0f3d3e" : "#ffffff";
+  const body = tone === "dark" ? "#255fac" : "#ffffff";
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" className={clsx("h-8 w-8", className)}>
       <defs>
@@ -15,7 +15,7 @@ export function LogoMark({ className, tone = "dark" }: { className?: string; ton
         </mask>
       </defs>
       <path d="M3 14.4 16 3l13 11.4V29H3z" fill={body} mask={`url(#fjordly-wave-${tone})`} />
-      <rect x="13.6" y="11" width="4.8" height="5.6" rx="0.8" fill="#e8b04b" />
+      <rect x="13.6" y="11" width="4.8" height="5.6" rx="0.8" fill="#f5a23a" />
     </svg>
   );
 }

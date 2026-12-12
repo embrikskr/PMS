@@ -77,7 +77,7 @@ export const features: Feature[] = [
     name: "Felles innboks",
     tagline: "Alle gjestemeldinger samlet, uansett kanal.",
     summary:
-      "Airbnb-meldinger, Booking.com-chat, e-post, SMS og WhatsApp i én innboks, med Los som foreslår svar på gjestens eget språk.",
+      "Meldinger fra Airbnb, Booking.com, Vrbo og gjester som har booket direkte, samlet i én innboks. Los foreslår svar på gjestens eget språk.",
     photo: "bedLaptop",
     group: "gjester",
     highlights: [
@@ -93,12 +93,12 @@ export const features: Feature[] = [
     name: "Los – AI-assistenten",
     tagline: "En los som kjenner utleiestedene dine like godt som deg.",
     summary:
-      "Los svarer gjester, foreslår priser, skriver annonsetekster og oppsummerer driften. Du godkjenner, eller lar den kjøre selv.",
+      "Los svarer gjester, foreslår priser, skriver annonsetekster og oppsummerer driften. Du godkjenner, eller lar den svare selv på enkle spørsmål.",
     photo: "auroraCabin",
     group: "gjester",
     highlights: [
       { title: "Svarer med dine fakta", text: "Los leser husreglene, gjesteguiden og tidligere svar, og finner ikke på ting den ikke vet." },
-      { title: "Du bestemmer nivået", text: "Forslag du godkjenner, automatisk svar på enkle spørsmål, eller full autopilot om natta." },
+      { title: "Du bestemmer nivået", text: "Forslag du godkjenner, eller automatisk svar på enkle spørsmål som wifi og innsjekk." },
       { title: "Spør om driften", text: "«Hvor mye tjente Løkka 3B i juli?» eller «Hvem vasker før helgen?» Los svarer fra dataene dine." },
       { title: "Personvern først", text: "Data behandles i EU, og gjesteopplysninger brukes aldri til å trene modeller." },
     ],
@@ -109,10 +109,11 @@ export const features: Feature[] = [
     name: "Dynamisk prising",
     tagline: "Riktig pris hver natt, uten regneark.",
     summary:
-      "Prisforslag basert på sesong, helger, lokale arrangementer og etterspørsel i området, med regler du selv styrer.",
+      "Hver dag leter AI og teamet vårt etter konserter, festivaler, idrettsarrangementer, konferanser og ferier i hele Norden. Prisforslagene oppdateres etter det som skjer, innenfor reglene du setter.",
     photo: "lofotenCabin",
     group: "okonomi",
     highlights: [
+      { title: "Arrangementer i hele Norden", text: "AI og teamet vårt går gjennom konserter, festivaler, kamper, messer og konferanser hver dag, så prisen går opp når byen fylles." },
       { title: "Nordiske sesonger", text: "Vinterferie, påske, fellesferie og jul vektes riktig for fjell, kyst og by." },
       { title: "Siste-liten og tidligbooking", text: "Senk prisen automatisk for ledige netter nær ankomst, eller belønn tidlige gjester." },
       { title: "Gulv og tak", text: "Sett minste- og høyestepris per enhet, så skjer det aldri noe du ikke vil." },
@@ -123,14 +124,14 @@ export const features: Feature[] = [
     slug: "direktebooking",
     icon: "direct",
     name: "Direktebooking",
-    tagline: "Din egen bookingside. Ingen provisjon.",
+    tagline: "Din egen bookingside. Lavt gebyr.",
     summary:
-      "Få en pen nettside med booking og betaling på ditt eget domene, og behold hele beløpet selv.",
+      "Få en pen nettside med booking og betaling på ditt eget domene, uten å betale provisjon til Airbnb eller Booking.com.",
     photo: "stiltHouse",
     group: "gjester",
     highlights: [
       { title: "Klar på minutter", text: "Bilder, tekster og priser hentes fra annonsene du allerede har." },
-      { title: "Vipps, kort og faktura", text: "Gjestene betaler slik de er vant til i Norden." },
+      { title: "Kort, Apple Pay og Google Pay", text: "Trygg betaling via Stripe, rett på bookingsiden." },
       { title: "Rabattkoder og gavekort", text: "Gi faste gjester en grunn til å booke direkte neste gang." },
       { title: "Bygg inn på egen side", text: "Har du allerede en nettside? Lim inn bookingmodulen der." },
     ],
@@ -139,13 +140,13 @@ export const features: Feature[] = [
     slug: "betaling",
     icon: "payments",
     name: "Betaling og oppgjør",
-    tagline: "Vipps, MobilePay, Swish og kort, samlet.",
+    tagline: "Kortbetaling, depositum og oppgjør, samlet.",
     summary:
       "Ta betalt, hold depositum og lag oppgjør til eiere automatisk. Alle beløp kobles til riktig booking.",
     photo: "workspace",
     group: "okonomi",
     highlights: [
-      { title: "Nordiske betalingsmåter", text: "Vipps MobilePay i Norge, Danmark og Finland, Swish i Sverige, pluss kort via Stripe." },
+      { title: "Kortbetaling via Stripe", text: "Gjestene betaler med kort, Apple Pay eller Google Pay. Pengene går rett til kontoen din." },
       { title: "Depositum og skadedekning", text: "Reserver et beløp ved ankomst og frigjør det automatisk etter utsjekk." },
       { title: "Tillegg i bookingen", text: "Selg sengetøy, sen utsjekk, vedsekk eller el-billading som tillegg." },
       { title: "Klar for regnskap", text: "Eksport til Fiken, Tripletex og andre regnskapssystem, med riktig MVA." },

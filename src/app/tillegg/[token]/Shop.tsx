@@ -53,7 +53,7 @@ export function Shop({
     <div className="pb-24">
       {property.image && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={property.image} alt="" className="mb-6 h-44 w-full rounded-2xl bg-[linear-gradient(135deg,#a9d2ce,#0f3d3e)] object-cover" />
+        <img src={property.image} alt="" className="mb-6 h-44 w-full rounded-2xl bg-[linear-gradient(135deg,#bfd3ed,#255fac)] object-cover" />
       )}
       <h1 className="font-display text-2xl font-semibold text-fjord-900">Gjør oppholdet enda bedre{guestFirstName ? `, ${guestFirstName}` : ""}</h1>
       <p className="mt-1 text-sm text-muted">

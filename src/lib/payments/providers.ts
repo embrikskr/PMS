@@ -3,6 +3,7 @@
  * så det er enkelt å legge til Swish senere.
  */
 import type Stripe from "stripe";
+import { MOBILE_PAYMENTS_ENABLED } from "./flags";
 import { appUrl, stripeConfig, vippsConfig } from "./config";
 import { getStripe, stripeCurrency } from "./stripe";
 import { SwishClient, swishConfig, swishInstructionId, type SwishPaymentRequest } from "./swish";
@@ -313,23 +314,24 @@ export const PROVIDERS: Record<ProviderId, PaymentProvider> = {
  */
 export type CheckoutChoice = "vipps" | "stripe" | "swish";
 
-/**
- * Vipps MobilePay og Swish er bygget, men skrudd av til vi tilbyr dem (Embrik 12.12.2026).
- * Sett ENABLE_WALLET_PAYMENTS=1 for å vise dem for gjestene igjen.
- */
-export function walletPaymentsEnabled() {
-  return process.env.ENABLE_WALLET_PAYMENTS === "1";
-}
-
-export function checkoutOptions(account: PaymentAccount, currency: string): { choice: CheckoutChoice; provider: ProviderId; label: string }[] {
-  const wallets = walletPaymentsEnabled();
+export function checkoutOptions(
+  account: PaymentAccount,
+  currency: string,
+  mobilePayments: boolean = MOBILE_PAYMENTS_ENABLED,
+): { choice: CheckoutChoice; provider: ProviderId; label: string }[] {
   const demo = !stripeConfig().enabled && !vippsConfig().enabled && !swishConfig().enabled;
   const opts: { choice: CheckoutChoice; provider: ProviderId; label: string }[] = [];
+  // Vipps MobilePay og Swish er skjult til de tilbys (se flags.ts).
+  if (!mobilePayments) {
+    if (demo || stripeProvider.available(account))
+      opts.push({ choice: "stripe", provider: demo ? "demo" : "stripe", label: "Kort, Apple Pay eller Google Pay" });
+    return opts;
+  }
   // Swish: bare SEK. Vises først for svenske gjester.
-  if (wallets && currency === "SEK" && (demo || swishProvider.available(account)))
+  if (currency === "SEK" && (demo || swishProvider.available(account)))
     opts.push({ choice: "swish", provider: demo ? "demo" : "swish", label: "Swish" });
   // Vipps MobilePay: NOK, DKK og EUR.
-  if (wallets && currency !== "SEK" && (demo || vippsProvider.available(account)))
+  if (currency !== "SEK" && (demo || vippsProvider.available(account)))
     opts.push({ choice: "vipps", provider: demo ? "demo" : "vipps", label: "Vipps MobilePay" });
   if (demo || stripeProvider.available(account))
     opts.push({ choice: "stripe", provider: demo ? "demo" : "stripe", label: "Kort, Apple Pay eller Google Pay" });

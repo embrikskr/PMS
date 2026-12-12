@@ -110,6 +110,24 @@ export const photos = {
     credit: "vatsa",
     page: "https://unsplash.com/photos/y62W4seltl8",
   },
+  heroKitchen: {
+    src: u("photo-1781249144562-e15ab4c9f63c"),
+    alt: "Lys, moderne leilighet med kjøkken og stue",
+    credit: "Irena Oze",
+    page: "https://unsplash.com/photos/8TuQa6evtog",
+  },
+  heroLiving: {
+    src: u("photo-1781249144411-e6495e75e889"),
+    alt: "Lys stue med grå sofa og store vinduer",
+    credit: "Irena Oze",
+    page: "https://unsplash.com/photos/VLFebTo4zcI",
+  },
+  heroPlant: {
+    src: u("photo-1776673687936-65e63a5a3e05"),
+    alt: "Lys stue med grå sofa og stor plante",
+    credit: "Margo Evardson",
+    page: "https://unsplash.com/photos/6Rc6qfJraLI",
+  },
 } satisfies Record<string, Photo>;
 
 export type PhotoKey = keyof typeof photos;

@@ -3,14 +3,19 @@ import { ArrowRight, Check } from "lucide-react";
 import { Button, Container, Eyebrow, Photo, SectionHeading } from "@/components/marketing/ui";
 import { ProductMock } from "@/components/marketing/ProductMock";
 import { AiDemo } from "@/components/marketing/AiDemo";
-import { ChannelStrip, BrandIcon, Wordmark } from "@/components/marketing/ChannelLogos";
+import { ChannelStrip, BrandIcon } from "@/components/marketing/ChannelLogos";
 import { FeatureIcon } from "@/components/marketing/FeatureIcon";
 import { CtaBand, Faq } from "@/components/marketing/sections";
 import { features } from "@/lib/marketing/features";
 import { solutions, posts } from "@/lib/marketing/content";
 import { getI18n } from "@/i18n/server";
 
-export default async function Home() {
+// Bilder å velge mellom i toppen. Test med /?bilde=2 eller /?bilde=3.
+const heroPhotos = ["heroKitchen", "heroLiving", "heroPlant"] as const;
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ bilde?: string }> }) {
+  const { bilde } = await searchParams;
+  const heroPhoto = heroPhotos[Math.min(Math.max(Number(bilde) || 1, 1), heroPhotos.length) - 1];
   const { locale, t } = await getI18n();
   const h = t.home;
   const core = features.filter((f) =>
@@ -19,36 +24,44 @@ export default async function Home() {
   return (
     <>
       {/* HERO */}
-      <section className="relative overflow-hidden">
-        <Container className="relative grid items-center gap-14 pt-12 pb-12 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16 lg:pt-16 lg:pb-12">
-          <div>
-            <p className="text-sm font-medium text-fjord-600">{h.eyebrow}</p>
-            <h1 className="mt-5 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-balance break-words hyphens-auto text-fjord-900 sm:text-6xl">
+      <section className="relative isolate overflow-hidden bg-fjord-950">
+        <div className="absolute inset-0 -z-20">
+          <Photo name={heroPhoto} rounded={false} priority sizes="100vw" className="h-full w-full !bg-fjord-950" />
+        </div>
+        <div className="absolute inset-0 -z-10 bg-fjord-950/60" aria-hidden />
+        <Container className="pt-12 pb-32 sm:pt-16 sm:pb-36">
+          <div className="max-w-3xl">
+            <p className="text-sm font-medium text-sol-300">{h.eyebrow}</p>
+            <h1 className="mt-5 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-balance break-words hyphens-auto text-white sm:text-6xl">
               {h.title}
             </h1>
-            <p className="mt-7 max-w-xl text-lg leading-relaxed text-pretty text-muted sm:text-xl">
-              {h.lead}
-            </p>
-            <div className="mt-9 flex flex-wrap items-center gap-3">
-              <Button href="/registrer" size="lg" arrow>
-                {t.common.getStarted}
-              </Button>
-              <Button href="/demo" size="lg" variant="ghost">
+            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-pretty text-fjord-100">{h.lead}</p>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <Link
+                href="/registrer"
+                className="inline-flex items-center gap-2 rounded-lg bg-sol-400 px-6 py-3.5 text-base font-semibold text-fjord-950 transition-colors hover:bg-sol-300"
+              >
+                {t.common.getStarted} <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+              <Link
+                href="/demo"
+                className="inline-flex items-center rounded-lg px-6 py-3.5 text-base font-medium text-white ring-1 ring-white/40 transition-colors hover:bg-white/10"
+              >
                 {h.orDemo}
-              </Button>
+              </Link>
             </div>
           </div>
-          <div className="relative pb-16 sm:pb-24">
-            <ProductMock />
+          <div className="mt-10 border-t border-white/15 pt-6">
+            <p className="text-sm text-fjord-200">{h.channels}</p>
+            <ChannelStrip tiles className="mt-4 !justify-start" />
           </div>
         </Container>
       </section>
 
-      {/* KANALER */}
-      <section className="border-y border-fjord-800/5 bg-white py-12">
+      {/* KLIKKBAR DEMO */}
+      <section className="relative -mt-24 pb-8 sm:-mt-28">
         <Container>
-          <p className="text-center text-sm font-medium text-muted">{h.channels}</p>
-          <ChannelStrip className="mt-8" />
+          <ProductMock withGuide />
         </Container>
       </section>
 
@@ -150,9 +163,6 @@ export default async function Home() {
               <div>
                 <dt className="flex flex-wrap items-center gap-x-3 font-semibold text-fjord-900">
                   {h.nordicPayments}
-                  <span className="text-sm">
-                    <Wordmark name="Vipps" color="#FF5B24" /> · <Wordmark name="MobilePay" color="#5A78FF" /> · <Wordmark name="Swish" color="#1E8A3C" />
-                  </span>
                 </dt>
                 <dd className="mt-1 leading-relaxed text-muted">{h.nordicPaymentsText}</dd>
               </div>
@@ -212,28 +222,6 @@ export default async function Home() {
         </Container>
       </section>
 
-      {/* BILDE-BÅND MED SITAT (pilotprogram) */}
-      <section className="relative isolate overflow-hidden">
-        <Photo name="harbourHouses" rounded={false} className="absolute inset-0 -z-10" sizes="100vw" />
-        <div className="absolute inset-0 -z-10 bg-fjord-950/70" aria-hidden />
-        <Container className="py-28 sm:py-36">
-          <div className="max-w-2xl text-white">
-            <Eyebrow className="text-sol-300">{h.pilotEyebrow}</Eyebrow>
-            <h2 className="mt-4 font-display text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-              {h.pilotTitle}
-            </h2>
-            <p className="mt-6 text-lg leading-relaxed text-fjord-100">
-              {h.pilotText}
-            </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Button href="/kunder" variant="light" size="lg" arrow>
-                {h.pilotCta}
-              </Button>
-            </div>
-          </div>
-        </Container>
-      </section>
-
       {/* INTEGRASJONER */}
       <section className="py-24 sm:py-32">
         <Container className="grid items-center gap-14 lg:grid-cols-[0.9fr_1.1fr]">
@@ -243,7 +231,7 @@ export default async function Home() {
             text={h.intText}
           />
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-            {(["airbnb", "booking", "expedia", "google", "tripadvisor", "stripe", "klarna", "whatsapp", "gmail", "zapier", "xero", "googlecalendar"] as const).map((k) => (
+            {(["airbnb", "booking", "expedia", "google", "tripadvisor", "stripe", "klarna", "hotels", "yale", "zapier", "xero", "googlecalendar"] as const).map((k) => (
               <div key={k} className="flex aspect-square items-center justify-center rounded-lg bg-white ring-1 ring-fjord-800/5">
                 <BrandIcon name={k} className="h-9 w-9" />
               </div>

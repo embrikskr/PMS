@@ -93,7 +93,7 @@ export function NewPaymentLink() {
             </h3>
             {link ? (
               <div className="mt-4 space-y-3">
-                <p className="text-sm text-muted">Send denne lenken til gjesten. De betaler med kort.</p>
+                <p className="text-sm text-muted">Send denne lenken til gjesten. De betaler med kort, Apple Pay eller Google Pay.</p>
                 <div className="flex gap-2">
                   <input readOnly value={link} className={inputClass} onFocus={(e) => e.currentTarget.select()} />
                   <Btn onClick={() => navigator.clipboard.writeText(link)}>Kopier</Btn>

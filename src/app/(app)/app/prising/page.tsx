@@ -234,7 +234,7 @@ export default function PricingPage() {
                 <YAxis tickLine={false} axisLine={false} width={50} tick={{ fontSize: 11, fill: "#5b6b69" }} />
                 <Tooltip formatter={(v) => kr(Number(v))} contentStyle={{ borderRadius: 12, border: "1px solid #ede7db", fontSize: 12 }} />
                 <Line type="stepAfter" dataKey="Grunnpris" stroke="#ddd3c1" strokeWidth={2} dot={false} />
-                <Line type="monotone" dataKey="Marked" stroke="#e8b04b" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
+                <Line type="monotone" dataKey="Marked" stroke="#f5a23a" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
                 <Line type="monotone" dataKey="Anbefalt" stroke="#7c5cff" strokeWidth={2.5} dot={false} />
               </LineChart>
             </ResponsiveContainer>

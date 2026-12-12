@@ -45,7 +45,7 @@ export default function InsightsPage() {
                 <YAxis type="category" dataKey="name" tickLine={false} axisLine={false} width={90} tick={{ fontSize: 12, fill: "#12201f" }} />
                 <Tooltip formatter={(v) => `${v} %`} contentStyle={tooltip} />
                 <Bar dataKey="value" radius={[0, 6, 6, 0]}>
-                  {occ.map((o) => <Cell key={o.name} fill={o.value > 75 ? "#23716c" : o.value > 55 ? "#74b3ad" : "#e8b04b"} />)}
+                  {occ.map((o) => <Cell key={o.name} fill={o.value > 75 ? "#4a82cd" : o.value > 55 ? "#94b6e2" : "#f5a23a"} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -62,7 +62,7 @@ export default function InsightsPage() {
                 <YAxis yAxisId="l" tickLine={false} axisLine={false} width={36} unit="%" tick={{ fontSize: 11, fill: "#5b6b69" }} />
                 <YAxis yAxisId="r" orientation="right" tickLine={false} axisLine={false} width={44} tick={{ fontSize: 11, fill: "#5b6b69" }} />
                 <Tooltip contentStyle={tooltip} />
-                <Line yAxisId="l" dataKey="Belegg" stroke="#23716c" strokeWidth={2.5} dot={false} />
+                <Line yAxisId="l" dataKey="Belegg" stroke="#4a82cd" strokeWidth={2.5} dot={false} />
                 <Line yAxisId="r" dataKey="ADR" stroke="#7c5cff" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
@@ -93,7 +93,7 @@ export default function InsightsPage() {
                 <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "#5b6b69" }} />
                 <YAxis tickLine={false} axisLine={false} width={30} tick={{ fontSize: 11, fill: "#5b6b69" }} />
                 <Tooltip contentStyle={tooltip} />
-                <Bar dataKey="value" name="Bookinger" fill="#e8b04b" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="value" name="Bookinger" fill="#f5a23a" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

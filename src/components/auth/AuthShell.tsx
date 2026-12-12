@@ -47,7 +47,7 @@ export function AuthShell({
           </blockquote>
           <p className="mt-4 text-sm text-fjord-100">Eksempel på utleier · 6 hytter i Hallingdal</p>
           <ul className="mt-8 flex flex-wrap gap-2 text-xs">
-            {["Airbnb", "Booking.com", "Vrbo", "Vipps", "AI-innboks"].map((t) => (
+            {["Airbnb", "Booking.com", "Vrbo", "Kortbetaling", "AI-innboks"].map((t) => (
               <li key={t} className="rounded-full bg-white/10 px-3 py-1 backdrop-blur">
                 {t}
               </li>

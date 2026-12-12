@@ -83,12 +83,12 @@ export function PricingCards() {
 export function CompareTable() {
   const { t } = useI18n();
   const pt = t.pricing;
-  const rows = pt.rows;
   const cell = (v: boolean | string) =>
     v === true ? <Check className="mx-auto h-5 w-5 text-fjord-500" aria-label={pt.included} /> : v === false ? <Minus className="mx-auto h-5 w-5 text-fjord-200" aria-label={pt.notIncluded} /> : <span className="text-sm text-fjord-900">{v}</span>;
   return (
     <div className="overflow-x-auto rounded-lg bg-white ring-1 ring-fjord-800/10">
       <table className="w-full min-w-[640px] text-left">
+        <colgroup><col /><col className="w-1/6" /><col className="w-1/6" /><col className="w-1/6" /></colgroup>
         <thead>
           <tr className="border-b border-fjord-800/10">
             <th className="p-5 text-sm font-medium text-muted">{pt.feature}</th>
@@ -97,16 +97,23 @@ export function CompareTable() {
             ))}
           </tr>
         </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r[0]} className="border-b border-fjord-800/5 last:border-0">
-              <td className="p-5 text-sm text-fjord-900">{r[0]}</td>
-              <td className="p-5 text-center">{cell(r[1])}</td>
-              <td className="bg-fjord-50/50 p-5 text-center">{cell(r[2])}</td>
-              <td className="p-5 text-center">{cell(r[3])}</td>
+        {pt.compare.map((g) => (
+          <tbody key={g.name}>
+            <tr className="border-b border-fjord-800/10 bg-sand-50">
+              <th colSpan={4} scope="colgroup" className="px-5 pt-6 pb-3 text-xs font-semibold tracking-[0.14em] text-fjord-500 uppercase">
+                {g.name}
+              </th>
             </tr>
-          ))}
-        </tbody>
+            {g.rows.map((r) => (
+              <tr key={r[0]} className="border-b border-fjord-800/5">
+                <td className="px-5 py-3.5 text-sm text-fjord-900">{r[0]}</td>
+                <td className="px-5 py-3.5 text-center">{cell(r[1])}</td>
+                <td className="bg-fjord-50/50 px-5 py-3.5 text-center">{cell(r[2])}</td>
+                <td className="px-5 py-3.5 text-center">{cell(r[3])}</td>
+              </tr>
+            ))}
+          </tbody>
+        ))}
       </table>
     </div>
   );

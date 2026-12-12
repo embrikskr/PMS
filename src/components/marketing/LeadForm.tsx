@@ -6,7 +6,7 @@ import { CheckCircle2 } from "lucide-react";
 type Field = { name: string; label: string; type?: "text" | "email" | "tel" | "number" | "textarea" | "select"; options?: string[]; required?: boolean; half?: boolean };
 
 /**
- * Enkelt skjema for kontakt, demo og pilotsøknad.
+ * Enkelt skjema for kontakt og demo.
  * TODO: send til Supabase/e-post når backend er på plass. Nå vises bare en bekreftelse.
  */
 export function LeadForm({ fields, submitLabel, success }: { fields: Field[]; submitLabel: string; success: string }) {

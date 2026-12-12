@@ -21,7 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <>
           Ny hos Fjordly?{" "}
           <Link href="/registrer" className="font-semibold text-fjord-700 hover:underline">
-            Prøv gratis i 14 dager
+            Kom i gang
           </Link>
         </>
       }

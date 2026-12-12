@@ -21,7 +21,8 @@ export function Wordmark({ name, color, className }: { name: string; color: stri
 }
 
 /** Rad med kanal-logoer til forsiden. */
-export function ChannelStrip({ className, mono }: { className?: string; mono?: boolean }) {
+/** tiles: hvite brikker med logoene i egne farger, til bruk på mørk bakgrunn. */
+export function ChannelStrip({ className, mono, tiles }: { className?: string; mono?: boolean; tiles?: boolean }) {
   const items: ({ icon: BrandIconKey; label: string } | { word: string; color: string })[] = [
     { icon: "airbnb", label: "Airbnb" },
     { icon: "booking", label: "Booking.com" },
@@ -29,20 +30,25 @@ export function ChannelStrip({ className, mono }: { className?: string; mono?: b
     { icon: "expedia", label: "Expedia" },
     { icon: "google", label: "Google" },
     { icon: "tripadvisor", label: "Tripadvisor" },
-    { word: "Vipps", color: "#FF5B24" },
     { icon: "stripe", label: "Stripe" },
   ];
   return (
-    <ul className={clsx("flex flex-wrap items-center justify-center gap-x-10 gap-y-6", className)}>
+    <ul className={clsx("flex flex-wrap items-center justify-center", tiles ? "gap-2.5" : "gap-x-10 gap-y-6", className)}>
       {items.map((it) =>
         "icon" in it ? (
-          <li key={it.label} className="flex items-center gap-2.5 text-lg font-semibold text-fjord-900/80">
-            <BrandIcon name={it.icon} mono={mono} className="h-7 w-7" />
+          <li
+            key={it.label}
+            className={clsx(
+              "flex items-center font-semibold",
+              tiles ? "h-11 gap-2 rounded-md bg-white px-3.5 text-sm text-ink shadow-sm" : "gap-2.5 text-lg text-fjord-900/80",
+            )}
+          >
+            <BrandIcon name={it.icon} mono={mono && !tiles} className={tiles ? "h-5 w-5" : "h-7 w-7"} />
             <span>{it.label}</span>
           </li>
         ) : (
-          <li key={it.word} className="text-2xl">
-            <Wordmark name={it.word} color={mono ? "currentColor" : it.color} />
+          <li key={it.word} className={clsx(tiles ? "flex h-11 items-center rounded-md bg-white px-3.5 text-lg shadow-sm" : "text-2xl")}>
+            <Wordmark name={it.word} color={mono && !tiles ? "currentColor" : it.color} />
           </li>
         ),
       )}
@@ -62,7 +68,7 @@ export function ChannelDot({ channel, className }: { channel: "airbnb" | "bookin
   return (
     <span
       className={clsx(base, "text-[9px] font-bold text-white", className)}
-      style={{ background: channel === "vrbo" ? "#245ABC" : "#0f3d3e" }}
+      style={{ background: channel === "vrbo" ? "#245ABC" : "#255fac" }}
       aria-label={channel === "vrbo" ? "Vrbo" : "Direkte"}
     >
       {channel === "vrbo" ? "V" : "F"}

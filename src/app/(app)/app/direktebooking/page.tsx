@@ -10,6 +10,7 @@ import { img } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
 import { SITES_DOMAIN } from "@/lib/site/config";
 
+const accents = ["#255fac", "#7c5cff", "#b2701f", "#1A4FA3", "#be123c"];
 
 export default function DirectBookingPage() {
   const { properties, org } = useData();
@@ -20,7 +21,7 @@ export default function DirectBookingPage() {
     <div>
       <PageHeader
         title="Direktebooking"
-        subtitle="Din egen bookingside uten provisjon. Gjestene betaler med kort."
+        subtitle="Din egen bookingside. Gjestene betaler med kort, Apple Pay eller Google Pay."
         actions={<><a href={`/s/${org.slug}`} target="_blank" rel="noreferrer"><Button><ExternalLink className="h-4 w-4" />Åpne siden</Button></a><Link href="/app/nettside"><Button variant="primary"><LayoutTemplate className="h-4 w-4" />Rediger nettsiden</Button></Link></>}
       />
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">

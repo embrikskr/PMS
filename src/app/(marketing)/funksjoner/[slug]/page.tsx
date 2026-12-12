@@ -64,7 +64,7 @@ export default async function FeaturePage({ params }: Props) {
       {f.steps && (
         <section className="bg-fjord-900 py-20 text-white sm:py-28">
           <Container>
-            <SectionHeading tone="light" eyebrow="Slik fungerer det" title="Fra oppsett til autopilot." />
+            <SectionHeading tone="light" eyebrow="Slik fungerer det" title="Fra oppsett til daglig bruk." />
             <ol className="mt-12 grid gap-5 md:grid-cols-4">
               {f.steps.map((s, i) => (
                 <li key={s} className="rounded-lg bg-white/5 p-6 ring-1 ring-white/10">

@@ -75,7 +75,7 @@ function site(): BookingSite {
     name: "Nordic Hosts",
     tagline: "Hytter og leiligheter fra Lofoten til Stockholm. Book direkte og få beste pris.",
     heroImage: img("1506974210756-8e1b8985d348", 2000),
-    accent: "#0f3d3e",
+    accent: "#255fac",
     email: "post@nordichosts.example",
     listings: properties.filter((p) => p.status === "aktiv").map(toListing),
   };

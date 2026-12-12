@@ -8,7 +8,7 @@ import { features, featureGroups } from "@/lib/marketing/features";
 
 export const metadata: Metadata = {
   title: "Funksjoner",
-  description: "Kanalstyring, felles innboks, AI, dynamisk prising, Vipps-betaling, renhold og eieroppgjør i ett utleiesystem.",
+  description: "Kanalstyring, felles innboks, AI, dynamisk prising, kortbetaling, renhold og eieroppgjør i ett utleiesystem.",
 };
 
 export default function FeaturesPage() {

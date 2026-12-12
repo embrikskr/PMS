@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CheckCircle2, CreditCard, Landmark, Receipt } from "lucide-react";
 import { Btn, Field, Panel, Pill, inputClass } from "@/components/payments/ui";
 import { VippsMark } from "@/components/payments/marks";
+import { MOBILE_PAYMENTS_ENABLED } from "@/lib/payments/flags";
 import type { PaymentAccount, TaxSettings } from "@/lib/payments/types";
 
 type Env = { demo: boolean; stripe: boolean; stripeTest: boolean; vipps: boolean; vippsEnv: string };
@@ -77,7 +78,7 @@ export function PaymentSettingsForm({
         </div>
       )}
 
-      {features.vipps && (
+      {MOBILE_PAYMENTS_ENABLED && (
       <Panel className="p-6">
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 font-semibold"><VippsMark /> Vipps MobilePay</h2>

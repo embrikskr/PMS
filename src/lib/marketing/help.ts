@@ -16,7 +16,7 @@ export const helpTopics = [
   { slug: "kom-i-gang", title: "Kom i gang", text: "Opprett konto, legg inn første enhet og koble kanaler." },
   { slug: "kanaler", title: "Kanaler og kalender", text: "Synkronisering, blokkeringer og minimumsnetter." },
   { slug: "los", title: "Los og meldinger", text: "Automatiske meldinger og AI-svar." },
-  { slug: "betaling", title: "Betaling", text: "Vipps, kort, depositum og utbetalinger." },
+  { slug: "betaling", title: "Betaling", text: "Kortbetaling, depositum og utbetalinger." },
   { slug: "drift", title: "Renhold og drift", text: "Oppgaver, sjekklister og smartlåser." },
   { slug: "konto", title: "Konto og personvern", text: "Abonnement, faktura og GDPR." },
 ] as const;
@@ -102,7 +102,7 @@ export const helpArticles: HelpArticle[] = [
     intro: "Los kan foreslå svar som du godkjenner, eller svare gjestene selv. Du bestemmer.",
     sections: [
       { h: "Forslag", p: "Los skriver et utkast til hvert svar. Du ser det i innboksen og trykker «Send» eller endrer det først. Dette er standard." },
-      { h: "Autopilot", p: "Los svarer selv på vanlige spørsmål, som innsjekk, wifi og parkering. Er den usikker, eller gjelder det penger, avbestilling eller klager, venter den på deg." },
+      { h: "Halvautomatisk", p: "Los svarer selv på enkle spørsmål, som innsjekk, wifi og parkering. Alt annet, og alt den er usikker på, venter på deg." },
       { h: "Av", p: "Los skriver ingenting. Automatiske meldinger fra malene dine sendes fortsatt." },
     ],
     tip: "Los svarer bare ut fra det som står i gjesteguiden og husreglene dine. Vet den ikke svaret, sier den fra i stedet for å gjette.",
@@ -130,17 +130,16 @@ export const helpArticles: HelpArticle[] = [
     ],
   },
   {
-    slug: "aktiver-vipps-mobilepay",
+    slug: "aktiver-kortbetaling",
     topic: "betaling",
-    title: "Aktiver Vipps MobilePay",
-    intro: "Med Vipps MobilePay kan gjester som booker direkte betale med mobilen.",
+    title: "Aktiver kortbetaling",
+    intro: "Med kortbetaling kan gjester som booker direkte betale med kort, Apple Pay eller Google Pay.",
     steps: [
-      "Du trenger en Vipps MobilePay-avtale for bedrift. Har du ikke det, søker du hos Vipps MobilePay.",
-      "I Fjordly: gå til «Betaling» og velg «Koble Vipps MobilePay».",
-      "Logg inn med BankID og godkjenn tilkoblingen.",
-      "Slå på Vipps MobilePay for direktebookingsiden din.",
+      "Gå til «Innstillinger» og «Betaling».",
+      "Velg «Koble til Stripe» og fyll inn opplysningene om selskapet og kontonummeret ditt hos Stripe.",
+      "Når Stripe har godkjent kontoen, slår du på kortbetaling for direktebookingsiden din.",
     ],
-    tip: "Gebyret til Vipps MobilePay trekkes av dem. Fjordly tar ingen provisjon.",
+    tip: "Kortgebyret trekkes av Stripe. Fjordly tar 1 % per direktebooking på Start, 0,5 % på Proff og 0 % på Byrå.",
   },
   {
     slug: "depositum-ved-ankomst",
@@ -161,7 +160,7 @@ export const helpArticles: HelpArticle[] = [
     intro: "Det kommer an på hvor gjesten har betalt.",
     sections: [
       { h: "Airbnb, Booking.com og Vrbo", p: "Kanalene betaler ut etter sine egne regler, ofte rundt innsjekk. Fjordly viser forventet utbetaling per booking." },
-      { h: "Direktebookinger", p: "Betaling med kort og Vipps MobilePay utbetales fra betalingsleverandøren til kontoen din, vanligvis innen noen virkedager." },
+      { h: "Direktebookinger", p: "Kortbetalinger utbetales fra Stripe til kontoen din, vanligvis innen noen virkedager." },
     ],
   },
   {

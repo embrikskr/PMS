@@ -68,8 +68,8 @@ export function SignupForm({ plan }: { plan?: string }) {
             .
           </span>
         </label>
-        <SubmitButton>Start gratis prøveperiode</SubmitButton>
-        <p className="text-center text-xs text-muted">14 dager gratis. Ingen kort nødvendig.</p>
+        <SubmitButton>Opprett konto</SubmitButton>
+        <p className="text-center text-xs text-muted">Du velger pakke etter at kontoen er opprettet.</p>
       </form>
     </div>
   );

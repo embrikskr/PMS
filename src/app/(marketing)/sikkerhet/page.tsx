@@ -14,7 +14,7 @@ export default function SecurityPage() {
           {[
             { icon: Database, t: "Lagret i EU", d: "Database og filer ligger i datasentre i EU." },
             { icon: Lock, t: "Kryptert", d: "All trafikk går over TLS, og data er kryptert når de lagres." },
-            { icon: KeyRound, t: "Sikker innlogging", d: "Tofaktor, innlogging med Google eller Apple og BankID på veikartet." },
+            { icon: KeyRound, t: "Sikker innlogging", d: "Tofaktor og innlogging med Google eller Apple." },
             { icon: UserCheck, t: "Roller og tilgang", d: "Hver bruker ser bare det de trenger, og alt logges." },
             { icon: ShieldCheck, t: "GDPR", d: "Databehandleravtale, innsyn, sletting og eksport av gjestedata." },
             { icon: ServerCog, t: "Sikkerhetskopier", d: "Daglige sikkerhetskopier med mulighet for gjenoppretting." },

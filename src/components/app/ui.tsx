@@ -81,7 +81,7 @@ export function Button({
         variant === "primary" && "bg-fjord-800 text-white hover:bg-fjord-700 shadow-sm",
         variant === "secondary" && "bg-white text-ink ring-1 ring-sand-300 hover:bg-sand-100",
         variant === "ghost" && "text-muted hover:bg-sand-100 hover:text-ink",
-        variant === "ai" && "text-white shadow-sm bg-[linear-gradient(135deg,#7c5cff,#23716c)] hover:brightness-110",
+        variant === "ai" && "text-white shadow-sm bg-[linear-gradient(135deg,#7c5cff,#4a82cd)] hover:brightness-110",
         className,
       )}
       {...rest}
@@ -112,7 +112,7 @@ export function Photo({ src, alt, className }: { src: string; alt: string; class
   }, [src]);
   if (failed)
     return (
-      <div className={clsx("flex items-center justify-center bg-[linear-gradient(135deg,#a9d2ce,#0f3d3e)] text-white/70", className)}>
+      <div className={clsx("flex items-center justify-center bg-[linear-gradient(135deg,#bfd3ed,#255fac)] text-white/70", className)}>
         <ImageOff className="h-5 w-5" />
       </div>
     );
