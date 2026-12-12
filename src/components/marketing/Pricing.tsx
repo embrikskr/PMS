@@ -5,132 +5,113 @@ import Link from "next/link";
 import clsx from "clsx";
 import { Check, Minus } from "lucide-react";
 
-const plans = [
+type Plan = {
+  key: string;
+  name: string;
+  who: string;
+  text: string;
+  price?: number;
+  cta: string;
+  href: string;
+  popular?: boolean;
+  features: string[];
+};
+
+const plans: Plan[] = [
   {
     key: "start",
     name: "Start",
+    who: "1–3 enheter",
     price: 149,
-    min: 1,
-    text: "For deg med én til tre enheter som vil ha kontroll.",
+    text: "For deg som leier ut en hytte eller to, eller en leilighet i byen.",
     cta: "Prøv gratis",
     href: "/registrer?pakke=start",
-    features: ["Kalendersynk med iCal", "Multikalender", "Felles innboks og automatiske meldinger", "Digital gjesteguide", "AI-forslag til meldinger", "Norsk support på e-post"],
+    features: ["Kalendersynk med Airbnb, Booking.com og Vrbo", "Multikalender", "Felles innboks og automatiske meldinger", "Digital gjesteguide", "Los foreslår svar til gjestene", "Support på e-post"],
   },
   {
     key: "proff",
     name: "Proff",
-    price: 249,
-    min: 1,
-    text: "Alt du trenger for å drive utleie profesjonelt.",
-    cta: "Prøv gratis",
-    href: "/registrer?pakke=proff",
+    who: "4–19 enheter",
+    text: "For deg som driver utleie som en bedrift, med eget team eller innleid renhold.",
+    cta: "Be om tilbud",
+    href: "/demo?pakke=proff",
     popular: true,
-    features: ["Alt i Start", "API-tilkobling til Airbnb, Booking.com og Vrbo", "Los AI med autopilot", "Dynamisk prising", "Direktebooking med Vipps og kort", "Renhold og oppgaver med mobilapp", "Smartlås-koder", "Support på chat"],
+    features: ["Alt i Start", "API-tilkobling til kanalene", "Los med autopilot", "Dynamisk prising", "Direktebooking med Vipps og kort", "Renhold og oppgaver med mobilapp", "Smartlås-koder", "Support på chat"],
   },
   {
     key: "byra",
     name: "Byrå",
-    price: 199,
-    min: 20,
-    text: "For utleiebyråer og team med mange eiere.",
-    cta: "Snakk med salg",
+    who: "20 enheter eller flere",
+    text: "For utleiebyråer som drifter for mange eiere.",
+    cta: "Be om tilbud",
     href: "/demo?pakke=byra",
     features: ["Alt i Proff", "Eierportal og automatiske oppgjør", "Roller og tilganger for teamet", "Åpent API og webhooks", "Regnskapsintegrasjoner", "Egen kontaktperson", "Gratis flytting og opplæring"],
   },
 ];
 
-const nok = (n: number) => new Intl.NumberFormat("nb-NO", { maximumFractionDigits: 0 }).format(n);
-
 export function PricingCards() {
-  const [yearly, setYearly] = useState(true);
-  const [units, setUnits] = useState(5);
-  const factor = yearly ? 10 / 12 : 1;
-
+  const [yearly, setYearly] = useState(false);
   return (
-    <div>
-      <div className="flex flex-col items-center gap-8">
-        <div className="inline-flex rounded-full bg-white p-1 ring-1 ring-fjord-800/10" role="radiogroup" aria-label="Betalingsperiode">
-          {[
-            { v: false, l: "Månedlig" },
-            { v: true, l: "Årlig – 2 mnd gratis" },
-          ].map((o) => (
-            <button
-              key={o.l}
-              type="button"
-              role="radio"
-              aria-checked={yearly === o.v}
-              onClick={() => setYearly(o.v)}
-              className={clsx("rounded-full px-5 py-2 text-sm font-medium transition", yearly === o.v ? "bg-fjord-800 text-white" : "text-fjord-800")}
-            >
-              {o.l}
-            </button>
-          ))}
-        </div>
-        <div className="w-full max-w-md text-center">
-          <label htmlFor="enheter" className="text-sm font-medium text-fjord-900">
-            Antall enheter: <span className="font-display text-2xl font-semibold">{units}</span>
-          </label>
-          <input
-            id="enheter"
-            type="range"
-            min={1}
-            max={100}
-            value={units}
-            onChange={(e) => setUnits(Number(e.target.value))}
-            className="mt-3 w-full accent-fjord-700"
-          />
-        </div>
-      </div>
+    <div className="grid gap-5 lg:grid-cols-3">
+      {plans.map((p) => (
+        <div
+          key={p.key}
+          className={clsx(
+            "relative flex flex-col rounded-xl p-8",
+            p.popular ? "bg-fjord-800 text-white" : "bg-white ring-1 ring-fjord-800/10",
+          )}
+        >
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 className="font-display text-2xl font-semibold">{p.name}</h3>
+            <span className={clsx("text-sm font-medium", p.popular ? "text-sol-300" : "text-fjord-600")}>{p.who}</span>
+          </div>
+          <p className={clsx("mt-2 min-h-[3rem] text-sm", p.popular ? "text-fjord-100" : "text-muted")}>{p.text}</p>
 
-      <div className="mt-12 grid gap-5 lg:grid-cols-3">
-        {plans.map((p) => {
-          const per = Math.round(p.price * factor);
-          const billed = Math.max(units, p.min);
-          return (
-            <div
-              key={p.key}
-              className={clsx(
-                "relative flex flex-col rounded-xl p-8",
-                p.popular ? "bg-fjord-800 text-white shadow-2xl shadow-fjord-900/20" : "bg-white ring-1 ring-fjord-800/10",
-              )}
-            >
-              {p.popular && <span className="absolute -top-3 left-8 rounded-full bg-sol-400 px-3 py-1 text-xs font-semibold text-fjord-950">Mest valgt</span>}
-              <h3 className="font-display text-2xl font-semibold">{p.name}</h3>
-              <p className={clsx("mt-2 text-sm", p.popular ? "text-fjord-100" : "text-muted")}>{p.text}</p>
-              <p className="mt-6 flex items-baseline gap-1.5">
-                <span className="font-display text-5xl font-semibold">{nok(per)}</span>
-                <span className={clsx("text-sm", p.popular ? "text-fjord-100" : "text-muted")}>kr / enhet / mnd</span>
+          {p.price ? (
+            <div className="mt-6">
+              <p className="flex items-baseline gap-1.5">
+                <span className="font-display text-5xl font-semibold">{yearly ? Math.round((p.price * 10) / 12) : p.price}</span>
+                <span className="text-sm text-muted">kr per enhet i måneden</span>
               </p>
-              <p className={clsx("mt-2 text-sm", p.popular ? "text-fjord-200" : "text-muted")}>
-                {nok(per * billed)} kr/mnd for {billed} enheter{p.min > 1 && units < p.min ? ` (minimum ${p.min})` : ""} · eks. mva
-              </p>
-              <Link
-                href={p.href}
-                className={clsx(
-                  "mt-8 rounded-lg px-5 py-3 text-center font-medium transition",
-                  p.popular ? "bg-sol-400 text-fjord-950 hover:bg-sol-300" : "bg-fjord-800 text-white hover:bg-fjord-700",
-                )}
-              >
-                {p.cta}
-              </Link>
-              <ul className="mt-8 space-y-3 text-sm">
-                {p.features.map((f) => (
-                  <li key={f} className="flex gap-3">
-                    <Check className={clsx("h-5 w-5 shrink-0", p.popular ? "text-sol-300" : "text-fjord-500")} aria-hidden />
-                    {f}
-                  </li>
-                ))}
-              </ul>
+              <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-muted">
+                <input type="checkbox" checked={yearly} onChange={(e) => setYearly(e.target.checked)} className="accent-fjord-700" />
+                Betal årlig og få to måneder gratis
+              </label>
             </div>
-          );
-        })}
-      </div>
+          ) : (
+            <div className="mt-6">
+              <p className="font-display text-3xl font-semibold">Pris etter avtale</p>
+              <p className={clsx("mt-3 text-sm", p.popular ? "text-fjord-100" : "text-muted")}>
+                Vi setter prisen ut fra antall enheter og hva dere trenger.
+              </p>
+            </div>
+          )}
+
+          <Link
+            href={p.href}
+            className={clsx(
+              "mt-8 rounded-lg px-5 py-3 text-center font-medium transition",
+              p.popular ? "bg-sol-400 text-fjord-950 hover:bg-sol-300" : "bg-fjord-800 text-white hover:bg-fjord-700",
+            )}
+          >
+            {p.cta}
+          </Link>
+          <ul className="mt-8 space-y-3 text-sm">
+            {p.features.map((f) => (
+              <li key={f} className="flex gap-3">
+                <Check className={clsx("h-5 w-5 shrink-0", p.popular ? "text-sol-300" : "text-fjord-500")} aria-hidden />
+                {f}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
   );
 }
 
 const rows: [string, boolean | string, boolean | string, boolean | string][] = [
-  ["Enheter", "Ubegrenset", "Ubegrenset", "Fra 20"],
+  ["Enheter", "1–3", "4–19", "20 eller flere"],
   ["Kalendersynk (iCal)", true, true, true],
   ["API-tilkobling til kanaler", false, true, true],
   ["Felles innboks", true, true, true],
@@ -145,6 +126,7 @@ const rows: [string, boolean | string, boolean | string, boolean | string][] = [
   ["Roller og tilganger", false, "3 brukere", "Ubegrenset"],
   ["Åpent API og webhooks", false, false, true],
   ["Support", "E-post", "Chat og e-post", "Egen kontaktperson"],
+  ["Pris", "149 kr per enhet", "Etter avtale", "Etter avtale"],
 ];
 
 export function CompareTable() {

@@ -224,7 +224,7 @@ export const faqs = [
   { q: "Hvor lang tid tar det å komme i gang?", a: "De fleste er i gang samme dag. Med iCal kobler du kanalene på noen minutter, og vi hjelper deg med å flytte over eksisterende bookinger." },
   { q: "Må jeg binde meg?", a: "Nei. Du betaler månedlig og kan si opp når du vil. Velger du årlig betaling, får du to måneder gratis." },
   { q: "Hvor lagres dataene?", a: "Alle data lagres i EU. Vi følger GDPR, og gjesteopplysninger brukes aldri til å trene AI-modeller." },
-  { q: "Fungerer det for bare én hytte?", a: "Ja. Fjordly er laget for alt fra én hytte til flere hundre enheter, og du betaler per enhet." },
+  { q: "Fungerer det for bare én hytte?", a: "Ja. Fjordly passer for alt fra én hytte til flere hundre enheter, og med 1–3 enheter ser du prisen rett på prissiden." },
   { q: "Hvilke språk støttes?", a: "Fjordly er på norsk, svensk, dansk, finsk og engelsk. Los kan kommunisere med gjester på over 30 språk." },
   { q: "Kan jeg bytte fra et annet system?", a: "Ja. Vi importerer enheter, fremtidige bookinger og gjester, og hjelper deg gratis med flyttingen." },
 ];
