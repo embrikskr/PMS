@@ -10,7 +10,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   return (
     <AuthShell
       title="Kom i gang med Fjordly"
-      subtitle="Koble til Airbnb og Booking.com på minutter. 14 dager gratis."
+      subtitle="Koble til Airbnb og Booking.com på minutter."
       footer={
         <>
           Har du allerede konto?{" "}

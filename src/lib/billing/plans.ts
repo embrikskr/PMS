@@ -35,7 +35,8 @@ export interface Plan {
   lookupKeys: Partial<Record<BillingInterval, string>>;
 }
 
-export const TRIAL_DAYS = 14;
+/** Ingen gratis prøveperiode (Embrik 2026-12-12: betalt fra første kunde). Sett over 0 for å slå den på igjen. */
+export const TRIAL_DAYS = 0;
 /** Mva på Fjordly-abonnementet (norsk selskap, tjeneste til norsk næringsdrivende). */
 export const SAAS_VAT_RATE = 0.25;
 

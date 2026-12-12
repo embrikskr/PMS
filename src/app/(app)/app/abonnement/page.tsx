@@ -36,7 +36,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
       )}
       {sub.status === "trialing" && daysLeft !== null && !offer && (
         <div className="mb-6 rounded-2xl border border-fjord-200 bg-fjord-50 p-4 text-sm text-fjord-800">
-          Du prøver Pro gratis i {TRIAL_DAYS} dager. {daysLeft} dager igjen.
+          {TRIAL_DAYS > 0 ? `Du prøver Pro gratis i ${TRIAL_DAYS} dager. ${daysLeft} dager igjen.` : "Velg en pakke under for å ta Fjordly i bruk."}
         </div>
       )}
       {sub.status === "past_due" && (

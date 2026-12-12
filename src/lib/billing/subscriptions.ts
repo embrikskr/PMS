@@ -115,7 +115,7 @@ export async function startSubscriptionCheckout(args: {
     ...(process.env.STRIPE_AUTOMATIC_TAX === "on" ? { automatic_tax: { enabled: true } } : {}),
     subscription_data: {
       metadata: { organization_id: args.organizationId, plan: plan.id },
-      ...(neverPaid && current.trialEndsAt === null ? { trial_period_days: TRIAL_DAYS } : {}),
+      ...(neverPaid && current.trialEndsAt === null && TRIAL_DAYS > 0 ? { trial_period_days: TRIAL_DAYS } : {}),
       ...(taxRate && process.env.STRIPE_AUTOMATIC_TAX !== "on" ? { default_tax_rates: [taxRate] } : {}),
     },
     success_url: `${appUrl()}/app/abonnement?session_id={CHECKOUT_SESSION_ID}`,
