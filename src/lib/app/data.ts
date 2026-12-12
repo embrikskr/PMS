@@ -591,6 +591,9 @@ export const tasks: Task[] = (() => {
     { title: "Kvartalsinspeksjon", type: "Inspeksjon", propertyId: "p6", assignee: "Embrik", due: addDays(today, 4), status: "todo", priority: "lav", checklist: [{ label: "Røykvarslere", done: false }, { label: "Brannslukker", done: false }, { label: "Boblebad-filter", done: false }] },
     { title: "Bytt batteri i smartlås", type: "Vedlikehold", propertyId: "p7", assignee: "Ole Haugen", due: addDays(today, 3), status: "todo", priority: "normal", checklist: [{ label: "4x AA-batterier", done: false }] },
     { title: "Møt gjester med nøkkel", type: "Innsjekk", propertyId: "p5", assignee: "Sofia Berg", due: addDays(today, 1), status: "todo", priority: "normal", checklist: [{ label: "Vis kajakk og redningsvester", done: false }] },
+    { title: "Lekker kran på badet", type: "Vedlikehold", propertyId: "p3", assignee: "Ikke tildelt", due: addDays(today, 1), status: "todo", priority: "normal", checklist: [{ label: "Sjekk pakning", done: false }, { label: "Bytt pakning eller ring rørlegger", done: false }] },
+    { title: "Hovedrengjøring før sesong", type: "Vask", propertyId: "p6", assignee: "Ikke tildelt", due: addDays(today, 3), status: "todo", priority: "normal", checklist: [{ label: "Vask vinduer innvendig", done: false }, { label: "Rens ventiler", done: false }, { label: "Vask kjøkkenskap", done: false }], cost: 1800 },
+    { title: "Sjekk røykvarslere", type: "Inspeksjon", propertyId: "p2", assignee: "Ikke tildelt", due: addDays(today, 5), status: "todo", priority: "lav", checklist: [{ label: "Test alle røykvarslere", done: false }] },
     { title: "Rens boblebad", type: "Vedlikehold", propertyId: "p4", assignee: "Ole Haugen", due: addDays(today, -1), status: "done", priority: "normal", checklist: [{ label: "Bytt filter", done: true }, { label: "Klor-test", done: true }], cost: 350 },
   ];
   manual.forEach((m) => list.push({ ...m, id: `t${++n}` }));
