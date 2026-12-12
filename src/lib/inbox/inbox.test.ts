@@ -71,6 +71,17 @@ describe("sendMessage", () => {
     expect(out).toMatchObject({ direction: "outbound", senderType: "user", senderUserId: "u1", externalMessageId: "sms-1" });
   });
 
+  it("automasjon kan be om SMS og merkes som system med mal", async () => {
+    const email = fakeTransport("email");
+    const sms = fakeTransport("sms");
+    const { d, convId } = await seeded({ email: email.t, sms: sms.t }, "email");
+    const res = await sendMessage(d, convId, "Koden er 1234", { senderType: "system", preferredMedium: "sms", templateId: "tpl1" });
+    expect(res.medium).toBe("sms");
+    expect(d.store.messages.at(-1)).toMatchObject({ senderType: "system", templateId: "tpl1" });
+    const fallback = await sendMessage(d, convId, "Hei", { preferredMedium: "channel" });
+    expect(fallback.medium).toBe("email");
+  });
+
   it("lagrer feilet melding med feiltekst", async () => {
     const { d, convId } = await seeded({ email: fakeTransport("email", true).t });
     const res = await sendMessage(d, convId, "Hei");

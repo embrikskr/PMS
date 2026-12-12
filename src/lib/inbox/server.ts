@@ -4,7 +4,7 @@ import { ChannexClient } from "@/lib/channels/channex/client";
 import { readChannelConfig } from "@/lib/channels/config";
 import { SupabaseChannelStore } from "@/lib/channels/supabase-store";
 import { createAdminClient } from "@/lib/supabase/server";
-import { buildTransports, readInboxConfig, sendMessage as send, type InboxDeps } from "./service";
+import { buildTransports, readInboxConfig, sendMessage as send, type InboxDeps, type SendOptions } from "./service";
 import { SupabaseInboxStore } from "./supabase-store";
 import type { SentMessage } from "./types";
 
@@ -29,7 +29,7 @@ export function createInboxDeps(): InboxDeps {
 export async function sendMessage(
   conversationId: string,
   text: string,
-  opts: { organizationId?: string; userId?: string | null; senderType?: "user" | "ai" } = {},
+  opts: SendOptions = {},
 ): Promise<SentMessage> {
   return send(createInboxDeps(), conversationId, text, opts);
 }

@@ -115,6 +115,7 @@ export class SupabaseInboxStore implements InboxStore {
           attachments: m.attachments ?? [],
           sent_at: m.sentAt ?? null,
           error: m.error ?? null,
+          template_id: m.templateId ?? null,
         })
         .select("id")
         .single(),

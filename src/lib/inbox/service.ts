@@ -128,6 +128,17 @@ export function chooseMedium(
   return null;
 }
 
+export interface SendOptions {
+  organizationId?: string;
+  userId?: string | null;
+  /** "system" for automasjoner, "ai" for AI-svar. Standard "user". */
+  senderType?: "user" | "ai" | "system";
+  /** Brukes før automatisk valg hvis transporten finnes (f.eks. automasjon som vil sende SMS). */
+  preferredMedium?: "channel" | "email" | "sms";
+  /** Malen meldingen ble laget fra (message_templates.id). */
+  templateId?: string | null;
+}
+
 /**
  * Sender et svar i en samtale og lagrer det. Kaster SendError(404) hvis
  * samtalen ikke finnes i organisasjonen; ellers lagres meldingen alltid,
@@ -137,7 +148,7 @@ export async function sendMessage(
   deps: InboxDeps,
   conversationId: string,
   text: string,
-  opts: { organizationId?: string; userId?: string | null; senderType?: "user" | "ai" } = {},
+  opts: SendOptions = {},
 ): Promise<SentMessage> {
   const body = text.trim();
   if (!body) throw new SendError("Meldingen er tom", 400);
@@ -149,7 +160,8 @@ export async function sendMessage(
   }
   const guest = conversation.guestId ? await deps.store.getGuest(conversation.guestId) : null;
   const last = await deps.store.lastInbound(conversation.id);
-  const medium = chooseMedium(conversation, last?.medium ?? null, guest, deps.transports);
+  const preferred = opts.preferredMedium && deps.transports[opts.preferredMedium] ? opts.preferredMedium : null;
+  const medium = preferred ?? chooseMedium(conversation, last?.medium ?? null, guest, deps.transports);
 
   let status: SentMessage["status"] = "sent";
   let error: string | null = null;
@@ -186,6 +198,7 @@ export async function sendMessage(
     externalMessageId,
     sentAt,
     error,
+    templateId: opts.templateId ?? null,
   });
   return { id, status, medium: medium ?? "internal", sentAt, error };
 }

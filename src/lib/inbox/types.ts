@@ -69,6 +69,7 @@ export interface MessageInsert {
   attachments?: Attachment[];
   sentAt?: string | null;
   error?: string | null;
+  templateId?: string | null;
 }
 
 export interface SentMessage {
