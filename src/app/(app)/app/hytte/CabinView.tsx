@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
@@ -167,9 +168,9 @@ export function CabinView({
           <Card className="p-5">
             <p className="text-sm font-semibold">Vaskeappen</p>
             <p className="mt-1 text-sm text-muted">Vaskere og vaktmestere får sin egen lenke under Oppgaver. Der ser du også bilder, tidsbruk og avvik.</p>
-            <a href="/app/oppgaver?vis=vaskere" className="mt-3 inline-flex h-8 items-center rounded-xl bg-sand-100 px-3 text-xs font-medium ring-1 ring-sand-300 hover:bg-sand-200">
+            <Link href="/app/oppgaver?vis=vaskere" className="mt-3 inline-flex h-8 items-center rounded-xl bg-sand-100 px-3 text-xs font-medium ring-1 ring-sand-300 hover:bg-sand-200">
               Gå til vaskere
-            </a>
+            </Link>
           </Card>
           <Card>
             <CardHeader title="Siste tilleggsbestillinger" />

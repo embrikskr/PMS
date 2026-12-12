@@ -59,6 +59,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <p className="font-display text-xl font-semibold">Vi fikk ikke hentet dataene dine</p>
           <p className="mt-2 text-sm text-muted">Det er en feil hos oss eller i forbindelsen. Ingenting er mistet. Prøv igjen om litt.</p>
           {/* Vanlig lenke: laster siden helt på nytt. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/app" className="mt-6 inline-flex h-9 items-center rounded-xl bg-fjord-800 px-3.5 text-sm font-medium text-white shadow-sm hover:bg-fjord-700">
             Prøv igjen
           </a>
