@@ -46,7 +46,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
       >
         <div className="flex items-center justify-between px-4 pt-4 pb-3">
           <Link href="/app" className="flex items-center gap-2">
-            <LogoMark tone="light" className="h-7 w-7" />
+            <LogoMark className="h-7 w-7 ring-1 ring-white/10 rounded-[9px]" />
             <span className="font-display text-lg font-semibold tracking-tight">Fjordly</span>
           </Link>
           <button className="lg:hidden text-fjord-200" onClick={onClose} aria-label="Lukk meny">

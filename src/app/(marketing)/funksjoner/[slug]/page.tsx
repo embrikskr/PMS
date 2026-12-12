@@ -30,19 +30,19 @@ export default async function FeaturePage({ params }: Props) {
           <div>
             <Link href="/funksjoner" className="text-sm font-medium text-fjord-600 hover:underline">← Alle funksjoner</Link>
             <div className="mt-6 flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-md border border-fjord-900/10 text-fjord-700">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-fjord-800 text-sol-300">
                 <FeatureIcon name={f.icon} className="h-5 w-5" />
               </span>
               <Eyebrow>{f.name}</Eyebrow>
             </div>
-            <h1 className="mt-5 font-display text-4xl leading-[1.05] font-semibold tracking-[-0.035em] text-balance text-fjord-900 sm:text-6xl">{f.tagline}</h1>
+            <h1 className="mt-5 font-display text-4xl leading-[1.05] font-semibold tracking-tight text-balance text-fjord-900 sm:text-6xl">{f.tagline}</h1>
             <p className="mt-6 text-lg leading-relaxed text-muted sm:text-xl">{f.summary}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button href="/registrer" size="lg" arrow>Prøv gratis</Button>
               <Button href="/demo" size="lg" variant="secondary">Se det i en demo</Button>
             </div>
           </div>
-          <Photo name={f.photo} priority className="aspect-[4/3]" />
+          <Photo name={f.photo} priority className="aspect-[4/3] shadow-2xl shadow-fjord-900/15" />
         </Container>
       </section>
 
@@ -51,8 +51,8 @@ export default async function FeaturePage({ params }: Props) {
           <SectionHeading eyebrow="Dette får du" title={`${f.name}, gjort enkelt.`} />
           <div className="mt-12 grid gap-5 md:grid-cols-2">
             {f.highlights.map((h) => (
-              <div key={h.title} className="rounded-lg bg-white p-8 ring-1 ring-fjord-800/5">
-                <Check className="h-6 w-6 rounded-sm bg-fjord-900 p-1 text-white" aria-hidden />
+              <div key={h.title} className="rounded-xl bg-white p-8 ring-1 ring-fjord-800/5">
+                <Check className="h-6 w-6 rounded-full bg-sol-100 p-1 text-sol-600" aria-hidden />
                 <h3 className="mt-5 text-xl font-semibold text-fjord-900">{h.title}</h3>
                 <p className="mt-2 leading-relaxed text-muted">{h.text}</p>
               </div>
@@ -67,7 +67,7 @@ export default async function FeaturePage({ params }: Props) {
             <SectionHeading tone="light" eyebrow="Slik fungerer det" title="Fra oppsett til autopilot." />
             <ol className="mt-12 grid gap-5 md:grid-cols-4">
               {f.steps.map((s, i) => (
-                <li key={s} className="rounded-lg bg-white/5 p-6 ring-1 ring-white/10">
+                <li key={s} className="rounded-xl bg-white/5 p-6 ring-1 ring-white/10">
                   <span className="font-display text-4xl font-semibold text-sol-300">{i + 1}</span>
                   <p className="mt-4 text-lg font-medium">{s}</p>
                 </li>
@@ -84,8 +84,8 @@ export default async function FeaturePage({ params }: Props) {
           <h2 className="font-display text-3xl font-semibold text-fjord-900">Fungerer godt sammen med</h2>
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {others.map((o) => (
-              <Link key={o.slug} href={`/funksjoner/${o.slug}`} className="flex items-center gap-4 rounded-lg bg-white p-5 ring-1 ring-fjord-800/5 hover:ring-fjord-800/20">
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-fjord-50 text-fjord-700">
+              <Link key={o.slug} href={`/funksjoner/${o.slug}`} className="flex items-center gap-4 rounded-2xl bg-white p-5 ring-1 ring-fjord-800/5 hover:ring-fjord-800/20">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-fjord-50 text-fjord-700">
                   <FeatureIcon name={o.icon} className="h-5 w-5" />
                 </span>
                 <span>

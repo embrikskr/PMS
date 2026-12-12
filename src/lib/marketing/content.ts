@@ -22,7 +22,7 @@ export const solutions: Solution[] = [
     short: "For deg som leier ut én eller flere hytter på fjellet eller ved sjøen.",
     title: "Hytteutleie uten helgearbeid",
     intro:
-      "Hytta skal være et sted å slappe av, også for deg. Fjordly tar seg av meldinger, kalender og vask, så du slipper å svare på spørsmål om vedovnen en lørdag kveld.",
+      "Hytta skal være et sted å slappe av, også for deg. Birchstay tar seg av meldinger, kalender og vask, så du slipper å svare på spørsmål om vedovnen en lørdag kveld.",
     photo: "snowCabin",
     pains: ["Dobbeltbookinger i vinterferien", "Gjester som spør om det samme hver uke", "Vaskeplan på lapper og SMS"],
     points: [
@@ -38,7 +38,7 @@ export const solutions: Solution[] = [
     short: "For korttidsutleie av leiligheter i Oslo, Bergen, Stockholm og København.",
     title: "Byleiligheter med hotellfølelse",
     intro:
-      "Gjester i byen forventer selvbetjent innsjekk, raske svar og et skinnende rent bad. Fjordly gjør det mulig uten at du må være tilgjengelig hele døgnet.",
+      "Gjester i byen forventer selvbetjent innsjekk, raske svar og et skinnende rent bad. Birchstay gjør det mulig uten at du må være tilgjengelig hele døgnet.",
     photo: "copenhagen",
     pains: ["Mange korte opphold og mye vask", "Spørsmål midt på natta", "Regler for utleiedager i byen"],
     points: [
@@ -54,13 +54,13 @@ export const solutions: Solution[] = [
     short: "For deg som drifter utleie for andre eiere, fra 10 til flere hundre enheter.",
     title: "Skalér byrået uten å ansette like mye",
     intro:
-      "Når porteføljen vokser, er det oppgjør, eierkommunikasjon og koordinering av renhold som tar tiden. Fjordly er bygget for team med flere roller og mange eiere.",
+      "Når porteføljen vokser, er det oppgjør, eierkommunikasjon og koordinering av renhold som tar tiden. Birchstay er bygget for team med flere roller og mange eiere.",
     photo: "team",
     pains: ["Månedlige eieroppgjør i regneark", "Mange ansatte med ulike behov", "Eiere som vil ha innsyn"],
     points: [
       { title: "Roller og tilgang", text: "Gjestekontakt, renhold, regnskap og eiere ser bare det de trenger." },
       { title: "Automatiske eieroppgjør", text: "Provisjon og kostnader trekkes, rapport sendes." },
-      { title: "API og integrasjoner", text: "Koble Fjordly til egne verktøy via et åpent API." },
+      { title: "API og integrasjoner", text: "Koble Birchstay til egne verktøy via et åpent API." },
     ],
     features: ["eierportal", "betaling", "renhold-og-oppgaver", "rapporter"],
   },
@@ -70,7 +70,7 @@ export const solutions: Solution[] = [
     short: "For deg som skal leie ut for første gang og vil gjøre det riktig fra start.",
     title: "Kom i gang med utleie, trygt",
     intro:
-      "Du trenger ikke kunne alt om kanaler, priser og skatt fra dag én. Fjordly guider deg gjennom oppsettet, og Los forklarer underveis.",
+      "Du trenger ikke kunne alt om kanaler, priser og skatt fra dag én. Birchstay guider deg gjennom oppsettet, og Los forklarer underveis.",
     photo: "hostLaptop",
     pains: ["Usikker på hva du skal ta i pris", "Vet ikke hvilke regler som gjelder", "Redd for å gjøre feil med gjestene"],
     points: [
@@ -114,7 +114,7 @@ export const integrations: Integration[] = [
   { name: "Fiken", category: "Regnskap", color: "#2F6F5E", text: "Bilag og salg rett inn i Fiken.", status: "Kommer snart" },
   { name: "Tripletex", category: "Regnskap", color: "#0060AF", text: "Eksport av inntekter og oppgjør.", status: "Kommer snart" },
   { name: "Xero", category: "Regnskap", icon: "xero", text: "For deg med selskap utenfor Norge.", status: "Kommer snart" },
-  { name: "Zapier", category: "Automatisering", icon: "zapier", text: "Koble Fjordly til tusenvis av apper.", status: "Kommer snart" },
+  { name: "Zapier", category: "Automatisering", icon: "zapier", text: "Koble Birchstay til tusenvis av apper.", status: "Kommer snart" },
   { name: "Make", category: "Automatisering", icon: "make", text: "Visuelle automatiseringer.", status: "Kommer snart" },
   { name: "n8n", category: "Automatisering", icon: "n8n", text: "Selvhostede arbeidsflyter.", status: "Kommer snart" },
   { name: "HubSpot", category: "Automatisering", icon: "hubspot", text: "Gjester og eiere som kontakter i CRM.", status: "Kommer snart" },
@@ -145,13 +145,13 @@ export const posts: Post[] = [
     category: "Guide",
     date: "2026-12-02",
     readMinutes: 6,
-    author: "Fjordly-teamet",
+    author: "Birchstay-teamet",
     photo: "fjordCabins",
     body: [
       { p: "Å legge ut hytta på både Airbnb og Booking.com er den raskeste veien til høyere belegg. Det er også den raskeste veien til en dobbeltbooking, hvis kalenderne ikke snakker sammen." },
       { h: "Hvorfor skjer det?", p: "De fleste kanaler deler kalender via iCal, en enkel fil som hentes med jevne mellomrom. Kanalene bestemmer selv hvor ofte de henter, og det kan gå fra noen minutter til flere timer. Kommer to bookinger inn i det vinduet, har du et problem." },
       { h: "iCal er en god start", p: "For én eller to enheter med moderat etterspørsel fungerer iCal fint. Det er gratis, krever ingen godkjenning, og kan settes opp på fem minutter. Sørg for at alle kanaler importerer fra ett sentralt system, ikke fra hverandre." },
-      { h: "API-tilkobling er tryggest", p: "Med en direkte tilkobling sendes endringer i løpet av sekunder, og du kan i tillegg styre priser og minimumsnetter fra ett sted. Fjordly starter deg på iCal og flytter deg til API når du er klar, uten at du trenger å sette opp noe på nytt." },
+      { h: "API-tilkobling er tryggest", p: "Med en direkte tilkobling sendes endringer i løpet av sekunder, og du kan i tillegg styre priser og minimumsnetter fra ett sted. Birchstay starter deg på iCal og flytter deg til API når du er klar, uten at du trenger å sette opp noe på nytt." },
       { h: "Tre raske tips", p: "Bruk én hovedkalender. Legg inn buffer for vask mellom opphold. Og sjekk at gamle kalenderlenker du ikke bruker lenger er fjernet fra kanalene." },
     ],
   },
@@ -162,13 +162,13 @@ export const posts: Post[] = [
     category: "Skatt og regler",
     date: "2026-11-24",
     readMinutes: 8,
-    author: "Fjordly-teamet",
+    author: "Birchstay-teamet",
     photo: "redHouse",
     body: [
       { p: "Reglene for skatt på utleie avhenger av hva slags bolig du leier ut, hvor mye og hvor lenge. Denne artikkelen er en generell oversikt, ikke skatterådgivning. Sjekk alltid oppdaterte regler hos Skatteetaten." },
       { h: "Fritidsbolig", p: "For utleie av fritidsbolig finnes det et skattefritt beløp per år, og en sjablongregel for den delen som overstiger det. Har du utgifter som er større, kan det lønne seg å føre faktiske inntekter og kostnader." },
       { h: "Korttidsutleie av egen bolig", p: "Leier du ut deler av eller hele boligen du bor i, gjelder egne regler for korttidsutleie. Hvor mye som er skattepliktig, avhenger av hvor mye du leier ut i løpet av året." },
-      { h: "Hva du bør ha oversikt over", p: "Samlet leieinntekt per bolig, antall utleide dager, gebyrer til kanalene og kostnader til renhold og vedlikehold. Rapportene i Fjordly samler dette for deg, klart til skattemeldingen." },
+      { h: "Hva du bør ha oversikt over", p: "Samlet leieinntekt per bolig, antall utleide dager, gebyrer til kanalene og kostnader til renhold og vedlikehold. Rapportene i Birchstay samler dette for deg, klart til skattemeldingen." },
     ],
   },
   {
@@ -178,7 +178,7 @@ export const posts: Post[] = [
     category: "Produkt",
     date: "2026-11-12",
     readMinutes: 5,
-    author: "Fjordly-teamet",
+    author: "Birchstay-teamet",
     photo: "auroraCabin",
     body: [
       { p: "De fleste spørsmål fra gjester handler om de samme tingene: innsjekk, wifi, parkering og hvordan noe fungerer. Det er perfekte oppgaver for en AI, så lenge den har riktige fakta." },
@@ -194,7 +194,7 @@ export const posts: Post[] = [
     category: "Bransje",
     date: "2026-10-30",
     readMinutes: 7,
-    author: "Fjordly-teamet",
+    author: "Birchstay-teamet",
     photo: "stiltHouse",
     body: [
       { p: "En gjest som har vært hos deg før, og likte det, er den beste gjesten du kan få. Problemet er at de ofte booker via samme plattform igjen, og du betaler provisjon på nytt." },
@@ -224,7 +224,7 @@ export const faqs = [
   { q: "Hvor lang tid tar det å komme i gang?", a: "De fleste er i gang samme dag. Med iCal kobler du kanalene på noen minutter, og vi hjelper deg med å flytte over eksisterende bookinger." },
   { q: "Må jeg binde meg?", a: "Nei. Du betaler månedlig og kan si opp når du vil. Velger du årlig betaling, får du to måneder gratis." },
   { q: "Hvor lagres dataene?", a: "Alle data lagres i EU. Vi følger GDPR, og gjesteopplysninger brukes aldri til å trene AI-modeller." },
-  { q: "Fungerer det for bare én hytte?", a: "Ja. Fjordly passer for alt fra én hytte til flere hundre enheter, og med 1–3 enheter ser du prisen rett på prissiden." },
-  { q: "Hvilke språk støttes?", a: "Fjordly er på norsk, svensk, dansk, finsk og engelsk. Los kan kommunisere med gjester på over 30 språk." },
+  { q: "Fungerer det for bare én hytte?", a: "Ja. Birchstay passer for alt fra én hytte til flere hundre enheter, og med 1–3 enheter ser du prisen rett på prissiden." },
+  { q: "Hvilke språk støttes?", a: "Birchstay er på norsk, svensk, dansk, finsk og engelsk. Los kan kommunisere med gjester på over 30 språk." },
   { q: "Kan jeg bytte fra et annet system?", a: "Ja. Vi importerer enheter, fremtidige bookinger og gjester, og hjelper deg gratis med flyttingen." },
 ];

@@ -3,13 +3,13 @@ import { ArrowRightLeft, CalendarCheck, FileSpreadsheet, HeartHandshake } from "
 import { Button, Container, PageHero, SectionHeading } from "@/components/marketing/ui";
 import { CtaBand, Faq } from "@/components/marketing/sections";
 
-export const metadata: Metadata = { title: "Bytt til Fjordly", description: "Flytt fra et annet utleiesystem eller fra regneark. Vi gjør jobben, gratis." };
+export const metadata: Metadata = { title: "Bytt til Birchstay", description: "Flytt fra et annet utleiesystem eller fra regneark. Vi gjør jobben, gratis." };
 
 export default function SwitchPage() {
   return (
     <>
       <PageHero
-        eyebrow="Bytt til Fjordly"
+        eyebrow="Bytt til Birchstay"
         title="Vi flytter dataene for deg."
         text="Kommer du fra et annet utleiesystem, rene kanalkalendere eller et regneark? Vi flytter enheter, bookinger og gjester for deg, uten at en eneste booking forsvinner."
         photo="harbourHouses"
@@ -26,7 +26,7 @@ export default function SwitchPage() {
               { icon: CalendarCheck, t: "Parallellkjøring", d: "Begge systemer går side om side til du er trygg." },
               { icon: HeartHandshake, t: "Opplæring", d: "Gjennomgang med deg og teamet ditt." },
             ].map(({ icon: Icon, t, d }, i) => (
-              <li key={t} className="rounded-lg bg-white p-7 ring-1 ring-fjord-800/5">
+              <li key={t} className="rounded-xl bg-white p-7 ring-1 ring-fjord-800/5">
                 <span className="text-sm font-semibold text-sol-500">Steg {i + 1}</span>
                 <Icon className="mt-4 h-7 w-7 text-fjord-600" aria-hidden />
                 <h3 className="mt-4 text-lg font-semibold text-fjord-900">{t}</h3>

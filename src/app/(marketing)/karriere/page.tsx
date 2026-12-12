@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Container, PageHero, SectionHeading } from "@/components/marketing/ui";
 
-export const metadata: Metadata = { title: "Karriere", description: "Jobb med Fjordly og bygg fremtidens utleiesystem for Norden." };
+export const metadata: Metadata = { title: "Karriere", description: "Jobb med Birchstay og bygg fremtidens utleiesystem for Norden." };
 
 const jobs = [
   { t: "Fullstack-utvikler (Next.js / Postgres)", s: "Oslo eller remote i Norden", type: "Fast" },
@@ -27,7 +27,7 @@ export default function CareersPage() {
               </li>
             ))}
           </ul>
-          <p className="mt-8 text-muted">Ser du ikke noe som passer? Send en åpen søknad til <a href="mailto:jobb@fjordly.no" className="font-medium text-fjord-700 underline">jobb@fjordly.no</a>.</p>
+          <p className="mt-8 text-muted">Ser du ikke noe som passer? Send en åpen søknad til <a href="mailto:jobb@birchstay.com" className="font-medium text-fjord-700 underline">jobb@birchstay.com</a>.</p>
         </Container>
       </section>
     </>
