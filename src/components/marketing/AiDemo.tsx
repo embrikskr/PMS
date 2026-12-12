@@ -62,7 +62,7 @@ export function AiDemo() {
   }, [active, s.los.length]);
 
   return (
-    <div className="rounded-xl bg-fjord-900/60 p-2 ring-1 ring-white/10 backdrop-blur">
+    <div className="rounded-lg bg-fjord-900 p-2 ring-1 ring-white/10">
       <div className="flex flex-wrap gap-1 p-1">
         {scenarios.map((sc, i) => (
           <button
@@ -70,7 +70,7 @@ export function AiDemo() {
             type="button"
             onClick={() => setActive(i)}
             className={clsx(
-              "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition",
+              "inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition",
               i === active ? "bg-white text-fjord-900" : "text-fjord-100 hover:bg-white/10",
             )}
           >
@@ -81,13 +81,13 @@ export function AiDemo() {
       </div>
       <div className="mt-1 min-h-[300px] rounded-lg bg-white p-5 sm:p-6">
         <p className="text-xs font-medium text-muted">{s.user.who}</p>
-        <p className="mt-1.5 max-w-[85%] rounded-2xl rounded-tl-sm bg-sand-100 px-4 py-3 text-ink">{s.user.text}</p>
+        <p className="mt-1.5 max-w-[85%] rounded-lg rounded-tl-sm bg-sand-100 px-4 py-3 text-ink">{s.user.text}</p>
         <div className="mt-5 flex justify-end">
           <div className="max-w-[90%]">
-            <p className="flex items-center justify-end gap-1.5 text-xs font-semibold text-nordlys">
+            <p className="flex items-center justify-end gap-1.5 text-xs font-semibold text-sol-500">
               <Sparkles className="h-3.5 w-3.5" aria-hidden /> Los
             </p>
-            <p className="mt-1.5 rounded-2xl rounded-tr-sm bg-fjord-800 px-4 py-3 leading-relaxed text-white" aria-live="polite">
+            <p className="mt-1.5 rounded-lg rounded-tr-sm bg-fjord-800 px-4 py-3 leading-relaxed text-white" aria-live="polite">
               {s.los.slice(0, shown)}
               {shown < s.los.length && <span className="ml-0.5 inline-block h-4 w-1.5 animate-pulse bg-sol-300 align-middle" />}
             </p>

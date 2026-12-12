@@ -23,13 +23,10 @@ const days = ["Ma 15", "Ti 16", "On 17", "To 18", "Fr 19", "Lø 20", "Sø 21", "
 export function ProductMock({ className }: { className?: string }) {
   return (
     <div className={clsx("relative", className)}>
-      <div className="overflow-hidden rounded-2xl bg-white shadow-2xl shadow-fjord-950/25 ring-1 ring-fjord-900/10">
+      <div className="overflow-hidden rounded-lg bg-white shadow-2xl shadow-fjord-950/25 ring-1 ring-fjord-900/10">
         {/* vindu */}
         <div className="flex items-center gap-2 border-b border-fjord-900/5 bg-sand-100 px-4 py-2.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-          <span className="ml-3 rounded-md bg-white px-3 py-0.5 text-[10px] text-muted ring-1 ring-fjord-900/5">app.fjordly.no/kalender</span>
+          <span className="rounded-md bg-white px-3 py-0.5 text-[10px] text-muted ring-1 ring-fjord-900/5">app.fjordly.no/kalender</span>
         </div>
         <div className="flex">
           {/* sidemeny */}
@@ -107,22 +104,22 @@ export function ProductMock({ className }: { className?: string }) {
       </div>
 
       {/* flytende Los-kort */}
-      <div className="absolute -bottom-24 -left-4 hidden w-72 rounded-2xl bg-white p-4 shadow-xl shadow-fjord-950/20 ring-1 ring-fjord-900/10 sm:block lg:-left-10">
-        <div className="flex items-center gap-2 text-xs font-semibold text-nordlys">
+      <div className="absolute -bottom-24 -left-4 hidden w-72 rounded-lg bg-white p-4 shadow-xl shadow-fjord-950/20 ring-1 ring-fjord-900/10 sm:block lg:-left-10">
+        <div className="flex items-center gap-2 text-xs font-semibold text-sol-500">
           <Sparkles className="h-4 w-4" aria-hidden /> Los foreslår svar
         </div>
-        <p className="mt-2 rounded-xl bg-sand-100 p-2.5 text-xs text-ink">«Kan vi sjekke inn tidligere på fredag?» – J. Weber</p>
+        <p className="mt-2 rounded-lg bg-sand-100 p-2.5 text-xs text-ink">«Kan vi sjekke inn tidligere på fredag?» – J. Weber</p>
         <p className="mt-2 text-xs leading-relaxed text-ink">
           Hei Jonas! Ja, Bjørkelia er klar fra kl. 13. Koden til døra kommer på SMS samme morgen. God tur!
         </p>
         <div className="mt-3 flex gap-2">
           <span className="rounded-lg bg-fjord-800 px-3 py-1 text-[11px] font-medium text-white">Send</span>
-          <span className="rounded-full bg-sand-100 px-3 py-1 text-[11px] font-medium text-fjord-800">Rediger</span>
+          <span className="rounded-lg bg-sand-100 px-3 py-1 text-[11px] font-medium text-fjord-800">Rediger</span>
         </div>
       </div>
 
       {/* flytende varsel */}
-      <div className="absolute -top-5 -right-3 hidden items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-xl shadow-fjord-950/20 ring-1 ring-fjord-900/10 md:flex">
+      <div className="absolute -top-5 -right-3 hidden items-center gap-3 rounded-lg bg-white px-4 py-3 shadow-xl shadow-fjord-950/20 ring-1 ring-fjord-900/10 md:flex">
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FF5B24] text-xs font-bold text-white">V</span>
         <div>
           <p className="text-xs font-semibold text-fjord-900">Betalt med Vipps</p>

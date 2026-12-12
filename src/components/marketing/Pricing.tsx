@@ -57,7 +57,7 @@ export function PricingCards() {
         <div
           key={p.key}
           className={clsx(
-            "relative flex flex-col rounded-xl p-8",
+            "relative flex flex-col rounded-lg p-8",
             p.popular ? "bg-fjord-800 text-white" : "bg-white ring-1 ring-fjord-800/10",
           )}
         >
@@ -133,7 +133,7 @@ export function CompareTable() {
   const cell = (v: boolean | string) =>
     v === true ? <Check className="mx-auto h-5 w-5 text-fjord-500" aria-label="Inkludert" /> : v === false ? <Minus className="mx-auto h-5 w-5 text-fjord-200" aria-label="Ikke inkludert" /> : <span className="text-sm text-fjord-900">{v}</span>;
   return (
-    <div className="overflow-x-auto rounded-xl bg-white ring-1 ring-fjord-800/10">
+    <div className="overflow-x-auto rounded-lg bg-white ring-1 ring-fjord-800/10">
       <table className="w-full min-w-[640px] text-left">
         <thead>
           <tr className="border-b border-fjord-800/10">

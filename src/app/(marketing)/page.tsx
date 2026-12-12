@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, Clock, Languages, ShieldCheck, Wallet } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { Button, Container, Eyebrow, Photo, SectionHeading } from "@/components/marketing/ui";
 import { ProductMock } from "@/components/marketing/ProductMock";
 import { AiDemo } from "@/components/marketing/AiDemo";
@@ -39,7 +39,7 @@ export default function Home() {
           </div>
           <div className="relative">
             <Photo name="fjordCabins" priority className="aspect-[4/5] sm:aspect-[5/4] lg:aspect-[4/5]" sizes="(min-width:1024px) 40vw, 100vw" />
-            <p className="absolute bottom-3 left-3 rounded-md bg-black/40 px-2 py-1 text-[11px] text-white/90 backdrop-blur-sm">
+            <p className="absolute bottom-3 left-3 rounded-md bg-black/40 px-2 py-1 text-[11px] text-white/90">
               Utleiehytter ved fjorden
             </p>
           </div>
@@ -86,19 +86,16 @@ export default function Home() {
               title="Mindre tid på meldinger og regneark."
               text="Mye av tiden går til de samme spørsmålene fra gjester, kalendere som skal holdes like og vask som skal avtales. Det meste av det kan gå automatisk."
             />
-            <dl className="mt-10 grid gap-6 sm:grid-cols-2">
+            <dl className="mt-10 grid gap-x-8 sm:grid-cols-2">
               {[
-                { icon: Clock, t: "Færre timer på admin", d: "Automatiske meldinger, oppgaver og oppgjør." },
-                { icon: Wallet, t: "Høyere inntekt", d: "Smartere priser og flere direktebookinger." },
-                { icon: Languages, t: "Gjester fra hele verden", d: "Los svarer på gjestens språk, døgnet rundt." },
-                { icon: ShieldCheck, t: "Trygt og lokalt", d: "Data i EU, nordiske betalinger og norsk support." },
-              ].map(({ icon: Icon, t, d }) => (
-                <div key={t} className="flex gap-3">
-                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-sol-500" aria-hidden />
-                  <div>
-                    <dt className="font-semibold text-fjord-900">{t}</dt>
-                    <dd className="mt-1 text-sm leading-relaxed text-muted">{d}</dd>
-                  </div>
+                { t: "Én kalender", d: "Airbnb, Booking.com og Vrbo holdes like. Ingen dobbeltbookinger." },
+                { t: "Svar på gjestens språk", d: "Los svarer fra gjesteguiden din, også midt på natta." },
+                { t: "Vask uten SMS-kjeder", d: "Renholderen får oppgaven med sjekkliste når gjesten sjekker ut." },
+                { t: "Vipps og besøksbidrag", d: "Betaling, avgifter og oppgjør regnes ut per booking." },
+              ].map(({ t, d }) => (
+                <div key={t} className="border-t border-fjord-800/10 py-5">
+                  <dt className="font-semibold text-fjord-900">{t}</dt>
+                  <dd className="mt-1 text-sm leading-relaxed text-muted">{d}</dd>
                 </div>
               ))}
             </dl>
@@ -206,7 +203,7 @@ export default function Home() {
           <SectionHeading eyebrow="Hvem bruker Fjordly" title="Fra én hytte til hundre enheter." />
           <div className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
             {solutions.map((s) => (
-              <Link key={s.slug} href={`/losninger/${s.slug}`} className="group overflow-hidden rounded-xl bg-white ring-1 ring-fjord-800/5">
+              <Link key={s.slug} href={`/losninger/${s.slug}`} className="group overflow-hidden rounded-lg bg-white ring-1 ring-fjord-800/5">
                 <Photo name={s.photo} rounded={false} className="aspect-[4/3] transition duration-500 group-hover:scale-[1.03]" sizes="(min-width:1024px) 25vw, 50vw" />
                 <div className="p-6">
                   <h3 className="font-display text-xl font-semibold text-fjord-900">{s.name}</h3>
@@ -237,7 +234,7 @@ export default function Home() {
               { t: "Lær opp Los", d: "Last opp husregler og gjesteguide. Los foreslår svar fra første melding." },
               { t: "Len deg tilbake", d: "Meldinger, vask og betaling går av seg selv. Du følger med fra mobilen." },
             ].map((s, i) => (
-              <li key={s.t} className="flex gap-6 rounded-xl bg-white p-7 ring-1 ring-fjord-800/5">
+              <li key={s.t} className="flex gap-6 rounded-lg bg-white p-7 ring-1 ring-fjord-800/5">
                 <span className="font-display text-4xl font-semibold text-sol-400">{String(i + 1).padStart(2, "0")}</span>
                 <div>
                   <h3 className="text-lg font-semibold text-fjord-900">{s.t}</h3>
@@ -252,7 +249,7 @@ export default function Home() {
       {/* BILDE-BÅND MED SITAT (pilotprogram) */}
       <section className="relative isolate overflow-hidden">
         <Photo name="auroraCabin" rounded={false} className="absolute inset-0 -z-10" sizes="100vw" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-fjord-950/90 via-fjord-950/70 to-fjord-950/20" aria-hidden />
+        <div className="absolute inset-0 -z-10 bg-fjord-950/70" aria-hidden />
         <Container className="py-28 sm:py-36">
           <div className="max-w-2xl text-white">
             <Eyebrow className="text-sol-300">Pilotprogram</Eyebrow>
@@ -281,7 +278,7 @@ export default function Home() {
           />
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
             {(["airbnb", "booking", "expedia", "google", "tripadvisor", "stripe", "klarna", "whatsapp", "gmail", "zapier", "xero", "googlecalendar"] as const).map((k) => (
-              <div key={k} className="flex aspect-square items-center justify-center rounded-2xl bg-white ring-1 ring-fjord-800/5">
+              <div key={k} className="flex aspect-square items-center justify-center rounded-lg bg-white ring-1 ring-fjord-800/5">
                 <BrandIcon name={k} className="h-9 w-9" />
               </div>
             ))}

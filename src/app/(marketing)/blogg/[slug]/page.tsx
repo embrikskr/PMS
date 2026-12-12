@@ -51,7 +51,7 @@ export default async function PostPage({ params }: Props) {
           <p className="font-display text-2xl font-semibold text-fjord-900">Les også</p>
           <div className="mt-6 grid gap-6 sm:grid-cols-2">
             {more.map((m) => (
-              <Link key={m.slug} href={`/blogg/${m.slug}`} className="group flex gap-4 rounded-2xl bg-white p-4 ring-1 ring-fjord-800/5">
+              <Link key={m.slug} href={`/blogg/${m.slug}`} className="group flex gap-4 rounded-lg bg-white p-4 ring-1 ring-fjord-800/5">
                 <Photo name={m.photo} className="aspect-square w-24 shrink-0" rounded sizes="96px" />
                 <div>
                   <p className="text-xs font-semibold text-fjord-500 uppercase">{m.category}</p>

@@ -91,7 +91,7 @@ export function Photo({
 }) {
   const p = photos[name];
   return (
-    <div className={clsx("relative overflow-hidden bg-fjord-100", rounded && "rounded-xl", className)}>
+    <div className={clsx("relative overflow-hidden bg-fjord-100", rounded && "rounded-lg", className)}>
       <Image src={p.src} alt={p.alt} fill sizes={sizes} priority={priority} className="object-cover" />
     </div>
   );
@@ -122,7 +122,7 @@ export function PageHero({
           {text && <p className="mt-6 text-lg leading-relaxed text-pretty text-muted sm:text-xl">{text}</p>}
           {children && <div className={clsx("mt-8 flex flex-wrap gap-3", !photo && "justify-center")}>{children}</div>}
         </div>
-        {photo && <Photo name={photo} priority className="aspect-[4/3] shadow-2xl shadow-fjord-900/15" />}
+        {photo && <Photo name={photo} priority className="aspect-[4/3]" />}
       </Container>
     </section>
   );

@@ -119,7 +119,7 @@ export function Header() {
                         .filter((f) => f.group === g)
                         .map((f) => (
                           <li key={f.slug}>
-                            <Link href={`/funksjoner/${f.slug}`} className="flex gap-3 rounded-xl p-2.5 hover:bg-white">
+                            <Link href={`/funksjoner/${f.slug}`} className="flex gap-3 rounded-lg p-2.5 hover:bg-white">
                               <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-fjord-50 text-fjord-700">
                                 <FeatureIcon name={f.icon} className="h-4 w-4" />
                               </span>
@@ -133,9 +133,9 @@ export function Header() {
                     </ul>
                   </div>
                 ))}
-                <Link href="/funksjoner" className="group relative flex flex-col justify-end overflow-hidden rounded-xl p-6 text-white">
+                <Link href="/funksjoner" className="group relative flex flex-col justify-end overflow-hidden rounded-lg p-6 text-white">
                   <Image src={photos.snowCabin.src} alt="" fill sizes="300px" className="-z-10 object-cover" />
-                  <span className="absolute inset-0 -z-10 bg-gradient-to-t from-fjord-950/90 to-fjord-950/10" />
+                  <span className="absolute inset-0 -z-10 bg-fjord-950/60" />
                   <p className="font-display text-2xl font-semibold">Alle funksjoner</p>
                   <p className="mt-1 text-sm text-fjord-100">Se hele oversikten →</p>
                 </Link>
@@ -144,7 +144,7 @@ export function Header() {
             {open === "losninger" && (
               <div className="grid grid-cols-4 gap-4">
                 {solutions.map((s) => (
-                  <Link key={s.slug} href={`/losninger/${s.slug}`} className="rounded-2xl border border-fjord-800/10 bg-white p-5 hover:border-fjord-800/25">
+                  <Link key={s.slug} href={`/losninger/${s.slug}`} className="rounded-lg border border-fjord-800/10 bg-white p-5 hover:border-fjord-800/25">
                     <p className="font-display text-lg font-semibold text-fjord-900">{s.name}</p>
                     <p className="mt-1.5 text-sm text-muted">{s.short}</p>
                   </Link>
@@ -154,7 +154,7 @@ export function Header() {
             {open === "ressurser" && (
               <div className="grid grid-cols-3 gap-2">
                 {resources.map((r) => (
-                  <Link key={r.href} href={r.href} className="rounded-xl p-3 hover:bg-white">
+                  <Link key={r.href} href={r.href} className="rounded-lg p-3 hover:bg-white">
                     <p className="text-sm font-semibold text-fjord-900">{r.name}</p>
                     <p className="text-sm text-muted">{r.text}</p>
                   </Link>
