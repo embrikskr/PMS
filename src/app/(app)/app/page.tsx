@@ -196,9 +196,9 @@ export default function Overview() {
                       <div className="flex items-center gap-2">
                         <p className="truncate text-sm font-medium">{g.name}</p>
                         {c.priority === "høy" && <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />}
-                        <span className="ml-auto shrink-0 text-[11px] text-muted">{ago(last.at)}</span>
+                        <span className="ml-auto shrink-0 text-[11px] text-muted" suppressHydrationWarning>{last ? ago(last.at) : ""}</span>
                       </div>
-                      <p className="truncate text-xs text-muted">{last.translated ?? last.text}</p>
+                      <p className="truncate text-xs text-muted">{last ? (last.translated ?? last.text) : ""}</p>
                     </div>
                   </Link>
                 </li>

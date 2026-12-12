@@ -345,8 +345,13 @@ function mapExpense(r: Row<"expenses">): Expense {
     date: toDay(r.incurred_on),
     propertyId: r.property_id ?? "",
     category: EXPENSE_CATEGORY[r.category],
+    categoryId: r.category,
     description: r.description,
     amount: num(r.amount),
+    vatAmount: num(r.vat_amount),
+    billableToOwner: r.billable_to_owner,
+    bookingId: r.booking_id ?? undefined,
+    vendor: r.vendor ?? undefined,
   };
 }
 

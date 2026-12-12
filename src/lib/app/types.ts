@@ -152,6 +152,12 @@ export interface Expense {
   date: Date;
   propertyId: string;
   category: string;
+  /** DB-kategori (cleaning, maintenance, …) når dataene kommer fra Supabase. */
+  categoryId?: string;
   description: string;
   amount: number;
+  vatAmount?: number;
+  billableToOwner?: boolean;
+  bookingId?: string;
+  vendor?: string;
 }

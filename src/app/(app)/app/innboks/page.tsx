@@ -150,7 +150,7 @@ function Inbox() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <p className={clsx("truncate text-sm", c.unread ? "font-semibold" : "font-medium")}>{g.name}</p>
-                        <span className="ml-auto shrink-0 text-[11px] text-muted">{last ? ago(last.at) : ""}</span>
+                        <span className="ml-auto shrink-0 text-[11px] text-muted" suppressHydrationWarning>{last ? ago(last.at) : ""}</span>
                       </div>
                       <p className="truncate text-xs text-muted">{p.nickname} · {c.topic}</p>
                       <p className={clsx("mt-0.5 truncate text-xs", c.unread ? "text-ink" : "text-muted")}>
@@ -301,7 +301,7 @@ function Thread({ c, onBack, hidden, onSend }: { c: Conversation; onBack: () => 
           className="flex items-end gap-2 rounded-2xl bg-sand-50 p-2 ring-1 ring-sand-200 focus-within:ring-fjord-300"
         >
           <button type="button" className="p-1.5 text-muted" aria-label="Vedlegg"><Paperclip className="h-4 w-4" /></button>
-          <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} placeholder={`Svar ${g.name.split(" ")[0]} via ${channelName(c.channel)} …`} className="flex-1 resize-none bg-transparent text-sm outline-none" />
+          <textarea value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} rows={2} placeholder={`Svar ${g.name.split(" ")[0]} via ${channelName(c.channel)} …`} className="flex-1 resize-none bg-transparent text-sm outline-none" />
           {!ai.result && !ai.loading && (
             <Button type="button" size="sm" variant="ghost" onClick={runAi} className="text-nordlys"><Sparkles className="h-3.5 w-3.5" />AI</Button>
           )}
