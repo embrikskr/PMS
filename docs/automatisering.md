@@ -24,8 +24,10 @@ og trygg å kalle ofte. Andre deler av appen (kanalsynk, innboks, direktebooking
 
 - En automasjon fyrer bare for hendelser etter `active_since` (settes når den lages eller slås på igjen), så nye
   automasjoner sender ikke meldinger om gamle bookinger.
-- Meldinger lagres i `messages` med status `queued` (eller `draft`). Selve utsendingen til kanal/e-post/SMS gjøres
-  av utsendingslaget i innboks/kanal-tråden.
+- Meldinger sendes via innboksen (`sendMessage` i `src/lib/inbox/server.ts`) med `senderType: "system"` og
+  automasjonens valgte medium (`preferredMedium`; faller tilbake til innboksens valg om transporten ikke er satt opp).
+  «Krev godkjenning» og meldinger med manglende variabler lagres som `draft` i innboksen. Uten
+  `SUPABASE_SERVICE_ROLE_KEY` legges de i kø som `queued`. Feilet sending gir rød rad i kjøreloggen.
 - Vaskeoppgaver lages ikke dobbelt hvis databasen allerede har laget en for bookingen (`auto_cleaning_tasks`).
 - Varsler havner i `notifications` (bjella kan lese derfra).
 

@@ -12,8 +12,19 @@ import { DEFAULT_LOOKBACK_MS, executeRun, planDue, planUpcoming, skippedRun, typ
 import { newId } from "./memory-store";
 import type { AutomationStore } from "./store";
 import { SupabaseAutomationStore } from "./supabase-store";
-import { loadLiveContext, SupabaseSink } from "./supabase-live";
+import { loadLiveContext, SupabaseSink, type Deliver } from "./supabase-live";
 import type { AutomationContext, AutomationRun } from "./types";
+import { sendMessage as inboxSend } from "@/lib/inbox/server";
+
+/** Automatiske meldinger går ut via innboksen (Channex, e-post, SMS) og vises der som «system». */
+function inboxDeliver(orgId: string): Deliver | undefined {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return undefined;
+  return async (conversationId, body, opts) => {
+    const sent = await inboxSend(conversationId, body, { organizationId: orgId, senderType: "system", preferredMedium: opts.medium, templateId: opts.templateId ?? undefined });
+    if (sent.status === "failed") throw new Error(`Sending feilet: ${sent.error ?? "ukjent feil"}`);
+    return { id: sent.id };
+  };
+}
 
 export interface AutomationService {
   mode: "demo" | "live";
@@ -47,7 +58,7 @@ export async function getAutomationService(): Promise<AutomationService | null> 
     canEdit: canManage(current.role),
     store: new SupabaseAutomationStore(db, orgId, db, current.user.id),
     loadContext: (now, lookbackMs = DEFAULT_LOOKBACK_MS) => loadLiveContext(db, orgId, { now, lookbackMs, siteUrl: siteUrl() }),
-    sink: new SupabaseSink(db, orgId, (text, run) => personalizeWithAi(text, run, orgId)),
+    sink: new SupabaseSink(db, orgId, (text, run) => personalizeWithAi(text, run, orgId), inboxDeliver(orgId)),
   };
 }
 
@@ -102,7 +113,7 @@ export async function runCron(now = new Date()): Promise<RunSummary[]> {
             orgId,
             store: new SupabaseAutomationStore(admin, orgId),
             loadContext: (n, lookbackMs = DEFAULT_LOOKBACK_MS) => loadLiveContext(admin, orgId, { now: n, lookbackMs, siteUrl: siteUrl() }),
-            sink: new SupabaseSink(admin, orgId, (text, run) => personalizeWithAi(text, run, orgId)),
+            sink: new SupabaseSink(admin, orgId, (text, run) => personalizeWithAi(text, run, orgId), inboxDeliver(orgId)),
           },
           now,
         ),

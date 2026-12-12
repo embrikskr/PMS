@@ -20,6 +20,7 @@ const TASK_TYPE: Record<Task["type"], TaskKind> = {
   Brøyting: "other",
   Påfyll: "restock",
   Innsjekk: "check_in",
+  Annet: "other",
 };
 
 export const TASK_KIND_TO_APP: Record<TaskKind, Task["type"]> = {
@@ -30,7 +31,7 @@ export const TASK_KIND_TO_APP: Record<TaskKind, Task["type"]> = {
   check_out: "Vask",
   laundry: "Vask",
   restock: "Påfyll",
-  other: "Vedlikehold",
+  other: "Annet",
 };
 
 /** Lokal kalenderdag for en Date (dagsdatoer er midnatt lokal tid i dashboardet). */

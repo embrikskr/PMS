@@ -1167,6 +1167,51 @@ export type Database = {
           },
         ]
       }
+      inbox_routes: {
+        Row: {
+          id: string
+          organization_id: string
+          property_id: string | null
+          medium: Database["public"]["Enums"]["message_medium"]
+          address: string
+          enabled: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          property_id?: string | null
+          medium: Database["public"]["Enums"]["message_medium"]
+          address: string
+          enabled?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          property_id?: string | null
+          medium?: Database["public"]["Enums"]["message_medium"]
+          address?: string
+          enabled?: boolean
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inbox_routes_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inbox_routes_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoice_lines: {
         Row: {
           id: string

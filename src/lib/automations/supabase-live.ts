@@ -137,11 +137,16 @@ export async function loadLiveContext(
   };
 }
 
+/** Sender en ferdig melding i en samtale (innboksens utsending: kanal, e-post eller SMS). */
+export type Deliver = (conversationId: string, body: string, opts: { medium: SinkMessage["medium"]; templateId?: string | null }) => Promise<{ id: string }>;
+
 export class SupabaseSink implements AutomationSink {
   constructor(
     private db: Db,
     private orgId: string,
     public personalize?: AutomationSink["personalize"],
+    /** Uten deliver legges meldingen i køen som status 'queued'. */
+    private deliver?: Deliver,
   ) {}
 
   private async conversationFor(m: SinkMessage): Promise<string> {
@@ -175,7 +180,12 @@ export class SupabaseSink implements AutomationSink {
 
   async sendMessage(m: SinkMessage) {
     const conversationId = await this.conversationFor(m);
-    // Selve utsendingen (kanal-API, e-post, SMS) plukker opp status 'queued'.
+    const body = m.subject && m.medium === "email" ? `${m.subject}\n\n${m.body}` : m.body;
+    if (!m.draft && this.deliver) {
+      const sent = await this.deliver(conversationId, body, { medium: m.medium, templateId: isUuid(m.templateId) ? m.templateId : null });
+      return { ref: sent.id };
+    }
+    // Utkast til godkjenning, eller uten utsending satt opp: lagres i innboksen som 'draft' / 'queued'.
     const { data, error } = await this.db
       .from("messages")
       .insert({
@@ -185,7 +195,7 @@ export class SupabaseSink implements AutomationSink {
         sender_type: "system",
         medium: m.medium,
         status: m.draft ? "draft" : "queued",
-        body: m.subject && m.medium === "email" ? `${m.subject}\n\n${m.body}` : m.body,
+        body,
         language: m.guest?.language ?? null,
         template_id: isUuid(m.templateId) ? m.templateId : null,
         ai_generated: false,
