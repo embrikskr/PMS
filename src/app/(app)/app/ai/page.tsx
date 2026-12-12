@@ -22,7 +22,7 @@ export default function AiPage() {
           <AiThread />
         </Card>
         <div className="space-y-3">
-          <div className="rounded-2xl bg-[linear-gradient(135deg,#7c5cff,#23716c)] p-5 text-white shadow-lg shadow-violet-500/20">
+          <div className="rounded-2xl bg-[linear-gradient(135deg,#7c5cff,#4a82cd)] p-5 text-white shadow-lg shadow-violet-500/20">
             <Sparkles className="h-6 w-6" />
             <p className="mt-3 font-display text-lg font-semibold">14 timer spart denne måneden</p>
             <p className="mt-1 text-sm text-white/80">212 gjestesvar, 38 prisjusteringer og 9 anmeldelsessvar.</p>

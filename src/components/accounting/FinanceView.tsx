@@ -131,8 +131,8 @@ function Overview({ chart, perProperty, pl, month }: { chart: { label: string; r
               <YAxis tickLine={false} axisLine={false} width={48} tick={{ fontSize: 11, fill: "#5b6b69" }} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
               <Tooltip formatter={(v) => nok(Number(v) * 100)} contentStyle={{ borderRadius: 12, border: "1px solid #ede7db", fontSize: 12 }} />
               <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Bar dataKey="Inntekt" fill="#23716c" radius={[6, 6, 0, 0]} />
-              <Bar dataKey="Kostnader" fill="#e8b04b" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="Inntekt" fill="#4a82cd" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="Kostnader" fill="#f5a23a" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

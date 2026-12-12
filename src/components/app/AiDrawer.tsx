@@ -51,7 +51,7 @@ export function AiThread({ initial, compact = false }: { initial?: string; compa
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
         {msgs.length === 0 && (
           <div className={clsx("text-center", compact ? "py-6" : "py-12")}>
-            <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#7c5cff,#23716c)] text-white shadow-lg shadow-violet-500/20">
+            <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,#7c5cff,#4a82cd)] text-white shadow-lg shadow-violet-500/20">
               <Sparkles className="h-5 w-5" />
             </div>
             <p className="font-display text-lg font-semibold text-fjord-900">Hva kan jeg hjelpe med?</p>
@@ -140,7 +140,7 @@ export function AiDrawerProvider({ children }: { children: React.ReactNode }) {
       >
         <div className="flex items-center justify-between border-b border-sand-200 bg-white px-4 py-3">
           <div className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[linear-gradient(135deg,#7c5cff,#23716c)] text-white">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[linear-gradient(135deg,#7c5cff,#4a82cd)] text-white">
               <Sparkles className="h-4 w-4" />
             </span>
             <div>

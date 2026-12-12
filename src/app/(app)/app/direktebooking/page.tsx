@@ -7,7 +7,7 @@ import { kr } from "@/lib/app/format";
 import { img } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
 
-const accents = ["#0f3d3e", "#7c5cff", "#b2701f", "#1A4FA3", "#be123c"];
+const accents = ["#255fac", "#7c5cff", "#b2701f", "#1A4FA3", "#be123c"];
 
 export default function DirectBookingPage() {
   const { properties, org } = useData();

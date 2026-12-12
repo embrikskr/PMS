@@ -68,7 +68,7 @@ export function ChannelDot({ channel, className }: { channel: "airbnb" | "bookin
   return (
     <span
       className={clsx(base, "text-[9px] font-bold text-white", className)}
-      style={{ background: channel === "vrbo" ? "#245ABC" : "#0f3d3e" }}
+      style={{ background: channel === "vrbo" ? "#245ABC" : "#255fac" }}
       aria-label={channel === "vrbo" ? "Vrbo" : "Direkte"}
     >
       {channel === "vrbo" ? "V" : "F"}

@@ -13,7 +13,7 @@ export function StayCard({ stay }: { stay: Payment["stay"] }) {
         <img
           src={stay.imageUrl}
           alt={stay.propertyName}
-          className="h-48 w-full bg-[linear-gradient(135deg,#a9d2ce,#0f3d3e)] object-cover text-transparent sm:h-56"
+          className="h-48 w-full bg-[linear-gradient(135deg,#bfd3ed,#255fac)] object-cover text-transparent sm:h-56"
         />
       )}
       <div className="p-5">

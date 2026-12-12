@@ -78,7 +78,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           )}
         </div>
         <Link href="/app/innstillinger" className="hidden sm:block">
-          <Avatar name={user.name || "Deg"} color="#0f3d3e" size={32} />
+          <Avatar name={user.name || "Deg"} color="#255fac" size={32} />
         </Link>
       </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} />
