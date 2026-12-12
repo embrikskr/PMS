@@ -5,7 +5,8 @@ import { SignupForm } from "@/components/auth/SignupForm";
 
 export const metadata: Metadata = { title: "Opprett konto" };
 
-export default function SignupPage() {
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ pakke?: string }> }) {
+  const { pakke } = await searchParams;
   return (
     <AuthShell
       title="Kom i gang med Fjordly"
@@ -19,7 +20,7 @@ export default function SignupPage() {
         </>
       }
     >
-      <SignupForm />
+      <SignupForm plan={pakke} />
     </AuthShell>
   );
 }

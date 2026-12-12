@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { signInWithGoogle, signUp } from "@/app/(auth)/actions";
 import { Divider, Field, FormAlert, GoogleIcon, SubmitButton } from "./fields";
 
-export function SignupForm() {
+export function SignupForm({ plan }: { plan?: string }) {
   const [state, action] = useActionState(signUp, undefined);
 
   if (state?.message) {
@@ -28,6 +28,7 @@ export function SignupForm() {
       <Divider>eller med e-post</Divider>
       <form action={action} className="space-y-4">
         <FormAlert state={state} />
+        <input type="hidden" name="plan" value={plan ?? ""} />
         <Field label="Fullt navn" name="full_name" autoComplete="name" required defaultValue={state?.fields?.full_name} />
         <Field
           label="Bedrift eller utleienavn"

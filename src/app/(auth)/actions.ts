@@ -81,6 +81,8 @@ export async function signUp(_: FormState, formData: FormData): Promise<FormStat
         // Databasetriggeren lager organisasjonen og gjør brukeren til eier.
         company_name: company || `${fullName.split(" ")[0]} sin utleie`,
         units_estimate: units || null,
+        // Valgt pakke fra prissiden (?pakke=start|proff), for oppfølging/betaling.
+        requested_plan: String(formData.get("plan") ?? "") || null,
       },
     },
   });
