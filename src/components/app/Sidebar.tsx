@@ -22,10 +22,10 @@ function Item({ item, badge, onNavigate }: { item: NavItem; badge?: number; onNa
       onClick={onNavigate}
       className={clsx(
         "group flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition",
-        active ? "bg-white/10 text-white" : "text-fjord-100/70 hover:bg-white/5 hover:text-white",
+        active ? "bg-fjord-50 text-fjord-900" : "text-ink/70 hover:bg-sand-100 hover:text-ink",
       )}
     >
-      <Icon className={clsx("h-4 w-4 shrink-0", active ? "text-sol-300" : "text-fjord-300/70 group-hover:text-fjord-200")} />
+      <Icon className={clsx("h-4 w-4 shrink-0", active ? "text-fjord-700" : "text-ink/40 group-hover:text-ink/70")} />
       <span className="flex-1 truncate">{a.nav[item.href] ?? item.label}</span>
       {/* Tall fra ekte data. Skjules når det er 0. */}
       {!!badge && <span className="rounded-full bg-sol-400 px-1.5 text-[10px] font-semibold tabular-nums text-fjord-950">{badge > 99 ? "99+" : badge}</span>}
@@ -41,37 +41,37 @@ export function Sidebar({ open, onClose, allowedHrefs, homeHref = "/app" }: { op
   return (
     <>
       <div
-        className={clsx("fixed inset-0 z-40 bg-fjord-950/50 backdrop-blur-sm lg:hidden", open ? "block" : "hidden")}
+        className={clsx("fixed inset-0 z-40 bg-fjord-950/20 backdrop-blur-sm lg:hidden", open ? "block" : "hidden")}
         onClick={onClose}
       />
       <aside
         className={clsx(
-          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-fjord-900 text-white transition-transform lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r border-fjord-900/10 bg-white text-ink transition-transform lg:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
         <div className="flex items-center justify-between px-4 pt-4 pb-3">
           <Link href={homeHref} className="flex items-center gap-2">
-            <LogoMark className="h-7 w-7 ring-1 ring-white/10 rounded-[9px]" />
+            <LogoMark className="h-7 w-7 rounded-[9px]" />
             <span className="font-display text-lg font-semibold tracking-tight">{company.product}</span>
           </Link>
-          <button className="lg:hidden text-fjord-200" onClick={onClose} aria-label={a.shell.closeMenu}>
+          <button className="lg:hidden text-ink/60" onClick={onClose} aria-label={a.shell.closeMenu}>
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="mx-3 mb-3 flex items-center gap-2.5 rounded-xl bg-white/5 px-3 py-2 text-left ring-1 ring-white/10">
+        <div className="mx-3 mb-3 flex items-center gap-2.5 rounded-xl bg-sand-50 px-3 py-2 text-left ring-1 ring-fjord-900/10">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sol-400 text-xs font-bold text-fjord-950">{initials(org.name)}</span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-semibold">{org.name}</span>
-            <span className="block text-[11px] text-fjord-200/70">{a.shell.properties(properties.length)}{mode === "demo" ? ` · ${a.shell.demo}` : ""}</span>
+            <span className="block text-[11px] text-muted">{a.shell.properties(properties.length)}{mode === "demo" ? ` · ${a.shell.demo}` : ""}</span>
           </span>
         </div>
 
         <nav className="flex-1 space-y-4 overflow-y-auto px-3 pb-4">
           {nav.groups.map((g) => (
             <div key={g.label}>
-              <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-fjord-300/50">{a.groups[g.label] ?? g.label}</div>
+              <div className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ink/40">{a.groups[g.label] ?? g.label}</div>
               <div className="space-y-0.5">
                 {g.items.map((i) => (
                   <Item key={i.href} item={i} badge={badges[i.href]} onNavigate={onClose} />
@@ -81,7 +81,7 @@ export function Sidebar({ open, onClose, allowedHrefs, homeHref = "/app" }: { op
           ))}
         </nav>
 
-        <div className="space-y-0.5 border-t border-white/10 px-3 py-3">
+        <div className="space-y-0.5 border-t border-fjord-900/10 px-3 py-3">
           {nav.bottom.map((i) => (
             <Item key={i.href} item={i} onNavigate={onClose} />
           ))}

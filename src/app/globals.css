@@ -10,17 +10,17 @@
 }
 
 @theme {
-  --color-fjord-50: #f2f6fb;
-  --color-fjord-100: #e1eaf7;
-  --color-fjord-200: #bfd3ed;
-  --color-fjord-300: #94b6e2;
-  --color-fjord-400: #6a98d6;
-  --color-fjord-500: #4a82cd;
-  --color-fjord-600: #3976c8;
-  --color-fjord-700: #2a6cc4;
-  --color-fjord-800: #255fac;
-  --color-fjord-900: #1d4c89;
-  --color-fjord-950: #133158;
+  --color-fjord-50: #f3f8f9;
+  --color-fjord-100: #e5f1f3;
+  --color-fjord-200: #bde7ef;
+  --color-fjord-300: #8fd7e5;
+  --color-fjord-400: #62c6da;
+  --color-fjord-500: #2ea9c2;
+  --color-fjord-600: #2790a5;
+  --color-fjord-700: #217b8c;
+  --color-fjord-800: #1c6978;
+  --color-fjord-900: #154f5b;
+  --color-fjord-950: #0d2f36;
 
   --color-sol-50: #fef8ef;
   --color-sol-100: #fdecd8;

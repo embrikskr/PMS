@@ -138,7 +138,7 @@ export async function buildConfirmation(h: HoldRecord, ctx: Ctx) {
       `<tr><td ${td}><strong>${e(t.total)}</strong></td><td style="text-align:right"><strong>${e(money(h.total))}</strong></td></tr>`,
       `<tr><td ${td}>${e(t.mailPaid)}</td><td style="text-align:right">${e(money(h.paid))}</td></tr></table>`,
       `<h2 style="font-size:16px;margin:20px 0 6px">${e(t.cancellationTitle)}</h2><ul style="margin:0;padding-left:18px">${[...policy, ...protection].map((l) => `<li>${e(l)}</li>`).join("")}</ul>`,
-      guide ? `<p style="margin-top:20px"><a href="${e(guide)}" style="color:#255fac;font-weight:600">${e(t.mailGuide)}</a></p>` : "",
+      guide ? `<p style="margin-top:20px"><a href="${e(guide)}" style="color:#1c6978;font-weight:600">${e(t.mailGuide)}</a></p>` : "",
       `<p style="margin-top:20px">${e(t.mailContact)}: ${contact.map(e).join(" · ")}</p><p>${e(t.mailRegards)}<br>${e(site.name)}</p>`,
     ].join(""),
     { title: t.mailSubject(listing.name), footer: t.poweredBy(company.product) },

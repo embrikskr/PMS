@@ -194,7 +194,7 @@ export function ProductMock({ className, withGuide }: { className?: string; with
         onClick={() => setSel(s)}
         className={clsx(
           "flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] transition-colors",
-          sel === s ? "bg-white/10 text-white" : "text-fjord-200 hover:bg-white/5 hover:text-white",
+          sel === s ? "bg-fjord-50 text-fjord-900" : "text-ink/70 hover:bg-sand-100 hover:text-ink",
         )}
       >
         <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -213,7 +213,7 @@ export function ProductMock({ className, withGuide }: { className?: string; with
           </span>
         </div>
         {/* faner på mobil */}
-        <div className="flex gap-1 overflow-x-auto border-b border-fjord-900/5 bg-fjord-950 p-2 sm:hidden" role="tablist">
+        <div className="flex gap-1 overflow-x-auto border-b border-fjord-900/5 bg-white p-2 sm:hidden" role="tablist">
           {all.map((s) => (
             <button
               key={s}
@@ -221,7 +221,7 @@ export function ProductMock({ className, withGuide }: { className?: string; with
               role="tab"
               aria-selected={sel === s}
               onClick={() => setSel(s)}
-              className={clsx("shrink-0 rounded-md px-2.5 py-1 text-[11px]", sel === s ? "bg-white/15 text-white" : "text-fjord-200")}
+              className={clsx("shrink-0 rounded-md px-2.5 py-1 text-[11px]", sel === s ? "bg-fjord-50 text-fjord-900" : "text-ink/70")}
             >
               {label(s)}
             </button>
@@ -229,14 +229,14 @@ export function ProductMock({ className, withGuide }: { className?: string; with
         </div>
         <div className={clsx("flex", withGuide ? "h-[520px]" : "h-[400px]")}>
           {/* sidemeny, som i det ekte dashbordet */}
-          <aside className="hidden w-44 shrink-0 overflow-y-auto border-r border-fjord-900/5 bg-fjord-950 p-3 text-fjord-100 sm:block">
+          <aside className="hidden w-44 shrink-0 overflow-y-auto border-r border-fjord-900/10 bg-white p-3 text-ink sm:block">
             <div className="mb-3 flex items-center gap-2">
-              <LogoMark tone="light" className="h-6 w-6" />
-              <span className="text-sm font-semibold text-white">Fjordly</span>
+              <LogoMark className="h-6 w-6" />
+              <span className="text-sm font-semibold text-fjord-950">Fjordly</span>
             </div>
             <div role="tablist" aria-orientation="vertical">
               {menu.map((g, gi) => (
-                <div key={gi} className={clsx(gi > 0 && "mt-2.5", g.group === null && "border-t border-white/10 pt-2.5")}>
+                <div key={gi} className={clsx(gi > 0 && "mt-2.5", g.group === null && "border-t border-fjord-900/10 pt-2.5")}>
                   {g.group !== null && (
                     <p className="mb-1 px-2 text-[8.5px] font-semibold tracking-wider text-fjord-400 uppercase">{m.groups[g.group]}</p>
                   )}

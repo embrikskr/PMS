@@ -28,7 +28,7 @@ export function isChannelEmail(m: SinkMessage): boolean {
   return !m.draft && m.medium === "email" && !!m.booking && m.booking.channel !== "direct";
 }
 
-const linkify = (html: string) => html.replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" style="color:#255fac">$1</a>');
+const linkify = (html: string) => html.replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" style="color:#1c6978">$1</a>');
 
 export function withGuestEmail<S extends AutomationSink>(sink: S, opts: GuestEmailOptions): S {
   const original = sink.sendMessage.bind(sink);

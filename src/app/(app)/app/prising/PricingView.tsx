@@ -232,7 +232,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
                   <YAxis tickLine={false} axisLine={false} width={50} tick={{ fontSize: 11, fill: "#5b6b69" }} />
                   <Tooltip formatter={(v) => kr(Number(v))} contentStyle={{ borderRadius: 12, border: "1px solid #ede7db", fontSize: 12 }} />
                   <Line type="stepAfter" dataKey="current" name={t.current} stroke="#ddd3c1" strokeWidth={2} dot={false} />
-                  <Line type="stepAfter" dataKey="rec" name={t.recommended} stroke="#255fac" strokeWidth={2.5} dot={false} connectNulls={false} />
+                  <Line type="stepAfter" dataKey="rec" name={t.recommended} stroke="#1c6978" strokeWidth={2.5} dot={false} connectNulls={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>

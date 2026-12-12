@@ -34,7 +34,7 @@ export default async function DemoPage({
   return (
     <PayShell account={account} lang={lang} path={`/betal/${id}/demo`}>
     <div className="mx-auto max-w-sm">
-      <div className={`rounded-3xl p-6 text-white shadow-xl ${swish ? "bg-[#1f8a5b]" : vipps ? "bg-[#ff5b24]" : "bg-[#255fac]"}`}>
+      <div className={`rounded-3xl p-6 text-white shadow-xl ${swish ? "bg-[#1f8a5b]" : vipps ? "bg-[#ff5b24]" : "bg-[#1c6978]"}`}>
         <p className="text-xs uppercase tracking-wider opacity-80">Demo · {swish ? "Swish" : vipps ? "Vipps MobilePay" : t.demoCard}</p>
         <p className="mt-6 text-sm opacity-90">{p.description}</p>
         <p className="mt-1 text-4xl font-semibold tabular-nums">{formatGuestMoney(p.amount, p.currency, lang, { decimals: true })}</p>

@@ -122,7 +122,7 @@ export function createDataBookingRepo(repo: PublicRepoLike): BookingRepo {
       name: str(s.booking_title) ?? str(web.name) ?? org.name,
       tagline: s.booking_tagline ?? "Book direkte og få beste pris.",
       heroImage: s.booking_hero ?? listings[0]?.images[0] ?? "",
-      accent: str(s.booking_accent) ?? str(web.primary) ?? "#255fac",
+      accent: str(s.booking_accent) ?? str(web.primary) ?? "#1c6978",
       email: str(s.booking_email) ?? str(web.email),
       phone: str(web.phone),
       logo: str(web.logo),

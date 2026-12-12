@@ -18,12 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({ path: "/", locale, title: getMarketingText(locale).meta.siteTitle, description: t.home.lead, absoluteTitle: true });
 }
 
-// Bilder å velge mellom i toppen. Test med /?bilde=2 eller /?bilde=3.
-const heroPhotos = ["heroKitchen", "heroLiving", "heroPlant"] as const;
-
-export default async function Home({ searchParams }: { searchParams: Promise<{ bilde?: string }> }) {
-  const { bilde } = await searchParams;
-  const heroPhoto = heroPhotos[Math.min(Math.max(Number(bilde) || 1, 1), heroPhotos.length) - 1];
+export default async function Home() {
   const { locale, t } = await getI18n();
   const h = t.home;
   const core = features.filter((f) =>
@@ -32,18 +27,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
   return (
     <>
       {/* HERO */}
-      <section className="relative isolate overflow-hidden bg-fjord-950">
-        <div className="absolute inset-0 -z-20">
-          <Photo name={heroPhoto} rounded={false} priority sizes="100vw" className="h-full w-full !bg-fjord-950" />
-        </div>
-        <div className="absolute inset-0 -z-10 bg-fjord-950/60" aria-hidden />
+      <section className="relative isolate overflow-hidden bg-fjord-50">
         <Container className="pt-12 pb-32 sm:pt-16 sm:pb-36">
           <div className="max-w-3xl">
-            <p className="text-sm font-medium text-sol-300">{h.eyebrow}</p>
-            <h1 className="mt-5 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-balance break-words hyphens-auto text-white sm:text-6xl">
+            <p className="text-sm font-semibold text-fjord-700">{h.eyebrow}</p>
+            <h1 className="mt-5 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-balance break-words hyphens-auto text-fjord-950 sm:text-6xl">
               {h.title}
             </h1>
-            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-pretty text-fjord-100">{h.lead}</p>
+            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-pretty text-ink/75">{h.lead}</p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <LocalLink
                 href="/registrer"
@@ -53,14 +44,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
               </LocalLink>
               <LocalLink
                 href="/demo"
-                className="inline-flex items-center rounded-lg px-6 py-3.5 text-base font-medium text-white ring-1 ring-white/40 transition-colors hover:bg-white/10"
+                className="inline-flex items-center rounded-lg px-6 py-3.5 text-base font-medium text-fjord-900 bg-white ring-1 ring-fjord-900/15 transition-colors hover:ring-fjord-900/30"
               >
                 {h.orDemo}
               </LocalLink>
             </div>
           </div>
-          <div className="mt-10 border-t border-white/15 pt-6">
-            <p className="text-sm text-fjord-200">{h.channels}</p>
+          <div className="mt-10 border-t border-fjord-900/10 pt-6">
+            <p className="text-sm text-muted">{h.channels}</p>
             <ChannelStrip tiles className="mt-4 !justify-start" />
           </div>
         </Container>
@@ -130,25 +121,25 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       </section>
 
       {/* LOS AI */}
-      <section className="relative overflow-hidden bg-fjord-950 py-24 text-white sm:py-32">
+      <section className="relative overflow-hidden bg-fjord-50 py-24 text-ink sm:py-32">
         <Container className="relative grid items-center gap-14 lg:grid-cols-2">
           <div>
-            <Eyebrow className="text-sol-300">Los AI</Eyebrow>
-            <h2 className="mt-4 font-display text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
+            <Eyebrow className="text-fjord-700">Los AI</Eyebrow>
+            <h2 className="mt-4 font-display text-4xl font-semibold tracking-tight text-balance text-fjord-950 sm:text-6xl">
               {h.losTitle}
             </h2>
-            <p className="mt-6 text-lg leading-relaxed text-fjord-100">
+            <p className="mt-6 text-lg leading-relaxed text-ink/75">
               {h.losText}
             </p>
             <ul className="mt-8 space-y-3">
               {h.losPoints.map((pt) => (
-                <li key={pt} className="flex items-start gap-3 text-fjord-50">
-                  <Check className="mt-0.5 h-5 w-5 shrink-0 text-sol-300" aria-hidden /> {pt}
+                <li key={pt} className="flex items-start gap-3 text-ink">
+                  <Check className="mt-0.5 h-5 w-5 shrink-0 text-fjord-600" aria-hidden /> {pt}
                 </li>
               ))}
             </ul>
             <div className="mt-10">
-              <Button href="/ai" variant="light" size="lg" arrow>
+              <Button href="/ai" size="lg" arrow>
                 {h.losCta}
               </Button>
             </div>

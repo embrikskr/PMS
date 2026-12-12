@@ -350,48 +350,46 @@ function Hero({ onCustomize }: { onCustomize: () => void }) {
   const briefError = brief.result?.source === "unavailable" && brief.result.code !== "ai_not_configured" ? brief.result.error : null;
 
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-fjord-900 text-white">
-      <Photo src={img("1506974210756-8e1b8985d348", 1800)} alt="" className="absolute inset-0 h-full w-full opacity-35" />
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,26,27,0.95)_0%,rgba(6,26,27,0.75)_45%,rgba(6,26,27,0.2)_100%)]" />
+    <div className="relative overflow-hidden rounded-3xl bg-fjord-50 text-ink ring-1 ring-fjord-900/10">
       <button
         onClick={onCustomize}
-        className="absolute right-4 top-4 z-10 flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-medium text-white/85 ring-1 ring-white/15 backdrop-blur hover:bg-white/15 cursor-pointer"
+        className="absolute right-4 top-4 z-10 flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-ink/80 ring-1 ring-fjord-900/10 hover:bg-sand-50 cursor-pointer"
       >
         <SlidersHorizontal className="h-3.5 w-3.5" /> {o.customize}
       </button>
       <div className="relative grid gap-6 p-6 lg:grid-cols-[1.4fr_1fr] lg:p-8">
         <div>
-          <p className="text-sm text-fjord-200">{d(today, "EEEE d. MMMM")}</p>
-          <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+          <p className="text-sm text-muted">{d(today, "EEEE d. MMMM")}</p>
+          <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-fjord-900 sm:text-4xl">
             {greeting(o)}
             {user.name ? `, ${user.name.split(" ")[0]}` : ""}
           </h1>
-          <div className="mt-5 max-w-xl rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur">
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-fjord-200">
+          <div className="mt-5 max-w-xl rounded-2xl bg-white p-4 ring-1 ring-fjord-900/10">
+            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-fjord-700">
               {fromAi ? <><Sparkles className="h-3.5 w-3.5" /> {o.brief}</> : x.facts}
-              <button onClick={() => brief.run(input)} className="ml-auto rounded-md p-1 text-white/60 hover:bg-white/10 hover:text-white" aria-label={o.refresh}>
+              <button onClick={() => brief.run(input)} className="ml-auto rounded-md p-1 text-ink/50 hover:bg-sand-100 hover:text-ink" aria-label={o.refresh}>
                 <RefreshCw className={clsx("h-3.5 w-3.5", brief.loading && "animate-spin")} />
               </button>
             </div>
             {brief.loading && !brief.result ? (
               <div className="space-y-2">
-                <div className="h-3 w-11/12 animate-pulse rounded bg-white/20" />
-                <div className="h-3 w-9/12 animate-pulse rounded bg-white/20" />
-                <div className="h-3 w-10/12 animate-pulse rounded bg-white/20" />
+                <div className="h-3 w-11/12 animate-pulse rounded bg-fjord-100" />
+                <div className="h-3 w-9/12 animate-pulse rounded bg-fjord-100" />
+                <div className="h-3 w-10/12 animate-pulse rounded bg-fjord-100" />
               </div>
             ) : (
-              <p className="text-[15px] leading-relaxed text-white/90">{briefText}</p>
+              <p className="text-[15px] leading-relaxed text-ink">{briefText}</p>
             )}
-            {updated && <p className="mt-2 text-xs text-white/60" suppressHydrationWarning>{x.updated} {updated}</p>}
-            {briefError && <p className="mt-2 text-xs text-white/70" role="status">{briefError}</p>}
+            {updated && <p className="mt-2 text-xs text-muted" suppressHydrationWarning>{x.updated} {updated}</p>}
+            {briefError && <p className="mt-2 text-xs text-muted" role="status">{briefError}</p>}
             <div className="mt-3 flex flex-wrap gap-2">
               {input.unread > 0 && (
                 <Link href="/app/innboks">
-                  <Button size="sm" className="bg-white text-fjord-900 ring-0 hover:bg-sand-100">{o.replyTo(input.unread)}</Button>
+                  <Button size="sm" >{o.replyTo(input.unread)}</Button>
                 </Link>
               )}
               <Link href="/app/prising">
-                <Button size="sm" variant="ghost" className="text-white hover:bg-white/10 hover:text-white">{o.seePricing}</Button>
+                <Button size="sm" variant="ghost">{o.seePricing}</Button>
               </Link>
             </div>
           </div>
@@ -402,10 +400,10 @@ function Hero({ onCustomize }: { onCustomize: () => void }) {
             { label: o.checkOutsToday, value: departures.length, icon: <LogOut className="h-4 w-4" /> },
             { label: o.inHouseToday, value: inHouse.length, icon: <BedDouble className="h-4 w-4" /> },
           ].map((x) => (
-            <div key={x.label} className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur">
-              <div className="text-fjord-200">{x.icon}</div>
-              <div className="mt-2 text-3xl font-semibold tabular-nums">{x.value}</div>
-              <div className="text-xs text-fjord-100/80">{x.label}</div>
+            <div key={x.label} className="rounded-2xl bg-white p-4 ring-1 ring-fjord-900/10">
+              <div className="text-fjord-600">{x.icon}</div>
+              <div className="mt-2 text-3xl font-semibold tabular-nums text-fjord-900">{x.value}</div>
+              <div className="text-xs text-muted">{x.label}</div>
             </div>
           ))}
         </div>
@@ -798,8 +796,8 @@ function Revenue() {
               <AreaChart data={chart} margin={{ left: 8, right: 16, top: 8 }}>
                 <defs>
                   <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#4a82cd" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="#4a82cd" stopOpacity={0} />
+                    <stop offset="0%" stopColor="#2ea9c2" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="#2ea9c2" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} stroke="#ede7db" />
@@ -807,7 +805,7 @@ function Revenue() {
                 <YAxis tickLine={false} axisLine={false} width={48} tick={{ fontSize: 11, fill: "#5b6b69" }} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
                 <Tooltip formatter={(v) => kr(Number(v))} contentStyle={{ borderRadius: 12, border: "1px solid #ede7db", fontSize: 12 }} />
                 <Area type="monotone" dataKey="lastYear" name={o.revenue.lastYear} stroke="#ddd3c1" strokeWidth={2} fill="transparent" />
-                <Area type="monotone" dataKey="revenue" name={o.revenue.thisYear} stroke="#4a82cd" strokeWidth={2.5} fill="url(#rev)" />
+                <Area type="monotone" dataKey="revenue" name={o.revenue.thisYear} stroke="#2ea9c2" strokeWidth={2.5} fill="url(#rev)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>

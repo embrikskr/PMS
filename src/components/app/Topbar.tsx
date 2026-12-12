@@ -154,11 +154,11 @@ export function Topbar({
         </div>
         {allowed("/app/innstillinger") ? (
           <Link href="/app/innstillinger" className="hidden sm:block" aria-label={a.nav["/app/innstillinger"] ?? t.topbar.settings}>
-            <Avatar name={user.name || t.topbar.you} color="#255fac" size={32} />
+            <Avatar name={user.name || t.topbar.you} color="#1c6978" size={32} />
           </Link>
         ) : (
           <span className="hidden sm:block">
-            <Avatar name={user.name || t.topbar.you} color="#255fac" size={32} />
+            <Avatar name={user.name || t.topbar.you} color="#1c6978" size={32} />
           </span>
         )}
       </div>

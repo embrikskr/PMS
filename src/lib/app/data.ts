@@ -33,9 +33,9 @@ function rng(seed: number) {
 export const today = startOfDay(new Date());
 
 export const team: TeamMember[] = [
-  { id: "t1", name: "Embrik", role: "Eier / admin", avatar: "#255fac", phone: "+47 900 00 001" },
+  { id: "t1", name: "Embrik", role: "Eier / admin", avatar: "#1c6978", phone: "+47 900 00 001" },
   { id: "t2", name: "Kari Nilsen", role: "Renhold", avatar: "#b2701f", phone: "+47 900 00 002" },
-  { id: "t3", name: "Ole Haugen", role: "Vaktmester", avatar: "#4a82cd", phone: "+47 900 00 003" },
+  { id: "t3", name: "Ole Haugen", role: "Vaktmester", avatar: "#2ea9c2", phone: "+47 900 00 003" },
   { id: "t4", name: "Sofia Berg", role: "Gjesteservice", avatar: "#7c5cff", phone: "+47 900 00 004" },
   { id: "t5", name: "Rent & Pent AS", role: "Vaskebyrå", avatar: "#d4912a", phone: "+47 900 00 005" },
 ];
@@ -294,7 +294,7 @@ const guestSeeds: [string, string, string, Guest["language"]][] = [
   ["Elias Berg", "Norge", "🇳🇴", "nb"],
 ];
 
-const palette = ["#255fac", "#4a82cd", "#b2701f", "#7c5cff", "#d4912a", "#3f8f89", "#124a48", "#5b6b69"];
+const palette = ["#1c6978", "#2ea9c2", "#b2701f", "#7c5cff", "#d4912a", "#3f8f89", "#124a48", "#5b6b69"];
 
 export const guests: Guest[] = guestSeeds.map(([name, country, flag, language], i) => {
   const r = rng(1000 + i);
@@ -679,7 +679,7 @@ export const channelColor: Record<ChannelId, string> = {
   vrbo: "#245ABC",
   expedia: "#2b3a8c",
   google: "#34A853",
-  direct: "#255fac",
+  direct: "#1c6978",
 };
 
 export { channelFeeRate };
