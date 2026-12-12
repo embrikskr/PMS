@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+/*
+  Fjordly – delte merkevaretokens (brukes av både nettsiden og dashboardet).
+  fjord = dyp skog-/fjordgrønn, sol = varm aksent, sand = lys bakgrunn, ink = tekst.
+*/
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+
+  --color-fjord-50: #eef6f5;
+  --color-fjord-100: #d5e9e7;
+  --color-fjord-200: #a9d2ce;
+  --color-fjord-300: #74b3ad;
+  --color-fjord-400: #3f8f89;
+  --color-fjord-500: #23716c;
+  --color-fjord-600: #175a57;
+  --color-fjord-700: #124a48;
+  --color-fjord-800: #0f3d3e;
+  --color-fjord-900: #0b2c2d;
+  --color-fjord-950: #061a1b;
+
+  --color-sol-50: #fdf8ec;
+  --color-sol-100: #faedc9;
+  --color-sol-200: #f5d98f;
+  --color-sol-300: #efc362;
+  --color-sol-400: #e8b04b;
+  --color-sol-500: #d4912a;
+  --color-sol-600: #b2701f;
+
+  --color-sand-50: #fcfbf8;
+  --color-sand-100: #f7f4ee;
+  --color-sand-200: #ede7db;
+  --color-sand-300: #ddd3c1;
+
+  --color-ink: #12201f;
+  --color-muted: #5b6b69;
+
+  --color-nordlys: #7c5cff;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-sand-50);
+  color: var(--color-ink);
+}
+
+::selection {
+  background: var(--color-sol-200);
+}
