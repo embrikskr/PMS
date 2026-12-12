@@ -7,7 +7,7 @@ import { appUrl, stripeConfig } from "@/lib/payments/config";
 import { getStripe } from "@/lib/payments/stripe";
 import { getPaymentStore } from "@/lib/payments/store";
 import type { Subscription } from "@/lib/payments/types";
-import { TRIAL_DAYS, getPlan, planFromLookupKey, type BillingInterval, type PlanId } from "./plans";
+import { SELF_SERVE_MAX_UNITS, TRIAL_DAYS, getPlan, planFromLookupKey, type BillingInterval, type PlanId } from "./plans";
 
 export class BillingError extends Error {
   constructor(
@@ -54,6 +54,8 @@ export async function startSubscriptionCheckout(args: {
   const store = getPaymentStore();
   const current = await store.getSubscription(args.organizationId);
   const units = Math.max(plan.minUnits, Math.floor(args.units));
+  if (!plan.selfServe || units > SELF_SERVE_MAX_UNITS)
+    throw new BillingError(`Fast pris gjelder 1–${SELF_SERVE_MAX_UNITS} enheter. Be om et tilbud, så får dere en pris tilpasset bedriften.`);
   if (plan.maxUnits !== null && units > plan.maxUnits) throw new BillingError(`${plan.name} har plass til maks ${plan.maxUnits} enheter`);
 
   // Gratisplanen trenger ikke Stripe.
@@ -62,7 +64,7 @@ export async function startSubscriptionCheckout(args: {
       await getStripe().subscriptions.update(current.stripeSubscriptionId, { cancel_at_period_end: true });
       await store.saveSubscription({ ...current, cancelAtPeriodEnd: true });
     } else {
-      await store.saveSubscription({ ...current, plan: "starter", status: "active", units, trialEndsAt: null });
+      await store.saveSubscription({ ...current, plan: "starter", status: "active", units, trialEndsAt: null, offerId: null, directBookingFeeBps: null });
     }
     return { url: `${appUrl()}/app/abonnement?endret=1` };
   }
@@ -81,6 +83,8 @@ export async function startSubscriptionCheckout(args: {
       currentPeriodEnd: end.toISOString(),
       cancelAtPeriodEnd: false,
       trialEndsAt: null,
+      offerId: null,
+      directBookingFeeBps: null,
     });
     return { url: `${appUrl()}/app/abonnement?demo=1` };
   }
@@ -146,6 +150,11 @@ export async function syncUnitCount(organizationId: string, units: number) {
   if (!current.stripeSubscriptionId || !stripeConfig().enabled) {
     return store.saveSubscription({ ...current, units });
   }
+  if (current.offerId) {
+    const offer = await store.getOffer(current.offerId);
+    // Fast avtalepris: antall enheter endrer ikke prisen før et nytt tilbud.
+    if (offer?.pricing === "flat") return store.saveSubscription({ ...current, units });
+  }
   const plan = getPlan(current.plan);
   const stripe = getStripe();
   const sub = await stripe.subscriptions.retrieve(current.stripeSubscriptionId);
@@ -185,15 +194,27 @@ export async function syncSubscriptionFromStripe(sub: Stripe.Subscription): Prom
   const current = await store.getSubscription(orgId);
   const item = sub.items.data[0];
   const match = planFromLookupKey(item?.price?.lookup_key);
+  // Tilbudspriser har ingen lookup_key, men bærer plan og tilbud i metadata.
+  const metaPlan = getPlan(item?.price?.metadata?.fjordly_plan ?? sub.metadata?.plan);
+  const offerId = item?.price?.metadata?.fjordly_offer_id ?? sub.metadata?.fjordly_offer_id ?? null;
   const ended = sub.status === "canceled" || sub.status === "incomplete_expired";
+  if (offerId && !ended) {
+    const { markOfferAccepted } = await import("./offers");
+    await markOfferAccepted(offerId);
+  }
+  const fresh = await store.getSubscription(orgId);
+  const offer = offerId ? await store.getOffer(offerId) : null;
   return store.saveSubscription({
-    ...current,
+    ...fresh,
+    offerId: ended ? null : (offerId ?? null),
+    directBookingFeeBps: ended ? null : (offer?.directBookingFeeBps ?? null),
     stripeCustomerId: customerId,
     stripeSubscriptionId: ended ? null : sub.id,
-    plan: ended ? "starter" : (match?.plan.id ?? current.plan),
-    interval: match?.interval ?? current.interval,
+    plan: ended ? "starter" : (match?.plan.id ?? metaPlan?.id ?? current.plan),
+    interval: match?.interval ?? (item?.price?.recurring?.interval as "month" | "year" | undefined) ?? current.interval,
     status: ended ? "active" : (sub.status as Subscription["status"]),
-    units: item?.quantity ?? current.units,
+    // Ved fast tilbudspris er quantity 1; antall enheter står i tilbudet.
+    units: offer ? offer.units : (item?.quantity ?? current.units),
     currentPeriodEnd: periodEnd(sub),
     cancelAtPeriodEnd: sub.cancel_at_period_end,
     trialEndsAt: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null,

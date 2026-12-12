@@ -151,7 +151,7 @@ describe("plans", () => {
     const pro = getPlan("pro")!;
     expect(planPrice(pro, 4, "month")).toBe(4 * 149_00);
     const biz = getPlan("business")!;
-    expect(planPrice(biz, 2, "month")).toBe(5 * 229_00);
+    expect(biz.selfServe).toBe(false);
     expect(planFromLookupKey("fjordly_pro_unit_yearly")?.interval).toBe("year");
   });
 });

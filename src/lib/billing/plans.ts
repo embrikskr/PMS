@@ -1,30 +1,37 @@
 /**
  * Abonnementsplaner for verter (SaaS-fakturering via Stripe Billing).
- * Plan-id-ene matcher enum-en organizations.plan i databasen (trial | starter | pro | business).
- * Prisene er utkast og kan justeres her, ett sted, for både prisside, dashboard og Stripe-oppsett.
+ *
+ * Prismodell (bestemt av Embrik 12.12.2026): bare små verter (1–3 enheter) ser fast pris og kan
+ * kjøpe selv. Større kunder får et eget tilbud per bedrift, som Fjordly-admin setter
+ * (se offers.ts). Plan-id-ene matcher enum-en organizations.plan (trial | starter | pro | business).
+ * Prisene er utkast og justeres her, ett sted.
  */
 export type PlanId = "starter" | "pro" | "business";
 export type OrgPlan = PlanId | "trial";
 export type BillingInterval = "month" | "year";
 
+/** Over dette antallet enheter vises ingen pris; kunden ber om tilbud. */
+export const SELF_SERVE_MAX_UNITS = 3;
+
 export interface Plan {
   id: PlanId;
   name: string;
   tagline: string;
-  /** Pris per enhet per måned i øre, ekskl. mva. 0 = gratis. */
+  /** Kan kjøpes selv med fast pris (bare for opptil SELF_SERVE_MAX_UNITS enheter). */
+  selfServe: boolean;
+  /** Pris per enhet per måned i øre, ekskl. mva. 0 = gratis. Kun for selvbetjente planer. */
   pricePerUnitMonthly: number;
   /** Månedspris ved årlig betaling (to måneder gratis). */
   pricePerUnitYearlyMonthly: number;
-  /** Minste antall enheter det faktureres for. */
   minUnits: number;
   /** Maks enheter, null = ubegrenset. */
   maxUnits: number | null;
-  /** Plattformgebyr på direktebookinger i basispunkter (100 = 1 %). */
+  /** Plattformgebyr på direktebookinger i basispunkter (100 = 1 %). Tilbud kan overstyre. */
   directBookingFeeBps: number;
   channels: "ical" | "api";
   features: string[];
   highlighted?: boolean;
-  /** Stripe lookup_key for prisene. Opprettes med scripts/stripe-setup.mjs. */
+  /** Stripe lookup_key for faste priser. Opprettes med scripts/stripe-setup.mjs. */
   lookupKeys: Partial<Record<BillingInterval, string>>;
 }
 
@@ -36,15 +43,16 @@ export const PLANS: Plan[] = [
   {
     id: "starter",
     name: "Start",
-    tagline: "For deg som leier ut en hytte eller to",
+    tagline: "Gratis for deg som leier ut en hytte eller to",
+    selfServe: true,
     pricePerUnitMonthly: 0,
     pricePerUnitYearlyMonthly: 0,
     minUnits: 0,
-    maxUnits: 3,
+    maxUnits: SELF_SERVE_MAX_UNITS,
     directBookingFeeBps: 150,
     channels: "ical",
     features: [
-      "Opptil 3 enheter",
+      "1–3 enheter",
       "Kalendersynk med iCal (Airbnb, Booking.com, Vrbo)",
       "Felles kalender og bookingoversikt",
       "Direktebooking med Vipps og kort (1,5 % gebyr)",
@@ -56,19 +64,19 @@ export const PLANS: Plan[] = [
     id: "pro",
     name: "Pro",
     tagline: "Kanalmanager med ekte API-tilkobling",
+    selfServe: true,
     pricePerUnitMonthly: 149_00,
     pricePerUnitYearlyMonthly: 124_00,
     minUnits: 1,
-    maxUnits: 50,
+    maxUnits: SELF_SERVE_MAX_UNITS,
     directBookingFeeBps: 0,
     channels: "api",
     features: [
-      "Alt i Start, uten enhetsgrense",
+      "1–3 enheter",
       "API-tilkobling til Airbnb, Booking.com og Vrbo (priser og tilgjengelighet)",
       "AI-svar til gjester og automatiske meldinger",
       "Direktebooking uten gebyr",
-      "Renholdsplan og oppgaver",
-      "Fakturaer med mva og kreditnotaer",
+      "Renholdsplan, oppgaver og fakturaer med mva",
     ],
     highlighted: true,
     lookupKeys: { month: "fjordly_pro_unit_monthly", year: "fjordly_pro_unit_yearly" },
@@ -76,22 +84,23 @@ export const PLANS: Plan[] = [
   {
     id: "business",
     name: "Bedrift",
-    tagline: "For forvaltere med eiere og team",
-    pricePerUnitMonthly: 229_00,
-    pricePerUnitYearlyMonthly: 191_00,
-    minUnits: 5,
+    tagline: "For 4 enheter eller flere, med pris tilpasset dere",
+    selfServe: false,
+    pricePerUnitMonthly: 0,
+    pricePerUnitYearlyMonthly: 0,
+    minUnits: SELF_SERVE_MAX_UNITS + 1,
     maxUnits: null,
     directBookingFeeBps: 0,
     channels: "api",
     features: [
-      "Alt i Pro",
+      "Alt i Pro, uten enhetsgrense",
       "Eierportal og eieroppgjør",
       "Flere brukere og roller",
       "Åpent API og webhooks",
       "Dynamisk prising",
-      "Prioritert support på norsk",
+      "Egen kontaktperson og hjelp med oppstart",
     ],
-    lookupKeys: { month: "fjordly_business_unit_monthly", year: "fjordly_business_unit_yearly" },
+    lookupKeys: {},
   },
 ];
 
@@ -99,7 +108,7 @@ export function getPlan(id: string | null | undefined): Plan | undefined {
   return PLANS.find((p) => p.id === id);
 }
 
-/** Pris i øre ekskl. mva for en periode, gitt antall enheter. */
+/** Pris i øre ekskl. mva for en periode, gitt antall enheter (kun selvbetjente planer). */
 export function planPrice(plan: Plan, units: number, interval: BillingInterval): number {
   const billable = Math.max(plan.minUnits, units);
   if (interval === "year") return plan.pricePerUnitYearlyMonthly * billable * 12;
@@ -116,7 +125,11 @@ export function planFromLookupKey(key: string | null | undefined): { plan: Plan;
   return null;
 }
 
-/** Er antall enheter innenfor planen? */
 export function unitsAllowed(plan: Plan, units: number): boolean {
   return plan.maxUnits === null || units <= plan.maxUnits;
+}
+
+/** Skal kunden se faste priser, eller be om tilbud? */
+export function needsQuote(units: number): boolean {
+  return units > SELF_SERVE_MAX_UNITS;
 }

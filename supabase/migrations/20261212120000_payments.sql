@@ -187,6 +187,46 @@ create table public.refunds (
 );
 create index refunds_payment_idx on public.refunds(payment_id);
 
+-- ---------- Egne priser (tilbud) ----------
+-- Bare 1–3 enheter har fast, selvbetjent pris. Større bedrifter ber om tilbud og får egen pris
+-- som Fjordly-admin setter. Tilbud skrives kun av serveren (service_role).
+create table public.quote_requests (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  units int not null check (units > 0),
+  contact_name text not null,
+  email text not null,
+  phone text,
+  message text,
+  status text not null default 'new' check (status in ('new', 'offered', 'closed')),
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index quote_requests_status_idx on public.quote_requests(status, created_at desc);
+
+create table public.billing_offers (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid not null references public.organizations(id) on delete cascade,
+  customer_name text not null,
+  plan public.subscription_plan not null check (plan in ('pro', 'business')),
+  status text not null default 'sent' check (status in ('sent', 'accepted', 'withdrawn', 'expired')),
+  pricing text not null check (pricing in ('per_unit', 'flat')),
+  amount_minor bigint not null check (amount_minor > 0),   -- ekskl. mva, per periode (og per enhet ved per_unit)
+  billing_interval text not null default 'month' check (billing_interval in ('month', 'year')),
+  units int not null check (units > 0),
+  direct_booking_fee_bps int check (direct_booking_fee_bps between 0 and 1000),
+  trial_days int not null default 0 check (trial_days between 0 and 60),
+  note text,
+  valid_until date,
+  stripe_price_id text,
+  created_by text,
+  created_at timestamptz not null default now(),
+  accepted_at timestamptz
+);
+create index billing_offers_org_idx on public.billing_offers(organization_id, created_at desc);
+-- Maks ett åpent tilbud per kunde.
+create unique index billing_offers_one_open on public.billing_offers(organization_id) where status = 'sent';
+
 -- ---------- Abonnement for verter (Stripe Billing) ----------
 create table public.subscriptions (
   organization_id uuid primary key references public.organizations(id) on delete cascade,
@@ -199,6 +239,8 @@ create table public.subscriptions (
   current_period_end timestamptz,
   cancel_at_period_end boolean not null default false,
   trial_ends_at timestamptz,
+  offer_id uuid references public.billing_offers(id) on delete set null,
+  direct_booking_fee_bps int check (direct_booking_fee_bps between 0 and 1000),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -256,11 +298,13 @@ alter table public.invoices enable row level security;
 alter table public.invoice_lines enable row level security;
 alter table public.refunds enable row level security;
 alter table public.subscriptions enable row level security;
+alter table public.billing_offers enable row level security;
+alter table public.quote_requests enable row level security;
 
 do $$
 declare t text;
 begin
-  foreach t in array array['payment_accounts','payments','invoices','invoice_lines','refunds','subscriptions'] loop
+  foreach t in array array['payment_accounts','payments','invoices','invoice_lines','refunds','subscriptions','billing_offers','quote_requests'] loop
     execute format('create policy %I on public.%I for select to authenticated using (public.is_org_member(organization_id))', t || '_select', t);
   end loop;
   foreach t in array array['payment_accounts','payments','refunds'] loop
@@ -272,4 +316,7 @@ $$;
 -- payment_events: bare managere ser loggen; kun service_role skriver.
 create policy payment_events_select on public.payment_events for select to authenticated
   using (organization_id is not null and public.can_manage(organization_id));
--- invoices, invoice_lines og subscriptions skrives bare av serveren (service_role), aldri direkte fra klienten.
+-- Kunden kan be om tilbud for sin egen organisasjon.
+create policy quote_requests_insert on public.quote_requests for insert to authenticated
+  with check (public.can_manage(organization_id));
+-- invoices, invoice_lines, subscriptions og billing_offers skrives bare av serveren (service_role), aldri direkte fra klienten.

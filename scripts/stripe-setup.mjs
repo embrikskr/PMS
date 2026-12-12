@@ -22,7 +22,7 @@ const stripe = new Stripe(key);
 // Holdes i synk med src/lib/billing/plans.ts
 const PLANS = [
   { id: "pro", name: "Fjordly Pro", monthly: 14900, yearlyMonthly: 12400 },
-  { id: "business", name: "Fjordly Bedrift", monthly: 22900, yearlyMonthly: 19100 },
+  // Bedrift har ingen fast pris: hvert tilbud får sin egen Stripe-pris (src/lib/billing/offers.ts).
 ];
 
 async function ensurePrice(product, lookupKey, unitAmount, interval) {

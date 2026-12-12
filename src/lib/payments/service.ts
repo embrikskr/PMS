@@ -49,7 +49,7 @@ export async function createPaymentRequest(input: CreatePaymentRequestInput): Pr
 
   const sub = await store.getSubscription(input.organizationId);
   const plan = getPlan(sub.plan === "trial" ? "pro" : sub.plan);
-  const feeBps = plan?.directBookingFeeBps ?? 0;
+  const feeBps = sub.directBookingFeeBps ?? plan?.directBookingFeeBps ?? 0;
   const now = new Date();
   const payment: Payment = {
     id: newId(),

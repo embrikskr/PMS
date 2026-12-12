@@ -7,6 +7,8 @@
 import { randomUUID } from "node:crypto";
 import { quoteStay } from "@/lib/billing/tax";
 import type {
+  BillingOffer,
+  QuoteRequest,
   Invoice,
   Payment,
   PaymentAccount,
@@ -45,6 +47,14 @@ export interface PaymentStore {
   getSubscription(organizationId: string): Promise<Subscription>;
   findSubscriptionByCustomer(stripeCustomerId: string): Promise<Subscription | null>;
   saveSubscription(s: Subscription): Promise<Subscription>;
+
+  saveOffer(o: BillingOffer): Promise<BillingOffer>;
+  getOffer(id: string): Promise<BillingOffer | null>;
+  /** Alle tilbud, eller for én organisasjon. Nyeste først. */
+  listOffers(organizationId?: string): Promise<BillingOffer[]>;
+
+  saveQuoteRequest(q: QuoteRequest): Promise<QuoteRequest>;
+  listQuoteRequests(organizationId?: string): Promise<QuoteRequest[]>;
 }
 
 export const DEMO_ORG_ID = "00000000-0000-4000-8000-000000000001";
@@ -59,6 +69,30 @@ class MemoryStore implements PaymentStore {
   accounts = new Map<string, PaymentAccount>();
   invoices = new Map<string, Invoice>();
   subscriptions = new Map<string, Subscription>();
+  offers = new Map<string, BillingOffer>();
+  quoteRequests = new Map<string, QuoteRequest>();
+
+  async saveOffer(o: BillingOffer) {
+    this.offers.set(o.id, o);
+    return o;
+  }
+  async getOffer(id: string) {
+    return this.offers.get(id) ?? null;
+  }
+  async listOffers(organizationId?: string) {
+    return [...this.offers.values()]
+      .filter((o) => !organizationId || o.organizationId === organizationId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  async saveQuoteRequest(q: QuoteRequest) {
+    this.quoteRequests.set(q.id, q);
+    return q;
+  }
+  async listQuoteRequests(organizationId?: string) {
+    return [...this.quoteRequests.values()]
+      .filter((q) => !organizationId || q.organizationId === organizationId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
 
   async getPayment(id: string) {
     return this.payments.get(id) ?? null;
@@ -172,6 +206,8 @@ class MemoryStore implements PaymentStore {
         currentPeriodEnd: null,
         cancelAtPeriodEnd: false,
         trialEndsAt: null,
+        offerId: null,
+        directBookingFeeBps: null,
         updatedAt: now(),
       }
     );
@@ -226,7 +262,20 @@ function seed(store: MemoryStore) {
     currentPeriodEnd: null,
     cancelAtPeriodEnd: false,
     trialEndsAt: `${daysFromNow(9)}T23:59:59.000Z`,
+    offerId: null,
+    directBookingFeeBps: null,
     updatedAt: now(),
+  });
+  store.quoteRequests.set("demo-quote-1", {
+    id: "demo-quote-1",
+    organizationId: "00000000-0000-4000-8000-000000000002",
+    units: 14,
+    contactName: "Marte Lien",
+    email: "marte@lofotenrorbu.example",
+    phone: "+47 900 00 000",
+    message: "Vi har 14 rorbuer i Reine og bruker Booking.com og Airbnb.",
+    status: "new",
+    createdAt: new Date(Date.now() - 5 * 36e5).toISOString(),
   });
 
   const demo: Array<{

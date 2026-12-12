@@ -165,7 +165,48 @@ export interface Subscription {
   currentPeriodEnd: string | null;
   cancelAtPeriodEnd: boolean;
   trialEndsAt: string | null;
+  /** Tilbudet abonnementet bygger på, hvis kunden har egen pris. */
+  offerId: string | null;
+  /** Overstyrer planens gebyr på direktebookinger (fra tilbud). */
+  directBookingFeeBps: number | null;
   updatedAt: string;
+}
+
+/** Egen pris for en bedrift, satt av Fjordly-admin. */
+export interface BillingOffer {
+  id: string;
+  organizationId: string;
+  /** Navn på kunden slik admin ser det. */
+  customerName: string;
+  plan: "pro" | "business";
+  status: "sent" | "accepted" | "withdrawn" | "expired";
+  /** per_unit: amount gjelder per enhet per periode. flat: fast beløp per periode. */
+  pricing: "per_unit" | "flat";
+  /** Øre ekskl. mva, per periode (og per enhet ved per_unit). */
+  amount: number;
+  interval: "month" | "year";
+  units: number;
+  directBookingFeeBps: number | null;
+  trialDays: number;
+  /** Vises for kunden. */
+  note: string | null;
+  validUntil: string | null;
+  stripePriceId: string | null;
+  createdBy: string | null;
+  createdAt: string;
+  acceptedAt: string | null;
+}
+
+export interface QuoteRequest {
+  id: string;
+  organizationId: string;
+  units: number;
+  contactName: string;
+  email: string;
+  phone: string | null;
+  message: string | null;
+  status: "new" | "offered" | "closed";
+  createdAt: string;
 }
 
 /** Det som trengs for å opprette en betalingsforespørsel (betalingslenke) til en gjest. */

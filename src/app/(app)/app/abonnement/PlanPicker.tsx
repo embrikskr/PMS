@@ -4,12 +4,30 @@ import { Check, Loader2 } from "lucide-react";
 import clsx from "clsx";
 import { Btn, Panel, Pill } from "@/components/payments/ui";
 import { formatMoney } from "@/lib/billing/money";
-import { planPrice, type BillingInterval, type Plan } from "@/lib/billing/plans";
+import { SELF_SERVE_MAX_UNITS, planPrice, type BillingInterval, type Plan } from "@/lib/billing/plans";
 import type { Subscription } from "@/lib/payments/types";
+import { QuoteForm } from "./QuoteForm";
 
-export function PlanPicker({ plans, subscription, demo }: { plans: Plan[]; subscription: Subscription; demo: boolean }) {
+export function PlanPicker({
+  plans,
+  subscription,
+  demo,
+  pendingRequest,
+  hasAgreement,
+  hasOffer = false,
+}: {
+  hasOffer?: boolean;
+  plans: Plan[];
+  subscription: Subscription;
+  demo: boolean;
+  pendingRequest: boolean;
+  hasAgreement: boolean;
+}) {
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const [requested, setRequested] = useState(pendingRequest);
   const [interval, setInterval] = useState<BillingInterval>(subscription.interval);
   const [units, setUnits] = useState(Math.max(1, subscription.units));
+  const big = units > SELF_SERVE_MAX_UNITS;
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,7 +96,7 @@ export function PlanPicker({ plans, subscription, demo }: { plans: Plan[]; subsc
           const current = subscription.plan === plan.id && subscription.status !== "canceled";
           const monthly = interval === "year" ? plan.pricePerUnitYearlyMonthly : plan.pricePerUnitMonthly;
           const total = planPrice(plan, units, interval);
-          const tooMany = plan.maxUnits !== null && units > plan.maxUnits;
+          const tooMany = plan.selfServe && plan.maxUnits !== null && units > plan.maxUnits;
           return (
             <Panel key={plan.id} className={clsx("flex flex-col p-6", plan.highlighted && "ring-2 ring-fjord-500")}>
               <div className="flex items-center justify-between">
@@ -87,13 +105,18 @@ export function PlanPicker({ plans, subscription, demo }: { plans: Plan[]; subsc
               </div>
               <p className="mt-1 text-sm text-muted">{plan.tagline}</p>
               <div className="mt-4">
-                {monthly === 0 ? (
+                {!plan.selfServe ? (
+                  <>
+                    <span className="text-3xl font-semibold">Pris etter avtale</span>
+                    <p className="mt-1 text-xs text-muted">Fra {SELF_SERVE_MAX_UNITS + 1} enheter. Vi lager en pris som passer bedriften.</p>
+                  </>
+                ) : monthly === 0 ? (
                   <span className="text-3xl font-semibold">Gratis</span>
                 ) : (
                   <>
                     <span className="text-3xl font-semibold tabular-nums">{formatMoney(monthly, "NOK")}</span>
                     <span className="text-sm text-muted"> / enhet / mnd</span>
-                    <p className="mt-1 text-xs text-muted">
+                    <p className={clsx("mt-1 text-xs text-muted", tooMany && "invisible")}>
                       {formatMoney(total, "NOK")} {interval === "year" ? "per år" : "per måned"} for {Math.max(plan.minUnits, units)} enheter
                       {plan.minUnits > 1 ? ` (min. ${plan.minUnits})` : ""}
                     </p>
@@ -107,19 +130,48 @@ export function PlanPicker({ plans, subscription, demo }: { plans: Plan[]; subsc
                   </li>
                 ))}
               </ul>
-              <Btn
-                variant={plan.highlighted ? "primary" : "secondary"}
-                className="mt-6 w-full"
-                disabled={busy !== null || tooMany || (current && subscription.units === units && subscription.interval === interval)}
-                onClick={() => choose(plan)}
-              >
-                {busy === plan.id ? <Loader2 className="h-4 w-4 animate-spin" /> : tooMany ? `Maks ${plan.maxUnits} enheter` : current ? "Oppdater" : `Velg ${plan.name}`}
-              </Btn>
+              {plan.selfServe ? (
+                <Btn
+                  variant={plan.highlighted && !big ? "primary" : "secondary"}
+                  className="mt-6 w-full"
+                  disabled={busy !== null || tooMany || hasAgreement || (current && subscription.units === units && subscription.interval === interval)}
+                  onClick={() => choose(plan)}
+                >
+                  {busy === plan.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : tooMany ? (
+                    `Gjelder 1–${SELF_SERVE_MAX_UNITS} enheter`
+                  ) : current ? (
+                    "Oppdater"
+                  ) : (
+                    `Velg ${plan.name}`
+                  )}
+                </Btn>
+              ) : (
+                <Btn variant={big ? "primary" : "secondary"} className="mt-6 w-full" disabled={requested || hasOffer || hasAgreement} onClick={() => setQuoteOpen(true)}>
+                  {hasOffer ? "Se tilbudet over" : hasAgreement ? "Dere har avtale" : requested ? "Forespørsel sendt" : "Be om tilbud"}
+                </Btn>
+              )}
             </Panel>
           );
         })}
       </div>
       {error && <p className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
+      {requested && (
+        <p className="mt-4 rounded-xl bg-fjord-50 p-3 text-sm text-fjord-800">
+          Takk! Vi har fått forespørselen. Tilbudet dukker opp her når det er klart.
+        </p>
+      )}
+      {quoteOpen && (
+        <QuoteForm
+          defaultUnits={units}
+          onClose={() => setQuoteOpen(false)}
+          onSent={() => {
+            setQuoteOpen(false);
+            setRequested(true);
+          }}
+        />
+      )}
     </div>
   );
 }

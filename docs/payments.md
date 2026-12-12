@@ -3,7 +3,7 @@
 Fjordly tar betalt på to måter:
 
 1. **Gjester betaler verter** for direktebookinger, med Vipps MobilePay (Norge, Danmark, Finland) eller kort, Apple Pay og Google Pay via Stripe. Swish for Sverige kommer senere (grensesnittet `PaymentProvider` er laget for det).
-2. **Verter betaler Fjordly** for abonnementet, via Stripe Billing, med pris per enhet.
+2. **Verter betaler Fjordly** for abonnementet, via Stripe Billing. Bare 1–3 enheter har fast pris (Start gratis, Pro per enhet). Bedrifter med flere enheter ber om tilbud og får en egen pris som Fjordly-admin setter (per enhet eller fast beløp, eget gebyr på direktebooking, gratisdager). Kunden godtar tilbudet i dashboardet, og det lages en egen Stripe-pris for det.
 
 Uten nøkler kjører alt i **demomodus**: betalinger simuleres, og demodata vises i dashboardet.
 
@@ -16,7 +16,8 @@ Uten nøkler kjører alt i **demomodus**: betalinger simuleres, og demodata vise
 | `/betal/[id]/demo` | Simulert betaling (bare i demomodus). |
 | `/app/betalinger` | Oversikt for verten: nøkkeltall, betalingslenker, refusjon, fakturaer. |
 | `/app/fakturaer/[id]` | Kvittering, faktura eller kreditnota, klar for utskrift/PDF. |
-| `/app/abonnement` | Velg plan (Start, Pro, Bedrift), antall enheter, månedlig/årlig, kundeportal. |
+| `/app/abonnement` | Fast pris for 1–3 enheter, «Be om tilbud» for flere, og tilbudet med «Godta» når det finnes. Kundeportal. |
+| `/admin/tilbud` | Fjordly-admin: forespørsler og tilbud med egen pris per bedrift. |
 | `/app/innstillinger/betaling` | Vipps-salgsenhet, Stripe Connect, mva-registrering, kommune for besøksbidrag, fakturaopplysninger. |
 
 ## API
@@ -34,6 +35,11 @@ Uten nøkler kjører alt i **demomodus**: betalinger simuleres, og demodata vise
 | POST | `/api/webhooks/vipps` | Vipps MobilePay-webhook (HMAC-signert) |
 | POST | `/api/billing/checkout` | `{ plan, interval, units }` → Stripe Checkout eller planbytte |
 | POST | `/api/billing/portal` | Stripe kundeportal |
+| POST | `/api/billing/quote-request` | Kunden ber om tilbud |
+| POST | `/api/billing/offers/[id]/accept` | Kunden godtar tilbudet → Stripe Checkout eller planbytte |
+| GET/POST | `/api/admin/offers` | Admin: list / lag tilbud (beløp i øre ekskl. mva) |
+| POST | `/api/admin/offers/[id]/withdraw` | Admin: trekk tilbud |
+| GET | `/api/admin/quote-requests` | Admin: forespørsler |
 | POST | `/api/billing/connect` | Stripe Connect-oppsett / Express-dashbord |
 | GET/PUT | `/api/billing/settings` | Betalings- og avgiftsoppsett |
 
@@ -55,9 +61,11 @@ Beregningen ligger i `src/lib/billing/tax.ts` og er dekket av tester.
 
 ## Database
 
-`supabase/migrations/20261212120000_payments.sql`: `payment_accounts`, `payments`, `payment_events`, `invoices`, `invoice_lines`, `refunds`, `subscriptions`. Beløp i øre (`*_minor`). Fakturaer kan ikke endres eller slettes (trigger), bare krediteres. `subscriptions` holder `organizations.plan` i synk, og `payments` holder `bookings.paid_amount` i synk.
+`supabase/migrations/20261212120000_payments.sql`: `payment_accounts`, `payments`, `payment_events`, `invoices`, `invoice_lines`, `refunds`, `subscriptions`, `billing_offers`, `quote_requests`. Beløp i øre (`*_minor`). Fakturaer kan ikke endres eller slettes (trigger), bare krediteres. `subscriptions` holder `organizations.plan` i synk, og `payments` holder `bookings.paid_amount` i synk.
 
 Koden bruker i dag en minnebasert `PaymentStore` (`src/lib/payments/store.ts`) med demodata. Supabase-implementasjonen av samme grensesnitt kobles inn når innloggingen er slått sammen, sammen med `requireOrganizationId()` i `src/lib/payments/auth.ts` (som avviser vertsendepunkter i produksjon til da).
+
+Admin-endepunktene er åpne lokalt. I produksjon krever de `FJORDLY_ADMIN_TOKEN` (Bearer eller informasjonskapselen `fj_admin`) til innloggingen får en egen plattformadmin-rolle.
 
 ## Oppsett i testmodus
 

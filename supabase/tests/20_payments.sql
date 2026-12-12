@@ -67,6 +67,16 @@ insert into public.subscriptions (organization_id, plan, status, units)
 select organization_id, 'pro', 'active', 3 from public.payments;
 select pg_temp.assert((select o.plan = 'pro' from public.organizations o join public.payments p on p.organization_id = o.id), 'org-plan synket');
 
+-- Tilbud: maks ett åpent per kunde, og abonnementet kan peke på tilbudet
+insert into public.billing_offers (organization_id, customer_name, plan, pricing, amount_minor, units)
+select organization_id, 'Pia Utleie AS', 'business', 'per_unit', 11900, 12 from public.payments;
+do $$ begin
+  insert into public.billing_offers (organization_id, customer_name, plan, pricing, amount_minor, units)
+  select organization_id, 'Pia Utleie AS', 'business', 'flat', 100000, 12 from public.payments;
+  raise exception 'TEST FEILET: to åpne tilbud';
+exception when unique_violation then null; end $$;
+update public.subscriptions set offer_id = (select id from public.billing_offers), direct_booking_fee_bps = 50;
+
 select set_config('test.pia_org', (select organization_id::text from public.payments limit 1), false);
 
 -- Som Per: ser ingenting fra Pia og kan ikke lage betaling i Pias org
@@ -81,6 +91,16 @@ do $$ begin
   insert into public.payments (organization_id, currency, amount_minor, description, guest_name, stay, quote)
   values (current_setting('test.pia_org')::uuid, 'NOK', 100, 'x', 'x', '{}', '{}');
   raise exception 'TEST FEILET: Per skrev i Pias org';
+exception when insufficient_privilege then null; end $$;
+select pg_temp.assert((select count(*) from public.billing_offers) = 0, 'Per ser ikke Pias tilbud');
+-- Per kan be om tilbud for egen org, men ikke lage tilbud selv
+insert into public.quote_requests (organization_id, units, contact_name, email)
+select id, 8, 'Per', 'per@example.no' from public.organizations;
+select pg_temp.assert((select count(*) from public.quote_requests) = 1, 'Per ser egen forespørsel');
+do $$ begin
+  insert into public.billing_offers (organization_id, customer_name, plan, pricing, amount_minor, units)
+  values ((select id from public.organizations limit 1), 'Per', 'business', 'flat', 1, 8);
+  raise exception 'TEST FEILET: klient laget tilbud';
 exception when insufficient_privilege then null; end $$;
 -- Klienten kan ikke skrive fakturaer direkte
 do $$ begin
