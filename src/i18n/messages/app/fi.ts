@@ -27,6 +27,7 @@ export const appFi: AppMessages = {
     "/app/regler": "Säännöt ja rekisteröinti",
     "/app/kanaler": "Kanavat",
     "/app/direktebooking": "Suoravaraus",
+    "/app/nettside": "Verkkosivu",
     "/app/automatisering": "Automaatio",
     "/app/guidebok": "Vierasopas",
     "/app/integrasjoner": "Integraatiot",

@@ -29,6 +29,7 @@ export const appNb = {
     "/app/regler": "Regler og registrering",
     "/app/kanaler": "Kanaler",
     "/app/direktebooking": "Direktebooking",
+    "/app/nettside": "Nettside",
     "/app/automatisering": "Automatisering",
     "/app/guidebok": "Gjesteguide",
     "/app/integrasjoner": "Integrasjoner",

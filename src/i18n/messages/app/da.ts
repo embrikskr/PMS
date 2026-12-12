@@ -27,6 +27,7 @@ export const appDa: AppMessages = {
     "/app/regler": "Regler og registrering",
     "/app/kanaler": "Kanaler",
     "/app/direktebooking": "Direkte booking",
+    "/app/nettside": "Hjemmeside",
     "/app/automatisering": "Automatisering",
     "/app/guidebok": "Gæsteguide",
     "/app/integrasjoner": "Integrationer",

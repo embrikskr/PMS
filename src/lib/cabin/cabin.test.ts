@@ -68,7 +68,7 @@ describe("hyttedrift (demo)", () => {
     // Tilleggsbetalingen må aldri styre selve bookingen (bekrefte/frigi den).
     expect((await getPaymentStore().getPayment(order.paymentId!))?.bookingId ?? null).toBeNull();
     const before = (await listTasks(DEMO_ORG_ID)).length;
-    await startCheckout(order.paymentId!, "vipps");
+    await startCheckout(order.paymentId!, "stripe");
     await completeDemoPayment(order.paymentId!, true);
     const saved = await getCabinStore().getOrder(order.id);
     expect(saved?.status).toBe("betalt");

@@ -162,7 +162,7 @@ export function BookingWidget({ slug, listing, accent, defaults }: Props) {
           </p>
           <label className="block text-xs text-muted">Fullt navn<input required autoComplete="name" className={input} value={guest.name} onChange={(e) => setGuest({ ...guest, name: e.target.value })} /></label>
           <label className="block text-xs text-muted">E-post<input required type="email" autoComplete="email" className={input} value={guest.email} onChange={(e) => setGuest({ ...guest, email: e.target.value })} /></label>
-          <label className="block text-xs text-muted">Mobil (for Vipps)<input type="tel" autoComplete="tel" className={input} value={guest.phone} onChange={(e) => setGuest({ ...guest, phone: e.target.value })} placeholder="+47" /></label>
+          <label className="block text-xs text-muted">Mobil<input type="tel" autoComplete="tel" className={input} value={guest.phone} onChange={(e) => setGuest({ ...guest, phone: e.target.value })} placeholder="+47" /></label>
           <label className="block text-xs text-muted">Melding til verten (valgfritt)<textarea rows={2} className={clsx(input, "h-auto py-2")} value={guest.note} onChange={(e) => setGuest({ ...guest, note: e.target.value })} /></label>
           {quote?.quote && <PriceBreakdown quote={quote.quote} />}
           {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700" role="alert">{error}</p>}

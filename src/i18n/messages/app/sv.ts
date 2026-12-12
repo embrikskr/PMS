@@ -27,6 +27,7 @@ export const appSv: AppMessages = {
     "/app/regler": "Regler och registrering",
     "/app/kanaler": "Kanaler",
     "/app/direktebooking": "Direktbokning",
+    "/app/nettside": "Webbplats",
     "/app/automatisering": "Automatisering",
     "/app/guidebok": "Gästguide",
     "/app/integrasjoner": "Integrationer",
