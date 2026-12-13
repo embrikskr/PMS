@@ -4,14 +4,16 @@
  * (det er de som lagres og sendes til AI); `locale` gir dem på dashbordspråket for visning.
  *
  * Grunnlaget er bare det vi faktisk vet: eget belegg, hull mellom bookinger, ukedag,
- * vertens sesonger, norske helligdager og skoleferier (beregnet), tid til ankomst og
- * arrangementer verten selv har lagt inn. Ingen markedsdata eller konkurrentpriser.
+ * vertens sesonger, norske helligdager og skoleferier (beregnet), tid til ankomst,
+ * arrangementer verten selv har lagt inn og hotellbelegget i området per måned (SSB).
+ * Ingen konkurrentpriser for korttidsutleie.
  */
 import { addDaysISO, diffDays, inMonthDayRange, weekday, type ISODate } from "./dates";
 import type { Locale } from "@/i18n/config";
 import { pricingText } from "@/i18n/messages/app/pricing";
 import { DEFAULT_HOLIDAY_PCT, HOLIDAY_KIND, holidaysOn, profileFor } from "./holidays";
 import type { PricingRules } from "./settings";
+import { demandIndexOn, type AreaDemand } from "./market/area";
 
 export type EngineInput = {
   today: ISODate;
@@ -31,6 +33,8 @@ export type EngineInput = {
   defaultMinStay?: number;
   /** Arrangementer og datoer verten selv har lagt inn. Motoren kjenner ingen andre arrangementer. */
   events?: HostEvent[];
+  /** Etterspørsel i området per måned (SSB). Mangler = ingen områdejustering. */
+  area?: AreaDemand | null;
 };
 
 /** Vertens egne arrangementer (konsert, messe, lokal festival …) med prisjustering. */
@@ -133,8 +137,26 @@ export function priceNights(input: EngineInput, locale: Locale = "nb"): PricedNi
       .sort((a, b) => Math.abs(b.adjustPct) - Math.abs(a.adjustPct))[0];
     if (ev) apply(ev.adjustPct, `${ev.name} (${t.ownEvent})`);
 
+    let ownSeason = false;
     for (const s of rules.seasons) {
-      if (inMonthDayRange(date, s.from, s.to)) apply(s.adjustPct, s.name || t.season);
+      if (inMonthDayRange(date, s.from, s.to)) {
+        ownSeason = true;
+        apply(s.adjustPct, s.name || t.season);
+      }
+    }
+
+    // Områdets sesong (SSB): bare når verten ikke har lagt inn egen sesong for datoen.
+    const areaRule = rules.area ?? { enabled: true, strengthPct: 50, maxAdjustPct: 25 };
+    if (input.area && areaRule.enabled && !ownSeason) {
+      const idx = demandIndexOn(input.area.months, date);
+      if (idx != null) {
+        const raw = (idx - 1) * areaRule.strengthPct;
+        const adj = Math.round(Math.max(-areaRule.maxAdjustPct, Math.min(areaRule.maxAdjustPct, raw)));
+        if (Math.abs(adj) >= 2) {
+          const m = input.area.months[Number(date.slice(5, 7)) - 1];
+          apply(adj, t.area(input.area.regionName, m?.occupancyPct ?? null, input.area.annualOccupancyPct));
+        }
+      }
     }
 
     const lead = diffDays(date, today);

@@ -23,7 +23,7 @@ describe("forespørselen til prismotoren", () => {
       bookings: [b({}), b({ id: "y", createdAt: addDays(today, -40) }), b({ id: "z", kind: "block" })],
     });
     expect(Object.keys(body).sort()).toEqual(
-      ["basePrice", "bookedNights", "bookingPace", "city", "currency", "currentPrices", "days", "defaultMinStay", "events", "minPrice", "propertyName", "propertyType", "rules", "useAi"].sort(),
+      ["basePrice", "bookedNights", "bookingPace", "city", "country", "currency", "currentPrices", "days", "defaultMinStay", "events", "maxPrice", "minPrice", "propertyName", "propertyType", "rules", "useAi", "withEvents"].sort(),
     );
     expect(JSON.stringify(body).toLowerCase()).not.toMatch(/comps|konkurrent|marked/);
     expect(body.events.map((e) => e.name)).toEqual(["Skirenn", "Alle"]);

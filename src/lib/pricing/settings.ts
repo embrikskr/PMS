@@ -53,6 +53,15 @@ export const PricingRules = z.object({
   maxChangePct: pct(5, 100).default(30),
   /** AI kan justere regelprisen med maks så mange prosent. */
   aiMaxAdjustPct: pct(0, 50).default(20),
+  /**
+   * Etterspørsel i området (SSB-hotellbelegg per måned i reiselivsregionen). strengthPct = hvor mye
+   * av forskjellen mot årssnittet som slår inn på prisen, maxAdjustPct = tak. Vertens egne sesonger vinner.
+   */
+  area: z
+    .object({ enabled: z.boolean(), strengthPct: pct(0, 100), maxAdjustPct: pct(0, 60) })
+    .default({ enabled: true, strengthPct: 50, maxAdjustPct: 25 }),
+  /** SSB-region valgt av verten (f.eks. "34105" Trysil). Tom = finnes ut fra stedet. */
+  areaRegion: z.string().regex(/^\d{5}$/).optional(),
 });
 export type PricingRules = z.infer<typeof PricingRules>;
 
@@ -68,6 +77,15 @@ export const PricingSettingsInput = z.object({
   rules: PricingRules.default(PricingRules.parse({})),
 });
 export type PricingSettings = z.infer<typeof PricingSettingsInput>;
+
+/** Prisregler per eiendom slik dashbordet lagrer dem (org.settings.pricing_rules[eiendoms-id]). */
+export const PropertyPricingRules = z.object({
+  minPrice: z.number().positive().max(1_000_000).nullable().optional(),
+  maxPrice: z.number().positive().max(1_000_000).nullable().optional(),
+  useAi: z.boolean().optional(),
+  rules: PricingRules,
+});
+export type PropertyPricingRules = z.infer<typeof PropertyPricingRules>;
 
 export function parseRules(raw: unknown): PricingRules {
   const parsed = PricingRules.safeParse(raw ?? {});

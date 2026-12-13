@@ -193,7 +193,7 @@ describe("vertens egne arrangementer", () => {
 });
 
 describe("det som sendes til AI-en", () => {
-  it("inneholder bare egne data og faste datoer, ingen markedstall", () => {
+  it("inneholder bare egne data, faste datoer og hentede områdedata, ingen konkurrenttall", () => {
     const nights = priceNights({
       today: "2026-12-23",
       days: 4,
@@ -210,12 +210,16 @@ describe("det som sendes til AI-en", () => {
     expect(table).toContain("Romjulskonsert (eget arrangement)");
     for (const word of ["konkurrent", "marked", "comps", "snitt"]) expect(table.toLowerCase()).not.toContain(word);
 
-    // Oppdraget ber aldri AI-en finne arrangementer selv, og sier fra at markedsdata ikke finnes.
-    expect(AI_PRICING_TASK).toContain("Du har ikke markedsdata, konkurrentpriser eller noen arrangementskalender");
-    expect(AI_PRICING_TASK).not.toMatch(/festivaler|messer|idrettsarrangementer/);
+    // Oppdraget sier fra at konkurrentpriser ikke finnes, og at arrangementer bare kommer fra listen.
+    expect(AI_PRICING_TASK).toContain("Du har ikke priser eller belegg for andre korttidsutleiere");
+    expect(AI_PRICING_TASK).toContain("arrangementer som ikke står i dataene");
 
     const ctx: AiPricingContext = { propertyName: "Hytta", currency: "NOK", occupancyPct: 40, bookingPace: { last30: 2, previous30: 1 }, hostEvents: [] };
-    expect(Object.keys(ctx).some((k) => /comp|market|competitor|event(?!s)/i.test(k) && k !== "hostEvents")).toBe(false);
+    expect(Object.keys(ctx).some((k) => /comp|market|competitor/i.test(k))).toBe(false);
+
+    // Arrangementer fra Ticketmaster står på riktig natt.
+    const withEvents = nightTable(nights, [{ date: "2026-12-26", name: "Stor konsert", venue: "Arena", city: null, url: null, segment: "Music" }]);
+    expect(withEvents).toMatch(/2026-12-26 .*arrangement: Stor konsert @ Arena/);
   });
 });
 

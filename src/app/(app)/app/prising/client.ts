@@ -8,6 +8,8 @@ import { addDays, format } from "date-fns";
 import type { Booking, Property } from "@/lib/app/types";
 import type { Locale } from "@/i18n/config";
 import { pricingText } from "@/i18n/messages/app/pricing";
+import type { AreaData } from "@/lib/pricing/market/area";
+import type { PropertyPricingRules } from "@/lib/pricing/settings";
 
 export type NightSuggestion = {
   date: string;
@@ -23,6 +25,8 @@ export type PropertySuggestions = {
   occupancyPct: number;
   summary: string | null;
   aiUsed: boolean;
+  /** SSB-belegg for området og arrangementer i nærheten. Null hvis serveren ikke fant noe. */
+  area: AreaData | null;
 };
 
 export type HostEventInput = { name: string; from: string; to: string; adjustPct: number; propertyId?: string | null };
@@ -53,13 +57,17 @@ export type PreviewInput = {
   events: HostEventInput[];
   bookings: Booking[];
   useAi?: boolean;
+  /** Prisregler verten har lagret for eiendommen (org.settings.pricing_rules). */
+  saved?: PropertyPricingRules | null;
+  /** false = hopp over arrangementer (Ticketmaster). */
+  withEvents?: boolean;
   signal?: AbortSignal;
   /** Dashbordspråket: begrunnelsene i svaret kommer på dette språket. Sendes i adressen, ikke i dataene. */
   locale?: Locale;
 };
 
 /** Forespørselen til prismotoren. Egen funksjon så innholdet kan testes. */
-export function buildPreviewBody({ property: p, today, days, nightlyRate, isBooked, events, bookings, useAi }: Omit<PreviewInput, "signal" | "locale">) {
+export function buildPreviewBody({ property: p, today, days, nightlyRate, isBooked, events, bookings, useAi, saved, withEvents }: Omit<PreviewInput, "signal" | "locale">) {
   const currentPrices: Record<string, number> = {};
   const bookedNights: string[] = [];
   for (let i = 0; i < days; i++) {
@@ -69,21 +77,29 @@ export function buildPreviewBody({ property: p, today, days, nightlyRate, isBook
     if (isBooked(p.id, day)) bookedNights.push(key);
   }
   return {
-    basePrice: p.baseRate,
-    minPrice: p.minRate || null,
+    basePrice: saved?.rules.basePrice ?? p.baseRate,
+    minPrice: saved ? (saved.minPrice ?? null) : p.minRate || null,
+    maxPrice: saved?.maxPrice ?? null,
     propertyType: CABIN_TYPES.has(p.type) ? "cabin" : "apartment",
     propertyName: p.name,
     city: p.city,
+    country: p.country,
+    withEvents: withEvents ?? true,
     currency: p.currency ?? "NOK",
     days,
     currentPrices,
     bookedNights,
     defaultMinStay: p.minNights,
     useAi: !!useAi,
-    rules: p.weekendRate && p.baseRate ? { weekendUpliftPct: Math.round((p.weekendRate / p.baseRate - 1) * 100) } : undefined,
+    rules: saved?.rules ?? defaultRulesFor(p),
     events: events.filter((e) => !e.propertyId || e.propertyId === p.id).map(({ name, from, to, adjustPct }) => ({ name, from, to, adjustPct })),
     bookingPace: bookingPace(bookings, p.id, today),
   };
+}
+
+/** Standardreglene for en eiendom før verten har lagret egne: helgetillegget følger helgeprisen. */
+export function defaultRulesFor(p: Property) {
+  return p.weekendRate && p.baseRate ? { weekendUpliftPct: Math.round((p.weekendRate / p.baseRate - 1) * 100) } : undefined;
 }
 
 export async function fetchPreview(input: PreviewInput): Promise<PropertySuggestions> {
@@ -96,17 +112,18 @@ export async function fetchPreview(input: PreviewInput): Promise<PropertySuggest
     body: JSON.stringify(buildPreviewBody(input)),
   });
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `HTTP ${res.status}`);
-  const data = (await res.json()) as { suggestions: NightSuggestion[]; occupancyPct: number; summary: string | null; aiUsed: boolean };
+  const data = (await res.json()) as { suggestions: NightSuggestion[]; occupancyPct: number; summary: string | null; aiUsed: boolean; area?: AreaData | null };
   return {
     byDate: Object.fromEntries(data.suggestions.map((s) => [s.date, s])),
     occupancyPct: data.occupancyPct,
     summary: data.summary,
     aiUsed: data.aiUsed,
+    area: data.area ?? null,
   };
 }
 
 /** Regelbaserte forslag for alle eiendommer. Tomt mens det laster; error hvis prismotoren ikke svarer. */
-export function usePricingSuggestions(input: Omit<PreviewInput, "property" | "signal" | "useAi"> & { properties: Property[] }) {
+export function usePricingSuggestions(input: Omit<PreviewInput, "property" | "signal" | "useAi" | "saved"> & { properties: Property[]; savedRules: Record<string, PropertyPricingRules>; refresh?: number }) {
   const [data, setData] = useState<Record<string, PropertySuggestions>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -114,8 +131,9 @@ export function usePricingSuggestions(input: Omit<PreviewInput, "property" | "si
     () =>
       input.properties.map((p) => `${p.id}:${p.baseRate}:${p.minRate}:${p.weekendRate ?? ""}`).join("|") +
       `@${+input.today}:${input.days}:${input.locale ?? "nb"}#` +
-      input.events.map((e) => `${e.name}:${e.from}:${e.to}:${e.adjustPct}:${e.propertyId ?? ""}`).join("|"),
-    [input.properties, input.today, input.days, input.events, input.locale],
+      input.events.map((e) => `${e.name}:${e.from}:${e.to}:${e.adjustPct}:${e.propertyId ?? ""}`).join("|") +
+      `#${JSON.stringify(input.savedRules)}#${input.refresh ?? 0}`,
+    [input.properties, input.today, input.days, input.events, input.locale, input.savedRules, input.refresh],
   );
 
   useEffect(() => {
@@ -125,7 +143,7 @@ export function usePricingSuggestions(input: Omit<PreviewInput, "property" | "si
     Promise.allSettled(
       input.properties
         .filter((p) => p.baseRate > 0)
-        .map(async (p) => [p.id, await fetchPreview({ ...input, property: p, useAi: false, signal: ctrl.signal })] as const),
+        .map(async (p) => [p.id, await fetchPreview({ ...input, property: p, saved: input.savedRules[p.id] ?? null, useAi: false, signal: ctrl.signal })] as const),
     ).then((results) => {
       if (ctrl.signal.aborted) return;
       const ok = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
@@ -139,4 +157,16 @@ export function usePricingSuggestions(input: Omit<PreviewInput, "property" | "si
   }, [key]);
 
   return { data, loading, error, setProperty: (id: string, s: PropertySuggestions) => setData((d) => ({ ...d, [id]: s })) };
+}
+
+/** Endringer halvautomatisk bruker selv: ledige netter der forslaget er innenfor ±maxPct av dagens pris. */
+export function smallChanges(byDate: Record<string, NightSuggestion>, maxPct: number) {
+  const small: NightSuggestion[] = [];
+  const large: NightSuggestion[] = [];
+  for (const n of Object.values(byDate)) {
+    if (n.price === n.currentPrice && !n.minStay) continue;
+    const pct = n.currentPrice > 0 ? (Math.abs(n.price - n.currentPrice) / n.currentPrice) * 100 : Infinity;
+    (pct <= maxPct ? small : large).push(n);
+  }
+  return { small, large };
 }

@@ -4,6 +4,7 @@
  */
 import type { OrgPatch, PropertyInput } from "./types";
 import { ORG_COUNTRIES, ORG_CURRENCIES } from "./types";
+import { PropertyPricingRules } from "@/lib/pricing/settings";
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TYPES = ["Hytte", "Leilighet", "Rorbu", "Lodge", "Hus"];
@@ -194,6 +195,23 @@ export function cleanSettingsPatch(input: Record<string, unknown>): Record<strin
         const entries = Object.entries(v as Record<string, unknown>);
         if (entries.length > 1000 || entries.some(([id, on]) => id.length > 100 || typeof on !== "boolean")) throw new Error("Ugyldig verdi for innstillingen.");
         out[k] = Object.fromEntries(entries);
+        break;
+      }
+      case "pricing_rules": {
+        // eiendoms-id → { minPrice, maxPrice, rules } (prisregler per eiendom, se src/lib/pricing/settings.ts)
+        if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error("Ugyldig verdi for innstillingen.");
+        const entries = Object.entries(v as Record<string, unknown>);
+        if (entries.length > 1000 || entries.some(([id]) => id.length > 100)) throw new Error("Ugyldig verdi for innstillingen.");
+        out[k] = Object.fromEntries(
+          entries.map(([id, raw]) => {
+            const parsed = PropertyPricingRules.safeParse(raw);
+            if (!parsed.success) throw new Error("Ugyldige prisregler.");
+            if (parsed.data.minPrice != null && parsed.data.maxPrice != null && parsed.data.minPrice > parsed.data.maxPrice) {
+              throw new Error("Minstepris kan ikke være høyere enn makspris.");
+            }
+            return [id, parsed.data];
+          }),
+        );
         break;
       }
       case "booking_terms": {

@@ -18,7 +18,13 @@ import { useData } from "@/lib/app/store";
 import { savePricingMode } from "@/lib/app/pricing-client";
 import { updateOrgSettingsAction } from "../actions";
 import { addPricingEventAction, applyPricesAction, removePricingEventAction } from "./actions";
-import { bookingPace, fetchPreview, usePricingSuggestions } from "./client";
+import { bookingPace, fetchPreview, smallChanges, usePricingSuggestions } from "./client";
+import { pricingAreaText } from "@/i18n/messages/app/pricing-area";
+import { savePricingRulesRemote } from "@/lib/app/pricing-client";
+import type { PropertyPricingRules } from "@/lib/pricing/settings";
+import type { AreaEvent } from "@/lib/pricing/market/area";
+import { AreaCard } from "./AreaCard";
+import { RulesCard, initialRules } from "./RulesCard";
 
 type Rec = { current: number; rec: number; minStay?: number; booked: boolean; reasons: string[] };
 
@@ -30,6 +36,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
   const data = useData();
   const { locale } = useAppT();
   const t = pricingText[locale];
+  const ta = pricingAreaText[locale];
   const df = dateFmt[locale];
   const { nightlyRate, properties, today, occupancy, org, gaps, staysOn, bookings } = data;
   const savedAuto = (org.settings.pricing_autopilot ?? {}) as Record<string, boolean>;
@@ -39,9 +46,14 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
   const [selected, setSelected] = useState(properties[0]?.id ?? "");
   const [events, setEvents] = useState<PricingEvent[]>(initialEvents);
+  /** Økes etter at priser er brukt, så forslagene regnes ut på nytt fra de nye prisene. */
+  const [refresh, setRefresh] = useState(0);
+  const [savedRules, setSavedRules] = useState<Record<string, PropertyPricingRules>>(
+    () => ((org.settings.pricing_rules ?? {}) as Record<string, PropertyPricingRules>),
+  );
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(today, i)), [today]);
   const isBooked = (pid: string, day: Date) => staysOn(day).some((b) => b.propertyId === pid);
-  const engine = usePricingSuggestions({ properties, today, days: 60, nightlyRate, isBooked, events, bookings, locale });
+  const engine = usePricingSuggestions({ properties, today, days: 60, nightlyRate, isBooked, events, bookings, locale, savedRules, refresh });
   const server = engine.data;
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNote, setAiNote] = useState<string | null>(null);
@@ -71,7 +83,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
     setAiBusy(true);
     setAiNote(null);
     try {
-      const res = await fetchPreview({ property: p, today, days: 60, nightlyRate, isBooked, events, bookings, useAi: true, locale });
+      const res = await fetchPreview({ property: p, today, days: 60, nightlyRate, isBooked, events, bookings, useAi: true, locale, saved: savedRules[p.id] ?? null });
       engine.setProperty(p.id, res);
       if (!res.aiUsed) setAiNote(t.aiNotSetUp);
       else if (!Object.values(res.byDate).some((n) => n.reasons.some((r) => r.startsWith("AI:")))) setAiNote(t.aiNoChanges);
@@ -93,13 +105,50 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
           setNotice({ text: t.notSaved(r.error), error: true });
           return;
         }
-        // Halvautomatisk kjøres av den daglige prisjobben på serveren. Finnes ikke i demomodus.
+        // Halvautomatisk kjøres av den daglige prisjobben på serveren (pricing_settings.mode = auto).
         void savePricingMode(id, on).catch(() => {});
+        // Slått på: bruk de små endringene med en gang, akkurat som prisjobben gjør hver natt.
+        if (on) void applySmall(id);
       })
       .catch(() => {
         setAutoState((cur) => ({ ...cur, [id]: !on }));
         setNotice({ text: t.noServer, error: true });
       });
+  }
+
+  /** Halvautomatisk: bruker forslag innenfor ±10 % (60 dager frem). Større endringer venter på verten. */
+  async function applySmall(id: string, includeLarge = false) {
+    const s = server[id];
+    if (!s) return;
+    const { small, large } = smallChanges(s.byDate, SEMI_AUTO_MAX_CHANGE_PCT);
+    const use = includeLarge ? [...small, ...large] : small;
+    if (use.length) {
+      const res = await applyPricesAction(use.map((n) => ({ propertyId: id, date: n.date, price: n.price, minStay: n.minStay })));
+      if (!res.ok) return setNotice({ text: t.noPricesChanged(res.error), error: true });
+      setRefresh((x) => x + 1);
+    }
+    setNotice({ text: includeLarge ? t.nightsUpdated(use.length) : ta.semi.on(small.length, large.length) });
+  }
+
+  async function saveRules(id: string, next: PropertyPricingRules): Promise<string | null> {
+    const all = { ...savedRules, [id]: next };
+    const r = await updateOrgSettingsAction({ pricing_rules: all }).catch(() => null);
+    if (!r) return t.noServer;
+    if (!r.ok) return r.error;
+    setSavedRules(all);
+    // Samme regler i pricing_settings, som den daglige prisjobben leser. Finnes ikke i demomodus.
+    void savePricingRulesRemote(id, next).catch(() => {});
+    return null;
+  }
+
+  async function addAreaEvent(e: AreaEvent): Promise<boolean> {
+    const res = await addPricingEventAction({ name: e.name.slice(0, 80), from: e.date, to: e.date, adjustPct: 15, propertyId: p.id });
+    if (!res.ok) {
+      setNotice({ text: res.error, error: true });
+      return false;
+    }
+    setEvents((list) => [...list, res.data].sort((a, b) => a.from.localeCompare(b.from)));
+    return true;
   }
 
   /** Skriver anbefalte priser for de neste 14 nettene til kalenderen (samme felt som kalenderen og bookingsiden leser). */
@@ -123,6 +172,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
     setBusy(null);
     if (!res.ok) return setNotice({ text: t.noPricesChanged(res.error), error: true });
     setApplied((s) => ({ ...s, ...Object.fromEntries(ids.map((id) => [id, true])) }));
+    setRefresh((x) => x + 1);
     setNotice({ text: t.nightsUpdated(res.data.nights) });
   }
 
@@ -138,6 +188,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
     .slice(0, 8);
   const periods = knownPeriods(iso(today), 180, locale);
   const sel = server[p.id];
+  const semiCounts = sel ? smallChanges(sel.byDate, SEMI_AUTO_MAX_CHANGE_PCT) : null;
 
   return (
     <div>
@@ -149,6 +200,8 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
 
       {notice && <div role="status" className={clsx("mb-4 rounded-xl px-4 py-3 text-sm ring-1", notice.error ? "bg-rose-50 text-rose-700 ring-rose-100" : "bg-fjord-50 text-fjord-900 ring-fjord-100")}>{notice.text}</div>}
       {engine.error && <div className="mb-4 rounded-xl bg-sol-50 px-4 py-3 text-sm text-sol-600 ring-1 ring-sol-200">{t.engineError(engine.error)}</div>}
+
+      <p className="mb-4 rounded-xl bg-sand-50 px-4 py-3 text-xs leading-relaxed text-muted ring-1 ring-sand-200">{ta.channelsNote}</p>
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="p-4"><p className="text-xs text-muted">{t.kpiOccupancy}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{pctFmt(occupancy(today, 30))}</p></Card>
@@ -238,6 +291,8 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
             </div>
           </Card>
 
+          <RulesCard key={p.id} property={p} saved={savedRules[p.id] ?? initialRules(p, null)} onSave={(next) => saveRules(p.id, next)} />
+
           <EventsCard
             events={events}
             properties={properties.map((x) => ({ id: x.id, name: x.nickname || x.name }))}
@@ -252,7 +307,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
           <Card className="p-5">
             <p className="text-sm font-semibold text-ink">{t.whyTitle}</p>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              {t.whyText}
+              {ta.why}
             </p>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-xl bg-sand-50 p-3"><dt className="text-muted">{t.kpiOccupancy}</dt><dd className="mt-0.5 text-sm font-semibold tabular-nums">{pctFmt(sel ? sel.occupancyPct : occupancy(today, 30, p.id))}</dd></div>
@@ -284,6 +339,19 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
               {aiBusy ? t.reviewing : t.reviewWithAi}
             </Button>
           </Card>
+
+          <Card className="p-5">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-ink">{ta.semi.title}: {p.nickname}</p>
+              <AiLevel size="sm" semi={!!auto[p.id]} onChange={(v) => setAuto(p.id, v)} label={t.aiLevelFor(p.nickname)} hints={{ draft: t.hintDraft, semi: t.hintSemi(SEMI_AUTO_MAX_CHANGE_PCT) }} />
+            </div>
+            <p className="mt-2 text-sm text-muted">{auto[p.id] ? (semiCounts ? ta.semi.statusOn(semiCounts.small.length, semiCounts.large.length) : t.computing) : ta.semi.statusOff}</p>
+            {auto[p.id] && semiCounts && semiCounts.large.length > 0 && (
+              <Button size="sm" className="mt-3" onClick={() => applySmall(p.id, true)}>{ta.semi.applyLarge}</Button>
+            )}
+          </Card>
+
+          <AreaCard area={sel?.area} city={p.city} country={p.country} rules={(savedRules[p.id] ?? initialRules(p, null)).rules} today={today} loading={engine.loading} onAddEvent={addAreaEvent} />
 
           <Card>
             <CardHeader title={t.periodsTitle} subtitle={t.periodsSub} icon={<CalendarDays className="h-4 w-4 text-fjord-500" />} />

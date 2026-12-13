@@ -105,6 +105,7 @@ const nb = {
     limitedChange: (pct: number) => `Begrenset til ±${pct} % fra nåpris`,
     minPrice: "Begrenset av minstepris",
     maxPrice: "Begrenset av makspris",
+    area: (region: string, occ: number | null, avg: number) => (occ == null ? `Området ${region} (SSB)` : `Området ${region}: hotellbelegg ${occ} % mot snitt ${avg} %`),
     base: "Grunnpris",
     publicHolidays: {
       newYearsDay: "1. nyttårsdag",
@@ -232,6 +233,7 @@ const sv: PricingText = {
     limitedChange: (pct) => `Begränsat till ±${pct} % från nuvarande pris`,
     minPrice: "Begränsat av lägsta pris",
     maxPrice: "Begränsat av högsta pris",
+    area: (region: string, occ: number | null, avg: number) => (occ == null ? `Området ${region} (SSB)` : `Området ${region}: hotellbeläggning ${occ} % mot snitt ${avg} %`),
     base: "Grundpris",
     publicHolidays: {
       newYearsDay: "Nyårsdagen",
@@ -357,6 +359,7 @@ const da: PricingText = {
     limitedChange: (pct) => `Begrænset til ±${pct} % fra nuværende pris`,
     minPrice: "Begrænset af mindstepris",
     maxPrice: "Begrænset af makspris",
+    area: (region: string, occ: number | null, avg: number) => (occ == null ? `Området ${region} (SSB)` : `Området ${region}: hotelbelægning ${occ} % mod snit ${avg} %`),
     base: "Grundpris",
     publicHolidays: {
       newYearsDay: "Nytårsdag",
@@ -482,6 +485,7 @@ const fi: PricingText = {
     limitedChange: (pct) => `Rajattu ±${pct} %:iin nykyisestä hinnasta`,
     minPrice: "Vähimmäishinta rajoittaa",
     maxPrice: "Enimmäishinta rajoittaa",
+    area: (region: string, occ: number | null, avg: number) => (occ == null ? `Alue ${region} (SSB)` : `Alue ${region}: hotellien käyttöaste ${occ} % (keskiarvo ${avg} %)`),
     base: "Perushinta",
     publicHolidays: {
       newYearsDay: "Uudenvuodenpäivä",
@@ -607,6 +611,7 @@ const en: PricingText = {
     limitedChange: (pct) => `Limited to ±${pct}% from the current price`,
     minPrice: "Limited by minimum price",
     maxPrice: "Limited by maximum price",
+    area: (region: string, occ: number | null, avg: number) => (occ == null ? `Area ${region} (SSB)` : `Area ${region}: hotel occupancy ${occ}% vs. ${avg}% average`),
     base: "Base price",
     publicHolidays: {
       newYearsDay: "New Year's Day",

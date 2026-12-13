@@ -1,10 +1,12 @@
 /**
  * Det prismotoren sender til AI-en. Ren modul (ingen nettverk) så innholdet kan testes:
- * bare egne data og faste datoer, aldri markedstall eller arrangementer vi ikke kjenner.
+ * egne data, faste datoer, SSB-hotellbelegg for området og arrangementer fra Ticketmaster.
+ * Aldri tall eller arrangementer vi ikke har hentet.
  */
 import { weekday } from "./dates";
 import type { HostEvent, PricedNight } from "./engine";
 import { publicHolidayOn, schoolHolidayOn } from "./holidays";
+import type { AreaEvent, MonthProfile } from "./market/area";
 
 const WEEKDAYS = ["søn", "man", "tir", "ons", "tor", "fre", "lør"];
 
@@ -26,20 +28,36 @@ export type AiPricingContext = {
   bookingPace?: { last30: number; previous30: number } | null;
   /** Arrangementer verten selv har lagt inn. Eneste kilde til arrangementer. */
   hostEvents?: HostEvent[];
+  /** Hotellbelegg og pris per rom i reiselivsregionen per måned (SSB tabell 14176). */
+  area?: {
+    region: string;
+    annualOccupancyPct: number | null;
+    months: Pick<MonthProfile, "month" | "occupancyPct" | "pricePerRoom">[];
+    trend: { occupancyPts: number | null; pricePct: number | null; periods: string } | null;
+  } | null;
 };
 
 /** Det AI-en får vite om hver natt. Alt er beregnet fra egne data og faste datoer. */
-export function nightTable(nights: PricedNight[]): string {
+export function nightTable(nights: PricedNight[], areaEvents: AreaEvent[] = []): string {
+  const byDate = new Map<string, string[]>();
+  for (const e of areaEvents) {
+    if (!byDate.has(e.date)) byDate.set(e.date, []);
+    byDate.get(e.date)!.push(`${e.name}${e.venue ? ` @ ${e.venue}` : ""}`);
+  }
   return nights
     .map((n) => {
-      const marks = [publicHolidayOn(n.date), schoolHolidayOn(n.date)].filter(Boolean).join(", ");
+      const ev = byDate.get(n.date);
+      const marks = [publicHolidayOn(n.date), schoolHolidayOn(n.date), ev ? `arrangement: ${ev.slice(0, 3).join(" | ")}${ev.length > 3 ? ` (+${ev.length - 3})` : ""}` : null]
+        .filter(Boolean)
+        .join(", ");
       return `${n.date} ${WEEKDAYS[weekday(n.date)]} regel=${n.price} nå=${n.currentPrice}${marks ? ` [${marks}]` : ""} (${n.reasons.join("; ")})`;
     })
     .join("\n");
 }
 
 export const AI_PRICING_TASK = `Oppgave: du er revenue manager for nordisk korttidsutleie. En regelmotor har satt nattpriser for ledige netter. Se over listen og juster bare datoer der dataene du har fått gir en konkret grunn.
-Du har bare dette grunnlaget: enhetens eget belegg og bookingtakt, hull mellom bookinger, ukedag, sesong, norske helligdager og skoleferier (merket i listen) og arrangementer verten selv har lagt inn (hostEvents).
-Du har ikke markedsdata, konkurrentpriser eller noen arrangementskalender. Ikke anta, gjett eller nevn arrangementer, konkurrenter, markedssnitt eller etterspørsel utenfor dataene. Oppgi ingen tall som ikke står i dataene.
+Du har bare dette grunnlaget: enhetens eget belegg og bookingtakt, hull mellom bookinger, ukedag, sesong, norske helligdager og skoleferier (merket i listen), arrangementer verten selv har lagt inn (hostEvents), hotellbelegg og pris per rom per måned i reiselivsregionen fra SSB (area, regelprisen har allerede tatt hensyn til månedsbelegget) og arrangementer i nærheten fra Ticketmaster (merket «arrangement:» i listen).
+Bruk arrangementene til å heve prisen på datoer med store arrangementer (stadion, arena, store konserter, festivaler, store idrettsarrangementer). Små arrangementer på små scener gir ingen grunn til å endre prisen. I storbyer er det arrangementer nesten hver kveld: der skal bare de største telle.
+Du har ikke priser eller belegg for andre korttidsutleiere. Ikke anta, gjett eller nevn konkurrentpriser, markedssnitt for korttidsutleie eller arrangementer som ikke står i dataene. Oppgi ingen tall som ikke står i dataene.
 Ikke juster bare for å justere. Tom liste er riktig svar når regelprisene ser fornuftige ut.`;
 

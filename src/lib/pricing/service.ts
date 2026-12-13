@@ -7,6 +7,8 @@ import { aiAdjustPrices } from "./ai";
 import { addDaysISO, toISO, type ISODate } from "./dates";
 import { occupancy, priceNights, type PricedNight } from "./engine";
 import { eventsFor, supabaseEventStore } from "./events";
+import { aiArea, areaDemandFrom } from "./market/area";
+import { getAreaData, type AreaData } from "./market";
 import { DEFAULT_SETTINGS, PricingSettingsInput, isSmallChange, parseRules, type PricingSettings } from "./settings";
 
 /** Supabase-klient uten tabelltyper: nye tabeller (pricing_settings m.fl.) er ikke i de genererte typene ennå. */
@@ -36,6 +38,8 @@ type UnitContext = {
     max_guests: number | null;
     bedrooms: number | null;
     amenities: string[] | null;
+    latitude: number | null;
+    longitude: number | null;
   };
   ratePlan: { id: string; base_price: number | null; min_stay: number | null } | null;
 };
@@ -70,7 +74,7 @@ async function loadUnit(db: Db, orgId: string, unitId: string): Promise<UnitCont
   const [property, ratePlan] = await Promise.all([
     db
       .from("properties")
-      .select("id, name, type, city, region, country, currency, base_price, min_nights, max_guests, bedrooms, amenities")
+      .select("id, name, type, city, region, country, currency, base_price, min_nights, max_guests, bedrooms, amenities, latitude, longitude")
       .eq("organization_id", orgId)
       .eq("id", unit.property_id)
       .maybeSingle(),
@@ -140,6 +144,8 @@ export type PricingRun = {
   aiUsed: boolean;
   /** Hvorfor AI ikke ble brukt selv om det var ønsket (f.eks. månedskvoten er brukt opp). */
   aiNote?: string | null;
+  /** Områdedata som ble brukt (SSB-belegg og arrangementer i nærheten). */
+  area?: AreaData | null;
   suggestions: (PricedNight & { changed: boolean })[];
 };
 
@@ -213,6 +219,22 @@ export async function runPricing(
     for (let d = b.check_in as ISODate; d < b.check_out; d = addDaysISO(d, 1)) booked.add(d);
   }
 
+  // Områdedata: SSB-belegg for regionen og arrangementer i nærheten. Feiler det, prises det uten.
+  const area = await getAreaData(
+    {
+      city: ctx.property.city,
+      country: ctx.property.country,
+      regionOverride: settings.rules.areaRegion,
+      lat: ctx.property.latitude == null ? null : Number(ctx.property.latitude),
+      lng: ctx.property.longitude == null ? null : Number(ctx.property.longitude),
+    },
+    { from: today, to: addDaysISO(today, Math.min(days, 120)) },
+    { signal: opts.signal },
+  ).catch((err) => {
+    console.warn("[pricing] områdedata feilet", (err as Error).message);
+    return null;
+  });
+
   const basePrice = Number(
     settings.rules.basePrice ?? ctx.ratePlan?.base_price ?? ctx.property.base_price ?? 0,
   );
@@ -231,6 +253,7 @@ export async function runPricing(
     closedNights: closed,
     defaultMinStay: ctx.ratePlan?.min_stay ?? ctx.property.min_nights,
     events: hostEvents,
+    area: areaDemandFrom(area),
   });
 
   const occPct = Math.round(occupancy(booked, today, settings.rules.occupancy.windowDays) * 100);
@@ -257,12 +280,14 @@ export async function runPricing(
           maxPrice: settings.maxPrice,
           bookingPace,
           hostEvents,
+          area: aiArea(area),
         },
         {
           caller: opts.caller,
           maxAdjustPct: settings.rules.aiMaxAdjustPct,
           roundTo: settings.rules.roundTo,
           signal: opts.signal,
+          areaEvents: area?.events.items,
         },
       );
       nights = res.nights;
@@ -306,7 +331,7 @@ export async function runPricing(
     .from("pricing_settings")
     .upsert({ unit_id: opts.unitId, organization_id: opts.orgId, last_run_at: new Date().toISOString() }, { onConflict: "unit_id", ignoreDuplicates: false });
 
-  return { unitId: opts.unitId, currency: ctx.property.currency, occupancyPct: occPct, summary, aiUsed, aiNote, suggestions };
+  return { unitId: opts.unitId, currency: ctx.property.currency, occupancyPct: occPct, summary, aiUsed, aiNote, area, suggestions };
 }
 
 export async function listSuggestions(db: Db, orgId: string, unitId: string) {
@@ -434,3 +459,4 @@ export async function runAutoPricing(admin: Db, now = new Date()) {
   }
   return results;
 }
+
