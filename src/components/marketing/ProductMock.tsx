@@ -210,7 +210,7 @@ export function ProductMock({ className, withGuide }: { className?: string; with
         onClick={() => setSel(s)}
         className={clsx(
           "relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors",
-          sel === s ? "bg-fjord-100 text-fjord-800" : "text-ink/45 hover:bg-sand-100 hover:text-ink",
+          sel === s ? "bg-white text-fjord-800 shadow-sm ring-1 ring-fjord-900/[0.06]" : "text-ink/50 hover:bg-white/70 hover:text-ink",
         )}
       >
         <Icon className="h-[18px] w-[18px]" aria-hidden />
@@ -222,7 +222,7 @@ export function ProductMock({ className, withGuide }: { className?: string; with
   const app = (
     // Myk bunn: forhåndsvisningen toner ut i stedet for å ende i en hard kant.
     <div className="[mask-image:linear-gradient(to_bottom,black_80%,transparent)]">
-      <div className="flex min-w-0 flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl shadow-fjord-950/10 ring-1 ring-fjord-900/[0.07]">
+      <div className="flex min-w-0 flex-col overflow-hidden rounded-t-2xl bg-tint shadow-xl shadow-fjord-950/10 ring-1 ring-fjord-900/[0.07]">
         {/* faner på mobil */}
         <div className="flex gap-1 overflow-x-auto border-b border-fjord-900/5 bg-white p-2 sm:hidden" role="tablist">
           {all.map((s) => (
@@ -240,7 +240,7 @@ export function ProductMock({ className, withGuide }: { className?: string; with
         </div>
         <div className="flex h-[440px] sm:h-[560px]">
           {/* smal ikonmeny */}
-          <aside className="hidden w-[68px] shrink-0 flex-col items-center gap-1.5 bg-sand-50 py-5 sm:flex">
+          <aside className="hidden w-[68px] shrink-0 flex-col items-center gap-1.5 border-r border-fjord-900/[0.06] py-5 sm:flex">
             <LogoMark className="mb-4 h-8 w-8" />
             <div role="tablist" aria-orientation="vertical" className="flex flex-col gap-1.5">
               {shown.map(item)}
@@ -470,7 +470,7 @@ function CalendarView({ guest }: { guest: (g: string) => string }) {
           <ChevronRight className="h-4 w-4 text-ink/40" aria-hidden />
         </p>
       </div>
-      <div className="mt-5">
+      <div className="mt-4 rounded-xl bg-white px-2 pt-3 ring-1 ring-fjord-900/[0.08] sm:px-4">
         <div className={clsx("grid text-[9px] text-muted sm:text-[11px]", calCols)}>
           <div />
           {m.days.map((d, di) => {
@@ -599,7 +599,7 @@ function InboxView({ guest }: { guest: (g: string) => string }) {
             onClick={() => setActive(i)}
             className={clsx(
               "flex w-full items-center gap-2.5 border-t border-fjord-900/[0.06] px-2 py-2 text-left transition-colors",
-              active === i ? "bg-tint" : "hover:bg-sand-50",
+              active === i ? "bg-white" : "hover:bg-white/60",
             )}
           >
             <span className="relative hidden sm:block">
