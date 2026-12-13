@@ -165,7 +165,7 @@ export function Stat({
     <Card className="p-4">
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-muted">{label}</span>
-        {icon && <span className="text-fjord-400">{icon}</span>}
+        {icon && <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-fjord-100 text-fjord-700">{icon}</span>}
       </div>
       <div className="mt-2 text-2xl font-semibold tracking-tight text-ink tabular-nums">{value}</div>
       <div className="mt-1 flex items-center gap-1.5 text-xs">

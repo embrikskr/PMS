@@ -350,7 +350,7 @@ function Hero({ onCustomize }: { onCustomize: () => void }) {
   const briefError = brief.result?.source === "unavailable" && brief.result.code !== "ai_not_configured" ? brief.result.error : null;
 
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-fjord-50 text-ink ring-1 ring-fjord-900/10">
+    <div className="relative overflow-hidden rounded-3xl bg-fjord-100 text-ink ring-1 ring-fjord-900/10">
       <button
         onClick={onCustomize}
         className="absolute right-4 top-4 z-10 flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-ink/80 ring-1 ring-fjord-900/10 hover:bg-sand-50 cursor-pointer"
@@ -396,12 +396,12 @@ function Hero({ onCustomize }: { onCustomize: () => void }) {
         </div>
         <div className="grid grid-cols-3 gap-3 self-end">
           {[
-            { label: o.checkInsToday, value: arrivals.length, icon: <LogIn className="h-4 w-4" /> },
-            { label: o.checkOutsToday, value: departures.length, icon: <LogOut className="h-4 w-4" /> },
-            { label: o.inHouseToday, value: inHouse.length, icon: <BedDouble className="h-4 w-4" /> },
+            { label: o.checkInsToday, value: arrivals.length, icon: <LogIn className="h-4 w-4" />, tint: "bg-emerald-100 text-emerald-700" },
+            { label: o.checkOutsToday, value: departures.length, icon: <LogOut className="h-4 w-4" />, tint: "bg-sol-100 text-sol-600" },
+            { label: o.inHouseToday, value: inHouse.length, icon: <BedDouble className="h-4 w-4" />, tint: "bg-fjord-100 text-fjord-700" },
           ].map((x) => (
             <div key={x.label} className="rounded-2xl bg-white p-4 ring-1 ring-fjord-900/10">
-              <div className="text-fjord-600">{x.icon}</div>
+              <div className={clsx("flex h-8 w-8 items-center justify-center rounded-lg", x.tint)}>{x.icon}</div>
               <div className="mt-2 text-3xl font-semibold tabular-nums text-fjord-900">{x.value}</div>
               <div className="text-xs text-muted">{x.label}</div>
             </div>

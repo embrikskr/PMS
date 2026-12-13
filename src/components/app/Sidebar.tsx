@@ -22,7 +22,7 @@ function Item({ item, badge, onNavigate }: { item: NavItem; badge?: number; onNa
       onClick={onNavigate}
       className={clsx(
         "group flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition",
-        active ? "bg-fjord-50 text-fjord-900" : "text-ink/70 hover:bg-sand-100 hover:text-ink",
+        active ? "bg-fjord-100 text-fjord-900" : "text-ink/70 hover:bg-sand-100 hover:text-ink",
       )}
     >
       <Icon className={clsx("h-4 w-4 shrink-0", active ? "text-fjord-700" : "text-ink/40 group-hover:text-ink/70")} />
@@ -60,7 +60,7 @@ export function Sidebar({ open, onClose, allowedHrefs, homeHref = "/app" }: { op
           </button>
         </div>
 
-        <div className="mx-3 mb-3 flex items-center gap-2.5 rounded-xl bg-sand-50 px-3 py-2 text-left ring-1 ring-fjord-900/10">
+        <div className="mx-3 mb-3 flex items-center gap-2.5 rounded-xl bg-sol-50 px-3 py-2 text-left ring-1 ring-sol-200">
           <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sol-400 text-xs font-bold text-fjord-950">{initials(org.name)}</span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-semibold">{org.name}</span>

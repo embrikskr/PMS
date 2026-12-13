@@ -39,7 +39,7 @@ export function Button({ href, children, variant = "primary", size = "md", class
 
 export function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <p className={clsx("text-sm font-semibold text-fjord-500", className)}>{children}</p>
+    <p className={clsx("text-sm font-semibold text-sol-600", className)}>{children}</p>
   );
 }
 

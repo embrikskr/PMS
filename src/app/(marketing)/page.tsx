@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { LocalLink } from "@/components/marketing/LocalLink";
 import { ArrowRight, Check } from "lucide-react";
 import { Button, Container, Eyebrow, Photo, SectionHeading } from "@/components/marketing/ui";
@@ -17,6 +18,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const { locale, t } = await getI18n();
   return pageMetadata({ path: "/", locale, title: getMarketingText(locale).meta.siteTitle, description: t.home.lead, absoluteTitle: true });
 }
+
+// Fargede ikonfliser i funksjonslisten.
+const iconTints = ["bg-fjord-100 text-fjord-700", "bg-sol-100 text-sol-600", "bg-emerald-100 text-emerald-700", "bg-rose-100 text-rose-600", "bg-sky-100 text-sky-700", "bg-amber-100 text-amber-700"];
 
 // Bilder å velge mellom i toppen. Test med /?bilde=2 eller /?bilde=3.
 const heroPhotos = ["heroKitchen", "heroLiving", "heroPlant"] as const;
@@ -43,7 +47,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         />
         <Container className="pt-12 pb-32 sm:pt-16 sm:pb-36">
           <div className="max-w-3xl">
-            <p className="text-sm font-semibold text-fjord-700">{h.eyebrow}</p>
+            <p className="text-sm font-semibold text-sol-600">{h.eyebrow}</p>
             <h1 className="mt-5 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-balance break-words hyphens-auto text-fjord-950 sm:text-6xl">
               {h.title}
             </h1>
@@ -95,7 +99,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             />
             <dl className="mt-10 grid gap-x-8 sm:grid-cols-2">
               {h.why.map(({ t: title, d }) => (
-                <div key={title} className="border-t border-fjord-800/10 py-5">
+                <div key={title} className="border-t-2 border-sol-300 py-5">
                   <dt className="font-semibold text-fjord-900">{title}</dt>
                   <dd className="mt-1 text-sm leading-relaxed text-muted">{d}</dd>
                 </div>
@@ -117,10 +121,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             </div>
           </div>
           <ul className="divide-y divide-fjord-800/10 border-y border-fjord-800/10">
-            {core.map((f) => (
+            {core.map((f, i) => (
               <li key={f.slug}>
                 <LocalLink href={`/funksjoner/${f.slug}`} className="group grid grid-cols-[auto_1fr_auto] items-start gap-5 py-7">
-                  <FeatureIcon name={f.icon} className="mt-1.5 h-5 w-5 text-fjord-500" />
+                  <span className={clsx("mt-0.5 flex h-11 w-11 items-center justify-center rounded-xl", iconTints[i % iconTints.length])}>
+                    <FeatureIcon name={f.icon} className="h-5 w-5" />
+                  </span>
                   <div>
                     <h3 className="font-display text-2xl font-semibold text-fjord-900">{t.features[f.slug]?.name ?? f.name}</h3>
                     <p className="mt-1.5 max-w-xl leading-relaxed text-muted">{t.features[f.slug]?.summary ?? f.summary}</p>
@@ -134,7 +140,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       </section>
 
       {/* LOS AI */}
-      <section className="relative overflow-hidden bg-fjord-50 py-24 text-ink sm:py-32">
+      <section className="relative overflow-hidden bg-fjord-100 py-24 text-ink sm:py-32">
         <Container className="relative grid items-center gap-14 lg:grid-cols-2">
           <div>
             <Eyebrow className="text-fjord-700">Los AI</Eyebrow>
@@ -147,7 +153,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             <ul className="mt-8 space-y-3">
               {h.losPoints.map((pt) => (
                 <li key={pt} className="flex items-start gap-3 text-ink">
-                  <Check className="mt-0.5 h-5 w-5 shrink-0 text-fjord-600" aria-hidden /> {pt}
+                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-fjord-700 text-white"><Check className="h-3.5 w-3.5" aria-hidden /></span> {pt}
                 </li>
               ))}
             </ul>
