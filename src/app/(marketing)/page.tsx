@@ -18,7 +18,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({ path: "/", locale, title: getMarketingText(locale).meta.siteTitle, description: t.home.lead, absoluteTitle: true });
 }
 
-export default async function Home() {
+// Bilder å velge mellom i toppen. Test med /?bilde=2 eller /?bilde=3.
+const heroPhotos = ["heroKitchen", "heroLiving", "heroPlant"] as const;
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ bilde?: string }> }) {
+  const { bilde } = await searchParams;
+  const heroPhoto = heroPhotos[Math.min(Math.max(Number(bilde) || 1, 1), heroPhotos.length) - 1];
   const { locale, t } = await getI18n();
   const h = t.home;
   const core = features.filter((f) =>
@@ -29,7 +34,8 @@ export default async function Home() {
       {/* HERO */}
       <section className="relative isolate overflow-hidden bg-fjord-50">
         <Container className="pt-12 pb-32 sm:pt-16 sm:pb-36">
-          <div className="max-w-3xl">
+          <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
+          <div>
             <p className="text-sm font-semibold text-fjord-700">{h.eyebrow}</p>
             <h1 className="mt-5 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-balance break-words hyphens-auto text-fjord-950 sm:text-6xl">
               {h.title}
@@ -49,6 +55,13 @@ export default async function Home() {
                 {h.orDemo}
               </LocalLink>
             </div>
+          </div>
+          <Photo
+            name={heroPhoto}
+            priority
+            sizes="(min-width: 1024px) 45vw, 100vw"
+            className="aspect-[4/3] w-full !rounded-2xl shadow-xl shadow-fjord-950/10 ring-1 ring-fjord-900/10"
+          />
           </div>
           <div className="mt-10 border-t border-fjord-900/10 pt-6">
             <p className="text-sm text-muted">{h.channels}</p>
