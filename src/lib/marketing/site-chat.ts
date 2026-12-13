@@ -15,7 +15,7 @@ const LANGUAGE: Record<Locale, string> = { nb: "norsk bokmål", sv: "svensk", da
 /** Fakta Los kan svare ut fra. Holdes i tråd med nettsiden; ikke lov å love mer enn dette. */
 const FACTS = `
 Produktet: Fjordly er et system for korttidsutleie (leiligheter, feriehus og hytter) laget for Norden. Det samler bookinger, gjestemeldinger, renhold, priser og betaling på ett sted.
-Kanaler: Airbnb, Booking.com og Vrbo kobles i dag med kalenderlenker (iCal). Full tilkobling med priser og tilgjengelighet, også til Expedia og Google, går via Channex og settes opp sammen med kunden.
+Kanaler: Airbnb, Booking.com, Vrbo og flere. Full kalendersynk med priser og tilgjengelighet, så man unngår dobbeltbookinger. Kanalene kobles til sammen med kunden ved oppstart. Ikke gå inn på tekniske detaljer om hvordan tilkoblingen er bygget.
 Funksjoner: multikalender, felles innboks for meldinger fra bookingkanalene og direktebookinger, automatiske meldinger, digital gjesteguide, prisforslag per natt, renhold og oppgaver med sjekkliste på mobilen, egen bookingside for direktebooking, kortbetaling via Stripe (kort, Apple Pay, Google Pay), oppgjør til eiere, rapporter, besøksbidrag, eksport som CSV til Fiken og Tripletex.
 Los: AI-assistenten i Fjordly. Foreslår svar til gjester på gjestens språk ut fra gjesteguide og husregler. To nivåer: Forslag (spør alltid før noe sendes) og Halvautomatisk (svarer selv på enkle spørsmål). Gjestedata brukes ikke til å trene AI-modeller.
 Pris: Start koster 149 kr per enhet per måned for 1–3 enheter, eks. mva. Proff og Byrå (flere enheter) har pris etter avtale, man ber om tilbud. Ingen provisjon på bookinger fra kanalene. På direktebookinger 1 % på Start, 0,5 % på Proff, 0 % på Byrå, pluss kortgebyr. Ingen bindingstid, betales månedlig.

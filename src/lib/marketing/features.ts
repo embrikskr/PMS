@@ -40,19 +40,19 @@ export const features: Feature[] = [
     name: "Kanalstyring",
     tagline: "Én kalender for alle kanalene.",
     summary:
-      "Koble Airbnb, Booking.com og Vrbo med kalenderlenker (iCal) i dag. Full tilkobling med priser og tilgjengelighet går via Channex.",
+      "Alle kanaler i én kalender. Priser og ledige datoer oppdateres overalt, uten dobbeltbookinger.",
     photo: "fjordCabins",
     group: "drift",
     highlights: [
-      { title: "Start med iCal på fem minutter", text: "Lim inn kalenderlenkene dine, så er du i gang i dag. Ingen godkjenning fra kanalene trengs." },
-      { title: "Full tilkobling via Channex", text: "Channex er kanallaget vårt for toveis tilkobling med priser, tilgjengelighet og bookinger. Ta kontakt, så hjelper vi deg med oppsettet." },
+      { title: "I gang på kort tid", text: "Vi kobler kanalene sammen med deg, så hentes bookingene rett inn i kalenderen." },
+      { title: "Priser og tilgjengelighet begge veier", text: "Endrer du en pris eller blokkerer en dato, oppdateres kanalene. Nye bookinger kommer rett inn i kalenderen." },
       { title: "Lås datoer på tvers", text: "En booking på én kanal stenger datoene på de andre ved neste synkronisering." },
       { title: "Annonsetekst med Los", text: "Skriv beskrivelsen én gang, og la Los foreslå versjoner tilpasset hver kanal." },
     ],
     steps: ["Koble til kanalene dine", "Eksisterende bookinger hentes inn", "Sett regler for pris og minimumsnetter", "Kalenderne synkroniseres jevnlig"],
     faq: [
-      { q: "Hva er forskjellen på iCal og Channex?", a: "iCal deler bare opptatt og ledig, og hentes med jevne mellomrom, vanligvis hvert 10.–15. minutt. Tilkobling via Channex sender priser, tilgjengelighet og bookinger fortløpende." },
-      { q: "Kan jeg få dobbeltbookinger med iCal?", a: "Risikoen er liten, men den finnes i minuttene mellom synkroniseringene. Leier du ut mye i høysesong, anbefaler vi tilkobling via Channex." },
+      { q: "Hvor raskt oppdateres kanalene?", a: "Bookinger, priser og tilgjengelighet sendes fortløpende mellom Fjordly og kanalene." },
+      { q: "Kan jeg få dobbeltbookinger?", a: "Når en dato bookes på én kanal, stenges den på de andre. Skulle to bookinger likevel overlappe, får du varsel med en gang." },
       { q: "Mister jeg anmeldelsene mine på Airbnb?", a: "Nei. Annonsene dine blir liggende som før. Vi kobler oss bare på de eksisterende annonsene." },
     ],
   },
@@ -77,7 +77,7 @@ export const features: Feature[] = [
     name: "Innboks",
     tagline: "Gjestemeldingene samlet på ett sted.",
     summary:
-      "Meldinger fra bookingkanalene og fra gjester som har booket direkte, samlet i én innboks. Los foreslår svar på gjestens eget språk.",
+      "Alle gjestemeldinger på ett sted. Los foreslår svaret.",
     photo: "bedLaptop",
     group: "gjester",
     highlights: [
@@ -87,7 +87,7 @@ export const features: Feature[] = [
       { title: "Los foreslår svar", text: "Los skriver et utkast fra gjesteguiden og husreglene. Du sender det, eller endrer det først." },
     ],
     faq: [
-      { q: "Hvilke meldinger kommer inn i innboksen?", a: "Meldinger fra gjester som har booket direkte hos deg, og meldinger fra kanaler som er koblet til via Channex. Med bare iCal-tilkobling kommer ikke kanalens meldinger inn." },
+      { q: "Hvilke meldinger kommer inn i innboksen?", a: "Meldinger fra gjester som har booket direkte hos deg, og meldinger fra bookingkanalene du har koblet til." },
     ],
   },
   {
@@ -112,7 +112,7 @@ export const features: Feature[] = [
     name: "Dynamisk prising",
     tagline: "Prisforslag per natt, uten regneark.",
     summary:
-      "Få prisforslag per natt ut fra sesong, helligdager, ferieuker og belegg. Du setter minste- og høyestepris, og bestemmer selv hva som tas i bruk.",
+      "Prisforslag for hver natt. Du bestemmer grensene.",
     photo: "lofotenCabin",
     group: "okonomi",
     highlights: [
@@ -128,7 +128,7 @@ export const features: Feature[] = [
     name: "Direktebooking",
     tagline: "Din egen bookingside. Lavt gebyr.",
     summary:
-      "Få en bookingside med kortbetaling, uten provisjon til Airbnb eller Booking.com. Gebyret er 1 % på Start, 0,5 % på Proff og 0 % på Byrå. Kortgebyr kommer i tillegg.",
+      "Din egen bookingside, uten provisjon til kanalene.",
     photo: "stiltHouse",
     group: "gjester",
     highlights: [
@@ -143,7 +143,7 @@ export const features: Feature[] = [
     icon: "payments",
     name: "Betaling og oppgjør",
     tagline: "Kortbetaling og oppgjør, samlet.",
-    summary: "Ta betalt med kort og lag oppgjør til eiere. Alle beløp kobles til riktig booking.",
+    summary: "Ta betalt med kort. Oppgjøret til eierne regnes ut for deg.",
     photo: "workspace",
     group: "okonomi",
     highlights: [
@@ -158,7 +158,7 @@ export const features: Feature[] = [
     icon: "tasks",
     name: "Renhold og oppgaver",
     tagline: "Vaskehjelpen vet hva, hvor og når.",
-    summary: "Oppgaver lages automatisk ved hver utsjekk. Renholdere får dem på mobilen, med sjekkliste.",
+    summary: "Vaskeoppgaver lages automatisk og sendes til renholderen.",
     photo: "bedroom",
     group: "drift",
     highlights: [

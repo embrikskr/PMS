@@ -100,7 +100,7 @@ export const nb = {
       faq: [
         { q: "Koster Los ekstra?", a: "Nei. Start har nivået Forslag. Proff og Byrå har også Halvautomatisk." },
         { q: "Hvilken AI-modell bruker dere?", a: "Los bruker Claude fra Anthropic. Anthropic står på listen over underleverandører." },
-        { q: "Kan Los sende meldinger på Airbnb?", a: "Bare når kanalen er koblet til via Channex, som sender meldinger begge veier. Med iCal kommer ikke meldingene inn, og da kan du bruke Los til å skrive utkast du selv limer inn hos kanalen." },
+        { q: "Kan Los sende meldinger på Airbnb?", a: "Ja, når kanalen er koblet til og støtter meldinger begge veier. Ellers kan du bruke Los til å skrive utkast du selv limer inn hos kanalen." },
         { q: "Hva hvis Los svarer feil?", a: "På Forslag sendes ingenting før du har godkjent det, og du kan rette utkastet først. På Halvautomatisk svarer Los bare selv på enkle spørsmål, og usikre svar går alltid til deg først. Oppdater gjesteguiden hvis Los mangler fakta." },
       ] as QA[],
       ctaTitle: "Se hva Los foreslår til dine gjester.",
@@ -205,7 +205,7 @@ export const nb = {
       howTitle: "Fire steg.",
       step: "Steg",
       steps: [
-        { t: "Vi henter dataene", d: "iCal-lenker fra kanalene, og eksport fra det gamle systemet der det finnes." },
+        { t: "Vi henter dataene", d: "Bookinger fra kanalene, og eksport fra det gamle systemet der det finnes." },
         { t: "Vi setter opp sammen", d: "Enheter, priser, meldingsmaler og gjesteguide." },
         { t: "Parallellkjøring", d: "La det gamle systemet gå ved siden av til du er trygg." },
         { t: "Opplæring", d: "Gjennomgang med deg og teamet ditt." },
@@ -214,7 +214,7 @@ export const nb = {
       faq: [
         { q: "Koster flyttingen noe?", a: "Nei. Hjelp med flyttingen er med i alle planer: Start, Proff og Byrå." },
         { q: "Mister jeg anmeldelser eller annonser?", a: "Nei. Annonsene dine på Airbnb, Booking.com og Vrbo blir liggende. Vi kobler oss bare på dem." },
-        { q: "Hva med bookinger som allerede er gjort?", a: "Fremtidige bookinger hentes inn fra kanalenes kalendere. Med iCal følger bare datoene med, så gjestenavn og beløp må du se hos kanalen eller legge inn selv." },
+        { q: "Hva med bookinger som allerede er gjort?", a: "Fremtidige bookinger hentes inn fra kanalene. Mangler gjestenavn eller beløp på noen av dem, kan du legge det inn selv." },
       ] as QA[],
       ctaTitle: "Klar for å bytte?",
       ctaText: "Fortell oss hva du bruker i dag, så lager vi en plan.",

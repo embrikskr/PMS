@@ -32,7 +32,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
   const { locale, t } = await getI18n();
   const h = t.home;
   const core = features.filter((f) =>
-    ["kanalstyring", "kalender", "innboks", "dynamisk-prising", "renhold-og-oppgaver", "betaling"].includes(f.slug),
+    ["kanalstyring", "innboks", "dynamisk-prising", "direktebooking", "betaling", "renhold-og-oppgaver"].includes(f.slug),
   );
   return (
     <>

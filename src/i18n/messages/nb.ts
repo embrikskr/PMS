@@ -103,7 +103,7 @@ export const nb = {
     whyTitle: "Mindre tid på meldinger og regneark.",
     whyText: "Mye av tiden går til de samme spørsmålene fra gjester, kalendere som skal holdes like og vask som skal avtales. Mye av det kan gå automatisk.",
     why: [
-      { t: "Én kalender", d: "Airbnb, Booking.com og Vrbo i samme kalender, så du unngår dobbeltbookinger." },
+      { t: "Én kalender", d: "Airbnb, Booking.com, Vrbo og flere i samme kalender, så du unngår dobbeltbookinger." },
       { t: "Svar på gjestens språk", d: "Los foreslår svar fra gjesteguiden din, på gjestens språk." },
       { t: "Vask uten meldingskjeder", d: "Renholderen får oppgaven med sjekkliste når gjesten sjekker ut." },
       { t: "Kortbetaling og besøksbidrag", d: "Betaling, avgifter og oppgjør regnes ut per booking." },
@@ -128,17 +128,17 @@ export const nb = {
     whoTitle: "Fra én leilighet til hundre enheter.",
     startEyebrow: "Kom i gang",
     startTitle: "Slik kommer du i gang.",
-    startText: "Start med kalenderlenker i dag, og gå over til full tilkobling når du vil. Vi hjelper deg med flyttingen.",
+    startText: "Vi setter opp kontoen og kobler kanalene sammen med deg, og hjelper deg med flyttingen.",
     steps: [
       { t: "Ta kontakt", d: "Fortell oss om utleien din. Vi oppretter kontoen og hjelper deg i gang." },
-      { t: "Koble kanalene", d: "Lim inn iCal-lenker fra Airbnb, Booking.com og Vrbo. Full tilkobling går via Channex." },
+      { t: "Koble kanalene", d: "Airbnb, Booking.com, Vrbo og flere. Kalender, priser og tilgjengelighet holdes like på alle kanaler." },
       { t: "Hent bookinger", d: "Fremtidige opphold dukker opp i kalenderen etter første synkronisering." },
       { t: "Lær opp Los", d: "Legg inn husregler og gjesteguide. Los foreslår svar fra første melding." },
       { t: "Følg med", d: "Automatiske meldinger og vaskeoppgaver går av seg selv. Du godkjenner det som trenger deg." },
     ],
     intEyebrow: "Integrasjoner",
     intTitle: "Koblinger til det du allerede bruker.",
-    intText: "Kanaler via iCal og Channex, kortbetaling med Stripe og eksport som CSV-fil til Fiken og Tripletex.",
+    intText: "Bookingkanaler, kortbetaling med Stripe og eksport som CSV-fil til Fiken og Tripletex.",
     intCta: "Se alle integrasjoner",
     blogEyebrow: "Fra bloggen",
     blogTitle: "Lær mer om utleie.",
@@ -245,12 +245,12 @@ export const nb = {
       start: {
         who: "1–3 enheter",
         text: "For deg som leier ut én til tre enheter, enten det er leiligheter, feriehus eller hytter.",
-        features: ["Kalendersynk med Airbnb, Booking.com og Vrbo (iCal)", "Multikalender", "Innboks og automatiske meldinger", "Digital gjesteguide", "Los foreslår svar til gjestene", "Egen bookingside (1 % gebyr + kortgebyr)", "Support på e-post"],
+        features: ["Kalendersynk med Airbnb, Booking.com, Vrbo og flere", "Multikalender", "Innboks og automatiske meldinger", "Digital gjesteguide", "Los foreslår svar til gjestene", "Egen bookingside (1 % gebyr + kortgebyr)", "Support på e-post"],
       },
       proff: {
         who: "3–100 enheter",
         text: "For deg som driver utleie som en bedrift, med eget team eller innleid renhold.",
-        features: ["Alt i Start", "Full kanaltilkobling via Channex", "Los kan svare selv på enkle spørsmål (Halvautomatisk)", "Dynamisk prising", "Bookingside med lavere gebyr (0,5 % + kortgebyr)", "Renhold og oppgaver med egen side for renholdere", "Eksport som CSV-fil til Fiken og Tripletex"],
+        features: ["Alt i Start", "Full kanaltilkobling med priser og tilgjengelighet", "Los kan svare selv på enkle spørsmål (Halvautomatisk)", "Dynamisk prising", "Bookingside med lavere gebyr (0,5 % + kortgebyr)", "Renhold og oppgaver med egen side for renholdere", "Eksport som CSV-fil til Fiken og Tripletex"],
       },
       byra: {
         who: "3–500+ enheter",
@@ -267,8 +267,8 @@ export const nb = {
     compare: [
       { name: "Kanaler og kalender", rows: [
         ["Antall enheter", "1–3", "3–100", "3–500+"],
-        ["Kalendersynk med iCal", true, true, true],
-        ["Full kanaltilkobling via Channex (priser og tilgjengelighet)", false, true, true],
+        ["Kalendersynk", true, true, true],
+        ["Full kanaltilkobling (priser og tilgjengelighet)", false, true, true],
         ["Multikalender", true, true, true],
         ["Blokkering og minimumsnetter", true, true, true],
       ] },

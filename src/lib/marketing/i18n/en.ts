@@ -21,15 +21,15 @@ export const en: MarketingText = {
   features: {
     kanalstyring: {
       highlights: [
-        { title: "Start with iCal in five minutes", text: "Paste in your calendar links and you're up and running today. No approval from the channels needed." },
-        { title: "Full connection via Channex", text: "Channex is our channel layer for two-way connection with rates, availability and bookings. Get in touch and we'll help you set it up." },
+        { title: "Up and running quickly", text: "We connect your channels together with you, and bookings flow straight into the calendar." },
+        { title: "Rates and availability both ways", text: "Change a rate or block a date and the channels are updated. New bookings land straight in the calendar." },
         { title: "Block dates across channels", text: "A booking on one channel closes the dates on the others at the next sync." },
         { title: "Listing copy with Los", text: "Write the description once and let Los suggest versions tailored to each channel." },
       ],
       steps: ["Connect your channels", "Existing bookings are imported", "Set rules for price and minimum nights", "Calendars sync regularly"],
       faq: [
-        { q: "What is the difference between iCal and Channex?", a: "iCal only shares busy and free dates and is fetched at intervals, usually every 10–15 minutes. A connection via Channex sends rates, availability and bookings continuously." },
-        { q: "Can I get double bookings with iCal?", a: "The risk is small, but it exists in the minutes between syncs. If you rent out a lot in high season, we recommend connecting via Channex." },
+        { q: "How quickly are the channels updated?", a: "Bookings, rates and availability are sent continuously between Fjordly and the channels." },
+        { q: "Can I get double bookings?", a: "When a date is booked on one channel, it is closed on the others. If two bookings should still overlap, you are alerted right away." },
         { q: "Will I lose my reviews on Airbnb?", a: "No. Your listings stay as they are. We only connect to the existing listings." },
       ],
     },
@@ -49,7 +49,7 @@ export const en: MarketingText = {
         { title: "Los suggests replies", text: "Los writes a draft based on your guidebook and house rules. You send it, or edit it first." },
       ],
       faq: [
-        { q: "Which messages arrive in the inbox?", a: "Messages from guests who booked directly with you, and messages from channels connected via Channex. With an iCal connection only, the channel's messages do not come in." },
+        { q: "Which messages arrive in the inbox?", a: "Messages from guests who booked directly with you, and messages from the booking channels you have connected." },
       ],
     },
     ai: {
@@ -171,14 +171,13 @@ export const en: MarketingText = {
     status: { Tilgjengelig: "Available", "Kommer snart": "Coming soon" },
     names: { Smartlås: "Smart locks" },
     text: {
-      Airbnb: "Calendar sync with iCal. Full connection via Channex.",
-      "Booking.com": "Calendar sync with iCal. Full connection via Channex.",
-      Vrbo: "Calendar sync with iCal.",
-      Channex: "Our channel layer for two-way connection: rates, availability and bookings. Set up together with us.",
+      Airbnb: "Full calendar sync with rates and availability.",
+      "Booking.com": "Full calendar sync with rates and availability.",
+      Vrbo: "Full calendar sync with rates and availability.",
       Stripe: "Card payments, Apple Pay and Google Pay on the booking site.",
       Fiken: "Export as a CSV file that you upload to Fiken. No direct connection.",
       Tripletex: "Export as a CSV file that you upload to Tripletex. No direct connection.",
-      Expedia: "Planned via Channex.",
+      Expedia: "Planned.",
       "Google Vacation Rentals": "Show your units in Google Search.",
       Smartlås: "A separate door code for each booking.",
     },
@@ -248,7 +247,7 @@ export const en: MarketingText = {
       faq: [
         { q: "Does Los cost extra?", a: "No. Start includes the Suggestions level. Proff and Byrå also include Semi-automatic." },
         { q: "Which AI model do you use?", a: "Los uses Claude from Anthropic. Anthropic is on our list of subprocessors." },
-        { q: "Can Los send messages on Airbnb?", a: "Only when the channel is connected via Channex, which sends messages both ways. With iCal the messages do not come in, and you can then use Los to write drafts that you paste in at the channel yourself." },
+        { q: "Can Los send messages on Airbnb?", a: "Yes, when the channel is connected and supports messages both ways. Otherwise you can use Los to write drafts that you paste in at the channel yourself." },
         { q: "What if Los gets an answer wrong?", a: "On Suggestions nothing is sent until you have approved it, and you can correct the draft first. On Semi-automatic Los only answers simple questions itself, and uncertain answers always go to you first. Update the guidebook if Los is missing facts." },
       ],
       ctaTitle: "See what Los suggests for your guests.",
@@ -351,7 +350,7 @@ export const en: MarketingText = {
       howTitle: "Four steps.",
       step: "Step",
       steps: [
-        { t: "We collect the data", d: "iCal links from the channels, and an export from the old system where one exists." },
+        { t: "We collect the data", d: "Bookings from the channels, and an export from the old system where one exists." },
         { t: "We set up together", d: "Units, prices, message templates and guidebook." },
         { t: "Running in parallel", d: "Keep the old system running alongside until you feel confident." },
         { t: "Training", d: "A walkthrough with you and your team." },
@@ -360,7 +359,7 @@ export const en: MarketingText = {
       faq: [
         { q: "Does the move cost anything?", a: "No. Help with the move is included in all plans: Start, Proff and Byrå." },
         { q: "Will I lose reviews or listings?", a: "No. Your listings on Airbnb, Booking.com and Vrbo stay where they are. We only connect to them." },
-        { q: "What about bookings that have already been made?", a: "Future bookings are imported from the channels' calendars. With iCal only the dates come along, so you will have to look up guest names and amounts at the channel or enter them yourself." },
+        { q: "What about bookings that have already been made?", a: "Future bookings are imported from the channels. If a guest name or amount is missing on any of them, you can add it yourself." },
       ],
       ctaTitle: "Ready to switch?",
       ctaText: "Tell us what you use today, and we'll make a plan.",
