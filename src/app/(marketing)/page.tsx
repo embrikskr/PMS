@@ -33,9 +33,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
     <>
       {/* HERO */}
       <section className="relative isolate overflow-hidden bg-fjord-50">
+        <div className="absolute inset-0 -z-20">
+          <Photo name={heroPhoto} rounded={false} priority sizes="100vw" className="h-full w-full !bg-fjord-50" />
+        </div>
+        {/* Lyst slør: nesten hvitt bak teksten, bildet synlig mot høyre. */}
+        <div
+          className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(255,255,255,0.96)_0%,rgba(255,255,255,0.9)_38%,rgba(255,255,255,0.35)_68%,rgba(255,255,255,0.08)_100%)] max-lg:bg-white/85"
+          aria-hidden
+        />
         <Container className="pt-12 pb-32 sm:pt-16 sm:pb-36">
-          <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
-          <div>
+          <div className="max-w-3xl">
             <p className="text-sm font-semibold text-fjord-700">{h.eyebrow}</p>
             <h1 className="mt-5 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-balance break-words hyphens-auto text-fjord-950 sm:text-6xl">
               {h.title}
@@ -56,15 +63,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
               </LocalLink>
             </div>
           </div>
-          <Photo
-            name={heroPhoto}
-            priority
-            sizes="(min-width: 1024px) 45vw, 100vw"
-            className="aspect-[4/3] w-full !rounded-2xl shadow-xl shadow-fjord-950/10 ring-1 ring-fjord-900/10"
-          />
-          </div>
-          <div className="mt-10 border-t border-fjord-900/10 pt-6">
-            <p className="text-sm text-muted">{h.channels}</p>
+          <div className="mt-10 pt-6">
+            <p className="text-sm font-medium text-ink/80">{h.channels}</p>
             <ChannelStrip tiles className="mt-4 !justify-start" />
           </div>
         </Container>
