@@ -5,6 +5,10 @@ import clsx from "clsx";
 import { LocalLink } from "./LocalLink";
 import {
   ArrowRight,
+  BedDouble,
+  Download,
+  LogIn,
+  LogOut,
   BookOpen,
   BookOpenCheck,
   Building2,
@@ -34,6 +38,7 @@ import {
 import { LogoMark } from "@/components/brand/Logo";
 import { ChannelDot } from "./ChannelLogos";
 import { useI18n } from "@/i18n/client";
+import { mockText } from "./mock-text";
 
 type Ch = "airbnb" | "booking" | "vrbo" | "direct";
 type View = "overview" | "calendar" | "inbox" | "pricing" | "cleaning" | "reports";
@@ -54,7 +59,7 @@ const units: { name: string; place: string; stays: Stay[] }[] = [
     place: "Oslo",
     stays: [
       { start: 0, len: 3, guest: "Lena M.", ch: "airbnb", people: 2, total: "5 940 kr" },
-      { start: 4, len: 5, guest: "@berg", ch: "direct", people: 4, total: "12 400 kr" },
+      { start: 4, len: 5, guest: "James Carter", ch: "direct", people: 4, total: "12 400 kr" },
       { start: 10, len: 3, guest: "J. Weber", ch: "booking", people: 2, total: "6 210 kr" },
     ],
   },
@@ -81,7 +86,7 @@ const units: { name: string; place: string; stays: Stay[] }[] = [
     name: "Vasastan 7",
     place: "Stockholm",
     stays: [
-      { start: 2, len: 6, guest: "@hansen", ch: "vrbo", people: 5, total: "13 680 kr" },
+      { start: 2, len: 6, guest: "Anna Schmidt", ch: "vrbo", people: 5, total: "13 680 kr" },
       { start: 11, len: 2, guest: "P. Nilsson", ch: "booking", people: 2, total: "3 980 kr" },
     ],
   },
@@ -99,7 +104,7 @@ const units: { name: string; place: string; stays: Stay[] }[] = [
     place: "Hemsedal",
     stays: [
       { start: 1, len: 3, guest: "Jonas H.", ch: "airbnb", people: 6, total: "9 300 kr" },
-      { start: 5, len: 7, guest: "Maja og Nils", ch: "direct", people: 5, total: "21 700 kr" },
+      { start: 5, len: 7, guest: "Lucas Martin", ch: "direct", people: 5, total: "21 700 kr" },
     ],
   },
   {
@@ -116,21 +121,7 @@ const units: { name: string; place: string; stays: Stay[] }[] = [
 const threadMeta: { guest: string; unit: string; ch: Ch }[] = [
   { guest: "J. Weber", unit: "Løkka 3B", ch: "booking" },
   { guest: "S. Laurent", unit: "Sjøbua", ch: "booking" },
-  { guest: "@berg", unit: "Løkka 3B", ch: "direct" },
-];
-
-const priceRows: { unit: string; now: number; los: number }[] = [
-  { unit: "Bryggen 12", now: 1950, los: 2450 },
-  { unit: "Løkka 3B", now: 1980, los: 2190 },
-  { unit: "Sjøbua", now: 2700, los: 2600 },
-  { unit: "Vasastan 7", now: 2280, los: 2480 },
-];
-
-const cleaningMeta: { unit: string; who: string }[] = [
-  { unit: "Bryggen 12", who: "Kari" },
-  { unit: "Løkka 3B", who: "Renholdsbyrået" },
-  { unit: "Sjøbua", who: "Ahmed" },
-  { unit: "Vasastan 7", who: "Linnea" },
+  { guest: "James Carter", unit: "Løkka 3B", ch: "direct" },
 ];
 
 const revenue = [128, 142, 171, 196, 214, 188];
@@ -198,7 +189,7 @@ export function ProductMock({ className, withGuide }: { className?: string; with
   const { t } = useI18n();
   const m = t.mock;
   const [sel, setSel] = useState<Sel>("calendar");
-  const guest = (g: string) => (g === "@berg" ? m.berg : g === "@hansen" ? m.hansen : g);
+  const guest = (g: string) => g;
   const label = (s: Sel) => (isView(s) ? m.nav[views.indexOf(s)] : m.extra[s].name);
   const iconOf = (s: Sel) => (isView(s) ? icons[s] : extras[s].icon);
   const all: Sel[] = views;
@@ -310,39 +301,65 @@ function ExtraView({ k }: { k: ExtraKey }) {
   );
 }
 
-function Kpis() {
-  const { t } = useI18n();
-  const m = t.mock;
+function Card({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={clsx("rounded-xl bg-white ring-1 ring-fjord-900/[0.08]", className)}>{children}</div>;
+}
+
+function ViewTitle({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-3 gap-2.5">
-      {[
-        { k: m.occupancy, v: "87 %", d: "+12 pp" },
-        { k: m.revenue, v: "214 380 kr", d: "+18 %" },
-        { k: m.adr, v: "2 140 kr", d: "+6 %" },
-      ].map((s) => (
-        <div key={s.k} className="rounded-lg bg-sand-100 p-2.5">
-          <p className="truncate text-[9px] text-muted">{s.k}</p>
-          <p className="mt-0.5 text-sm font-semibold text-fjord-900">{s.v}</p>
-          <p className="text-[9px] font-medium text-fjord-500">{s.d}</p>
-        </div>
+    <div className="mb-4 flex items-center justify-between gap-4">
+      <p className="font-display text-xl font-semibold text-fjord-950 sm:text-2xl">{children}</p>
+      {right}
+    </div>
+  );
+}
+
+function Tiles({ items }: { items: { k: string; v: string; warn?: boolean }[] }) {
+  return (
+    <div className={clsx("grid gap-3", items.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}>
+      {items.map((s) => (
+        <Card key={s.k} className="px-3 py-2.5 sm:px-4 sm:py-3">
+          <p className="truncate text-[10px] text-muted sm:text-xs">{s.k}</p>
+          <p className={clsx("mt-0.5 text-base font-semibold sm:text-xl", s.warn ? "text-[#c2410c]" : "text-fjord-950")}>{s.v}</p>
+        </Card>
       ))}
     </div>
   );
 }
 
-function Heading({ children }: { children: React.ReactNode }) {
-  return <p className="mb-3 text-xs font-semibold text-fjord-900">{children}</p>;
+const avatarTone = ["bg-fjord-800 text-white", "bg-sol-400 text-fjord-950", "bg-fjord-200 text-fjord-900", "bg-[#2f6f5e] text-white", "bg-[#8a5a2b] text-white", "bg-fjord-500 text-white"];
+function Avatar({ name, i, className }: { name: string; i: number; className?: string }) {
+  const initials = name
+    .replace(/[^\p{L} ]/gu, "")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("")
+    .toUpperCase();
+  return (
+    <span className={clsx("flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold", avatarTone[i % avatarTone.length], className)}>
+      {initials}
+    </span>
+  );
 }
 
 function Overview({ guest }: { guest: (g: string) => string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const m = t.mock;
+  const x = mockText[locale];
+  const stats = [
+    { icon: LogIn, v: "2", k: x.statIn, tone: "bg-emerald-100 text-emerald-700" },
+    { icon: LogOut, v: "3", k: x.statOut, tone: "bg-sol-100 text-sol-600" },
+    { icon: BedDouble, v: "5", k: x.statStay, tone: "bg-fjord-100 text-fjord-700" },
+  ];
+  const attIcons = [Inbox, SprayCan, Tag];
   const lists = [
     {
       title: m.arrivals,
       label: m.checkin,
       rows: [
-        { g: "@berg", u: "Løkka 3B", time: "15:00", ch: "direct" as Ch },
+        { g: "James Carter", u: "Løkka 3B", time: "15:00", ch: "direct" as Ch },
         { g: "Emma L.", u: "Bryggen 12", time: "16:00", ch: "airbnb" as Ch },
       ],
     },
@@ -352,31 +369,78 @@ function Overview({ guest }: { guest: (g: string) => string }) {
       rows: [
         { g: "S. Laurent", u: "Sjøbua", time: "11:00", ch: "booking" as Ch },
         { g: "M. Kowalski", u: "Bryggen 12", time: "11:00", ch: "booking" as Ch },
+        { g: "Sofie D.", u: "Nyhavn 4", time: "11:00", ch: "direct" as Ch },
       ],
     },
   ];
   return (
-    <div>
-      <Kpis />
-      <p className="mt-4 mb-2 text-xs font-semibold text-fjord-900">{m.today}</p>
-      <div className="grid gap-2.5 sm:grid-cols-2">
-        {lists.map((l) => (
-          <div key={l.title} className="rounded-lg p-2.5 ring-1 ring-fjord-900/5">
-            <p className="mb-2 text-[10px] font-medium text-muted">{l.title}</p>
-            {l.rows.map((r) => (
-              <div key={r.g} className="flex items-center gap-2 border-t border-fjord-900/5 py-1.5 first:border-0">
-                <ChannelDot channel={r.ch} className="!h-4 !w-4" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[10px] font-semibold text-fjord-900">{guest(r.g)}</p>
-                  <p className="text-[9px] text-muted">{r.u}</p>
-                </div>
-                <span className="text-[9px] text-muted">
-                  {l.label} {r.time}
+    <div className="space-y-4">
+      <div className="rounded-2xl bg-tint p-4 sm:p-5">
+        <p className="text-xs text-muted">{x.date}</p>
+        <p className="font-display text-xl font-semibold text-fjord-950 sm:text-2xl">{x.hello}</p>
+        <div className="mt-3 grid gap-3 lg:grid-cols-[1.5fr_1fr]">
+          <Card className="p-4">
+            <p className="text-[11px] font-semibold tracking-wide text-fjord-700 uppercase">{x.todayNums}</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-ink sm:text-sm">{x.summary}</p>
+          </Card>
+          <div className="grid grid-cols-3 gap-3">
+            {stats.map((s) => (
+              <Card key={s.k} className="p-3">
+                <span className={clsx("flex h-7 w-7 items-center justify-center rounded-md", s.tone)}>
+                  <s.icon className="h-4 w-4" aria-hidden />
                 </span>
+                <p className="mt-2 text-xl leading-none font-semibold text-fjord-950">{s.v}</p>
+                <p className="mt-1 text-[10px] leading-tight text-muted sm:text-[11px]">{s.k}</p>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <p className="flex items-center gap-2 px-4 pt-3.5 pb-2 text-sm font-semibold text-fjord-950">
+            {x.attention}
+            <span className="rounded-full bg-sol-400 px-1.5 text-[10px] font-bold text-fjord-950">{x.att.length}</span>
+          </p>
+          {x.att.map((a, i) => {
+            const Icon = attIcons[i] ?? Inbox;
+            return (
+              <div key={a.t} className="flex items-center gap-3 border-t border-fjord-900/[0.06] px-4 py-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sol-50 text-sol-600">
+                  <Icon className="h-4 w-4" aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-medium text-fjord-950 sm:text-[13px]">{a.t}</p>
+                  <p className="truncate text-[11px] text-muted">{a.d}</p>
+                </div>
+                <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-fjord-700">
+                  {a.a} <ArrowRight className="h-3 w-3" aria-hidden />
+                </span>
+              </div>
+            );
+          })}
+        </Card>
+        <Card>
+          <p className="px-4 pt-3.5 pb-1 text-sm font-semibold text-fjord-950">{x.ops}</p>
+          <div className="grid grid-cols-2 gap-x-4 px-4 pb-2">
+            {lists.map((l) => (
+              <div key={l.title}>
+                <p className="py-1.5 text-[11px] font-medium text-muted">{l.title}</p>
+                {l.rows.map((r) => (
+                  <div key={r.g} className="flex items-center gap-2 border-t border-fjord-900/[0.06] py-2">
+                    <ChannelDot channel={r.ch} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-medium text-fjord-950">{guest(r.g)}</p>
+                      <p className="truncate text-[11px] text-muted">
+                        {r.u} · {l.label} {r.time}
+                      </p>
+                    </div>
+                  </div>
+                ))}
               </div>
             ))}
           </div>
-        ))}
+        </Card>
       </div>
     </div>
   );
@@ -473,203 +537,405 @@ function CalendarView({ guest }: { guest: (g: string) => string }) {
   );
 }
 
+/** Tre ekstra samtaler på gjestens eget språk. Los svarer på samme språk. */
+const moreThreads: { guest: string; unit: string; ch: Ch; msg: string; reply: string }[] = [
+  {
+    guest: "Chloe Martin",
+    unit: "Fjellstua",
+    ch: "airbnb",
+    msg: "Hallo! Liegt nächste Woche genug Schnee zum Langlaufen?",
+    reply: "Hallo Chloe! Ja, es liegt gut ein Meter Schnee, und die Loipe beginnt direkt hinter der Hütte. Gute Reise!",
+  },
+  {
+    guest: "Liam O'Brien",
+    unit: "Vasastan 7",
+    ch: "booking",
+    msg: "Hej! Får vi ta med vår lilla hund? Hon är väldigt lugn.",
+    reply: "Hej Liam! Ja, hundar är välkomna i Vasastan 7. Det tillkommer 300 kr för extra städning. Välkomna!",
+  },
+  {
+    guest: "Mia Hansen",
+    unit: "Nyhavn 4",
+    ch: "direct",
+    msg: "Tusind tak for et dejligt ophold! Vi kommer gerne igen.",
+    reply: "Tak, Mia! Det var en fornøjelse at have jer. Vi glæder os til at se jer igen.",
+  },
+];
+const threadTimes = ["12:49", "12:02", "10:37", "09:15", "08:40", "07:58"];
+
 function InboxView({ guest }: { guest: (g: string) => string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const m = t.mock;
+  const x = mockText[locale];
   const [active, setActive] = useState(0);
-  const [sent, setSent] = useState<number[]>([]);
-  const th = m.threads[active];
-  const meta = threadMeta[active];
+  const [sent, setSent] = useState<number[]>([5]);
+  const threads = [
+    ...m.threads.map((th, i) => ({ ...threadMeta[i], guest: guest(threadMeta[i].guest), preview: th.preview, msg: th.msg, reply: th.reply })),
+    ...moreThreads.map((th) => ({ ...th, preview: th.msg })),
+  ];
+  const th = threads[active];
   const isSent = sent.includes(active);
+  const chName = (c: Ch) => (c === "airbnb" ? "Airbnb" : c === "booking" ? "Booking.com" : c === "vrbo" ? "Vrbo" : m.direct);
   return (
-    <div className="grid h-full grid-cols-[38%_1fr] gap-3">
-      <div className="space-y-1 overflow-hidden">
-        {m.threads.map((x, i) => (
+    <div className="grid h-full grid-cols-[42%_1fr] gap-4 lg:grid-cols-[320px_1fr]">
+      <div className="min-w-0">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="font-display text-xl font-semibold text-fjord-950 sm:text-2xl">{m.nav[2]}</p>
+          <p className="hidden rounded-lg bg-sand-100 p-0.5 text-[11px] sm:flex">
+            <span className="rounded-md bg-white px-2 py-0.5 font-medium text-fjord-950 shadow-sm">
+              {x.all} {threads.length}
+            </span>
+            <span className="px-2 py-0.5 text-muted">
+              {x.unread} {threads.length - sent.length}
+            </span>
+          </p>
+        </div>
+        {threads.map((c, i) => (
           <button
-            key={i}
+            key={c.guest}
             type="button"
             onClick={() => setActive(i)}
             className={clsx(
-              "flex w-full items-start gap-2 rounded-lg p-2 text-left transition-colors",
-              active === i ? "bg-sand-100" : "hover:bg-sand-50",
+              "flex w-full items-center gap-2.5 border-t border-fjord-900/[0.06] px-2 py-2 text-left transition-colors",
+              active === i ? "bg-tint" : "hover:bg-sand-50",
             )}
           >
-            <ChannelDot channel={threadMeta[i].ch} className="mt-0.5 !h-4 !w-4" />
+            <span className="relative hidden sm:block">
+              <Avatar name={c.guest} i={i} />
+              <ChannelDot channel={c.ch} className="absolute -right-1 -bottom-1 !h-4 !w-4" />
+            </span>
             <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-1 text-[10px] font-semibold text-fjord-900">
-                <span className="truncate">{guest(threadMeta[i].guest)}</span>
-                {!sent.includes(i) && <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-sol-400" />}
+              <span className="flex items-center gap-2">
+                <span className="truncate text-xs font-semibold text-fjord-950 sm:text-[13px]">{c.guest}</span>
+                <span className="ml-auto shrink-0 text-[10px] text-muted">{threadTimes[i]}</span>
+                {!sent.includes(i) && <span className="h-2 w-2 shrink-0 rounded-full bg-fjord-600" />}
               </span>
-              <span className="block truncate text-[9px] text-muted">{x.preview}</span>
+              <span className="block truncate text-[11px] text-muted">
+                {c.unit} · {chName(c.ch)}
+              </span>
+              <span className="block truncate text-[11px] text-ink/80">{c.preview}</span>
             </span>
           </button>
         ))}
       </div>
-      <div className="flex min-w-0 flex-col rounded-lg p-3 ring-1 ring-fjord-900/5">
-        <p className="text-[10px] text-muted">
-          {guest(meta.guest)} · {meta.unit}
-        </p>
-        <p className="mt-2 max-w-[90%] rounded-lg rounded-tl-none bg-sand-100 p-2 text-[10.5px] leading-snug text-ink">{th.msg}</p>
-        {isSent ? (
-          <p className="mt-2 ml-auto max-w-[90%] rounded-lg rounded-tr-none bg-fjord-800 p-2 text-[10.5px] leading-snug text-white">
-            {th.reply}
-          </p>
-        ) : (
-          <div className="mt-auto rounded-lg bg-sol-50 p-2.5 ring-1 ring-sol-200">
-            <p className="flex items-center gap-1 text-[10px] font-semibold text-sol-600">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden /> {m.losSuggests}
+      <Card className="flex min-w-0 flex-col">
+        <div className="flex items-center gap-3 border-b border-fjord-900/[0.06] px-4 py-3">
+          <Avatar name={th.guest} i={active} />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-fjord-950">{th.guest}</p>
+            <p className="truncate text-[11px] text-muted">
+              {th.unit} · {chName(th.ch)}
             </p>
-            <p className="mt-1 text-[10.5px] leading-snug text-ink">{th.reply}</p>
-            <button
-              type="button"
-              onClick={() => setSent((s) => [...s, active])}
-              className="mt-2 rounded-md bg-fjord-800 px-3 py-1 text-[10px] font-medium text-white hover:bg-fjord-700"
-            >
-              {m.send}
-            </button>
           </div>
-        )}
-        {isSent && (
-          <p className="mt-auto flex items-center gap-1 text-[10px] text-fjord-600">
-            <Check className="h-3 w-3" aria-hidden /> {m.sent}
-          </p>
-        )}
-      </div>
+          {active === 0 && <span className="ml-auto rounded-md bg-sol-100 px-2 py-0.5 text-[11px] font-medium text-sol-600">{x.urgent}</span>}
+        </div>
+        <div className="flex flex-1 flex-col gap-3 p-4">
+          <p className="max-w-[85%] rounded-2xl rounded-tl-sm bg-sand-100 px-3.5 py-2.5 text-xs leading-relaxed text-ink sm:text-[13px]">{th.msg}</p>
+          {isSent ? (
+            <>
+              <p className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-fjord-800 px-3.5 py-2.5 text-xs leading-relaxed text-white sm:text-[13px]">{th.reply}</p>
+              <p className="ml-auto flex items-center gap-1 text-[11px] text-fjord-600">
+                <Check className="h-3 w-3" aria-hidden /> {m.sent}
+              </p>
+            </>
+          ) : (
+            <div className="mt-auto rounded-xl bg-sol-50 p-3.5 ring-1 ring-sol-200">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-sol-600">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden /> {m.losSuggests}
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-ink sm:text-[13px]">{th.reply}</p>
+              <button
+                type="button"
+                onClick={() => setSent((s) => [...s, active])}
+                className="mt-2.5 rounded-lg bg-fjord-800 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-fjord-700"
+              >
+                {m.send}
+              </button>
+            </div>
+          )}
+        </div>
+      </Card>
     </div>
   );
 }
 
+const basePrice = [1980, 2700, 1950, 2280, 2450, 3100, 1650];
+/** Forslag fra Los for (enhet, dag): prosent opp eller ned. */
+function suggestion(u: number, d: number): number {
+  const k = (u * 5 + d * 3) % 11;
+  return k === 0 ? 14 : k === 4 ? -12 : k === 7 ? 22 : 0;
+}
+const round50 = (n: number) => Math.round(n / 50) * 50;
+const num = (n: number) => n.toLocaleString("nb-NO").replace(/ /g, " ");
+
 function PricingView() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const m = t.mock;
-  const [applied, setApplied] = useState<number[]>([]);
+  const x = mockText[locale];
+  const [applied, setApplied] = useState<string[]>([]);
+  const [all, setAll] = useState(false);
+  const cols = "grid-cols-[76px_repeat(13,minmax(0,1fr))] sm:grid-cols-[150px_repeat(13,minmax(0,1fr))]";
   return (
     <div>
-      <Heading>{m.pricingTitle}</Heading>
-      <div className="overflow-hidden rounded-lg ring-1 ring-fjord-900/5">
-        <div className="grid grid-cols-[1.3fr_0.8fr_0.9fr_1.2fr] gap-2 bg-sand-50 px-3 py-1.5 text-[9px] text-muted">
-          <span />
-          <span>{m.now}</span>
-          <span>{m.losPrice}</span>
-          <span />
+      <ViewTitle
+        right={
+          <button
+            type="button"
+            onClick={() => setAll(true)}
+            className="rounded-lg bg-fjord-800 px-3.5 py-2 text-xs font-medium text-white hover:bg-fjord-700"
+          >
+            {all ? m.applied : x.useAll}
+          </button>
+        }
+      >
+        {x.priceTitle}
+      </ViewTitle>
+      <Tiles
+        items={[
+          { k: x.pOcc, v: "72 %" },
+          { k: x.pFree, v: "69" },
+          { k: x.pGaps, v: "17" },
+        ]}
+      />
+      <Card className="mt-4 overflow-hidden">
+        <div className="px-4 pt-3 pb-2">
+          <p className="text-sm font-semibold text-fjord-950">{x.pGridTitle}</p>
+          <p className="text-[11px] text-muted">
+            {x.pHint} {m.pricingNote}
+          </p>
         </div>
-        {priceRows.map((r, i) => {
-          const done = applied.includes(i);
-          const up = r.los > r.now;
-          return (
-            <div key={r.unit} className="grid grid-cols-[1.3fr_0.8fr_0.9fr_1.2fr] items-center gap-2 border-t border-fjord-900/5 px-3 py-2">
-              <div className="min-w-0">
-                <p className="truncate text-[10px] font-semibold text-fjord-900">{r.unit}</p>
-                <p className="truncate text-[9px] text-muted">{m.reasons[i]}</p>
-              </div>
-              <span className={clsx("text-[10px]", done ? "text-muted line-through" : "text-fjord-900")}>{kr(r.now)}</span>
-              <span className={clsx("text-[10px] font-semibold", up ? "text-fjord-600" : "text-[#b8323a]")}>
-                {kr(r.los)} {up ? "↑" : "↓"}
-              </span>
-              {done ? (
-                <span className="flex items-center gap-1 text-[9px] text-fjord-600">
-                  <Check className="h-3 w-3 shrink-0" aria-hidden /> {m.applied}
-                </span>
-              ) : (
+        <div className={clsx("grid border-t border-fjord-900/[0.06] bg-sand-50 text-[9px] text-muted sm:text-[11px]", cols)}>
+          <div className="px-2 py-1.5 sm:px-4">{x.unit}</div>
+          {m.days.map((d) => (
+            <div key={d} className="py-1.5 text-center">
+              {d}
+            </div>
+          ))}
+        </div>
+        {units.map((u, ui) => (
+          <div key={u.name} className={clsx("grid items-center border-t border-fjord-900/[0.06]", cols)}>
+            <p className="truncate px-2 text-[10px] font-medium text-fjord-950 sm:px-4 sm:text-[13px]">{u.name}</p>
+            {m.days.map((d, di) => {
+              const weekend = m.weekend.includes(di);
+              const now = round50(basePrice[ui] * (weekend ? 1.2 : 1));
+              const pct = suggestion(ui, di);
+              const key = `${ui}-${di}`;
+              const done = all || applied.includes(key);
+              const next = round50(now * (1 + pct / 100));
+              if (!pct)
+                return (
+                  <span key={d} className="m-[2px] rounded-md bg-sand-50 py-1.5 text-center text-[8px] text-ink/60 sm:m-[3px] sm:text-[11px]">
+                    {num(now)}
+                  </span>
+                );
+              return (
                 <button
+                  key={d}
                   type="button"
-                  onClick={() => setApplied((a) => [...a, i])}
-                  className="justify-self-start rounded-md bg-fjord-800 px-2.5 py-1 text-[10px] font-medium text-white hover:bg-fjord-700"
+                  onClick={() => setApplied((a) => [...a, key])}
+                  className={clsx(
+                    "m-[2px] rounded-md py-0.5 text-center text-[8px] leading-tight font-semibold sm:m-[3px] sm:text-[11px]",
+                    done ? "bg-fjord-100 text-fjord-900" : pct > 0 ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200" : "bg-[#fdeceb] text-[#b8323a] ring-1 ring-[#f6c9c6]",
+                  )}
                 >
-                  {m.apply}
+                  {num(next)}
+                  <span className="block text-[7px] font-medium sm:text-[9px]">{done ? "✓" : `${pct > 0 ? "▲" : "▼"} ${Math.abs(pct)} %`}</span>
                 </button>
-              )}
+              );
+            })}
+          </div>
+        ))}
+      </Card>
+    </div>
+  );
+}
+
+type TaskType = "clean" | "fix" | "inspect" | "refill";
+const taskTone: Record<TaskType, string> = {
+  clean: "border-l-fjord-600 bg-fjord-50",
+  fix: "border-l-sol-400 bg-sol-50",
+  inspect: "border-l-[#7c6fd6] bg-[#f4f2fd]",
+  refill: "border-l-emerald-500 bg-emerald-50",
+};
+/** Uka i oppgavetavla: [dag 0–6, enhet, type, tid]. */
+const crew: { name: string; hours: string; tasks: [number, string, TaskType, string?][] }[] = [
+  { name: "", hours: "5,5", tasks: [[1, "Nyhavn 4", "clean", "11:00"], [3, "Kallio 2", "fix"], [5, "Bryggen 12", "inspect"]] },
+  { name: "Kari Nilsen", hours: "10,5", tasks: [[0, "Bryggen 12", "clean", "11:00–14:00"], [2, "Fjellstua", "clean", "11:00–16:00"], [5, "Bryggen 12", "clean", "11:00"], [6, "Løkka 3B", "refill"]] },
+  { name: "Ahmed Saleh", hours: "12", tasks: [[0, "Sjøbua", "clean", "11:00"], [1, "Sjøbua", "refill"], [3, "Sjøbua", "clean", "10:00"], [4, "Fjellstua", "fix"], [6, "Sjøbua", "clean", "11:00"]] },
+  { name: "Linnea Berg", hours: "7", tasks: [[2, "Vasastan 7", "clean", "12:00"], [4, "Vasastan 7", "inspect"], [5, "Vasastan 7", "clean", "11:00"]] },
+  { name: "@company", hours: "9", tasks: [[0, "Løkka 3B", "clean", "11:00–15:00"], [2, "Løkka 3B", "clean", "11:00"], [3, "Nyhavn 4", "clean", "11:00"], [6, "Kallio 2", "clean", "12:00"]] },
+];
+
+function CleaningView() {
+  const { t, locale } = useI18n();
+  const m = t.mock;
+  const x = mockText[locale];
+  const [done, setDone] = useState<string[]>(["1-0", "2-0"]);
+  const days = m.days.slice(TODAY, TODAY + 7);
+  const cols = "grid-cols-[84px_repeat(7,minmax(0,1fr))] sm:grid-cols-[170px_repeat(7,minmax(0,1fr))]";
+  const total = crew.reduce((n, c) => n + c.tasks.length, 0);
+  return (
+    <div>
+      <ViewTitle>{x.tasksTitle}</ViewTitle>
+      <Tiles
+        items={[
+          { k: x.tOpen, v: String(total - done.length) },
+          { k: x.tUnassigned, v: String(crew[0].tasks.length), warn: true },
+          { k: x.tTight, v: "5", warn: true },
+          { k: x.tHours, v: "44" },
+        ]}
+      />
+      <Card className="mt-4 overflow-hidden">
+        <div className={clsx("grid bg-sand-50 text-[9px] text-muted sm:text-[11px]", cols)}>
+          <div className="px-2 py-2 sm:px-4">{x.person}</div>
+          {days.map((d, i) => (
+            <div key={d} className={clsx("border-l border-fjord-900/[0.06] py-2 text-center", i === 0 && "bg-tint font-semibold text-fjord-800")}>
+              {d}
+            </div>
+          ))}
+        </div>
+        {crew.map((c, ci) => {
+          const name = c.name === "" ? x.tUnassigned : c.name === "@company" ? m.cleaningCompany : c.name;
+          return (
+            <div key={ci} className={clsx("grid border-t border-fjord-900/[0.06]", cols, ci === 0 && "bg-sol-50/50")}>
+              <div className="flex items-center gap-2.5 px-2 py-2 sm:px-4">
+                {ci > 0 && <Avatar name={name} i={ci} className="hidden sm:flex" />}
+                <div className="min-w-0">
+                  <p className="truncate text-[10px] font-medium text-fjord-950 sm:text-[13px]">{name}</p>
+                  <p className="truncate text-[8px] text-muted sm:text-[11px]">
+                    {c.tasks.length} {x.tasksWord} · {c.hours} t
+                  </p>
+                </div>
+              </div>
+              {days.map((d, di) => (
+                <div key={d} className={clsx("border-l border-fjord-900/[0.06] p-[3px] sm:p-1", di === 0 && "bg-tint/60")}>
+                  {c.tasks
+                    .map((task, ti) => ({ task, ti }))
+                    .filter(({ task }) => task[0] === di)
+                    .map(({ task, ti }) => {
+                      const key = `${ci}-${ti}`;
+                      const isDone = done.includes(key);
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => setDone((s) => (isDone ? s.filter((k) => k !== key) : [...s, key]))}
+                          className={clsx("block w-full rounded-md border-l-[3px] px-1 py-1 text-left sm:px-2", taskTone[task[2]], isDone && "opacity-60")}
+                        >
+                          <span className={clsx("flex items-center gap-1 truncate text-[8px] font-semibold text-fjord-950 sm:text-[11px]", isDone && "line-through")}>
+                            {isDone && <Check className="h-3 w-3 shrink-0 text-emerald-600" aria-hidden />}
+                            <span className="truncate">{task[1]}</span>
+                          </span>
+                          <span className="block truncate text-[7px] text-muted sm:text-[10px]">
+                            {x.types[task[2]]}
+                            {task[3] ? ` · ${task[3]}` : ""}
+                          </span>
+                        </button>
+                      );
+                    })}
+                </div>
+              ))}
             </div>
           );
         })}
-      </div>
-      <p className="mt-2 text-[10px] text-muted">{m.pricingNote}</p>
+      </Card>
     </div>
   );
 }
 
-function CleaningView() {
-  const { t } = useI18n();
-  const m = t.mock;
-  const [done, setDone] = useState<number[]>([0]);
-  return (
-    <div>
-      <Heading>
-        {m.cleaningTitle} · {done.length}/{cleaningMeta.length} {m.done}
-      </Heading>
-      <div className="space-y-1.5">
-        {cleaningMeta.map((c, i) => {
-          const isDone = done.includes(i);
-          return (
-            <button
-              key={c.unit}
-              type="button"
-              onClick={() => setDone((d) => (isDone ? d.filter((x) => x !== i) : [...d, i]))}
-              className="flex w-full items-center gap-3 rounded-lg p-2.5 text-left ring-1 ring-fjord-900/5 transition-colors hover:bg-sand-50"
-            >
-              <span
-                className={clsx(
-                  "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
-                  isDone ? "border-fjord-700 bg-fjord-700 text-white" : "border-fjord-300",
-                )}
-              >
-                {isDone && <Check className="h-3 w-3" aria-hidden />}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className={clsx("block text-[10px] font-semibold", isDone ? "text-muted line-through" : "text-fjord-900")}>
-                  {c.unit}
-                </span>
-                <span className="block truncate text-[9px] text-muted">{m.tasks[i].note}</span>
-              </span>
-              <span className="text-right text-[9px] text-muted">
-                {c.who === "Renholdsbyrået" ? m.cleaningCompany : c.who}
-                <br />
-                {m.tasks[i].when}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
+/** Rapport per eiendom: bookinger, netter, snittpris. Belegg og inntekt regnes ut. */
+const report: [number, number, number][] = [
+  [6, 22, 1980],
+  [4, 19, 2700],
+  [7, 21, 1950],
+  [3, 17, 2280],
+  [5, 23, 2450],
+  [3, 18, 3100],
+  [6, 20, 1650],
+];
 
 function ReportsView() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const m = t.mock;
+  const x = mockText[locale];
   const [hover, setHover] = useState(revenue.length - 2);
   const max = Math.max(...revenue);
+  const tot = report.reduce((a, r) => ({ b: a.b + r[0], n: a.n + r[1], i: a.i + r[1] * r[2] }), { b: 0, n: 0, i: 0 });
+  const pct = (n: number, of: number) => `${Math.round((n / of) * 100)} %`;
   return (
     <div>
-      <Kpis />
-      <p className="mt-4 mb-1 text-xs font-semibold text-fjord-900">{m.reportsTitle}</p>
-      <p className="text-[10px] text-muted">
-        {m.monthsLong[hover]}: <span className="font-semibold text-fjord-900">{kr(revenue[hover] * 1000)}</span>
-      </p>
-      <div className="mt-2 flex h-36 items-end gap-3 border-b border-fjord-900/10 px-1">
-        {revenue.map((v, i) => (
-          <button
-            key={i}
-            type="button"
-            onMouseEnter={() => setHover(i)}
-            onFocus={() => setHover(i)}
-            onClick={() => setHover(i)}
-            aria-label={`${m.monthsLong[i]}: ${kr(v * 1000)}`}
-            className="flex h-full flex-1 flex-col justify-end"
-          >
-            <span
-              className={clsx("block w-full rounded-t", hover === i ? "bg-fjord-700" : "bg-fjord-200")}
-              style={{ height: `${(v / max) * 100}%` }}
-            />
-          </button>
-        ))}
-      </div>
-      <div className="mt-1 flex gap-3 px-1">
-        {m.monthsShort.map((s) => (
-          <span key={s} className="flex-1 text-center text-[9px] text-muted">
-            {s}
+      <ViewTitle
+        right={
+          <span className="flex items-center gap-1.5 rounded-lg bg-fjord-800 px-3.5 py-2 text-xs font-medium text-white">
+            <Download className="h-3.5 w-3.5" aria-hidden /> {x.download}
           </span>
-        ))}
+        }
+      >
+        {x.repTitle}
+      </ViewTitle>
+      <div className="grid gap-4 lg:grid-cols-[0.8fr_1.2fr]">
+        <Card className="p-4">
+          <p className="text-sm font-semibold text-fjord-950">{m.reportsTitle}</p>
+          <p className="mt-0.5 text-xs text-muted">
+            {m.monthsLong[hover]}: <span className="font-semibold text-fjord-950">{kr(revenue[hover] * 1000)}</span>
+          </p>
+          <div className="mt-3 flex h-44 items-end gap-3 border-b border-fjord-900/10 px-1 sm:h-56">
+            {revenue.map((v, i) => (
+              <button
+                key={i}
+                type="button"
+                onMouseEnter={() => setHover(i)}
+                onFocus={() => setHover(i)}
+                onClick={() => setHover(i)}
+                aria-label={`${m.monthsLong[i]}: ${kr(v * 1000)}`}
+                className="flex h-full flex-1 flex-col justify-end"
+              >
+                <span className={clsx("block w-full rounded-t-md", hover === i ? "bg-fjord-700" : "bg-fjord-200")} style={{ height: `${(v / max) * 100}%` }} />
+              </button>
+            ))}
+          </div>
+          <div className="mt-1.5 flex gap-3 px-1">
+            {m.monthsShort.map((s) => (
+              <span key={s} className="flex-1 text-center text-[11px] text-muted">
+                {s}
+              </span>
+            ))}
+          </div>
+        </Card>
+        <Card className="overflow-hidden">
+          <p className="px-4 pt-3.5 pb-2 text-sm font-semibold text-fjord-950">
+            {x.perUnit} · {m.monthsLong[m.monthsLong.length - 1]}
+          </p>
+          <div className="grid grid-cols-[1.4fr_repeat(5,minmax(0,1fr))] gap-x-2 px-4 py-1.5 text-right text-[10px] text-muted sm:text-[11px]">
+            <span className="text-left">{x.unit}</span>
+            <span>{x.cols.bookings}</span>
+            <span>{x.cols.nights}</span>
+            <span>{x.cols.occ}</span>
+            <span>{x.cols.adr}</span>
+            <span>{x.cols.income}</span>
+          </div>
+          {units.map((u, i) => {
+            const [b, n, adr] = report[i];
+            return (
+              <div key={u.name} className="grid grid-cols-[1.4fr_repeat(5,minmax(0,1fr))] gap-x-2 border-t border-fjord-900/[0.06] px-4 py-2 text-right text-[11px] text-ink sm:text-[13px]">
+                <span className="truncate text-left font-medium text-fjord-950">{u.name}</span>
+                <span>{b}</span>
+                <span>{n}</span>
+                <span>{pct(n, 28)}</span>
+                <span>{kr(adr)}</span>
+                <span>{kr(n * adr)}</span>
+              </div>
+            );
+          })}
+          <div className="grid grid-cols-[1.4fr_repeat(5,minmax(0,1fr))] gap-x-2 border-t border-fjord-900/15 px-4 py-2 text-right text-[11px] font-semibold text-fjord-950 sm:text-[13px]">
+            <span className="text-left">{x.cols.total}</span>
+            <span>{tot.b}</span>
+            <span>{tot.n}</span>
+            <span>{pct(tot.n, 28 * report.length)}</span>
+            <span>{kr(Math.round(tot.i / tot.n))}</span>
+            <span>{kr(tot.i)}</span>
+          </div>
+        </Card>
       </div>
     </div>
   );
