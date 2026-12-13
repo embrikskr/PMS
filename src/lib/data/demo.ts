@@ -64,7 +64,7 @@ function pastGuestSeed(properties: Property[]): { guest: Guest; booking: Booking
   const checkOut = addDays(seed.today, -48);
   const accommodation = p.baseRate * 4;
   const total = accommodation + p.cleaningFee;
-  const guest: Guest = { id: DEMO_PAST_GUEST_ID, name: "Kari Eksempel", email: "kari.eksempel@example.com", phone: "+47 900 00 000", country: "Norge", flag: "🇳🇴", language: "nb", avatar: "#3f8f89", stays: 1, totalSpent: total, tags: ["Tidligere gjest"] };
+  const guest: Guest = { id: DEMO_PAST_GUEST_ID, name: "Emma Example", email: "emma.example@example.com", phone: "+47 900 00 000", country: "Norge", flag: "🇳🇴", language: "nb", avatar: "#3f8f89", stays: 1, totalSpent: total, tags: ["Tidligere gjest"] };
   const booking: Booking = { id: "b9001", code: "FJ-EKS01", propertyId: p.id, guestId: guest.id, channel: "direct", checkIn, checkOut, nights: 4, adults: 2, children: 0, status: "fullført", accommodation, cleaningFee: p.cleaningFee, channelFee: 0, taxes: 0, total, paid: total, createdAt: addDays(checkIn, -20), notes: "Kom med tog" };
   const conversation: Conversation = { id: "c9001", bookingId: booking.id, guestId: guest.id, channel: "direct", unread: false, priority: "lav", topic: "Takk for oppholdet", messages: [{ id: "m9001", from: "guest", text: "Takk for et fint opphold!", at: addDays(checkOut, 1) }, { id: "m9002", from: "host", text: "Så hyggelig, velkommen tilbake.", at: addDays(checkOut, 1) }] };
   return { guest, booking, conversation };

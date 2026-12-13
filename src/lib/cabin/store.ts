@@ -278,11 +278,11 @@ const DEMO_ADDONS: Omit<Addon, "id" | "organizationId">[] = [
 ];
 
 const DEMO_CABINS: Record<string, Partial<CabinSettings>> = {
-  p1: { plowAssignee: "Ole Haugen", waterType: "helår", powerBilling: "inkludert", woodStock: 6 },
-  p4: { plowAssignee: "Ole Haugen", plowThresholdCm: 8, waterType: "helår", powerBilling: "etter_forbruk", kwhPrice: 1.6, includedKwhPerNight: 25, woodStock: 2, woodThreshold: 3 },
-  p5: { plowAssignee: "Sofia Berg", waterType: "helår", frostAlertC: -10, woodStock: 8 },
-  p6: { plowAssignee: "Ole Haugen", plowThresholdCm: 15, waterType: "helår", powerBilling: "etter_forbruk", kwhPrice: 1.2, includedKwhPerNight: 40, woodStock: 12 },
-  p7: { plowAssignee: "Ole Haugen", waterType: "sommervann", powerBilling: "etter_forbruk", kwhPrice: 1.45, includedKwhPerNight: 30, woodStock: 4 },
+  p1: { plowAssignee: "Ahmed Saleh", waterType: "helår", powerBilling: "inkludert", woodStock: 6 },
+  p4: { plowAssignee: "Ahmed Saleh", plowThresholdCm: 8, waterType: "helår", powerBilling: "etter_forbruk", kwhPrice: 1.6, includedKwhPerNight: 25, woodStock: 2, woodThreshold: 3 },
+  p5: { plowAssignee: "Sophie Klein", waterType: "helår", frostAlertC: -10, woodStock: 8 },
+  p6: { plowAssignee: "Ahmed Saleh", plowThresholdCm: 15, waterType: "helår", powerBilling: "etter_forbruk", kwhPrice: 1.2, includedKwhPerNight: 40, woodStock: 12 },
+  p7: { plowAssignee: "Ahmed Saleh", waterType: "sommervann", powerBilling: "etter_forbruk", kwhPrice: 1.45, includedKwhPerNight: 30, woodStock: 4 },
 };
 
 function seed(s: MemoryCabinStore) {

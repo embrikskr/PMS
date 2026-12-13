@@ -32,9 +32,9 @@ export function demoOwners(): Owner[] {
   return [
     {
       id: "o1",
-      name: "Familien Aas",
+      name: "Sarah Mitchell",
       kind: "person",
-      email: "aas@example.no",
+      email: "sarah.mitchell@example.com",
       phone: "+47 900 11 222",
       orgNumber: null,
       bankAccount: "1503.12.34567",
@@ -46,9 +46,9 @@ export function demoOwners(): Owner[] {
     },
     {
       id: "o2",
-      name: "Mats Lie",
+      name: "Daniel Weber",
       kind: "person",
-      email: "mats.lie@example.no",
+      email: "daniel.weber@example.com",
       phone: "+47 900 22 333",
       orgNumber: null,
       bankAccount: "1206.44.55667",
@@ -60,9 +60,9 @@ export function demoOwners(): Owner[] {
     },
     {
       id: "o3",
-      name: "Hansen Eiendom AS",
+      name: "Alpine Homes AS",
       kind: "company",
-      email: "post@hanseneiendom.example.no",
+      email: "post@alpinehomes.example.com",
       phone: "+47 62 00 11 22",
       orgNumber: "912 345 678",
       bankAccount: "9710.05.12345",
@@ -88,9 +88,9 @@ export function demoOwners(): Owner[] {
     },
     {
       id: "o5",
-      name: "Familien Strand",
+      name: "Laura Bennett",
       kind: "person",
-      email: "strand@example.no",
+      email: "laura.bennett@example.com",
       phone: "+47 900 55 666",
       orgNumber: null,
       bankAccount: "3000.11.22334",
@@ -105,12 +105,12 @@ export function demoOwners(): Owner[] {
 
 /** Eiernavn i demo-eiendommene → eier-id. */
 export const DEMO_OWNER_BY_NAME: Record<string, string> = {
-  "Familien Aas": "o1",
-  "Mats Lie": "o2",
-  "Hansen Eiendom": "o3",
-  "Hansen Eiendom AS": "o3",
+  "Sarah Mitchell": "o1",
+  "Daniel Weber": "o2",
+  "Alpine Homes": "o3",
+  "Alpine Homes AS": "o3",
   "Arctic Stays AS": "o4",
-  "Familien Strand": "o5",
+  "Laura Bennett": "o5",
 };
 
 export const DEMO_SETTINGS: AccountingSettings = {

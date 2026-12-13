@@ -223,7 +223,7 @@ class MemoryStaffStore implements StaffStore {
 /** Token for demo-vaskerne, så «Hvem er du?»-siden kan lenke rett inn. Finnes bare i demomodus. */
 export const demoCleanerToken = (cleanerId: string) => `demo-${cleanerId}`;
 
-const DEMO_LANG: Record<string, StaffLang> = { "Rent & Pent AS": "pl", "Städhjälpen AB": "sv" };
+const DEMO_LANG: Record<string, StaffLang> = { "Sparkle Cleaning": "pl", "CleanTeam AB": "sv" };
 
 /** Demo: vaskerne og satsene som hører til demo-eiendommene. Aldri for ekte organisasjoner. */
 function seed(store: MemoryStaffStore) {

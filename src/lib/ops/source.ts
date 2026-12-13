@@ -30,6 +30,7 @@ const DEMO_COORDS: Record<string, [number, number]> = {
   Tromsø: [69.6492, 18.9553],
   Øyer: [61.2647, 10.4176],
   Stockholm: [59.3293, 18.0686],
+  København: [55.6761, 12.5683],
 };
 
 const COUNTRY: Record<Property["country"], OpsProperty["countryCode"]> = { Norge: "NO", Sverige: "SE", Danmark: "DK", Finland: "FI" };
