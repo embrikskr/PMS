@@ -110,7 +110,7 @@ export const en: Messages = {
   home: {
     eyebrow: "For hosts who rent out apartments, holiday homes and cabins short-term",
     title: "The rental system built for the Nordics.",
-    lead: "Fjordly brings your bookings from Airbnb, Booking.com and Vrbo into one calendar, suggests replies to guests and keeps track of cleaning and payments.",
+    lead: "Fjordly brings your bookings from Airbnb, Booking.com, Vrbo and more into one calendar, suggests replies to guests and keeps track of cleaning and payments.",
     orDemo: "or book a demo",
     channels: "Connected to the channels your guests already use",
     whyEyebrow: "Why Fjordly",

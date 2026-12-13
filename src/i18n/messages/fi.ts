@@ -110,7 +110,7 @@ export const fi: Messages = {
   home: {
     eyebrow: "Sinulle, joka vuokraat asuntoja, lomataloja ja mökkejä lyhytaikaisesti",
     title: "Vuokrausjärjestelmä, joka on tehty Pohjoismaihin.",
-    lead: "Fjordly kokoaa varaukset Airbnb:stä, Booking.comista ja Vrbosta yhteen kalenteriin, ehdottaa vastauksia vieraille ja pitää siivoukset ja maksut järjestyksessä.",
+    lead: "Fjordly kokoaa varaukset Airbnb:stä, Booking.comista, Vrbosta ja muista kanavista yhteen kalenteriin, ehdottaa vastauksia vieraille ja pitää siivoukset ja maksut järjestyksessä.",
     orDemo: "tai varaa demo",
     channels: "Yhteydessä kanaviin, joita vieraasi jo käyttävät",
     whyEyebrow: "Miksi Fjordly",

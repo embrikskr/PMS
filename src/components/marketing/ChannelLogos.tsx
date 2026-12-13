@@ -27,6 +27,8 @@ export function ChannelStrip({ className, mono, tiles }: { className?: string; m
     { icon: "airbnb", label: "Airbnb" },
     { icon: "booking", label: "Booking.com" },
     { word: "Vrbo", color: "#245ABC" },
+    { icon: "expedia", label: "Expedia" },
+    { icon: "google", label: "Google" },
   ];
   return (
     <ul className={clsx("flex flex-wrap items-center justify-center", tiles ? "gap-2.5" : "gap-x-10 gap-y-6", className)}>

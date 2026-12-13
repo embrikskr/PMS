@@ -95,7 +95,7 @@ export const nb = {
   home: {
     eyebrow: "For deg som leier ut leiligheter, feriehus og hytter på korttid",
     title: "Utleiesystemet laget for Norden.",
-    lead: "Fjordly samler bookingene fra Airbnb, Booking.com og Vrbo i én kalender, foreslår svar til gjestene og holder orden på vask og betaling.",
+    lead: "Fjordly samler bookingene fra Airbnb, Booking.com, Vrbo og flere i én kalender, foreslår svar til gjestene og holder orden på vask og betaling.",
     orDemo: "eller book en demo",
     channels: "Koblet til kanalene gjestene dine allerede bruker",
     whyEyebrow: "Hvorfor Fjordly",
