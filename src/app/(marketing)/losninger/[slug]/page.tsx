@@ -1,3 +1,4 @@
+import { joinHref } from "@/lib/features";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { X, Check } from "lucide-react";
@@ -30,7 +31,7 @@ export default async function SolutionPage({ params }: Props) {
   return (
     <>
       <PageHero eyebrow={s.name} title={s.title} text={s.intro} photo={s.photo}>
-        <Button href="/registrer" size="lg" arrow>{t.common.getStarted}</Button>
+        <Button href={joinHref} size="lg" arrow>{t.common.getStarted}</Button>
         <Button href="/demo" size="lg" variant="secondary">{pt.talk}</Button>
       </PageHero>
 

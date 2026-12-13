@@ -1,3 +1,4 @@
+import { joinHref } from "@/lib/features";
 import type { Metadata } from "next";
 import { BrainCircuit, Eye, FileText, Gauge, Languages, Lock, MessageSquareReply, Sparkles, TrendingUp } from "lucide-react";
 import { Button, Container, Eyebrow, Photo, SectionHeading } from "@/components/marketing/ui";
@@ -34,7 +35,7 @@ export default async function AiPage() {
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-relaxed text-fjord-100">{p.lead}</p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Button href="/registrer" variant="light" size="lg" arrow>{t.common.getStarted}</Button>
+              <Button href={joinHref} variant="light" size="lg" arrow>{t.common.getStarted}</Button>
               <Button href="/demo" size="lg" variant="secondary" className="!border-white/20 !bg-white/5 !text-white">{p.seeDemo}</Button>
             </div>
           </div>

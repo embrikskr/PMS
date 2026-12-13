@@ -6,4 +6,13 @@
 export const features = {
   idCheck: process.env.NEXT_PUBLIC_FEATURE_ID_CHECK === "1",
   vipps: process.env.NEXT_PUBLIC_FEATURE_VIPPS === "1",
+  /**
+   * Embrik 13.12.2026: nye kunder kan ikke opprette konto selv ennå. De sender en forespørsel på
+   * /bli-kunde, og vi sender en personlig registreringslenke fra /admin/kunder.
+   * Slå på åpen registrering igjen med NEXT_PUBLIC_FEATURE_OPEN_SIGNUP=1.
+   */
+  openSignup: process.env.NEXT_PUBLIC_FEATURE_OPEN_SIGNUP === "1",
 };
+
+/** Hvor «Bli kunde»-knappene på nettsiden peker. */
+export const joinHref = features.openSignup ? "/registrer" : "/bli-kunde";

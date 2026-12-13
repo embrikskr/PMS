@@ -1,3 +1,4 @@
+import { joinHref } from "@/lib/features";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Check } from "lucide-react";
@@ -44,7 +45,7 @@ export default async function FeaturePage({ params }: Props) {
             <h1 className="mt-5 font-display text-4xl leading-[1.05] font-semibold tracking-tight text-balance text-fjord-900 sm:text-6xl">{f.tagline}</h1>
             <p className="mt-6 text-lg leading-relaxed text-muted sm:text-xl">{f.summary}</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button href="/registrer" size="lg" arrow>{t.common.getStarted}</Button>
+              <Button href={joinHref} size="lg" arrow>{t.common.getStarted}</Button>
               <Button href="/demo" size="lg" variant="secondary">{p.demoCta}</Button>
             </div>
           </div>

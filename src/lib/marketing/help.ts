@@ -26,10 +26,10 @@ export const helpArticles: HelpArticle[] = [
     slug: "opprett-konto-og-forste-enhet",
     topic: "kom-i-gang",
     title: "Opprett konto og første enhet",
-    intro: "Det tar et par minutter å komme i gang. Du trenger bare e-post og informasjon om stedet du leier ut.",
+    intro: "Vi tar inn nye kunder etter avtale. Du sender en forespørsel, og får en personlig lenke for å opprette kontoen.",
     steps: [
-      "Gå til «Kom i gang» og fyll inn navn, e-post og hvor mange enheter du har.",
-      "Bekreft e-posten via lenken vi sender deg.",
+      "Gå til «Bli kunde» og fyll inn navn, e-post og hvor mange enheter du har.",
+      "Vi tar kontakt og sender deg en lenke. Åpne den og velg passord.",
       "Velg «Ny enhet» i dashboardet. Gi enheten et navn, adresse, antall soverom og maks antall gjester.",
       "Legg inn innsjekk- og utsjekktid. Disse brukes i meldinger og i gjesteguiden.",
       "Fortsett med å koble kanalene, se «Koble Airbnb med iCal».",

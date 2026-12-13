@@ -23,6 +23,7 @@ const KIND_LABEL: Record<LeadKind, string> = {
   demo: "Demo-forespørsel",
   tilbud: "Tilbudsforespørsel",
   partner: "Partnerhenvendelse",
+  tilgang: "Vil bli kunde",
 };
 
 const META_LABEL: Record<string, string> = { land: "Land", system: "Bruker i dag", pakke: "Ønsket plan", type: "Type partner" };
@@ -71,6 +72,8 @@ async function sendReceipt(lead: LeadInput): Promise<boolean> {
         ? "Vi har fått forespørselen din om demo og tar kontakt for å avtale tid."
         : lead.kind === "tilbud"
           ? "Vi har fått forespørselen din om tilbud og tar kontakt."
+          : lead.kind === "tilgang"
+            ? "Vi har fått forespørselen din om å bli kunde. Vi tar kontakt og hjelper deg i gang."
           : "Vi har fått henvendelsen din og tar kontakt.";
   const body = `Hei!\n\n${text}\n\nDu kan svare på denne e-posten hvis du vil legge til noe.\n\nHilsen ${company.product}`;
   const res = await sendEmail({

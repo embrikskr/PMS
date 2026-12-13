@@ -9,7 +9,7 @@ type Option = string | { value: string; label: string };
 type Field = { name: string; label: string; type?: "text" | "email" | "tel" | "number" | "textarea" | "select"; options?: Option[]; required?: boolean; half?: boolean };
 const optionValue = (o: Option) => (typeof o === "string" ? o : o.value);
 const optionLabel = (o: Option) => (typeof o === "string" ? o : o.label);
-type Kind = "kontakt" | "demo" | "tilbud" | "partner";
+type Kind = "kontakt" | "demo" | "tilbud" | "partner" | "tilgang";
 
 /**
  * Skjema for kontakt, demo, tilbud og partnere. Sender til /api/leads, som lagrer henvendelsen

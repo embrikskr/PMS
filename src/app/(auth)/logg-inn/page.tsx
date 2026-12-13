@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { features, joinHref } from "@/lib/features";
 import { company } from "@/lib/company";
 
 export const metadata: Metadata = { title: "Logg inn" };
@@ -21,8 +22,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       footer={
         <>
           Ny hos {company.product}?{" "}
-          <Link href="/registrer" className="font-semibold text-fjord-700 hover:underline">
-            Kom i gang
+          <Link href={joinHref} className="font-semibold text-fjord-700 hover:underline">
+            {features.openSignup ? "Kom i gang" : "Bli kunde"}
           </Link>
         </>
       }

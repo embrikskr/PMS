@@ -22,7 +22,7 @@ export function Wordmark({ name, color, className }: { name: string; color: stri
 
 /** Rad med kanal-logoer til forsiden. */
 /** tiles: hvite brikker med logoene i egne farger, til bruk på mørk bakgrunn. */
-export function ChannelStrip({ className, mono, tiles }: { className?: string; mono?: boolean; tiles?: boolean }) {
+export function ChannelStrip({ className, mono, tiles, more }: { className?: string; mono?: boolean; tiles?: boolean; /** Tekst på siste brikke, f.eks. «+ flere». */ more?: string }) {
   const items: ({ icon: BrandIconKey; label: string } | { word: string; color: string })[] = [
     { icon: "airbnb", label: "Airbnb" },
     { icon: "booking", label: "Booking.com" },
@@ -49,6 +49,9 @@ export function ChannelStrip({ className, mono, tiles }: { className?: string; m
             <Wordmark name={it.word} color={mono && !tiles ? "currentColor" : it.color} />
           </li>
         ),
+      )}
+      {more && (
+        <li className={clsx("flex items-center font-semibold", tiles ? "h-11 rounded-md bg-white px-3.5 text-sm text-ink/70 shadow-sm" : "text-lg text-fjord-900/60")}>{more}</li>
       )}
     </ul>
   );

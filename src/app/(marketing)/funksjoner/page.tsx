@@ -1,3 +1,4 @@
+import { joinHref } from "@/lib/features";
 import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import { Container, PageHero, Button, SectionHeading } from "@/components/marketing/ui";
@@ -23,7 +24,7 @@ export default async function FeaturesPage() {
   return (
     <>
       <PageHero eyebrow={p.eyebrow} title={p.title} text={p.text}>
-        <Button href="/registrer" size="lg" arrow>{t.common.getStarted}</Button>
+        <Button href={joinHref} size="lg" arrow>{t.common.getStarted}</Button>
         <Button href="/demo" size="lg" variant="secondary">{t.common.bookDemo}</Button>
       </PageHero>
 

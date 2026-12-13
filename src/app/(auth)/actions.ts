@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, siteUrl } from "@/lib/supabase/env";
 import { googleLoginEnabled } from "@/components/auth/google";
+import { features } from "@/lib/features";
+import { accessTokenAllows } from "@/lib/signup-access";
 
 export type FormState = { error?: string; message?: string; fields?: Record<string, string> } | undefined;
 
@@ -74,6 +76,11 @@ export async function signUp(_: FormState, formData: FormData): Promise<FormStat
   const fields = { full_name: fullName, company_name: company, email, units };
   // Invitert til et team: ikke lag egen organisasjon. Databasen melder brukeren inn i teamet.
   const invite = inviteToken(formData.get("invite"));
+
+  // Åpen registrering er skrudd av: krever teaminvitasjon eller personlig lenke for akkurat denne e-posten.
+  if (!features.openSignup && !invite && !accessTokenAllows(String(formData.get("access") ?? ""), email)) {
+    return { error: "Vi tar inn nye kunder etter avtale. Ta kontakt for å bli kunde, eller bruk lenken du har fått av oss.", fields };
+  }
 
   if (!fullName || !email || !password) return { error: "Fyll inn navn, e-post og passord.", fields };
   if (password.length < 8) return { error: "Passordet må ha minst 8 tegn.", fields };
@@ -148,6 +155,8 @@ export async function updatePassword(_: FormState, formData: FormData): Promise<
 
 export async function createOrganization(_: FormState, formData: FormData): Promise<FormState> {
   if (!isSupabaseConfigured) return { error: NOT_CONFIGURED };
+  // Uten åpen registrering lages organisasjonen bare ved registrering via personlig lenke (databasetriggeren).
+  if (!features.openSignup) return { error: "Vi tar inn nye kunder etter avtale. Ta kontakt for å bli kunde." };
   const name = String(formData.get("company_name") ?? "").trim();
   if (!name) return { error: "Gi bedriften eller utleien din et navn." };
   const supabase = await createClient();

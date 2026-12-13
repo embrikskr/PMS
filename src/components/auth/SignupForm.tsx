@@ -7,7 +7,7 @@ import { Divider, Field, FormAlert, GoogleIcon, SubmitButton } from "./fields";
 import { googleLoginEnabled } from "./google";
 
 /** `invite`: token fra en teaminvitasjon. Da lages ingen egen organisasjon. */
-export function SignupForm({ plan, invite }: { plan?: string; invite?: string }) {
+export function SignupForm({ plan, invite, access }: { plan?: string; invite?: string; /** Personlig lenke fra /admin/kunder: e-posten er låst. */ access?: { token: string; email: string } }) {
   const [state, action] = useActionState(signUp, undefined);
 
   if (state?.message) {
@@ -21,7 +21,7 @@ export function SignupForm({ plan, invite }: { plan?: string; invite?: string })
 
   return (
     <div>
-      {googleLoginEnabled && (
+      {googleLoginEnabled && !access && (
         <>
           <form action={signInWithGoogle}>
             <input type="hidden" name="next" value={invite ? `/invitasjon/${invite}` : "/kom-i-gang"} />
@@ -36,6 +36,7 @@ export function SignupForm({ plan, invite }: { plan?: string; invite?: string })
         <FormAlert state={state} />
         <input type="hidden" name="plan" value={plan ?? ""} />
         <input type="hidden" name="invite" value={invite ?? ""} />
+        <input type="hidden" name="access" value={access?.token ?? ""} />
         <Field label="Fullt navn" name="full_name" autoComplete="name" required defaultValue={state?.fields?.full_name} />
         {!invite && (
           <Field
@@ -52,8 +53,9 @@ export function SignupForm({ plan, invite }: { plan?: string; invite?: string })
           type="email"
           autoComplete="email"
           required
-          defaultValue={state?.fields?.email}
-          hint={invite ? "Bruk adressen invitasjonen ble sendt til." : undefined}
+          readOnly={Boolean(access)}
+          defaultValue={access?.email ?? state?.fields?.email}
+          hint={invite ? "Bruk adressen invitasjonen ble sendt til." : access ? "Lenken gjelder denne adressen." : undefined}
         />
         <Field label="Passord" name="password" type="password" autoComplete="new-password" required minLength={8} hint="Minst 8 tegn." />
         {!invite && <label className="block">

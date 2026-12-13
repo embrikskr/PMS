@@ -18,7 +18,7 @@ export const sv: Messages = {
     pricing: "Priser",
     logIn: "Logga in",
     bookDemo: "Boka demo",
-    getStarted: "Kom igång",
+    getStarted: "Bli kund",
     allFeatures: "Alla funktioner",
     seeOverview: "Se hela översikten →",
     language: "Språk",
@@ -91,7 +91,7 @@ export const sv: Messages = {
   },
   cta: {
     title: "Redo för en lugnare säsong?",
-    text: "Skapa konto på ett par minuter. Vi hjälper dig med uppsättningen om du vill.",
+    text: "Berätta lite om din uthyrning, så hör vi av oss och sätter upp kontot tillsammans med dig.",
   },
   faq: {
     eyebrow: "FAQ",
@@ -113,6 +113,7 @@ export const sv: Messages = {
     lead: "Fjordly samlar bokningarna från Airbnb, Booking.com, Vrbo med flera i en kalender, föreslår svar till gästerna och håller ordning på städning och betalning.",
     orDemo: "eller boka en demo",
     channels: "Kopplat till kanalerna dina gäster redan använder",
+    channelsMore: "+ fler",
     whyEyebrow: "Varför Fjordly",
     whyTitle: "Mindre tid på meddelanden och kalkylblad.",
     whyText: "Mycket av tiden går till samma frågor från gäster, kalendrar som ska stämma och städning som ska bokas. Mycket av det kan skötas automatiskt.",
@@ -144,7 +145,7 @@ export const sv: Messages = {
     startTitle: "Så kommer du igång.",
     startText: "Börja med kalenderlänkar i dag och gå över till full anslutning när du vill. Vi hjälper dig med flytten.",
     steps: [
-      { t: "Skapa konto", d: "Du behöver bara namn, e-post och antal enheter." },
+      { t: "Hör av dig", d: "Berätta om din uthyrning. Vi skapar kontot och hjälper dig igång." },
       { t: "Koppla kanalerna", d: "Klistra in iCal-länkar från Airbnb, Booking.com och Vrbo. Full anslutning går via Channex." },
       { t: "Hämta bokningar", d: "Kommande vistelser dyker upp i kalendern efter första synkroniseringen." },
       { t: "Lär upp Los", d: "Lägg in husregler och gästguide. Los föreslår svar från första meddelandet." },

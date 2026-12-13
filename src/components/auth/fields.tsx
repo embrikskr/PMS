@@ -15,6 +15,7 @@ export function Field({
   placeholder,
   hint,
   minLength,
+  readOnly,
 }: {
   label: string;
   name: string;
@@ -25,6 +26,7 @@ export function Field({
   placeholder?: string;
   hint?: string;
   minLength?: number;
+  readOnly?: boolean;
 }) {
   const [show, setShow] = useState(false);
   const isPassword = type === "password";
@@ -38,6 +40,7 @@ export function Field({
           defaultValue={defaultValue}
           autoComplete={autoComplete}
           required={required}
+          readOnly={readOnly}
           minLength={minLength}
           placeholder={placeholder}
           className={clsx(

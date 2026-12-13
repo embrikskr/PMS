@@ -100,3 +100,21 @@ Legg `vercel.json` i roten bare hvis prosjektet er på Pro (på Hobby feiler dep
 ```
 
 Bruk A eller B, ikke begge.
+
+## Nye kunder (åpen registrering er skrudd av)
+
+Fra 13.12.2026 kan ingen opprette konto selv. «Bli kunde» på nettsiden går til `/bli-kunde`, som sender en
+forespørsel (lagres i tabellen `leads` med type `tilgang`, og sendes til `LEADS_EMAIL` når e-post er satt opp).
+
+Slik får en godkjent kunde konto:
+
+1. Logg inn på `/admin/logg-inn` med `FJORDLY_ADMIN_TOKEN` og åpne `/admin/kunder`.
+2. Skriv inn kundens e-post (eller trykk «Lag lenke» ved forespørselen) og kopier lenken, eller send den på e-post derfra.
+3. Kunden åpner lenken og velger navn og passord. Lenken virker bare for den e-postadressen, i 14 dager.
+
+Teaminvitasjoner fra en eksisterende kunde virker som før.
+
+- Lenkene signeres med `SIGNUP_LINK_SECRET`, eller `FJORDLY_ADMIN_TOKEN` hvis den ikke er satt. Bytter du hemmelighet, slutter gamle lenker å virke.
+- Åpne registreringen igjen med `NEXT_PUBLIC_FEATURE_OPEN_SIGNUP=1` (da peker knappene til `/registrer` igjen).
+- Sperren ligger i appen. Supabase sitt eget registrerings-API er fortsatt åpent for den som kaller det direkte med den offentlige nøkkelen. Skal det stenges helt, må registreringen flyttes til serveren (service role) og «Allow new users to sign up» skrus av i Supabase. Ikke gjort ennå.
+- Kjør migrasjonen `20261213200000_leads_tilgang.sql`.

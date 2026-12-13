@@ -1,3 +1,4 @@
+import { joinHref } from "@/lib/features";
 import { Plus } from "lucide-react";
 import { Button, Container, SectionHeading } from "./ui";
 import { getI18n } from "@/i18n/server";
@@ -13,7 +14,7 @@ export async function CtaBand({ title, text }: { title?: string; text?: string }
           <h2 className="mx-auto max-w-2xl font-display text-3xl font-semibold tracking-tight text-balance text-white sm:text-5xl">{title}</h2>
           <p className="mx-auto mt-5 max-w-xl text-lg text-fjord-100">{text}</p>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
-            <Button href="/registrer" variant="light" size="lg" arrow>
+            <Button href={joinHref} variant="light" size="lg" arrow>
               {t.common.getStarted}
             </Button>
             <Button href="/demo" variant="secondary" size="lg" className="!border-white/20 !bg-white/5 !text-white hover:!bg-white/10">

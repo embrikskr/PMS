@@ -2,7 +2,7 @@
  * Validering av skjema fra nettsiden (kontakt, demo, tilbud, partner). Ren funksjon uten sideeffekter.
  * Feltnavnene er de norske navnene skjemaene bruker (navn, epost, telefon ...).
  */
-export const LEAD_KINDS = ["kontakt", "demo", "tilbud", "partner"] as const;
+export const LEAD_KINDS = ["kontakt", "demo", "tilbud", "partner", "tilgang"] as const;
 export type LeadKind = (typeof LEAD_KINDS)[number];
 
 export interface LeadInput {
@@ -69,7 +69,7 @@ export function parseLead(body: unknown): ParseResult {
   }
 
   if (kind === "kontakt" && !message) return { ok: false, error: "Skriv en melding.", field: "melding" };
-  if ((kind === "demo" || kind === "tilbud") && units === null) return { ok: false, error: "Fyll inn antall enheter.", field: "enheter" };
+  if ((kind === "demo" || kind === "tilbud" || kind === "tilgang") && units === null) return { ok: false, error: "Fyll inn antall enheter.", field: "enheter" };
   if (kind === "partner" && !company) return { ok: false, error: "Skriv inn firmanavnet.", field: "firma" };
 
   const meta: Record<string, string> = {};

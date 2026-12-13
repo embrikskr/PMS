@@ -1,0 +1,62 @@
+import type { Metadata } from "next";
+import { Check } from "lucide-react";
+import { Container, Eyebrow } from "@/components/marketing/ui";
+import { LeadForm } from "@/components/marketing/LeadForm";
+import { getI18n } from "@/i18n/server";
+import { getMarketingText } from "@/lib/marketing/i18n";
+import { joinText } from "@/lib/marketing/join-text";
+import { pageMetadata } from "@/lib/marketing/seo";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale } = await getI18n();
+  const j = joinText[locale];
+  return pageMetadata({ path: "/bli-kunde", locale, title: j.metaTitle, description: j.metaDescription });
+}
+
+const planNames: Record<string, string> = { start: "Start", proff: "Proff", byra: "Byrå" };
+
+/** Forespørsel om å bli kunde. Åpen registrering er skrudd av (features.openSignup), så «Bli kunde» peker hit. */
+export default async function JoinPage({ searchParams }: { searchParams: Promise<{ pakke?: string }> }) {
+  const { pakke } = await searchParams;
+  const { locale } = await getI18n();
+  const j = joinText[locale];
+  const p = getMarketingText(locale).pages.demo;
+  // Verdiene i nedtrekkslistene sendes inn på norsk, uansett hvilket språk skjemaet vises på.
+  const nb = getMarketingText("nb").pages.demo;
+  const options = (values: string[], labels: string[]) => values.map((value, i) => ({ value, label: labels[i] ?? value }));
+  const plan = pakke ? planNames[pakke] : undefined;
+  return (
+    <section className="bg-sand-100">
+      <Container className="grid gap-14 py-16 sm:py-24 lg:grid-cols-2">
+        <div>
+          <Eyebrow>{j.eyebrow}</Eyebrow>
+          <h1 className="mt-5 font-display text-4xl leading-[1.05] font-semibold tracking-tight text-fjord-900 sm:text-6xl">{j.title}</h1>
+          <p className="mt-6 text-lg leading-relaxed text-muted">{j.text}</p>
+          <ul className="mt-8 space-y-3">
+            {j.points.map((t) => (
+              <li key={t} className="flex gap-3 text-fjord-900">
+                <Check className="h-5 w-5 shrink-0 text-fjord-500" aria-hidden /> {t}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <LeadForm
+          kind="tilgang"
+          submitLabel={j.submit}
+          success={j.success}
+          hidden={plan ? { pakke: plan } : undefined}
+          fields={[
+            { name: "navn", label: p.fields.navn, required: true, half: true },
+            { name: "epost", label: p.fields.epost, type: "email", required: true, half: true },
+            { name: "firma", label: j.company, half: true },
+            { name: "telefon", label: p.fields.telefon, type: "tel", half: true },
+            { name: "enheter", label: p.fields.enheter, type: "number", required: true, half: true },
+            { name: "land", label: p.fields.land, type: "select", options: options(nb.countries, p.countries), half: true },
+            { name: "system", label: p.fields.system, type: "select", options: options(nb.systems, p.systems) },
+            { name: "melding", label: p.fields.melding, type: "textarea" },
+          ]}
+        />
+      </Container>
+    </section>
+  );
+}

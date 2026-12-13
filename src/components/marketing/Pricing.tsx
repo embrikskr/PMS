@@ -3,12 +3,13 @@
 import { LocalLink } from "./LocalLink";
 import clsx from "clsx";
 import { Check, Minus } from "lucide-react";
+import { features } from "@/lib/features";
 import { useI18n } from "@/i18n/client";
 
 type PlanKey = "start" | "proff" | "byra";
 
 const plans: { key: PlanKey; price?: number; href: string; popular?: boolean }[] = [
-  { key: "start", price: 149, href: "/registrer?pakke=start" },
+  { key: "start", price: 149, href: features.openSignup ? "/registrer?pakke=start" : "/bli-kunde?pakke=start" },
   { key: "proff", href: "/demo?pakke=proff", popular: true },
   { key: "byra", href: "/demo?pakke=byra" },
 ];

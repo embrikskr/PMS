@@ -24,6 +24,7 @@ export const translatedPaths = [
   "/om-oss",
   "/kontakt",
   "/demo",
+  "/bli-kunde",
   "/hjelp",
   "/partnere",
   "/karriere",

@@ -18,7 +18,7 @@ export const en: Messages = {
     pricing: "Pricing",
     logIn: "Log in",
     bookDemo: "Book a demo",
-    getStarted: "Get started",
+    getStarted: "Become a customer",
     allFeatures: "All features",
     seeOverview: "See the full overview →",
     language: "Language",
@@ -91,7 +91,7 @@ export const en: Messages = {
   },
   cta: {
     title: "Ready for a calmer season?",
-    text: "Create an account in a couple of minutes. We'll help you set it up if you like.",
+    text: "Tell us a little about your rentals, and we'll get in touch and set up your account with you.",
   },
   faq: {
     eyebrow: "FAQ",
@@ -113,6 +113,7 @@ export const en: Messages = {
     lead: "Fjordly brings your bookings from Airbnb, Booking.com, Vrbo and more into one calendar, suggests replies to guests and keeps track of cleaning and payments.",
     orDemo: "or book a demo",
     channels: "Connected to the channels your guests already use",
+    channelsMore: "+ more",
     whyEyebrow: "Why Fjordly",
     whyTitle: "Less time on messages and spreadsheets.",
     whyText: "Much of the work is the same guest questions, calendars that have to match and cleaning that has to be arranged. A lot of it can run automatically.",
@@ -144,7 +145,7 @@ export const en: Messages = {
     startTitle: "How to get started.",
     startText: "Start with calendar links today and move to a full connection when you're ready. We help you with the move.",
     steps: [
-      { t: "Create an account", d: "All you need is your name, email and number of units." },
+      { t: "Get in touch", d: "Tell us about your rentals. We create your account and help you get going." },
       { t: "Connect your channels", d: "Paste iCal links from Airbnb, Booking.com and Vrbo. Full connection runs through Channex." },
       { t: "Bring in bookings", d: "Upcoming stays appear in the calendar after the first sync." },
       { t: "Teach Los", d: "Add your house rules and guidebook. Los suggests replies from the first message." },

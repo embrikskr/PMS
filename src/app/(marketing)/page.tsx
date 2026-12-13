@@ -1,3 +1,4 @@
+import { joinHref } from "@/lib/features";
 import clsx from "clsx";
 import { LocalLink } from "@/components/marketing/LocalLink";
 import { ArrowRight, Check } from "lucide-react";
@@ -53,7 +54,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             <p className="mt-5 max-w-2xl text-lg leading-relaxed text-pretty text-ink/75">{h.lead}</p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <LocalLink
-                href="/registrer"
+                href={joinHref}
                 className="inline-flex items-center gap-2 rounded-lg bg-sol-400 px-6 py-3.5 text-base font-semibold text-fjord-950 transition-colors hover:bg-sol-300"
               >
                 {t.common.getStarted} <ArrowRight className="h-4 w-4" aria-hidden />
@@ -68,7 +69,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
           </div>
           <div className="mt-10 pt-6">
             <p className="text-sm font-medium text-ink/80">{h.channels}</p>
-            <ChannelStrip tiles className="mt-4 !justify-start" />
+            <ChannelStrip tiles more={h.channelsMore} className="mt-4 !justify-start" />
           </div>
         </Container>
       </section>

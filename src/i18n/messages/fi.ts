@@ -18,7 +18,7 @@ export const fi: Messages = {
     pricing: "Hinnat",
     logIn: "Kirjaudu",
     bookDemo: "Varaa demo",
-    getStarted: "Aloita",
+    getStarted: "Tule asiakkaaksi",
     allFeatures: "Kaikki ominaisuudet",
     seeOverview: "Katso koko yleiskatsaus →",
     language: "Kieli",
@@ -91,7 +91,7 @@ export const fi: Messages = {
   },
   cta: {
     title: "Valmiina rauhallisempaan kauteen?",
-    text: "Luo tili parissa minuutissa. Autamme käyttöönotossa, jos haluat.",
+    text: "Kerro meille vuokrauksestasi, niin otamme yhteyttä ja avaamme tilin yhdessä kanssasi.",
   },
   faq: {
     eyebrow: "UKK",
@@ -113,6 +113,7 @@ export const fi: Messages = {
     lead: "Fjordly kokoaa varaukset Airbnb:stä, Booking.comista, Vrbosta ja muista kanavista yhteen kalenteriin, ehdottaa vastauksia vieraille ja pitää siivoukset ja maksut järjestyksessä.",
     orDemo: "tai varaa demo",
     channels: "Yhteydessä kanaviin, joita vieraasi jo käyttävät",
+    channelsMore: "+ muita",
     whyEyebrow: "Miksi Fjordly",
     whyTitle: "Vähemmän aikaa viesteihin ja taulukoihin.",
     whyText: "Suuri osa ajasta kuluu samoihin vieraiden kysymyksiin, kalentereiden täsmäyttämiseen ja siivousten sopimiseen. Suuri osa siitä voi hoitua automaattisesti.",
@@ -144,7 +145,7 @@ export const fi: Messages = {
     startTitle: "Näin pääset alkuun.",
     startText: "Aloita kalenterilinkeillä tänään ja siirry täyteen yhteyteen, kun haluat. Autamme siirtymisessä.",
     steps: [
-      { t: "Luo tili", d: "Tarvitset vain nimen, sähköpostin ja kohteiden määrän." },
+      { t: "Ota yhteyttä", d: "Kerro vuokrauksestasi. Avaamme tilin ja autamme alkuun." },
       { t: "Yhdistä kanavat", d: "Liitä iCal-linkit Airbnb:stä, Booking.comista ja Vrbosta. Täysi yhteys kulkee Channexin kautta." },
       { t: "Tuo varaukset", d: "Tulevat oleskelut näkyvät kalenterissa ensimmäisen synkronoinnin jälkeen." },
       { t: "Opeta Los", d: "Lisää talon säännöt ja vierasopas. Los ehdottaa vastauksia ensimmäisestä viestistä alkaen." },

@@ -1,5 +1,6 @@
 "use client";
 
+import { joinHref } from "@/lib/features";
 import { LocalLink } from "./LocalLink";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -93,7 +94,7 @@ export function Header() {
           <LocalLink href="/demo" className="rounded-lg border border-fjord-800/15 bg-white px-4 py-2 text-sm font-medium text-fjord-800 hover:border-fjord-800/30">
             {c.bookDemo}
           </LocalLink>
-          <LocalLink href="/registrer" className="rounded-lg bg-fjord-800 px-4 py-2 text-sm font-medium text-white hover:bg-fjord-700">
+          <LocalLink href={joinHref} className="rounded-lg bg-fjord-800 px-4 py-2 text-sm font-medium text-white hover:bg-fjord-700">
             {c.getStarted}
           </LocalLink>
         </div>
@@ -190,7 +191,7 @@ export function Header() {
             <LanguageSwitcher />
           </div>
           <div className="mt-6 grid gap-3">
-            <LocalLink href="/registrer" className="rounded-lg bg-fjord-800 px-4 py-3 text-center font-medium text-white">{c.getStarted}</LocalLink>
+            <LocalLink href={joinHref} className="rounded-lg bg-fjord-800 px-4 py-3 text-center font-medium text-white">{c.getStarted}</LocalLink>
             <LocalLink href="/logg-inn" className="rounded-lg border border-fjord-800/15 bg-white px-4 py-3 text-center font-medium text-fjord-800">{c.logIn}</LocalLink>
           </div>
         </div>

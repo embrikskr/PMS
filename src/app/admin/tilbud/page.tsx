@@ -43,7 +43,9 @@ export default async function OffersAdminPage({ searchParams }: { searchParams: 
   return (
     <div>
       <PageTitle title="Tilbud og egne priser" />
-      <p className="-mt-3 mb-6 text-sm text-muted">Proff og Byrå har pris etter avtale. Lag tilbudet her; kunden godtar det under Abonnement.</p>
+      <p className="-mt-3 mb-6 text-sm text-muted">Proff og Byrå har pris etter avtale. Lag tilbudet her; kunden godtar det under Abonnement.{" "}
+        <a href="/admin/kunder" className="font-medium text-fjord-700 hover:underline">Nye kunder og registreringslenker</a>
+      </p>
       <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
         <div className="space-y-6">
           <Panel>
