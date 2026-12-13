@@ -135,6 +135,8 @@ const icons: Record<View, typeof Home> = {
   reports: LineChart,
 };
 const views: View[] = ["overview", "calendar", "inbox", "pricing", "cleaning", "reports"];
+/** Visningene i forhåndsvisningen. Oversikten er tatt ut (Embrik 13.12.2026): den åpner rett på kalenderen. */
+const shown: View[] = views.filter((v) => v !== "overview");
 
 type ExtraKey =
   | "bookings"
@@ -192,8 +194,8 @@ export function ProductMock({ className, withGuide }: { className?: string; with
   const guest = (g: string) => g;
   const label = (s: Sel) => (isView(s) ? m.nav[views.indexOf(s)] : m.extra[s].name);
   const iconOf = (s: Sel) => (isView(s) ? icons[s] : extras[s].icon);
-  const all: Sel[] = views;
-  const moreCount = menu.flatMap((g) => g.items).length - views.length;
+  const all: Sel[] = shown;
+  const moreCount = menu.flatMap((g) => g.items).length - shown.length;
 
   const item = (s: Sel) => {
     const Icon = iconOf(s);
@@ -241,7 +243,7 @@ export function ProductMock({ className, withGuide }: { className?: string; with
           <aside className="hidden w-[68px] shrink-0 flex-col items-center gap-1.5 bg-sand-50 py-5 sm:flex">
             <LogoMark className="mb-4 h-8 w-8" />
             <div role="tablist" aria-orientation="vertical" className="flex flex-col gap-1.5">
-              {views.map(item)}
+              {shown.map(item)}
             </div>
             <LocalLink
               href="/funksjoner"
