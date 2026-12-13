@@ -123,8 +123,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
           <ul className="divide-y divide-fjord-800/10 border-y border-fjord-800/10">
             {core.map((f, i) => (
               <li key={f.slug}>
-                <LocalLink href={`/funksjoner/${f.slug}`} className="group grid grid-cols-[auto_1fr_auto] items-start gap-5 py-7">
-                  <span className={clsx("mt-0.5 flex h-11 w-11 items-center justify-center rounded-xl", iconTints[i % iconTints.length])}>
+                <LocalLink href={`/funksjoner/${f.slug}`} className="group -mx-4 grid grid-cols-[auto_1fr_auto] items-start gap-5 rounded-xl px-4 py-7 transition-colors duration-200 hover:bg-white/70">
+                  <span className={clsx("mt-0.5 flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-110", iconTints[i % iconTints.length])}>
                     <FeatureIcon name={f.icon} className="h-5 w-5" />
                   </span>
                   <div>

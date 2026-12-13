@@ -483,7 +483,7 @@ function CalendarView({ guest }: { guest: (g: string) => string }) {
             );
           })}
         </div>
-        {units.map((u) => (
+        {units.map((u, ui) => (
           <div key={u.name} className={clsx("relative grid border-t border-fjord-900/[0.06]", calCols)}>
             <div className="py-2.5 pr-2 sm:py-3">
               <p className="truncate text-[10px] font-medium text-fjord-950 sm:text-[13px]">{u.name}</p>
@@ -498,9 +498,9 @@ function CalendarView({ guest }: { guest: (g: string) => string }) {
                   key={s.guest}
                   type="button"
                   onClick={() => setSel({ unit: u.name, stay: s })}
-                  style={{ gridColumn: `${s.start + 1} / span ${s.len}` }}
+                  style={{ gridColumn: `${s.start + 1} / span ${s.len}`, animationDelay: `${250 + ui * 70 + s.start * 35}ms` }}
                   className={clsx(
-                    "mx-[3px] flex h-6 items-center gap-1.5 truncate rounded-lg px-1 text-left text-[8.5px] font-medium transition hover:brightness-95 sm:h-8 sm:px-1.5 sm:text-xs",
+                    "animate-bar-in mx-[3px] flex h-6 items-center gap-1.5 truncate rounded-lg px-1 text-left text-[8.5px] font-medium transition hover:brightness-95 sm:h-8 sm:px-1.5 sm:text-xs",
                     chColor[s.ch],
                     sel?.stay === s && "ring-2 ring-fjord-950 ring-offset-1",
                   )}

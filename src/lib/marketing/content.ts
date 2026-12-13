@@ -199,11 +199,11 @@ export const getPost = (slug: string) => posts.find((p) => p.slug === slug);
 /* ---------- Felles FAQ ---------- */
 
 export const faqs = [
-  { q: "Hvor lang tid tar det å komme i gang?", a: "Vi setter opp kontoen og kobler kanalene sammen med deg. De fleste er i gang i løpet av kort tid." },
+  { q: "Hvor lang tid tar det å komme i gang?", a: "De fleste er i gang på kort tid. Vi setter opp alt sammen med deg." },
   { q: "Må jeg binde meg?", a: "Nei. Du betaler månedlig og kan si opp når du vil." },
-  { q: "Hva koster det?", a: "Start koster 149 kr per enhet per måned for 1–3 enheter. Proff og Byrå har pris etter avtale. På direktebookinger tar vi 1 % på Start, 0,5 % på Proff og 0 % på Byrå, og kortgebyr kommer i tillegg." },
-  { q: "Hvem behandler dataene?", a: "Vi følger GDPR og har en databehandleravtale du kan lese på nettsiden. Underleverandørene våre står på en egen liste. Los bruker Claude fra Anthropic, og gjesteopplysninger brukes ikke til å trene AI-modeller." },
-  { q: "Fungerer det for bare én enhet?", a: "Ja. Med 1–3 enheter ser du prisen rett på prissiden. Har du flere, ber du om tilbud." },
-  { q: "Hvilke språk støttes?", a: "Systemet er på norsk, svensk, dansk, finsk og engelsk. Los kan skrive til gjester på mange språk." },
-  { q: "Kan jeg bytte fra et annet system?", a: "Ja. Vi hjelper deg med å legge inn enhetene og hente fremtidige bookinger fra kanalene." },
+  { q: "Hva koster det?", a: "Start koster 149 kr per enhet i måneden for 1–3 enheter. Har du flere, får du et tilbud." },
+  { q: "Hvem behandler dataene?", a: "Vi følger GDPR. Gjestedata brukes aldri til å trene AI." },
+  { q: "Fungerer det for bare én enhet?", a: "Ja. For 1–3 enheter står prisen på prissiden." },
+  { q: "Hvilke språk støttes?", a: "Norsk, svensk, dansk, finsk og engelsk. Los skriver til gjestene på mange flere." },
+  { q: "Kan jeg bytte fra et annet system?", a: "Ja. Vi flytter enhetene og bookingene dine sammen med deg." },
 ];
