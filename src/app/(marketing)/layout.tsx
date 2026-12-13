@@ -1,5 +1,6 @@
 import { Header } from "@/components/marketing/Header";
 import { Footer } from "@/components/marketing/Footer";
+import { SiteChat } from "@/components/marketing/SiteChat";
 import { LanguageNotice } from "@/components/marketing/LanguageNotice";
 import { I18nProvider } from "@/i18n/client";
 import { getCookieLocale, getI18n } from "@/i18n/server";
@@ -17,6 +18,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
       <LanguageNotice preferred={preferred} />
       <main id="innhold">{children}</main>
       <Footer />
+      <SiteChat />
     </I18nProvider>
   );
 }
