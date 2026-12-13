@@ -47,8 +47,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         />
         <Container className="pt-12 pb-32 sm:pt-16 sm:pb-36">
           <div className="max-w-3xl">
-            <p className="text-sm font-semibold text-sol-600">{h.eyebrow}</p>
-            <h1 className="mt-5 font-display text-4xl leading-[1.04] font-semibold tracking-tight text-balance break-words hyphens-auto text-fjord-950 sm:text-6xl">
+            <h1 className="font-display text-4xl leading-[1.04] font-semibold tracking-tight text-balance break-words hyphens-auto text-fjord-950 sm:text-6xl">
               {h.title}
             </h1>
             <p className="mt-5 max-w-2xl text-lg leading-relaxed text-pretty text-ink/75">{h.lead}</p>
