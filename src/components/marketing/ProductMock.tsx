@@ -9,6 +9,8 @@ import {
   BookOpenCheck,
   Building2,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   CreditCard,
   Globe,
   Handshake,
@@ -36,11 +38,12 @@ import { useI18n } from "@/i18n/client";
 type Ch = "airbnb" | "booking" | "vrbo" | "direct";
 type View = "overview" | "calendar" | "inbox" | "pricing" | "cleaning" | "reports";
 
+/** Tre rolige farger på bookingene: oransje, lys blå og marineblå. Kanalen vises med det lille merket. */
 const chColor: Record<Ch, string> = {
-  airbnb: "bg-[#FF5A5F]/15 text-[#b8323a] ring-[#FF5A5F]/30",
-  booking: "bg-[#003A9A]/10 text-[#003A9A] ring-[#003A9A]/25",
-  vrbo: "bg-[#245ABC]/10 text-[#245ABC] ring-[#245ABC]/25",
-  direct: "bg-fjord-100 text-fjord-800 ring-fjord-300",
+  airbnb: "bg-sol-200 text-fjord-950",
+  booking: "bg-fjord-200 text-fjord-950",
+  vrbo: "bg-fjord-200 text-fjord-950",
+  direct: "bg-fjord-800 text-white",
 };
 
 type Stay = { start: number; len: number; guest: string; ch: Ch; people: number; total: string };
@@ -80,6 +83,32 @@ const units: { name: string; place: string; stays: Stay[] }[] = [
     stays: [
       { start: 2, len: 6, guest: "@hansen", ch: "vrbo", people: 5, total: "13 680 kr" },
       { start: 11, len: 2, guest: "P. Nilsson", ch: "booking", people: 2, total: "3 980 kr" },
+    ],
+  },
+  {
+    name: "Nyhavn 4",
+    place: "København",
+    stays: [
+      { start: 0, len: 4, guest: "Sofie D.", ch: "direct", people: 2, total: "8 760 kr" },
+      { start: 5, len: 4, guest: "T. Müller", ch: "airbnb", people: 3, total: "9 480 kr" },
+      { start: 10, len: 3, guest: "Ida K.", ch: "booking", people: 2, total: "6 900 kr" },
+    ],
+  },
+  {
+    name: "Fjellstua",
+    place: "Hemsedal",
+    stays: [
+      { start: 1, len: 3, guest: "Jonas H.", ch: "airbnb", people: 6, total: "9 300 kr" },
+      { start: 5, len: 7, guest: "Maja og Nils", ch: "direct", people: 5, total: "21 700 kr" },
+    ],
+  },
+  {
+    name: "Kallio 2",
+    place: "Helsinki",
+    stays: [
+      { start: 0, len: 2, guest: "Aino V.", ch: "booking", people: 1, total: "2 840 kr" },
+      { start: 3, len: 4, guest: "L. Dubois", ch: "airbnb", people: 2, total: "6 120 kr" },
+      { start: 8, len: 5, guest: "Mikko R.", ch: "booking", people: 2, total: "7 450 kr" },
     ],
   },
 ];
@@ -183,21 +212,24 @@ export function ProductMock({ className, withGuide }: { className?: string; with
         type="button"
         role="tab"
         aria-selected={sel === s}
+        aria-label={label(s)}
+        title={label(s)}
         onClick={() => setSel(s)}
         className={clsx(
-          "flex w-full items-center gap-2 rounded-md px-2 py-1 text-left text-[11px] transition-colors",
-          sel === s ? "bg-fjord-50 text-fjord-900" : "text-ink/70 hover:bg-sand-100 hover:text-ink",
+          "relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors",
+          sel === s ? "bg-fjord-100 text-fjord-800" : "text-ink/45 hover:bg-sand-100 hover:text-ink",
         )}
       >
-        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <span className="truncate">{label(s)}</span>
-        {s === "inbox" && <span className="ml-auto rounded-full bg-sol-400 px-1.5 text-[9px] font-bold text-fjord-950">3</span>}
+        <Icon className="h-[18px] w-[18px]" aria-hidden />
+        {s === "inbox" && <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-sol-400 ring-2 ring-white" />}
       </button>
     );
   };
 
   const app = (
-      <div className="flex min-w-0 flex-col overflow-hidden rounded-lg bg-white shadow-2xl shadow-fjord-950/25 ring-1 ring-fjord-900/10">
+    // Myk bunn: forhåndsvisningen toner ut i stedet for å ende i en hard kant.
+    <div className="[mask-image:linear-gradient(to_bottom,black_80%,transparent)]">
+      <div className="flex min-w-0 flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl shadow-fjord-950/10 ring-1 ring-fjord-900/[0.07]">
         {/* faner på mobil */}
         <div className="flex gap-1 overflow-x-auto border-b border-fjord-900/5 bg-white p-2 sm:hidden" role="tablist">
           {all.map((s) => (
@@ -207,31 +239,30 @@ export function ProductMock({ className, withGuide }: { className?: string; with
               role="tab"
               aria-selected={sel === s}
               onClick={() => setSel(s)}
-              className={clsx("shrink-0 rounded-md px-2.5 py-1 text-[11px]", sel === s ? "bg-fjord-50 text-fjord-900" : "text-ink/70")}
+              className={clsx("shrink-0 rounded-md px-2.5 py-1 text-[11px]", sel === s ? "bg-fjord-100 text-fjord-900" : "text-ink/70")}
             >
               {label(s)}
             </button>
           ))}
         </div>
-        <div className={clsx("flex", "h-[400px]")}>
-          {/* sidemeny, som i det ekte dashbordet */}
-          <aside className="hidden w-44 shrink-0 overflow-y-auto border-r border-fjord-900/10 bg-white p-3 text-ink sm:block">
-            <div className="mb-3 flex items-center gap-2">
-              <LogoMark className="h-6 w-6" />
-              <span className="text-sm font-semibold text-fjord-950">Fjordly</span>
-            </div>
-            <div role="tablist" aria-orientation="vertical" className="space-y-0.5">
+        <div className="flex h-[440px] sm:h-[560px]">
+          {/* smal ikonmeny */}
+          <aside className="hidden w-[68px] shrink-0 flex-col items-center gap-1.5 bg-sand-50 py-5 sm:flex">
+            <LogoMark className="mb-4 h-8 w-8" />
+            <div role="tablist" aria-orientation="vertical" className="flex flex-col gap-1.5">
               {views.map(item)}
             </div>
             <LocalLink
               href="/funksjoner"
-              className="mt-3 flex items-center gap-1 border-t border-fjord-900/10 px-2 pt-3 text-[11px] font-medium text-fjord-700 hover:underline"
+              title={t.common.allFeatures}
+              aria-label={`+${moreCount} · ${t.common.allFeatures}`}
+              className="mt-2 flex h-10 w-10 items-center justify-center rounded-lg text-xs font-semibold text-fjord-700 ring-1 ring-fjord-900/10 hover:bg-white"
             >
-              +{moreCount} · {t.common.allFeatures}
+              +{moreCount}
             </LocalLink>
           </aside>
           {/* innhold */}
-          <div className="min-w-0 flex-1 overflow-hidden p-4 sm:p-5" role="tabpanel">
+          <div className="min-w-0 flex-1 overflow-hidden p-4 pb-16 sm:px-8 sm:pt-7 sm:pb-28" role="tabpanel">
             {sel === "overview" && <Overview guest={guest} />}
             {sel === "calendar" && <CalendarView guest={guest} />}
             {sel === "inbox" && <InboxView guest={guest} />}
@@ -242,6 +273,7 @@ export function ProductMock({ className, withGuide }: { className?: string; with
           </div>
         </div>
       </div>
+    </div>
   );
 
   if (!withGuide)
@@ -350,6 +382,10 @@ function Overview({ guest }: { guest: (g: string) => string }) {
   );
 }
 
+const calCols = "grid-cols-[84px_repeat(13,minmax(0,1fr))] sm:grid-cols-[168px_repeat(13,minmax(0,1fr))]";
+/** Kolonnen som er «i dag» i demoen. */
+const TODAY = 3;
+
 function CalendarView({ guest }: { guest: (g: string) => string }) {
   const { t } = useI18n();
   const m = t.mock;
@@ -357,26 +393,40 @@ function CalendarView({ guest }: { guest: (g: string) => string }) {
   const chName = (c: Ch) => (c === "airbnb" ? "Airbnb" : c === "booking" ? "Booking.com" : c === "vrbo" ? "Vrbo" : m.direct);
   return (
     <div className="relative h-full">
-      <Kpis />
-      <div className="mt-3 overflow-hidden rounded-lg ring-1 ring-fjord-900/5">
-        <div className="grid grid-cols-[84px_repeat(13,minmax(0,1fr))] border-b border-fjord-900/5 bg-sand-50 text-[8px] text-muted">
-          <div className="px-2 py-1.5 font-medium">{m.month}</div>
-          {m.days.map((d, di) => (
-            <div key={d} className={clsx("py-1.5 text-center", m.weekend.includes(di) ? "bg-sol-50" : "")}>
-              {d}
-            </div>
-          ))}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div>
+          <p className="font-display text-xl font-semibold text-fjord-950 sm:text-2xl">{m.nav[1]}</p>
+          <p className="mt-0.5 text-xs text-muted">{m.clickBooking}</p>
+        </div>
+        <p className="flex items-center gap-2 text-sm font-medium text-fjord-900">
+          <ChevronLeft className="h-4 w-4 text-ink/40" aria-hidden />
+          {m.month}
+          <ChevronRight className="h-4 w-4 text-ink/40" aria-hidden />
+        </p>
+      </div>
+      <div className="mt-5">
+        <div className={clsx("grid text-[9px] text-muted sm:text-[11px]", calCols)}>
+          <div />
+          {m.days.map((d, di) => {
+            const [wd, num] = d.split(" ");
+            return (
+              <div key={d} className={clsx("pb-2 text-center leading-tight", di === TODAY && "font-semibold text-fjord-800")}>
+                <span className="block">{wd}</span>
+                <span className={clsx("mt-0.5 block text-[11px] sm:text-sm", di === TODAY ? "text-fjord-800" : "text-ink/80")}>{num ?? ""}</span>
+              </div>
+            );
+          })}
         </div>
         {units.map((u) => (
-          <div key={u.name} className="relative grid grid-cols-[84px_repeat(13,minmax(0,1fr))] border-b border-fjord-900/5 last:border-0">
-            <div className="px-2 py-2">
-              <p className="truncate text-[10px] font-semibold text-fjord-900">{u.name}</p>
-              <p className="text-[8px] text-muted">{u.place}</p>
+          <div key={u.name} className={clsx("relative grid border-t border-fjord-900/[0.06]", calCols)}>
+            <div className="py-2.5 pr-2 sm:py-3">
+              <p className="truncate text-[10px] font-medium text-fjord-950 sm:text-[13px]">{u.name}</p>
+              <p className="truncate text-[8px] text-muted sm:text-[11px]">{u.place}</p>
             </div>
-            {m.days.map((d) => (
-              <div key={d} className="border-l border-fjord-900/[0.04]" />
+            {m.days.map((d, di) => (
+              <div key={d} className={clsx("border-l border-fjord-900/[0.04]", di === TODAY && "bg-tint/70")} />
             ))}
-            <div className="absolute inset-y-0 right-0 left-[84px] grid grid-cols-13 items-center">
+            <div className={clsx("absolute inset-y-0 right-0 left-[84px] grid grid-cols-13 items-center sm:left-[168px]")}>
               {u.stays.map((s) => (
                 <button
                   key={s.guest}
@@ -384,12 +434,12 @@ function CalendarView({ guest }: { guest: (g: string) => string }) {
                   onClick={() => setSel({ unit: u.name, stay: s })}
                   style={{ gridColumn: `${s.start + 1} / span ${s.len}` }}
                   className={clsx(
-                    "mx-0.5 flex h-6 items-center gap-1 truncate rounded-md px-1 text-left text-[8.5px] font-medium ring-1 transition hover:brightness-95",
+                    "mx-[3px] flex h-6 items-center gap-1.5 truncate rounded-lg px-1 text-left text-[8.5px] font-medium transition hover:brightness-95 sm:h-8 sm:px-1.5 sm:text-xs",
                     chColor[s.ch],
-                    sel?.stay === s && "ring-2 ring-fjord-800",
+                    sel?.stay === s && "ring-2 ring-fjord-950 ring-offset-1",
                   )}
                 >
-                  <ChannelDot channel={s.ch} className="!h-3.5 !w-3.5" />
+                  <ChannelDot channel={s.ch} className="!h-3.5 !w-3.5 sm:!h-5 sm:!w-5" />
                   <span className="truncate">{guest(s.guest)}</span>
                 </button>
               ))}
@@ -397,29 +447,27 @@ function CalendarView({ guest }: { guest: (g: string) => string }) {
           </div>
         ))}
       </div>
-      {sel ? (
-        <div className="absolute right-0 bottom-0 left-0 flex items-center gap-3 rounded-lg bg-fjord-950 p-3 text-white shadow-lg">
-          <ChannelDot channel={sel.stay.ch} className="!h-6 !w-6" />
+      {sel && (
+        <div className="absolute top-0 right-0 flex w-full max-w-sm items-center gap-3 rounded-xl bg-white p-3.5 shadow-lg shadow-fjord-950/15 ring-1 ring-fjord-900/10">
+          <ChannelDot channel={sel.stay.ch} className="!h-7 !w-7" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[11px] font-semibold">
+            <p className="truncate text-xs font-semibold text-fjord-950">
               {guest(sel.stay.guest)} · {sel.unit}
             </p>
-            <p className="text-[10px] text-fjord-200">
+            <p className="text-[11px] text-muted">
               {chName(sel.stay.ch)} · {sel.stay.len} {m.nights} · {sel.stay.people} {m.guests}
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[11px] font-semibold">{sel.stay.total}</p>
-            <p className="flex items-center justify-end gap-1 text-[10px] text-sol-300">
+            <p className="text-xs font-semibold text-fjord-950">{sel.stay.total}</p>
+            <p className="flex items-center justify-end gap-1 text-[11px] text-fjord-600">
               <Check className="h-3 w-3" aria-hidden /> {m.paid}
             </p>
           </div>
-          <button type="button" onClick={() => setSel(null)} aria-label={m.close} className="rounded p-1 hover:bg-white/10">
+          <button type="button" onClick={() => setSel(null)} aria-label={m.close} className="rounded p-1 text-ink/60 hover:bg-sand-100">
             <X className="h-3.5 w-3.5" aria-hidden />
           </button>
         </div>
-      ) : (
-        <p className="mt-2 text-[10px] text-muted">{m.clickBooking}</p>
       )}
     </div>
   );
