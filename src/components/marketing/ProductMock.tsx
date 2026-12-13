@@ -38,12 +38,12 @@ import { useI18n } from "@/i18n/client";
 type Ch = "airbnb" | "booking" | "vrbo" | "direct";
 type View = "overview" | "calendar" | "inbox" | "pricing" | "cleaning" | "reports";
 
-/** Tre rolige farger på bookingene: oransje, lys blå og marineblå. Kanalen vises med det lille merket. */
+/** Bookingene har kanalens egen farge: rød for Airbnb, blå for Booking.com, lysere blå for Vrbo, oransje for direkte. */
 const chColor: Record<Ch, string> = {
-  airbnb: "bg-sol-200 text-fjord-950",
-  booking: "bg-fjord-200 text-fjord-950",
-  vrbo: "bg-fjord-200 text-fjord-950",
-  direct: "bg-fjord-800 text-white",
+  airbnb: "bg-[#FF5A5F] text-white",
+  booking: "bg-[#1A4FA3] text-white",
+  vrbo: "bg-[#8db8f0] text-fjord-950",
+  direct: "bg-sol-400 text-fjord-950",
 };
 
 type Stay = { start: number; len: number; guest: string; ch: Ch; people: number; total: string };
