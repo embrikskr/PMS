@@ -84,8 +84,8 @@ export const fi: Messages = {
     smartlas: { name: "Älylukot (tulossa pian)", tagline: "Oma koodi jokaiselle vieraalle. Tulossa pian.", summary: "Työstämme älylukkoyhteyttä, jossa jokainen vieras saa oman koodin, joka toimii vain oleskelun ajan. Toiminto ei ole vielä valmis." },
   },
   solutions: {
-    leiligheter: { name: "Kaupunkiasunnot", short: "Asuntojen lyhytaikaiseen vuokraukseen Helsingissä, Tukholmassa, Oslossa ja Kööpenhaminassa." },
-    hytteutleie: { name: "Lomatalot ja mökit", short: "Lomataloille ja mökeille tuntureilla, järven rannalla tai meren äärellä." },
+    leiligheter: { name: "Asunnot", short: "Asuntojen lyhytaikaiseen vuokraukseen." },
+    hytteutleie: { name: "Lomatalot ja mökit", short: "Lomataloille ja mökeille tuntureilla tai meren äärellä." },
     utleiebyraer: { name: "Vuokrausyritykset", short: "Kun hoidat vuokrausta muiden omistajien puolesta." },
     "nye-utleiere": { name: "Uudet vuokraajat", short: "Kun vuokraat ensimmäistä kertaa ja haluat tehdä sen oikein alusta asti." },
   },

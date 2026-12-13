@@ -18,8 +18,8 @@ export type Solution = {
 export const solutions: Solution[] = [
   {
     slug: "leiligheter",
-    name: "Byleiligheter",
-    short: "For korttidsutleie av leiligheter i Oslo, Bergen, Stockholm og København.",
+    name: "Leiligheter",
+    short: "For korttidsutleie av leiligheter.",
     title: "Byleiligheter med hotellfølelse",
     intro:
       "Gjester i byen forventer tydelig innsjekkinfo, raske svar og et skinnende rent bad. Fjordly hjelper deg med å levere det uten at alt går via deg.",
@@ -35,7 +35,7 @@ export const solutions: Solution[] = [
   {
     slug: "hytteutleie",
     name: "Feriehus og hytter",
-    short: "For feriehus, hytter og rorbuer på fjellet eller ved sjøen.",
+    short: "For feriehus og hytter på fjellet eller ved sjøen.",
     title: "Hytteutleie uten helgearbeid",
     intro:
       "Hytta skal være et sted å slappe av, også for deg. Fjordly holder orden på meldinger, kalender og vask, og Los foreslår svar når gjesten spør om vedovnen en lørdag kveld.",
@@ -81,6 +81,9 @@ export const solutions: Solution[] = [
     features: ["kanalstyring", "dynamisk-prising", "innboks", "gjesteguide"],
   },
 ];
+
+/** De to målgruppene som vises i menyen, på forsiden og i bunnteksten. De andre sidene finnes fortsatt. */
+export const mainSolutions = solutions.filter((s) => s.slug === "leiligheter" || s.slug === "hytteutleie");
 
 export const getSolution = (slug: string) => solutions.find((s) => s.slug === slug);
 

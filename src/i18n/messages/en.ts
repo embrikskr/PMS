@@ -84,8 +84,8 @@ export const en: Messages = {
     smartlas: { name: "Smart locks (coming soon)", tagline: "A code for every guest. Coming soon.", summary: "We are working on smart lock integration, where each guest gets a code that only works during their stay. It is not available yet." },
   },
   solutions: {
-    leiligheter: { name: "City apartments", short: "For short-term rental of apartments in Oslo, Bergen, Stockholm and Copenhagen." },
-    hytteutleie: { name: "Holiday homes and cabins", short: "For holiday homes, cabins and fishermen's cabins in the mountains or by the sea." },
+    leiligheter: { name: "Apartments", short: "For short-term rental of apartments." },
+    hytteutleie: { name: "Holiday homes and cabins", short: "For holiday homes and cabins in the mountains or by the sea." },
     utleiebyraer: { name: "Rental agencies", short: "For managing rentals on behalf of other owners." },
     "nye-utleiere": { name: "New hosts", short: "For first-time hosts who want to get it right from the start." },
   },

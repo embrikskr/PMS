@@ -9,7 +9,7 @@ import { ChevronDown, Menu, X } from "lucide-react";
 import { photos } from "@/lib/marketing/images";
 import { Logo } from "@/components/brand/Logo";
 import { features, featureGroups } from "@/lib/marketing/features";
-import { solutions } from "@/lib/marketing/content";
+import { mainSolutions as solutions } from "@/lib/marketing/content";
 import { FeatureIcon } from "./FeatureIcon";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useI18n } from "@/i18n/client";
@@ -146,7 +146,7 @@ export function Header() {
               </div>
             )}
             {open === "losninger" && (
-              <div className="grid grid-cols-4 gap-4">
+              <div className="grid max-w-2xl grid-cols-2 gap-4">
                 {solutions.map((s) => (
                   <LocalLink key={s.slug} href={`/losninger/${s.slug}`} className="rounded-lg border border-fjord-800/10 bg-white p-5 hover:border-fjord-800/25">
                     <p className="font-display text-lg font-semibold text-fjord-900">{t.solutions[s.slug]?.name ?? s.name}</p>

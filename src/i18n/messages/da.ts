@@ -84,7 +84,7 @@ export const da: Messages = {
     smartlas: { name: "Smartlås (kommer snart)", tagline: "Egen kode til hver gæst. Kommer snart.", summary: "Vi arbejder på tilslutning til smartlåse, hvor hver gæst får sin egen kode, der kun virker under opholdet. Funktionen er ikke klar endnu." },
   },
   solutions: {
-    leiligheter: { name: "Bylejligheder", short: "Til korttidsudlejning af lejligheder i København, Aarhus, Oslo og Stockholm." },
+    leiligheter: { name: "Lejligheder", short: "Til korttidsudlejning af lejligheder." },
     hytteutleie: { name: "Feriehuse og sommerhuse", short: "Til feriehuse og sommerhuse ved kysten eller i fjeldet." },
     utleiebyraer: { name: "Udlejningsbureauer", short: "Til dig, der driver udlejning for andre ejere." },
     "nye-utleiere": { name: "Nye udlejere", short: "Til dig, der skal udleje for første gang og vil gøre det rigtigt fra start." },

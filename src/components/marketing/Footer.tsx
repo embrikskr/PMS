@@ -1,7 +1,7 @@
 import { LocalLink } from "./LocalLink";
 import { Logo } from "@/components/brand/Logo";
 import { features } from "@/lib/marketing/features";
-import { solutions } from "@/lib/marketing/content";
+import { mainSolutions as solutions } from "@/lib/marketing/content";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { getI18n } from "@/i18n/server";
 import type { Messages } from "@/i18n/messages";

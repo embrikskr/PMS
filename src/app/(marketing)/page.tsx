@@ -8,7 +8,7 @@ import { ChannelStrip, BrandIcon } from "@/components/marketing/ChannelLogos";
 import { FeatureIcon } from "@/components/marketing/FeatureIcon";
 import { CtaBand, Faq } from "@/components/marketing/sections";
 import { features } from "@/lib/marketing/features";
-import { solutions, posts, integrations } from "@/lib/marketing/content";
+import { mainSolutions as solutions, posts, integrations } from "@/lib/marketing/content";
 import type { Metadata } from "next";
 import { getI18n } from "@/i18n/server";
 import { getMarketingText } from "@/lib/marketing/i18n";
@@ -200,10 +200,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       <section className="bg-sand-100 py-24 sm:py-32">
         <Container>
           <SectionHeading eyebrow={h.whoEyebrow} title={h.whoTitle} />
-          <div className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-14 grid gap-6 md:grid-cols-2">
             {solutions.map((s) => (
               <LocalLink key={s.slug} href={`/losninger/${s.slug}`} className="group overflow-hidden rounded-lg bg-white ring-1 ring-fjord-800/5">
-                <Photo name={s.photo} rounded={false} className="aspect-[4/3] transition duration-500 group-hover:scale-[1.03]" sizes="(min-width:1024px) 25vw, 50vw" />
+                <Photo name={s.photo} rounded={false} className="aspect-[16/9] transition duration-500 group-hover:scale-[1.03]" sizes="(min-width:768px) 50vw, 100vw" />
                 <div className="p-6">
                   <h3 className="font-display text-xl font-semibold text-fjord-900">{t.solutions[s.slug]?.name ?? s.name}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted">{t.solutions[s.slug]?.short ?? s.short}</p>
