@@ -10,6 +10,8 @@
 }
 
 @theme {
+  /* Lys bakgrunnsfarge på utvalgte seksjoner. */
+  --color-tint: #e5f1f3;
   --color-fjord-50: #f3f8f9;
   --color-fjord-100: #e5f1f3;
   --color-fjord-200: #bde7ef;

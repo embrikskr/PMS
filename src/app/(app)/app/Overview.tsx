@@ -350,7 +350,7 @@ function Hero({ onCustomize }: { onCustomize: () => void }) {
   const briefError = brief.result?.source === "unavailable" && brief.result.code !== "ai_not_configured" ? brief.result.error : null;
 
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-fjord-800 text-ink">
+    <div className="relative overflow-hidden rounded-3xl bg-tint text-ink">
       <button
         onClick={onCustomize}
         className="absolute right-4 top-4 z-10 flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-ink/80 ring-1 ring-fjord-900/10 hover:bg-sand-50 cursor-pointer"
@@ -359,8 +359,8 @@ function Hero({ onCustomize }: { onCustomize: () => void }) {
       </button>
       <div className="relative grid gap-6 p-6 lg:grid-cols-[1.4fr_1fr] lg:p-8">
         <div>
-          <p className="text-sm text-fjord-100">{d(today, "EEEE d. MMMM")}</p>
-          <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          <p className="text-sm text-muted">{d(today, "EEEE d. MMMM")}</p>
+          <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-fjord-900 sm:text-4xl">
             {greeting(o)}
             {user.name ? `, ${user.name.split(" ")[0]}` : ""}
           </h1>
