@@ -27,7 +27,7 @@ const AVAILABLE: Integration[] = [
   { id: "channex", category: "channels", statusKey: "channex", href: "/app/kanaler", color: "#1f6feb" },
   { id: "stripe", category: "payment", statusKey: "stripe", href: "/app/innstillinger/betaling", color: "#635bff" },
   { id: "email", category: "communication", statusKey: "email", href: "/app/automatisering", color: "#0f3d3e" },
-  { id: "ai", category: "communication", statusKey: "ai", href: "/app/ai", color: "#1c6978" },
+  { id: "ai", category: "communication", statusKey: "ai", href: "/app/ai", color: "#22426d" },
   { id: "fiken", category: "accounting", href: "/app/okonomi", color: "#3b7a57" },
   { id: "tripletex", category: "accounting", href: "/app/okonomi", color: "#00377b" },
   { id: "seam", category: "locks", statusKey: "seam", href: "/app/smartlas", color: "#111827" },

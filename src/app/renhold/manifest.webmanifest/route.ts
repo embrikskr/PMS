@@ -8,7 +8,7 @@ export function GET() {
       scope: "/renhold",
       display: "standalone",
       background_color: "#fcfbf8",
-      theme_color: "#1c6978",
+      theme_color: "#22426d",
       icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
     },
     { headers: { "Content-Type": "application/manifest+json" } },

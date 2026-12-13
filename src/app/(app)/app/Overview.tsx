@@ -796,8 +796,8 @@ function Revenue() {
               <AreaChart data={chart} margin={{ left: 8, right: 16, top: 8 }}>
                 <defs>
                   <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#2ea9c2" stopOpacity={0.35} />
-                    <stop offset="100%" stopColor="#2ea9c2" stopOpacity={0} />
+                    <stop offset="0%" stopColor="#386db2" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="#386db2" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid vertical={false} stroke="#ede7db" />
@@ -805,7 +805,7 @@ function Revenue() {
                 <YAxis tickLine={false} axisLine={false} width={48} tick={{ fontSize: 11, fill: "#5b6b69" }} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
                 <Tooltip formatter={(v) => kr(Number(v))} contentStyle={{ borderRadius: 12, border: "1px solid #ede7db", fontSize: 12 }} />
                 <Area type="monotone" dataKey="lastYear" name={o.revenue.lastYear} stroke="#ddd3c1" strokeWidth={2} fill="transparent" />
-                <Area type="monotone" dataKey="revenue" name={o.revenue.thisYear} stroke="#2ea9c2" strokeWidth={2.5} fill="url(#rev)" />
+                <Area type="monotone" dataKey="revenue" name={o.revenue.thisYear} stroke="#386db2" strokeWidth={2.5} fill="url(#rev)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>

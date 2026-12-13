@@ -19,7 +19,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
     <div className="mx-auto max-w-md">
       {v.property?.image && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={v.property.image} alt="" className="mb-6 h-40 w-full rounded-2xl bg-[linear-gradient(135deg,#bde7ef,#1c6978)] object-cover" />
+        <img src={v.property.image} alt="" className="mb-6 h-40 w-full rounded-2xl bg-[linear-gradient(135deg,#c1d3eb,#22426d)] object-cover" />
       )}
       {done ? (
         <div className="rounded-2xl bg-white p-6 text-center ring-1 ring-sand-200">

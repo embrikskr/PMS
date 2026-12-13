@@ -12,17 +12,17 @@
 @theme {
   /* Lys bakgrunnsfarge på utvalgte seksjoner. */
   --color-tint: #e6f0fb;
-  --color-fjord-50: #f3f8f9;
-  --color-fjord-100: #e5f1f3;
-  --color-fjord-200: #bde7ef;
-  --color-fjord-300: #8fd7e5;
-  --color-fjord-400: #62c6da;
-  --color-fjord-500: #2ea9c2;
-  --color-fjord-600: #2790a5;
-  --color-fjord-700: #217b8c;
-  --color-fjord-800: #1c6978;
-  --color-fjord-900: #154f5b;
-  --color-fjord-950: #0d2f36;
+  --color-fjord-50: #f3f6f9;
+  --color-fjord-100: #e6ebf2;
+  --color-fjord-200: #c1d3eb;
+  --color-fjord-300: #96b5de;
+  --color-fjord-400: #6c97d0;
+  --color-fjord-500: #386db2;
+  --color-fjord-600: #305d97;
+  --color-fjord-700: #284e80;
+  --color-fjord-800: #22426d;
+  --color-fjord-900: #1a3251;
+  --color-fjord-950: #0f1c2f;
 
   --color-sol-50: #fef8ef;
   --color-sol-100: #fdecd8;

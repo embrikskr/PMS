@@ -51,9 +51,9 @@ export function ChannelIcon({
   } else if (channel === "direct") {
     inner = (
       <>
-        <rect width="24" height="24" rx="6" fill="#1c6978" />
+        <rect width="24" height="24" rx="6" fill="#22426d" />
         <circle cx="16" cy="8" r="2.6" fill="#f5a23a" />
-        <path d="M4 19 L10 10 L13.5 15 L15.5 12.5 L20 19 Z" fill="#bde7ef" />
+        <path d="M4 19 L10 10 L13.5 15 L15.5 12.5 L20 19 Z" fill="#c1d3eb" />
       </>
     );
   } else {

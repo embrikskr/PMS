@@ -64,7 +64,7 @@ export default function InsightsPage() {
                 <YAxis type="category" dataKey="name" tickLine={false} axisLine={false} width={90} tick={{ fontSize: 12, fill: "#12201f" }} />
                 <Tooltip formatter={(v) => `${v} %`} contentStyle={tooltip} />
                 <Bar dataKey="value" name={t.occupancy} radius={[0, 6, 6, 0]}>
-                  {occ.map((o) => <Cell key={o.name} fill={o.value > 75 ? "#2ea9c2" : o.value > 55 ? "#8fd7e5" : "#f5a23a"} />)}
+                  {occ.map((o) => <Cell key={o.name} fill={o.value > 75 ? "#386db2" : o.value > 55 ? "#96b5de" : "#f5a23a"} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -81,7 +81,7 @@ export default function InsightsPage() {
                 <YAxis yAxisId="l" tickLine={false} axisLine={false} width={36} unit="%" tick={{ fontSize: 11, fill: "#5b6b69" }} />
                 <YAxis yAxisId="r" orientation="right" tickLine={false} axisLine={false} width={44} tick={{ fontSize: 11, fill: "#5b6b69" }} />
                 <Tooltip contentStyle={tooltip} />
-                <Line yAxisId="l" dataKey="occupancy" name={t.occupancy} stroke="#2ea9c2" strokeWidth={2.5} dot={false} />
+                <Line yAxisId="l" dataKey="occupancy" name={t.occupancy} stroke="#386db2" strokeWidth={2.5} dot={false} />
                 <Line yAxisId="r" dataKey="adr" name={t.avgPrice} stroke="#f5a23a" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>

@@ -113,7 +113,7 @@ export function Photo({ src, alt, className }: { src: string; alt: string; class
   }, [src]);
   if (failed)
     return (
-      <div className={clsx("flex items-center justify-center bg-[linear-gradient(135deg,#bde7ef,#1c6978)] text-white/70", className)}>
+      <div className={clsx("flex items-center justify-center bg-[linear-gradient(135deg,#c1d3eb,#22426d)] text-white/70", className)}>
         <ImageOff className="h-5 w-5" />
       </div>
     );
