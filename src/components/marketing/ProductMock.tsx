@@ -181,7 +181,8 @@ export function ProductMock({ className, withGuide }: { className?: string; with
   const guest = (g: string) => (g === "@berg" ? m.berg : g === "@hansen" ? m.hansen : g);
   const label = (s: Sel) => (isView(s) ? m.nav[views.indexOf(s)] : m.extra[s].name);
   const iconOf = (s: Sel) => (isView(s) ? icons[s] : extras[s].icon);
-  const all = menu.flatMap((g) => g.items);
+  const all: Sel[] = views;
+  const moreCount = menu.flatMap((g) => g.items).length - views.length;
 
   const item = (s: Sel) => {
     const Icon = iconOf(s);
@@ -227,23 +228,22 @@ export function ProductMock({ className, withGuide }: { className?: string; with
             </button>
           ))}
         </div>
-        <div className={clsx("flex", withGuide ? "h-[520px]" : "h-[400px]")}>
+        <div className={clsx("flex", "h-[400px]")}>
           {/* sidemeny, som i det ekte dashbordet */}
           <aside className="hidden w-44 shrink-0 overflow-y-auto border-r border-fjord-900/10 bg-white p-3 text-ink sm:block">
             <div className="mb-3 flex items-center gap-2">
               <LogoMark className="h-6 w-6" />
               <span className="text-sm font-semibold text-fjord-950">Fjordly</span>
             </div>
-            <div role="tablist" aria-orientation="vertical">
-              {menu.map((g, gi) => (
-                <div key={gi} className={clsx(gi > 0 && "mt-2.5", g.group === null && "border-t border-fjord-900/10 pt-2.5")}>
-                  {g.group !== null && (
-                    <p className="mb-1 px-2 text-[8.5px] font-semibold tracking-wider text-fjord-400 uppercase">{m.groups[g.group]}</p>
-                  )}
-                  {g.items.map(item)}
-                </div>
-              ))}
+            <div role="tablist" aria-orientation="vertical" className="space-y-0.5">
+              {views.map(item)}
             </div>
+            <LocalLink
+              href="/funksjoner"
+              className="mt-3 flex items-center gap-1 border-t border-fjord-900/10 px-2 pt-3 text-[11px] font-medium text-fjord-700 hover:underline"
+            >
+              +{moreCount} · {t.common.allFeatures}
+            </LocalLink>
           </aside>
           {/* innhold */}
           <div className="min-w-0 flex-1 overflow-hidden p-4 sm:p-5" role="tabpanel">
@@ -269,37 +269,7 @@ export function ProductMock({ className, withGuide }: { className?: string; with
       </div>
     );
 
-  return (
-    <div className={clsx("grid min-w-0 gap-4 lg:grid-cols-[250px_minmax(0,1fr)]", className)}>
-      <div className="hidden rounded-lg bg-sand-100 p-3 shadow-2xl shadow-fjord-950/20 ring-1 ring-fjord-900/5 lg:block">
-        <ol className="space-y-1">
-          {views.map((v, idx) => {
-            const Icon = icons[v];
-            return (
-              <li key={v}>
-                <button
-                  type="button"
-                  onClick={() => setSel(v)}
-                  aria-pressed={sel === v}
-                  className={clsx(
-                    "flex w-full items-start gap-3 rounded-md px-3 py-2.5 text-left transition-colors",
-                    sel === v ? "bg-white shadow-sm ring-1 ring-fjord-900/5" : "hover:bg-white/60",
-                  )}
-                >
-                  <Icon className={clsx("mt-0.5 h-4 w-4 shrink-0", sel === v ? "text-fjord-700" : "text-fjord-400")} aria-hidden />
-                  <span>
-                    <span className="block text-sm font-semibold text-fjord-900">{m.nav[idx]}</span>
-                    <span className="block text-xs text-muted">{m.guide[idx]}</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-      {app}
-    </div>
-  );
+  return <div className={clsx("min-w-0", className)}>{app}</div>;
 }
 
 function ExtraView({ k }: { k: ExtraKey }) {
