@@ -57,24 +57,24 @@ export async function Footer() {
   const groups = footerGroups(t);
   const legal = companyLine();
   return (
-    <footer className="border-t border-fjord-900/10 bg-sand-100 text-ink">
+    <footer className="bg-fjord-900 text-fjord-100">
       <div className="mx-auto max-w-7xl px-5 pt-16 pb-10 sm:px-8">
         <div className="grid gap-12 lg:grid-cols-[1.2fr_2fr]">
           <div>
-            <Logo />
-            <p className="mt-5 max-w-sm text-sm leading-relaxed text-ink/70">
+            <Logo tone="light" />
+            <p className="mt-5 max-w-sm text-sm leading-relaxed text-fjord-100/80">
               {t.footer.about}
             </p>
-            <p className="mt-6 text-sm text-muted">{t.footer.madeIn}</p>
+            <p className="mt-6 text-sm text-fjord-200">{t.footer.madeIn}</p>
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
             {groups.map((g) => (
               <div key={g.title}>
-                <p className="text-sm font-semibold text-fjord-950">{g.title}</p>
+                <p className="text-sm font-semibold text-white">{g.title}</p>
                 <ul className="mt-4 space-y-2.5">
                   {g.links.map((l) => (
                     <li key={l.href}>
-                      <LocalLink href={l.href} className="text-sm text-ink/70 hover:text-fjord-900">
+                      <LocalLink href={l.href} className="text-sm text-fjord-100/80 hover:text-white">
                         {l.name}
                       </LocalLink>
                     </li>
@@ -84,12 +84,12 @@ export async function Footer() {
             ))}
           </div>
         </div>
-        <div className="mt-14 flex flex-col gap-4 border-t border-fjord-900/10 pt-8 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-14 flex flex-col gap-4 border-t border-white/15 pt-8 text-xs text-fjord-200 sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {new Date().getFullYear()} {company.product}. {t.footer.rights}
             {legal && <span className="block sm:inline"> {legal}</span>}
           </p>
-          <LanguageSwitcher />
+          <LanguageSwitcher tone="light" />
         </div>
       </div>
     </footer>

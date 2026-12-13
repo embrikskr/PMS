@@ -20,7 +20,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Fargede ikonfliser i funksjonslisten.
-const iconTints = ["bg-fjord-100 text-fjord-700", "bg-sol-100 text-sol-600", "bg-emerald-100 text-emerald-700", "bg-rose-100 text-rose-600", "bg-sky-100 text-sky-700", "bg-amber-100 text-amber-700"];
+const iconTints = ["bg-fjord-100 text-fjord-700"];
 
 // Bilder å velge mellom i toppen. Test med /?bilde=2 eller /?bilde=3.
 const heroPhotos = ["heroKitchen", "heroLiving", "heroPlant"] as const;
@@ -140,25 +140,25 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       </section>
 
       {/* LOS AI */}
-      <section className="relative overflow-hidden bg-fjord-100 py-24 text-ink sm:py-32">
+      <section className="relative overflow-hidden bg-fjord-800 py-24 text-white sm:py-32">
         <Container className="relative grid items-center gap-14 lg:grid-cols-2">
           <div>
-            <Eyebrow className="text-fjord-700">Los AI</Eyebrow>
-            <h2 className="mt-4 font-display text-4xl font-semibold tracking-tight text-balance text-fjord-950 sm:text-6xl">
+            <Eyebrow className="!text-sol-300">Los AI</Eyebrow>
+            <h2 className="mt-4 font-display text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
               {h.losTitle}
             </h2>
-            <p className="mt-6 text-lg leading-relaxed text-ink/75">
+            <p className="mt-6 text-lg leading-relaxed text-fjord-100">
               {h.losText}
             </p>
             <ul className="mt-8 space-y-3">
               {h.losPoints.map((pt) => (
-                <li key={pt} className="flex items-start gap-3 text-ink">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-fjord-700 text-white"><Check className="h-3.5 w-3.5" aria-hidden /></span> {pt}
+                <li key={pt} className="flex items-start gap-3 text-fjord-50">
+                  <Check className="mt-0.5 h-5 w-5 shrink-0 text-sol-300" aria-hidden /> {pt}
                 </li>
               ))}
             </ul>
             <div className="mt-10">
-              <Button href="/ai" size="lg" arrow>
+              <Button href="/ai" variant="light" size="lg" arrow>
                 {h.losCta}
               </Button>
             </div>
