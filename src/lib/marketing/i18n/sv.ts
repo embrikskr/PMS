@@ -56,7 +56,7 @@ export const sv: MarketingText = {
       highlights: [
         { title: "Svarar med dina fakta", text: "Los läser husreglerna och gästguiden och säger till när den inte vet svaret." },
         { title: "Två nivåer", text: "Förslag: Los frågar alltid innan något skickas. Halvautomatisk: Los svarar själv på enkla frågor om till exempel wifi och incheckning." },
-        { title: "Fråga om driften", text: "«Hur mycket tjänade Løkka 3B i juli?» eller «Vem städar före helgen?» Los svarar utifrån dina data." },
+        { title: "Fråga om driften", text: "«Hur mycket tjänade Canal Loft i juli?» eller «Vem städar före helgen?» Los svarar utifrån dina data." },
         { title: "Inte för träning", text: "Los körs på Claude från Anthropic. Gästuppgifter används inte för att träna modeller." },
       ],
     },

@@ -55,8 +55,8 @@ type Stay = { start: number; len: number; guest: string; ch: Ch; people: number;
 
 const units: { name: string; place: string; stays: Stay[] }[] = [
   {
-    name: "Løkka 3B",
-    place: "Oslo",
+    name: "Canal Loft",
+    place: "Amsterdam",
     stays: [
       { start: 0, len: 3, guest: "Lena M.", ch: "airbnb", people: 2, total: "5 940 kr" },
       { start: 4, len: 5, guest: "James Carter", ch: "direct", people: 4, total: "12 400 kr" },
@@ -64,64 +64,64 @@ const units: { name: string; place: string; stays: Stay[] }[] = [
     ],
   },
   {
-    name: "Sjøbua",
-    place: "Lofoten",
+    name: "Beach House",
+    place: "Algarve",
     stays: [
       { start: 1, len: 4, guest: "S. Laurent", ch: "booking", people: 3, total: "10 800 kr" },
-      { start: 6, len: 2, guest: "Ola N.", ch: "vrbo", people: 2, total: "5 200 kr" },
+      { start: 6, len: 2, guest: "Olivia N.", ch: "vrbo", people: 2, total: "5 200 kr" },
       { start: 9, len: 4, guest: "Kim T.", ch: "airbnb", people: 4, total: "11 360 kr" },
     ],
   },
   {
-    name: "Bryggen 12",
-    place: "Bergen",
+    name: "Old Town 12",
+    place: "Lisbon",
     stays: [
       { start: 0, len: 2, guest: "A. Rossi", ch: "airbnb", people: 2, total: "3 900 kr" },
       { start: 2, len: 2, guest: "M. Kowalski", ch: "booking", people: 1, total: "3 700 kr" },
       { start: 5, len: 3, guest: "Emma L.", ch: "airbnb", people: 2, total: "6 450 kr" },
-      { start: 9, len: 2, guest: "Erik S.", ch: "direct", people: 3, total: "4 100 kr" },
+      { start: 9, len: 2, guest: "Ethan S.", ch: "direct", people: 3, total: "4 100 kr" },
     ],
   },
   {
-    name: "Vasastan 7",
-    place: "Stockholm",
+    name: "City Studio 7",
+    place: "Berlin",
     stays: [
       { start: 2, len: 6, guest: "Anna Schmidt", ch: "vrbo", people: 5, total: "13 680 kr" },
-      { start: 11, len: 2, guest: "P. Nilsson", ch: "booking", people: 2, total: "3 980 kr" },
+      { start: 11, len: 2, guest: "P. Novak", ch: "booking", people: 2, total: "3 980 kr" },
     ],
   },
   {
-    name: "Nyhavn 4",
-    place: "København",
+    name: "Harbour Flat",
+    place: "Copenhagen",
     stays: [
-      { start: 0, len: 4, guest: "Sofie D.", ch: "direct", people: 2, total: "8 760 kr" },
+      { start: 0, len: 4, guest: "Sofia D.", ch: "direct", people: 2, total: "8 760 kr" },
       { start: 5, len: 4, guest: "T. Müller", ch: "airbnb", people: 3, total: "9 480 kr" },
-      { start: 10, len: 3, guest: "Ida K.", ch: "booking", people: 2, total: "6 900 kr" },
+      { start: 10, len: 3, guest: "Isla K.", ch: "booking", people: 2, total: "6 900 kr" },
     ],
   },
   {
-    name: "Fjellstua",
-    place: "Hemsedal",
+    name: "Alpine Chalet",
+    place: "Chamonix",
     stays: [
       { start: 1, len: 3, guest: "Jonas H.", ch: "airbnb", people: 6, total: "9 300 kr" },
       { start: 5, len: 7, guest: "Lucas Martin", ch: "direct", people: 5, total: "21 700 kr" },
     ],
   },
   {
-    name: "Kallio 2",
-    place: "Helsinki",
+    name: "Garden Villa",
+    place: "Mallorca",
     stays: [
-      { start: 0, len: 2, guest: "Aino V.", ch: "booking", people: 1, total: "2 840 kr" },
+      { start: 0, len: 2, guest: "Aiko V.", ch: "booking", people: 1, total: "2 840 kr" },
       { start: 3, len: 4, guest: "L. Dubois", ch: "airbnb", people: 2, total: "6 120 kr" },
-      { start: 8, len: 5, guest: "Mikko R.", ch: "booking", people: 2, total: "7 450 kr" },
+      { start: 8, len: 5, guest: "Marco R.", ch: "booking", people: 2, total: "7 450 kr" },
     ],
   },
 ];
 
 const threadMeta: { guest: string; unit: string; ch: Ch }[] = [
-  { guest: "J. Weber", unit: "Løkka 3B", ch: "booking" },
-  { guest: "S. Laurent", unit: "Sjøbua", ch: "booking" },
-  { guest: "James Carter", unit: "Løkka 3B", ch: "direct" },
+  { guest: "J. Weber", unit: "Canal Loft", ch: "booking" },
+  { guest: "S. Laurent", unit: "Beach House", ch: "booking" },
+  { guest: "James Carter", unit: "Canal Loft", ch: "direct" },
 ];
 
 const revenue = [128, 142, 171, 196, 214, 188];
@@ -361,17 +361,17 @@ function Overview({ guest }: { guest: (g: string) => string }) {
       title: m.arrivals,
       label: m.checkin,
       rows: [
-        { g: "James Carter", u: "Løkka 3B", time: "15:00", ch: "direct" as Ch },
-        { g: "Emma L.", u: "Bryggen 12", time: "16:00", ch: "airbnb" as Ch },
+        { g: "James Carter", u: "Canal Loft", time: "15:00", ch: "direct" as Ch },
+        { g: "Emma L.", u: "Old Town 12", time: "16:00", ch: "airbnb" as Ch },
       ],
     },
     {
       title: m.departures,
       label: m.checkout,
       rows: [
-        { g: "S. Laurent", u: "Sjøbua", time: "11:00", ch: "booking" as Ch },
-        { g: "M. Kowalski", u: "Bryggen 12", time: "11:00", ch: "booking" as Ch },
-        { g: "Sofie D.", u: "Nyhavn 4", time: "11:00", ch: "direct" as Ch },
+        { g: "S. Laurent", u: "Beach House", time: "11:00", ch: "booking" as Ch },
+        { g: "M. Kowalski", u: "Old Town 12", time: "11:00", ch: "booking" as Ch },
+        { g: "Sofia D.", u: "Harbour Flat", time: "11:00", ch: "direct" as Ch },
       ],
     },
   ];
@@ -543,21 +543,21 @@ function CalendarView({ guest }: { guest: (g: string) => string }) {
 const moreThreads: { guest: string; unit: string; ch: Ch; msg: string; reply: string }[] = [
   {
     guest: "Chloe Martin",
-    unit: "Fjellstua",
+    unit: "Alpine Chalet",
     ch: "airbnb",
     msg: "Hallo! Liegt nächste Woche genug Schnee zum Langlaufen?",
     reply: "Hallo Chloe! Ja, es liegt gut ein Meter Schnee, und die Loipe beginnt direkt hinter der Hütte. Gute Reise!",
   },
   {
     guest: "Liam O'Brien",
-    unit: "Vasastan 7",
+    unit: "City Studio 7",
     ch: "booking",
     msg: "Hej! Får vi ta med vår lilla hund? Hon är väldigt lugn.",
-    reply: "Hej Liam! Ja, hundar är välkomna i Vasastan 7. Det tillkommer 300 kr för extra städning. Välkomna!",
+    reply: "Hej Liam! Ja, hundar är välkomna i City Studio 7. Det tillkommer 300 kr för extra städning. Välkomna!",
   },
   {
     guest: "Mia Hansen",
-    unit: "Nyhavn 4",
+    unit: "Harbour Flat",
     ch: "direct",
     msg: "Tusind tak for et dejligt ophold! Vi kommer gerne igen.",
     reply: "Tak, Mia! Det var en fornøjelse at have jer. Vi glæder os til at se jer igen.",
@@ -761,11 +761,11 @@ const taskTone: Record<TaskType, string> = {
 };
 /** Uka i oppgavetavla: [dag 0–6, enhet, type, tid]. */
 const crew: { name: string; hours: string; tasks: [number, string, TaskType, string?][] }[] = [
-  { name: "", hours: "5,5", tasks: [[1, "Nyhavn 4", "clean", "11:00"], [3, "Kallio 2", "fix"], [5, "Bryggen 12", "inspect"]] },
-  { name: "Kari Nilsen", hours: "10,5", tasks: [[0, "Bryggen 12", "clean", "11:00–14:00"], [2, "Fjellstua", "clean", "11:00–16:00"], [5, "Bryggen 12", "clean", "11:00"], [6, "Løkka 3B", "refill"]] },
-  { name: "Ahmed Saleh", hours: "12", tasks: [[0, "Sjøbua", "clean", "11:00"], [1, "Sjøbua", "refill"], [3, "Sjøbua", "clean", "10:00"], [4, "Fjellstua", "fix"], [6, "Sjøbua", "clean", "11:00"]] },
-  { name: "Linnea Berg", hours: "7", tasks: [[2, "Vasastan 7", "clean", "12:00"], [4, "Vasastan 7", "inspect"], [5, "Vasastan 7", "clean", "11:00"]] },
-  { name: "@company", hours: "9", tasks: [[0, "Løkka 3B", "clean", "11:00–15:00"], [2, "Løkka 3B", "clean", "11:00"], [3, "Nyhavn 4", "clean", "11:00"], [6, "Kallio 2", "clean", "12:00"]] },
+  { name: "", hours: "5,5", tasks: [[1, "Harbour Flat", "clean", "11:00"], [3, "Garden Villa", "fix"], [5, "Old Town 12", "inspect"]] },
+  { name: "Maria Costa", hours: "10,5", tasks: [[0, "Old Town 12", "clean", "11:00–14:00"], [2, "Alpine Chalet", "clean", "11:00–16:00"], [5, "Old Town 12", "clean", "11:00"], [6, "Canal Loft", "refill"]] },
+  { name: "Ahmed Saleh", hours: "12", tasks: [[0, "Beach House", "clean", "11:00"], [1, "Beach House", "refill"], [3, "Beach House", "clean", "10:00"], [4, "Alpine Chalet", "fix"], [6, "Beach House", "clean", "11:00"]] },
+  { name: "Sophie Klein", hours: "7", tasks: [[2, "City Studio 7", "clean", "12:00"], [4, "City Studio 7", "inspect"], [5, "City Studio 7", "clean", "11:00"]] },
+  { name: "@company", hours: "9", tasks: [[0, "Canal Loft", "clean", "11:00–15:00"], [2, "Canal Loft", "clean", "11:00"], [3, "Harbour Flat", "clean", "11:00"], [6, "Garden Villa", "clean", "12:00"]] },
 ];
 
 function CleaningView() {
@@ -797,7 +797,7 @@ function CleaningView() {
           ))}
         </div>
         {crew.map((c, ci) => {
-          const name = c.name === "" ? x.tUnassigned : c.name === "@company" ? m.cleaningCompany : c.name;
+          const name = c.name === "" ? x.tUnassigned : c.name === "@company" ? "Sparkle Cleaning" : c.name;
           return (
             <div key={ci} className={clsx("grid border-t border-fjord-900/[0.06]", cols, ci === 0 && "bg-sol-50/50")}>
               <div className="flex items-center gap-2.5 px-2 py-2 sm:px-4">

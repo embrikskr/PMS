@@ -102,7 +102,7 @@ export const features: Feature[] = [
     highlights: [
       { title: "Svarer med dine fakta", text: "Los leser husreglene og gjesteguiden, og sier fra når den ikke vet svaret." },
       { title: "To nivåer", text: "Forslag: Los spør alltid før noe sendes. Halvautomatisk: Los svarer selv på enkle spørsmål som wifi og innsjekk." },
-      { title: "Spør om driften", text: "«Hvor mye tjente Løkka 3B i juli?» eller «Hvem vasker før helgen?» Los svarer fra dataene dine." },
+      { title: "Spør om driften", text: "«Hvor mye tjente Canal Loft i juli?» eller «Hvem vasker før helgen?» Los svarer fra dataene dine." },
       { title: "Ikke til trening", text: "Los kjører på Claude fra Anthropic. Gjesteopplysninger brukes ikke til å trene modeller." },
     ],
   },

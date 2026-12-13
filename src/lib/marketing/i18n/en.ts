@@ -56,7 +56,7 @@ export const en: MarketingText = {
       highlights: [
         { title: "Answers with your facts", text: "Los reads your house rules and guidebook, and tells you when it doesn't know the answer." },
         { title: "Two levels", text: "Suggestions: Los always asks before anything is sent. Semi-automatic: Los answers simple questions such as wifi and check-in itself." },
-        { title: "Ask about your operations", text: "“How much did Løkka 3B earn in July?” or “Who is cleaning before the weekend?” Los answers from your data." },
+        { title: "Ask about your operations", text: "“How much did Canal Loft earn in July?” or “Who is cleaning before the weekend?” Los answers from your data." },
         { title: "Not used for training", text: "Los runs on Claude from Anthropic. Guest information is not used to train models." },
       ],
     },

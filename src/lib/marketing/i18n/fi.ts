@@ -56,7 +56,7 @@ export const fi: MarketingText = {
       highlights: [
         { title: "Vastaa sinun tiedoillasi", text: "Los lukee talon säännöt ja vierasoppaan ja kertoo, kun se ei tiedä vastausta." },
         { title: "Kaksi tasoa", text: "Ehdotukset: Los kysyy aina ennen kuin mitään lähetetään. Puoliautomaattinen: Los vastaa itse yksinkertaisiin kysymyksiin, kuten wifiin ja sisäänkirjautumiseen." },
-        { title: "Kysy toiminnasta", text: "«Paljonko Løkka 3B tuotti heinäkuussa?» tai «Kuka siivoaa ennen viikonloppua?» Los vastaa omien tietojesi pohjalta." },
+        { title: "Kysy toiminnasta", text: "«Paljonko Canal Loft tuotti heinäkuussa?» tai «Kuka siivoaa ennen viikonloppua?» Los vastaa omien tietojesi pohjalta." },
         { title: "Ei koulutukseen", text: "Los toimii Anthropicin Claudella. Vieraiden tietoja ei käytetä mallien kouluttamiseen." },
       ],
     },
