@@ -160,15 +160,6 @@ const menu: { group: number | null; items: Sel[] }[] = [
   { group: null, items: ["ai", "settings"] },
 ];
 
-const paths: Record<View, string> = {
-  overview: "oversikt",
-  calendar: "kalender",
-  inbox: "innboks",
-  pricing: "prising",
-  cleaning: "renhold",
-  reports: "rapporter",
-};
-
 const isView = (s: Sel): s is View => (views as string[]).includes(s);
 
 const kr = (n: number) => `${n.toLocaleString("nb-NO").replace(/\u00a0/g, " ")} kr`;
@@ -207,12 +198,6 @@ export function ProductMock({ className, withGuide }: { className?: string; with
 
   const app = (
       <div className="flex min-w-0 flex-col overflow-hidden rounded-lg bg-white shadow-2xl shadow-fjord-950/25 ring-1 ring-fjord-900/10">
-        {/* vindu */}
-        <div className="flex items-center gap-2 border-b border-fjord-900/5 bg-sand-100 px-4 py-2.5">
-          <span className="rounded-md bg-white px-3 py-0.5 text-[10px] text-muted ring-1 ring-fjord-900/5">
-            app.fjordly.no/{isView(sel) ? paths[sel] : extras[sel].path}
-          </span>
-        </div>
         {/* faner på mobil */}
         <div className="flex gap-1 overflow-x-auto border-b border-fjord-900/5 bg-white p-2 sm:hidden" role="tablist">
           {all.map((s) => (
