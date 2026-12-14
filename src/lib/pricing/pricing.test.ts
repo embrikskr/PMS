@@ -3,7 +3,7 @@ import { addDaysISO, easterSunday, isoWeek } from "./dates";
 import { findGaps, localizeReasons, priceNights } from "./engine";
 import { AI_PRICING_TASK, nightTable, type AiPricingContext } from "./ai-context";
 import { holidaysOn, knownPeriods, norwegianPublicHolidays, publicHolidayOn, schoolHolidayOn } from "./holidays";
-import { PricingRules, isSmallChange } from "./settings";
+import { PricingRules } from "./settings";
 
 const rules = (over: Record<string, unknown> = {}) => PricingRules.parse(over);
 
@@ -101,15 +101,6 @@ describe("maks endring", () => {
     });
     expect(out[0].price).toBe(1400);
     expect(out[0].reasons.join()).toContain("±30 %");
-  });
-});
-
-describe("halvautomatisk prising", () => {
-  it("bruker bare små endringer selv", () => {
-    expect(isSmallChange(1000, 1080)).toBe(true);
-    expect(isSmallChange(1000, 900)).toBe(true);
-    expect(isSmallChange(1000, 1150)).toBe(false);
-    expect(isSmallChange(null, 1000)).toBe(false);
   });
 });
 

@@ -1,5 +1,5 @@
 -- Logg over prisendringer: hver natt som fikk ny pris eller nytt minimum netter, med begrunnelse og kilde.
--- source: manual = verten trykket «Bruk», semi = halvautomatisk slått på i dashbordet, cron = den daglige prisjobben.
+-- source: manual = verten trykket «Bruk», auto = automatisk prising kjørt fra prissiden, cron = den daglige prisjobben.
 
 create table if not exists public.price_changes (
   id uuid primary key default gen_random_uuid(),
@@ -11,7 +11,7 @@ create table if not exists public.price_changes (
   old_min_stay int,
   new_min_stay int,
   reasons text[] not null default '{}',
-  source text not null default 'manual' check (source in ('manual', 'semi', 'cron')),
+  source text not null default 'manual' check (source in ('manual', 'auto', 'cron')),
   changed_by uuid references auth.users(id) on delete set null,
   changed_at timestamptz not null default now()
 );

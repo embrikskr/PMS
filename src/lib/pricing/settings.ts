@@ -79,12 +79,12 @@ export const PricingRules = z.object({
 });
 export type PricingRules = z.infer<typeof PricingRules>;
 
-/** suggest = «Forslag», auto = «Halvautomatisk» (bare små endringer brukes selv). */
+/** auto = «Automatisk» (standard): prisene endres selv innenfor grensene, verten får beskjed etterpå. suggest = bare forslag. */
 export const PricingMode = z.enum(["off", "suggest", "auto"]);
 export type PricingMode = z.infer<typeof PricingMode>;
 
 export const PricingSettingsInput = z.object({
-  mode: PricingMode.default("suggest"),
+  mode: PricingMode.default("auto"),
   useAi: z.boolean().default(true),
   minPrice: z.number().positive().nullable().optional(),
   maxPrice: z.number().positive().nullable().optional(),
@@ -107,12 +107,3 @@ export function parseRules(raw: unknown): PricingRules {
 }
 
 export const DEFAULT_SETTINGS: PricingSettings = PricingSettingsInput.parse({});
-
-/** Halvautomatisk prising: små endringer brukes selv, større venter på verten. */
-export const SEMI_AUTO_MAX_CHANGE_PCT = 10;
-
-export function isSmallChange(current: number | null, suggested: number, maxPct = SEMI_AUTO_MAX_CHANGE_PCT): boolean {
-  if (current == null || current <= 0) return false;
-  return (Math.abs(suggested - current) / current) * 100 <= maxPct;
-}
-

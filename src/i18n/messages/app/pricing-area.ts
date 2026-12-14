@@ -1,5 +1,5 @@
 /**
- * Tekster for områdedata, prisregler og halvautomatisk på prissiden (/app/prising).
+ * Tekster for områdedata, prisregler og automatisk prising på prissiden (/app/prising).
  * Svensk og dansk viser foreløpig norsk tekst, finsk viser engelsk (siden er merket «delvis oversatt»).
  */
 import type { Locale } from "@/i18n/config";
@@ -62,7 +62,7 @@ const nb = {
     saved: "Reglene er lagret. Forslagene er regnet ut på nytt.",
     reset: "Standard",
     minOverMax: "Minstepris kan ikke være høyere enn makspris.",
-    guard: (pct: number) => `Halvautomatisk bruker bare endringer innenfor ±${pct} % av dagens pris, og aldri under minstepris eller over makspris.`,
+    guard: (pct: number) => `Automatisk prising holder seg alltid mellom minstepris og makspris og endrer maks ±${pct} % per gang. Priser du setter selv, røres ikke.`,
     follows: "Følger",
     ownRules: "Egne regler",
     setOption: (name: string, n: number) => `Regelsett: ${name} (${n} ${n === 1 ? "eiendom" : "eiendommer"})`,
@@ -98,21 +98,47 @@ const nb = {
   log: {
     title: "Prislogg",
     sub: "Hver endring med begrunnelse",
-    empty: "Ingen prisendringer ennå. De vises her når du bruker forslag eller halvautomatisk endrer en pris.",
-    source: { manual: "Du", semi: "Halvautomatisk", cron: "Prisjobben" } as Record<string, string>,
+    empty: "Ingen prisendringer ennå. De vises her når prisene endres automatisk eller du endrer dem selv.",
+    source: { manual: "Du", auto: "Automatisk", cron: "Automatisk (natt)" } as Record<string, string>,
     nights: (n: number) => `${n} ${n === 1 ? "natt" : "netter"}`,
     minStay: (from: number | null, to: number) => `min. ${from ?? "–"} → ${to} netter`,
     allProperties: "Alle eiendommer",
     error: (e: string) => `Fikk ikke hentet prisloggen (${e}).`,
   },
-  semi: {
-    title: "Halvautomatisk",
-    on: (small: number, large: number) =>
-      `Halvautomatisk er på. ${small} ${small === 1 ? "liten endring" : "små endringer"} er brukt nå, og prisjobben gjør det samme hver natt. ${large} ${large === 1 ? "større endring venter" : "større endringer venter"} på deg.`,
-    statusOn: (small: number, large: number) => `På. Neste kjøring bruker ${small} små endringer selv. ${large} større venter på deg i tabellen.`,
-    statusOff: "Av. Du godkjenner alle prisendringer selv.",
-    applyLarge: "Bruk de større også",
+  auto: {
+    column: "Prising",
+    on: "Automatisk",
+    off: "Forslag",
+    labelFor: (name: string) => `Prising for ${name}`,
+    hintOn: "Prisene endres automatisk hver natt innenfor minstepris og makspris. Du får beskjed om hva som er endret.",
+    hintOff: "Bare forslag. Ingen priser endres før du trykker Bruk.",
+    kpi: "Eiendommer på automatisk prising",
+    title: (name: string) => `Automatisk prising: ${name}`,
+    statusOn: (min: string | null, max: string | null, step: number) =>
+      `På. Prisene endres hver natt${min || max ? ` mellom ${min ?? "–"} og ${max ?? "ingen øvre grense"}` : ""}, og maks ±${step} % per gang. Du får beskjed etterpå og kan alltid overstyre.`,
+    statusOff: "Av. Du får forslag og bestemmer selv når prisene endres.",
+    ranNow: (n: number, props: number) => `Prisene er oppdatert automatisk: ${n} ${n === 1 ? "natt" : "netter"} på ${props} ${props === 1 ? "eiendom" : "eiendommer"}.`,
+    changesTitle: "Dette har jeg endret",
+    changesSub: "Prisene er allerede endret. Si fra hvis du vil ha det annerledes.",
+    message: (name: string, price: string, when: string, why: string, before: string) =>
+      `Jeg har endret prisen på ${name} til ${price} per natt ${when}${why ? ` (${why})` : ""}. Før: ${before}.`,
+    question: "Vil du endre det?",
+    keep: "Behold",
+    keepAll: "Behold alle",
+    undo: "Angre",
+    edit: "Endre pris",
+    setPrice: "Sett pris",
+    cancel: "Avbryt",
+    undone: (n: number) => `Angret. ${n} ${n === 1 ? "natt" : "netter"} har fått tilbake den gamle prisen, og automatikken lar ${n === 1 ? "den" : "dem"} være.`,
+    edited: (price: string) => `Prisen er satt til ${price}. Automatikken lar disse nettene være.`,
+    more: (n: number) => `${n} flere endringer står i prisloggen.`,
+    undoReason: "Angret automatisk endring",
+    editReason: "Satt av deg etter automatisk endring",
+    locked: "Låst: du har satt prisen selv. Klikk for å låse opp.",
+    lockedCount: (n: number) => `${n} ${n === 1 ? "natt" : "netter"} har pris du har satt selv. Automatikken lar ${n === 1 ? "den" : "dem"} være.`,
+    unlock: "Lås opp",
   },
+
 };
 
 export type PricingAreaText = typeof nb;
@@ -173,7 +199,7 @@ const en: PricingAreaText = {
     saved: "Rules saved. Suggestions have been recalculated.",
     reset: "Default",
     minOverMax: "Minimum price cannot be higher than maximum price.",
-    guard: (pct: number) => `Semi-automatic only applies changes within ±${pct}% of today's price, and never below the minimum or above the maximum price.`,
+    guard: (pct: number) => `Automatic pricing always stays between the minimum and maximum price and changes at most ±${pct}% at a time. Prices you set yourself are left alone.`,
     follows: "Follows",
     ownRules: "Own rules",
     setOption: (name: string, n: number) => `Rule set: ${name} (${n} ${n === 1 ? "property" : "properties"})`,
@@ -209,21 +235,47 @@ const en: PricingAreaText = {
   log: {
     title: "Price log",
     sub: "Every change with its reasons",
-    empty: "No price changes yet. They show up here when you apply suggestions or semi-automatic changes a price.",
-    source: { manual: "You", semi: "Semi-automatic", cron: "Pricing job" } as Record<string, string>,
+    empty: "No price changes yet. They show up here when prices change automatically or you change them.",
+    source: { manual: "You", auto: "Automatic", cron: "Automatic (night)" } as Record<string, string>,
     nights: (n: number) => `${n} ${n === 1 ? "night" : "nights"}`,
     minStay: (from: number | null, to: number) => `min. ${from ?? "–"} → ${to} nights`,
     allProperties: "All properties",
     error: (e: string) => `Could not load the price log (${e}).`,
   },
-  semi: {
-    title: "Semi-automatic",
-    on: (small: number, large: number) =>
-      `Semi-automatic is on. ${small} small ${small === 1 ? "change was" : "changes were"} applied now, and the pricing job does the same every night. ${large} larger ${large === 1 ? "change is" : "changes are"} waiting for you.`,
-    statusOn: (small: number, large: number) => `On. The next run applies ${small} small changes by itself. ${large} larger ones wait for you in the table.`,
-    statusOff: "Off. You approve every price change yourself.",
-    applyLarge: "Apply the larger ones too",
+  auto: {
+    column: "Pricing",
+    on: "Automatic",
+    off: "Suggest",
+    labelFor: (name: string) => `Pricing for ${name}`,
+    hintOn: "Prices change automatically every night within the minimum and maximum price. You are told what changed.",
+    hintOff: "Suggestions only. No prices change until you press Apply.",
+    kpi: "Properties on automatic pricing",
+    title: (name: string) => `Automatic pricing: ${name}`,
+    statusOn: (min: string | null, max: string | null, step: number) =>
+      `On. Prices change every night${min || max ? ` between ${min ?? "–"} and ${max ?? "no upper limit"}` : ""}, at most ±${step}% at a time. You are told afterwards and can always override.`,
+    statusOff: "Off. You get suggestions and decide when prices change.",
+    ranNow: (n: number, props: number) => `Prices were updated automatically: ${n} ${n === 1 ? "night" : "nights"} on ${props} ${props === 1 ? "property" : "properties"}.`,
+    changesTitle: "What I changed",
+    changesSub: "These prices are already changed. Tell me if you want it different.",
+    message: (name: string, price: string, when: string, why: string, before: string) =>
+      `I changed the price of ${name} to ${price} per night ${when}${why ? ` (${why})` : ""}. Before: ${before}.`,
+    question: "Do you want to change it?",
+    keep: "Keep",
+    keepAll: "Keep all",
+    undo: "Undo",
+    edit: "Change price",
+    setPrice: "Set price",
+    cancel: "Cancel",
+    undone: (n: number) => `Undone. ${n} ${n === 1 ? "night has" : "nights have"} the old price back, and automation leaves ${n === 1 ? "it" : "them"} alone.`,
+    edited: (price: string) => `The price is set to ${price}. Automation leaves these nights alone.`,
+    more: (n: number) => `${n} more changes are in the price log.`,
+    undoReason: "Undid automatic change",
+    editReason: "Set by you after an automatic change",
+    locked: "Locked: you set this price yourself. Click to unlock.",
+    lockedCount: (n: number) => `${n} ${n === 1 ? "night has" : "nights have"} a price you set yourself. Automation leaves ${n === 1 ? "it" : "them"} alone.`,
+    unlock: "Unlock",
   },
+
 };
 
 export const pricingAreaText: Record<Locale, PricingAreaText> = { nb, sv: nb, da: nb, fi: en, en };

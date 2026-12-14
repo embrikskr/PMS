@@ -28,7 +28,7 @@ export type EngineInput = {
   currentPrices: Record<ISODate, number | null | undefined>;
   /** Netter som er opptatt (booket eller blokkert). */
   bookedNights: Set<ISODate>;
-  /** Netter som er manuelt stengt – prises ikke. */
+  /** Netter som er manuelt stengt, eller som verten har låst med egen pris – prises ikke. */
   closedNights?: Set<ISODate>;
   defaultMinStay?: number;
   /** Minimum netter som står i kalenderen nå per dato. Mangler = defaultMinStay. */

@@ -10,7 +10,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = SupabaseClient<any, any, any>;
 
-export type PriceChangeSource = "manual" | "semi" | "cron";
+/** manual = verten, auto = automatisk prising kjørt fra prissiden, cron = den nattlige prisjobben. */
+export type PriceChangeSource = "manual" | "auto" | "cron";
 
 export type PriceChange = {
   id: string;

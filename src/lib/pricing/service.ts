@@ -10,7 +10,7 @@ import { eventsFor, supabaseEventStore } from "./events";
 import { supabaseChangeStore, type PriceChangeSource } from "./changelog";
 import { aiArea, areaDemandFrom } from "./market/area";
 import { getAreaData, type AreaData } from "./market";
-import { DEFAULT_SETTINGS, PricingSettingsInput, isSmallChange, parseRules, type PricingSettings } from "./settings";
+import { DEFAULT_SETTINGS, PricingSettingsInput, parseRules, type PricingSettings } from "./settings";
 
 /** Supabase-klient uten tabelltyper: nye tabeller (pricing_settings m.fl.) er ikke i de genererte typene ennå. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -209,9 +209,14 @@ export async function runPricing(
   if (cal.error) throw new PricingError(cal.error.message, 500);
   if (bookings.error) throw new PricingError(bookings.error.message, 500);
 
+  // Netter verten har satt pris på selv. Automatikken lar dem være (org.settings.pricing_locks).
+  const orgRow = await db.from("organizations").select("settings").eq("id", opts.orgId).maybeSingle();
+  const locks = ((orgRow.data?.settings as { pricing_locks?: Record<string, string[]> } | null)?.pricing_locks ?? {})[ctx.property.id] ?? [];
+
   const currentPrices: Record<ISODate, number | null> = {};
   const closed = new Set<ISODate>();
   const currentMinStays: Record<ISODate, number | null> = {};
+  for (const d of locks) closed.add(d);
   for (const row of cal.data ?? []) {
     currentPrices[row.date] = row.price == null ? null : Number(row.price);
     currentMinStays[row.date] = row.min_stay == null ? null : Number(row.min_stay);
@@ -464,20 +469,27 @@ async function pushToChannels(unitId: string) {
 }
 
 /**
- * Cron: kjør prising for alle enheter med modus "auto" (vises som «Halvautomatisk»).
- * Bare forslag innenfor ±10 % av dagens pris brukes; resten blir stående som forslag.
- * Krever admin-klient.
+ * Cron: automatisk prising. Kjører for alle aktive enheter med modus "auto" (standard når verten
+ * ikke har valgt noe) og bruker alle forslag med en gang. Grensene er vertens minste- og makspris og
+ * maks endring per kjøring (rules.maxChangePct). Netter verten har satt pris på selv (pricing_locks)
+ * røres ikke. Verten får beskjed etterpå på prissiden. Krever admin-klient.
  */
 export async function runAutoPricing(admin: Db, now = new Date()) {
-  const { data, error } = await admin.from("pricing_settings").select("unit_id, organization_id").eq("mode", "auto");
-  if (error) throw new PricingError(error.message, 500);
+  const [units, settings] = await Promise.all([
+    admin.from("units").select("id, organization_id").eq("is_active", true),
+    admin.from("pricing_settings").select("unit_id, mode"),
+  ]);
+  if (units.error) throw new PricingError(units.error.message, 500);
+  if (settings.error) throw new PricingError(settings.error.message, 500);
+  const modeOf = new Map((settings.data ?? []).map((r) => [r.unit_id as string, r.mode as string]));
+  const rows = (units.data ?? []).filter((u) => (modeOf.get(u.id as string) ?? DEFAULT_SETTINGS.mode) === "auto");
   const results: { unitId: string; ok: boolean; applied?: number; error?: string }[] = [];
-  for (const row of data ?? []) {
+  for (const u of rows) {
+    const row = { unit_id: u.id as string, organization_id: u.organization_id as string };
     try {
       await runPricing(admin, { orgId: row.organization_id, unitId: row.unit_id, caller: systemCaller(admin, row.organization_id), now });
       const pending = await listSuggestions(admin, row.organization_id, row.unit_id);
-      const small = pending.filter((s) => isSmallChange(s.currentPrice, s.suggestedPrice)).map((s) => s.date);
-      const res = small.length ? await applySuggestions(admin, { orgId: row.organization_id, unitId: row.unit_id, dates: small, source: "cron" }) : { applied: 0 };
+      const res = pending.length ? await applySuggestions(admin, { orgId: row.organization_id, unitId: row.unit_id, dates: "all", source: "cron" }) : { applied: 0 };
       results.push({ unitId: row.unit_id, ok: true, applied: res.applied });
     } catch (err) {
       results.push({ unitId: row.unit_id, ok: false, error: (err as Error).message });

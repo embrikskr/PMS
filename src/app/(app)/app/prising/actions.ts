@@ -103,7 +103,7 @@ const PriceItems = z
   .min(1)
   .max(5000);
 
-const Source = z.enum(["manual", "semi"]).default("manual");
+const Source = z.enum(["manual", "auto"]).default("manual");
 
 /** «Bruk forslag»: skriver prisene til kalenderen i ett kall. Kalenderen og bookingsiden leser samme felt. */
 export async function applyPricesAction(items: unknown, source?: unknown): Promise<Result<{ nights: number }>> {

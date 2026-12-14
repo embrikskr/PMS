@@ -214,6 +214,27 @@ export function cleanSettingsPatch(input: Record<string, unknown>): Record<strin
         );
         break;
       }
+      case "pricing_locks": {
+        // eiendoms-id → netter (YYYY-MM-DD) verten har satt pris på selv; automatisk prising lar dem være
+        if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error("Ugyldig verdi for innstillingen.");
+        const entries = Object.entries(v as Record<string, unknown>);
+        if (entries.length > 1000) throw new Error("Ugyldig verdi for innstillingen.");
+        out[k] = Object.fromEntries(
+          entries.map(([id, dates]) => {
+            if (id.length > 100 || !Array.isArray(dates) || dates.length > 800 || dates.some((d) => typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d))) {
+              throw new Error("Ugyldig verdi for innstillingen.");
+            }
+            return [id, [...new Set(dates as string[])].sort()];
+          }),
+        );
+        break;
+      }
+      case "pricing_seen_at": {
+        const s = String(v ?? "");
+        if (s && (s.length > 40 || Number.isNaN(Date.parse(s)))) throw new Error("Ugyldig verdi for innstillingen.");
+        out[k] = s || null;
+        break;
+      }
       case "pricing_rule_sets": {
         if (!Array.isArray(v) || v.length > 50) throw new Error("Ugyldige regelsett.");
         const sets = v.map((raw) => {

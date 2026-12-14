@@ -13,7 +13,7 @@ import { kr } from "@/lib/app/format";
 import type { BasePriceHelp } from "@/lib/pricing/base-price";
 import { REGION_OPTIONS, regionFor, regionName } from "@/lib/pricing/market/regions";
 import { diffOverrides, isMember, newSetId, overrideKeys, ruleSetFrom, type PricingEntry, type RuleSet } from "@/lib/pricing/rule-sets";
-import { PricingRules, SEMI_AUTO_MAX_CHANGE_PCT, type PropertyPricingRules } from "@/lib/pricing/settings";
+import { PricingRules, type PropertyPricingRules } from "@/lib/pricing/settings";
 import type { Property } from "@/lib/app/types";
 import { defaultRulesFor } from "./client";
 
@@ -300,7 +300,7 @@ export function RulesCard({
           {lab("aiMax", t.aiMax, <input inputMode="numeric" disabled={!f.useAi} value={f.aiMax} onChange={(e) => set("aiMax", e.target.value)} className={field} />)}
         </div>
 
-        <p className="col-span-2 text-xs leading-relaxed text-muted sm:col-span-3">{t.guard(SEMI_AUTO_MAX_CHANGE_PCT)}</p>
+        <p className="col-span-2 text-xs leading-relaxed text-muted sm:col-span-3">{t.guard(Number(f.maxChange) || 30)}</p>
         {msg && <p role="status" className={msg.error ? "col-span-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:col-span-3" : "col-span-2 rounded-xl bg-fjord-50 px-3 py-2 text-sm text-fjord-900 sm:col-span-3"}>{msg.text}</p>}
 
         <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-3">

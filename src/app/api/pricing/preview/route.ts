@@ -37,6 +37,8 @@ const Input = z.object({
   rules: PricingRules.default(PricingRules.parse({})),
   currentPrices: z.record(isoDate, z.number().nullable()).default({}),
   bookedNights: z.array(isoDate).max(400).default([]),
+  /** Netter verten har satt pris på selv: prises ikke. */
+  lockedNights: z.array(isoDate).max(400).default([]),
   currentMinStays: z.record(isoDate, z.number().int().min(1).max(60)).default({}),
   defaultMinStay: z.number().int().min(1).max(60).optional(),
   useAi: z.boolean().default(false),
@@ -78,7 +80,7 @@ export async function POST(req: Request) {
       { from: today, to: addDaysISO(today, Math.min(input.days, 120)) },
       { signal: req.signal, events: input.withEvents || input.useAi },
     ).catch(() => null);
-    const engineInput = { ...input, today, bookedNights: booked, area: areaDemandFrom(area) };
+    const engineInput = { ...input, today, bookedNights: booked, closedNights: new Set(input.lockedNights), area: areaDemandFrom(area) };
     let nights = priceNights(engineInput);
     const occPct = Math.round(occupancy(booked, today, input.rules.occupancy.windowDays) * 100);
     let summary: string | null = null;
