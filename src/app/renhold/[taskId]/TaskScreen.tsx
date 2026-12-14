@@ -35,10 +35,22 @@ export function TaskScreen({ lang, detail }: { lang: StaffLang; detail: Detail }
   const [showCode, setShowCode] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const issueFileRef = useRef<HTMLInputElement>(null);
+  const itemFileRef = useRef<HTMLInputElement>(null);
+  const [photoItem, setPhotoItem] = useState<number | null>(null);
   const { task, property, nextArrival, report, cabin } = detail;
   const done = task.status === "done";
-  const left = task.checklist.filter((c) => !c.done).length;
-  const proofPhotos = report.photos.filter((p) => !p.issueId);
+  const left = task.checklist.filter((c) => !c.done).length + task.checklist.filter((c) => c.done && c.photo && !c.photoIds?.length).length;
+  const photoUrl = new Map(report.photos.map((p) => [p.id, p.url]));
+  const itemPhotoIds = new Set(task.checklist.flatMap((c) => c.photoIds ?? []));
+  // Bilder av enkeltpunkter vises under punktet; her bare de andre.
+  const proofPhotos = report.photos.filter((p) => !p.issueId && !itemPhotoIds.has(p.id));
+  // Sjekklisten gruppert per rom (i rekkefølgen fra malen). Punkter uten rom havner i én gruppe uten overskrift.
+  const rooms: { room: string | null; items: { c: (typeof task.checklist)[number]; i: number }[] }[] = [];
+  task.checklist.forEach((c, i) => {
+    const room = c.room ?? null;
+    const g = rooms.find((r) => r.room === room) ?? (rooms.push({ room, items: [] }), rooms[rooms.length - 1]);
+    g.items.push({ c, i });
+  });
 
   const day = (iso: string) => {
     const [y, m, d] = iso.split("-").map(Number);
@@ -176,19 +188,90 @@ export function TaskScreen({ lang, detail }: { lang: StaffLang; detail: Detail }
 
         {task.checklist.length > 0 && (
           <section className="rounded-2xl bg-white ring-1 ring-sand-200">
-            <p className="px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-muted">{t("checklist")}</p>
-            <ul className="divide-y divide-sand-100">
-              {task.checklist.map((c, i) => (
-                <li key={i}>
-                  <button disabled={done || busy !== null} onClick={() => send(`c${i}`, { type: "check", index: i, done: !c.done })} className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2 text-left">
-                    <span className={clsx("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ring-1", c.done ? "bg-emerald-600 text-white ring-emerald-600" : "bg-white ring-sand-300")}>
-                      {busy === `c${i}` ? <Loader2 className="h-4 w-4 animate-spin" /> : c.done && <Check className="h-4 w-4" />}
-                    </span>
-                    <span className={clsx("text-[15px]", c.done && "text-muted line-through")}>{checklistLabel(lang, c.label)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <p className="flex items-center justify-between px-4 pt-3 text-xs font-semibold uppercase tracking-wide text-muted">
+              <span>{t("checklist")}</span>
+              <span className="font-normal normal-case">{task.checklist.filter((c) => c.done).length}/{task.checklist.length}</span>
+            </p>
+            {rooms.map((g) => (
+              <div key={g.room ?? "-"}>
+                {g.room && <p className="mt-2 bg-sand-50 px-4 py-1.5 text-sm font-semibold text-ink">{g.room}</p>}
+                <ul className="divide-y divide-sand-100">
+                  {g.items.map(({ c, i }) => {
+                    const needsPhoto = Boolean(c.photo && !c.photoIds?.length);
+                    return (
+                      <li key={i} className="px-4 py-2">
+                        <div className="flex min-h-[44px] items-center gap-3">
+                          <button
+                            disabled={done || busy !== null}
+                            onClick={() => (needsPhoto && !c.done ? (setPhotoItem(i), itemFileRef.current?.click()) : send(`c${i}`, { type: "check", index: i, done: !c.done }))}
+                            className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                          >
+                            <span className={clsx("flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ring-1", c.done ? "bg-emerald-600 text-white ring-emerald-600" : "bg-white ring-sand-300")}>
+                              {busy === `c${i}` || busy === `p${i}` ? <Loader2 className="h-4 w-4 animate-spin" /> : c.done && <Check className="h-4 w-4" />}
+                            </span>
+                            <span className="min-w-0">
+                              <span className={clsx("block text-[15px]", c.done && "text-muted line-through")}>{checklistLabel(lang, c.label)}</span>
+                              {c.photo && (
+                                <span className={clsx("mt-0.5 inline-flex items-center gap-1 text-xs", needsPhoto ? "font-medium text-sol-600" : "text-emerald-700")}>
+                                  <Camera className="h-3 w-3" /> {t("photoRequired")}
+                                </span>
+                              )}
+                            </span>
+                          </button>
+                          {c.photo && !done && (
+                            <button
+                              onClick={() => {
+                                setPhotoItem(i);
+                                itemFileRef.current?.click();
+                              }}
+                              disabled={busy !== null}
+                              aria-label={t("takePhoto")}
+                              className={clsx("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1", needsPhoto ? "bg-fjord-800 text-white ring-fjord-800" : "bg-sand-100 ring-sand-300")}
+                            >
+                              <Camera className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                        {(c.photoIds?.length ?? 0) > 0 && (
+                          <div className="mt-1.5 flex gap-1.5 pl-10">
+                            {c.photoIds!.map((id) =>
+                              photoUrl.get(id) ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img key={id} src={photoUrl.get(id)} alt="" className="h-12 w-12 rounded-lg object-cover" />
+                              ) : null,
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+            <input
+              ref={itemFileRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                const index = photoItem;
+                if (!f || index === null) return;
+                setBusy(`p${index}`);
+                let dataUrl: string;
+                try {
+                  dataUrl = await shrink(f);
+                } catch {
+                  setError(t("photoFailed"));
+                  setBusy(null);
+                  return;
+                }
+                await send(`p${index}`, { type: "itemPhoto", index, dataUrl }, t("photoSaved"));
+                setPhotoItem(null);
+              }}
+            />
           </section>
         )}
 
@@ -323,7 +406,7 @@ export function TaskScreen({ lang, detail }: { lang: StaffLang; detail: Detail }
               {report.issues.map((i) => (
                 <li key={i.id} className="flex items-start justify-between gap-2">
                   <span className="text-ink">{i.text}</span>
-                  <span className={clsx("shrink-0 rounded-md px-1.5 py-0.5 text-xs", i.status === "resolved" ? "bg-emerald-50 text-emerald-700" : "bg-sand-100 text-muted")}>{t(i.status === "resolved" ? "issueResolved" : "issueOpen")}</span>
+                  <span className={clsx("shrink-0 rounded-md px-1.5 py-0.5 text-xs", i.status === "resolved" ? "bg-emerald-50 text-emerald-700" : i.hasTask ? "bg-fjord-50 text-fjord-800" : "bg-sand-100 text-muted")}>{t(i.status === "resolved" ? "issueResolved" : i.hasTask ? "issueHasTask" : "issueOpen")}</span>
                 </li>
               ))}
             </ul>

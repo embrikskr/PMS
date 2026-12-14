@@ -126,6 +126,18 @@ export interface Conversation {
 export type TaskStatus = "todo" | "doing" | "done";
 export type TaskType = "Vask" | "Vedlikehold" | "Inspeksjon" | "Brøyting" | "Påfyll" | "Innsjekk" | "Annet";
 
+/**
+ * Ett punkt på sjekklisten. `room` grupperer punktene per rom (fra en sjekklistemal), `photo` betyr at
+ * vaskeren må ta bilde av punktet før det kan krysses av, og `photoIds` er bildene som hører til punktet.
+ */
+export interface ChecklistItem {
+  label: string;
+  done: boolean;
+  room?: string;
+  photo?: boolean;
+  photoIds?: string[];
+}
+
 export interface Task {
   id: string;
   title: string;
@@ -136,7 +148,7 @@ export interface Task {
   due: Date;
   status: TaskStatus;
   priority: "høy" | "normal" | "lav";
-  checklist: { label: string; done: boolean }[];
+  checklist: ChecklistItem[];
   autoCreated?: boolean;
   cost?: number;
 }

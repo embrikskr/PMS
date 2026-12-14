@@ -28,7 +28,9 @@ import {
   savePropertyCleaningAction,
   setIssueResolvedAction,
   taskProofAction,
+  updateIssueTaskAction,
 } from "@/app/(app)/app/oppgaver/actions";
+import { cleaningError, cleaningText } from "@/i18n/messages/app/cleaning";
 
 type Proofs = { taskId: string; title: string; day: string; propertyName: string; bookingId: string | null; cleanerName: string; minutes: number | null; photos: number; openIssues: number; finishedAt: string | null }[];
 
@@ -37,6 +39,8 @@ export interface CleaningData {
   properties: HostPropertySetup[];
   issues: HostIssue[];
   proofs: Proofs;
+  /** Antall oppgaver som ble laget eller fikk sjekkliste da dataene ble hentet. */
+  changed?: number;
 }
 
 /** Laster renholdsdata én gang og gir en `reload`. */
@@ -229,6 +233,7 @@ function PropertyRow({ p, cleaners, onError, reload }: { p: HostPropertySetup; c
 // ---------------------------------------------------------------------------
 
 const sevTone = { høy: "red", normal: "amber", lav: "neutral" } as const;
+const UNASSIGNED_NAME = "Ikke tildelt";
 
 export function IssuesPanel({ data, reload, onOpenProof }: { data: CleaningData; reload: () => Promise<void>; onOpenProof: (taskId: string) => void }) {
   const { team } = useData();
@@ -242,13 +247,16 @@ export function IssuesPanel({ data, reload, onOpenProof }: { data: CleaningData;
   const openCount = data.issues.filter((i) => i.status === "open").length;
   const all = useT();
   const t = all.issues;
+  const ct = cleaningText[useAppT().locale];
+  const it = ct.issueTask;
+  const statusTone = { todo: "amber", doing: "blue", done: "green" } as const;
 
   async function act(key: string, fn: () => Promise<{ ok: boolean; error?: string }>) {
     setBusy(key);
     setError(null);
     const r = await fn();
     setBusy(null);
-    if (!r.ok) return setError(r.error ?? all.generic);
+    if (!r.ok) return setError(cleaningError(ct, r.error) ?? all.generic);
     await reload();
   }
 
@@ -264,6 +272,7 @@ export function IssuesPanel({ data, reload, onOpenProof }: { data: CleaningData;
         }
       />
       <div className="space-y-3 px-5 pb-5">
+        <p className="text-sm text-muted">{it.intro}</p>
         <ErrorLine text={error} />
         {list.length === 0 && <Empty icon={<CheckCircle2 className="h-6 w-6" />} title={show === "open" ? t.emptyOpen : t.emptyResolved} text={show === "open" ? t.emptyText : undefined} />}
         <ul className="divide-y divide-sand-100">
@@ -274,10 +283,37 @@ export function IssuesPanel({ data, reload, onOpenProof }: { data: CleaningData;
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge tone={sevTone[i.severity]}>{i.severity === "høy" && <AlertTriangle className="h-3 w-3" />}{t.severity[i.severity]}</Badge>
                     <span className="text-sm font-medium">{i.propertyName}</span>
-                    {i.followupTaskId && <Badge tone="blue"><Wrench className="h-3 w-3" />{t.taskCreated}</Badge>}
+                    {i.followup ? (
+                      <Badge tone={statusTone[i.followup.status]}><Wrench className="h-3 w-3" />{it.status[i.followup.status]}</Badge>
+                    ) : (
+                      i.followupTaskId && <Badge tone="blue"><Wrench className="h-3 w-3" />{t.taskCreated}</Badge>
+                    )}
                   </div>
                   <p className="mt-1 whitespace-pre-wrap text-sm">{i.text}</p>
                   <p className="mt-0.5 text-xs text-muted">{t.reportedBy(i.reportedBy || null, dato(i.createdAt, true), i.resolvedAt ? dato(i.resolvedAt, true) : null)}</p>
+                  {i.followup && i.status === "open" && (
+                    <div className="mt-2 flex flex-wrap items-end gap-2">
+                      <label className="text-xs font-medium text-muted">{it.assignee}
+                        <select
+                          value={i.followup.assignee === UNASSIGNED_NAME ? "" : i.followup.assignee}
+                          disabled={busy !== null}
+                          onChange={(e) => void act(`a${i.id}`, () => updateIssueTaskAction(i.id, { assignee: e.target.value }))}
+                          className={clsx(input, "mt-1 w-48")}
+                        >
+                          <option value="">{it.unassigned}</option>
+                          {[...new Set([...people, ...(i.followup.assignee !== UNASSIGNED_NAME ? [i.followup.assignee] : [])])].map((n) => <option key={n} value={n}>{n}</option>)}
+                        </select>
+                      </label>
+                      <label className="text-xs font-medium text-muted">{it.due}
+                        <input type="date" value={i.followup.due} disabled={busy !== null} onChange={(e) => e.target.value && void act(`d${i.id}`, () => updateIssueTaskAction(i.id, { due: e.target.value }))} className={clsx(input, "mt-1 w-40")} />
+                      </label>
+                      <label className="text-xs font-medium text-muted">{it.statusLabel}
+                        <select value={i.followup.status} disabled={busy !== null} onChange={(e) => void act(`s${i.id}`, () => updateIssueTaskAction(i.id, { status: e.target.value as "todo" | "doing" | "done" }))} className={clsx(input, "mt-1 w-36")}>
+                          {(["todo", "doing", "done"] as const).map((st) => <option key={st} value={st}>{it.status[st]}</option>)}
+                        </select>
+                      </label>
+                    </div>
+                  )}
                   {i.photos.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-2">
                       {i.photos.map((ph) => (
@@ -367,9 +403,19 @@ export function ReportsPanel({ data, onOpenProof, onOpenBooking }: { data: Clean
 export function ProofView({ proof }: { proof: TaskProof }) {
   const [zoom, setZoom] = useState<string | null>(null);
   const done = proof.checklist.filter((c) => c.done).length;
-  const photos = proof.photos.filter((p) => !p.issueId);
+  const itemPhotoIds = new Set(proof.checklist.flatMap((c) => c.photoIds ?? []));
+  const photoById = new Map(proof.photos.map((p) => [p.id, p]));
+  // Bilder av enkeltpunkter vises ved punktet; galleriet viser resten.
+  const photos = proof.photos.filter((p) => !p.issueId && !itemPhotoIds.has(p.id));
   const all = useT();
   const t = all.proof;
+  const cp = cleaningText[useAppT().locale].proof;
+  const groups: { room: string | null; items: TaskProof["checklist"] }[] = [];
+  for (const c of proof.checklist) {
+    const room = c.room ?? null;
+    const g = groups.find((x) => x.room === room) ?? (groups.push({ room, items: [] }), groups[groups.length - 1]);
+    g.items.push(c);
+  }
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
@@ -397,14 +443,35 @@ export function ProofView({ proof }: { proof: TaskProof }) {
       <div>
         <p className="text-xs font-medium text-muted">{t.checklist(done, proof.checklist.length)}</p>
         {proof.checklist.length === 0 && <p className="mt-1 text-sm text-muted">{t.noChecklist}</p>}
-        <ul className="mt-1 space-y-1">
-          {proof.checklist.map((c, i) => (
-            <li key={i} className="flex items-center gap-2 text-sm">
-              <span className={clsx("flex h-4 w-4 items-center justify-center rounded", c.done ? "bg-emerald-600 text-white" : "ring-1 ring-sand-300")}>{c.done && <Check className="h-3 w-3" />}</span>
-              <span className={clsx(!c.done && "text-muted")}>{c.label}</span>
-            </li>
-          ))}
-        </ul>
+        {groups.map((g) => (
+          <div key={g.room ?? "-"} className="mt-1">
+            {g.room && <p className="mt-2 text-xs font-semibold text-ink">{g.room}</p>}
+            <ul className="mt-1 space-y-1">
+              {g.items.map((c, i) => (
+                <li key={i} className="text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={clsx("flex h-4 w-4 items-center justify-center rounded", c.done ? "bg-emerald-600 text-white" : "ring-1 ring-sand-300")}>{c.done && <Check className="h-3 w-3" />}</span>
+                    <span className={clsx(!c.done && "text-muted")}>{c.label}</span>
+                    {c.photo && !(c.photoIds?.length) && <Badge tone="amber"><Camera className="h-3 w-3" />{cp.missingPhoto}</Badge>}
+                  </div>
+                  {(c.photoIds?.length ?? 0) > 0 && (
+                    <div className="mt-1 flex flex-wrap gap-1.5 pl-6">
+                      {c.photoIds!.map((id) => {
+                        const ph = photoById.get(id);
+                        return ph ? (
+                          <button key={id} onClick={() => setZoom(ph.url)} aria-label={all.issues.showPhoto}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={ph.url} alt="" className="h-14 w-14 rounded-lg object-cover ring-1 ring-sand-200" />
+                          </button>
+                        ) : null;
+                      })}
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
       <div>
         <p className="text-xs font-medium text-muted">{t.issues(proof.issues.length)}</p>

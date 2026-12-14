@@ -12,6 +12,7 @@
  */
 import type {
   Booking,
+  ChecklistItem,
   BookingStatus,
   ChannelId,
   Conversation,
@@ -205,7 +206,7 @@ export interface TaskInput {
   assignee?: string;
   due: Date | string;
   priority?: Task["priority"];
-  checklist?: { label: string; done: boolean }[];
+  checklist?: ChecklistItem[];
   cost?: number;
   description?: string;
   /** Laget av systemet (automasjon/kanalsynk), ikke av en person. */

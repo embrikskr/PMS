@@ -3,11 +3,13 @@
  * per eiendom, vaskerapporter med bilder («bevis på vask»), avvik og utbetalingsoversikt.
  * Alle funksjoner tar organisasjonen som er sjekket av kalleren (innlogging).
  */
+import type { ChecklistItem } from "@/lib/app/types";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
 import * as source from "@/lib/ops/source";
 import { isoDay } from "@/lib/ops/time";
 import { isStaffLang, st, type StaffLang } from "./i18n";
 import { computePayouts, payoutsCsv, type PayoutCsvLabels, type PayoutRow } from "./payouts";
+import { createIssueTask, syncIssues, UNASSIGNED } from "./routines";
 import { minutesBetween, revokeStaffToken, rotateStaffToken, StaffError } from "./service";
 import { getStaffStore, newId, type Cleaner, type IssueSeverity, type PropertyCleaning, type TaskIssue } from "./store";
 
@@ -197,13 +199,15 @@ export interface HostIssue {
   propertyName: string;
   bookingId: string | null;
   followupTaskId: string | null;
+  /** Oppgaven avviket ble til: status, ansvarlig og frist. */
+  followup: { status: "todo" | "doing" | "done"; assignee: string; due: string } | null;
   photos: { id: string; url: string }[];
 }
 
 async function decorateIssues(orgId: string, issues: TaskIssue[], withPhotos: boolean): Promise<HostIssue[]> {
   if (issues.length === 0) return [];
   const store = getStaffStore();
-  const properties = await source.listProperties(orgId);
+  const [properties, tasks] = await Promise.all([source.listProperties(orgId), source.listTasks(orgId)]);
   const photos = withPhotos ? (await store.listPhotos(orgId)).filter((p) => p.issueId && issues.some((i) => i.id === p.issueId)) : [];
   const urls = await store.photoUrls(photos);
   return issues.map((i) => {
@@ -221,6 +225,10 @@ async function decorateIssues(orgId: string, issues: TaskIssue[], withPhotos: bo
       propertyName: p ? p.nickname || p.name : "",
       bookingId: i.bookingId,
       followupTaskId: i.followupTaskId,
+      followup: (() => {
+        const t = i.followupTaskId ? tasks.find((x) => x.id === i.followupTaskId) : null;
+        return t ? { status: t.status, assignee: t.assignee, due: isoDay(t.due) } : null;
+      })(),
       photos: photos.filter((ph) => ph.issueId === i.id).map((ph) => ({ id: ph.id, url: urls.get(ph.id) ?? "" })).filter((ph) => ph.url),
     };
   });
@@ -228,6 +236,7 @@ async function decorateIssues(orgId: string, issues: TaskIssue[], withPhotos: bo
 
 /** Åpne avvik, nyeste først, de som haster øverst. For oversikten i dashbordet (uten bilder). */
 export async function listOpenIssues(orgId: string): Promise<HostIssue[]> {
+  await syncIssues(orgId);
   const issues = await getStaffStore().listIssues(orgId, { status: "open" });
   const rank = { høy: 0, normal: 1, lav: 2 };
   return (await decorateIssues(orgId, issues, false)).sort((a, b) => rank[a.severity] - rank[b.severity] || b.createdAt.localeCompare(a.createdAt));
@@ -235,6 +244,7 @@ export async function listOpenIssues(orgId: string): Promise<HostIssue[]> {
 
 /** Alle avvik med bilder, for avvikslisten. */
 export async function listIssues(orgId: string): Promise<HostIssue[]> {
+  await syncIssues(orgId);
   return decorateIssues(orgId, await getStaffStore().listIssues(orgId), true);
 }
 
@@ -243,6 +253,31 @@ export async function setIssueResolved(orgId: string, issueId: string, resolved:
   const i = await store.getIssue(orgId, issueId);
   if (!i) throw new StaffError("Fant ikke avviket", 404);
   await store.saveIssue({ ...i, status: resolved ? "resolved" : "open", resolvedAt: resolved ? new Date().toISOString() : null });
+  // Oppgaven følger avviket, så de ikke kommer ut av takt.
+  const t = i.followupTaskId ? await source.getTask(orgId, i.followupTaskId) : null;
+  if (t && resolved && t.status !== "done") await source.updateTask(orgId, t.id, { status: "done" });
+  if (t && !resolved && t.status === "done") await source.updateTask(orgId, t.id, { status: "todo" });
+  return { ok: true };
+}
+
+/** Endrer ansvarlig, frist eller status på oppgaven et avvik er blitt til. */
+export async function updateIssueTask(orgId: string, issueId: string, patch: { assignee?: string; due?: string; status?: "todo" | "doing" | "done" }) {
+  const i = await getStaffStore().getIssue(orgId, issueId);
+  if (!i) throw new StaffError("Fant ikke avviket", 404);
+  if (!i.followupTaskId) throw new StaffError("Avviket har ingen oppgave");
+  const next: source.TaskPatch = {};
+  if (patch.assignee !== undefined) next.assignee = String(patch.assignee).trim().slice(0, 80) || UNASSIGNED;
+  if (patch.due !== undefined) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(patch.due)) throw new StaffError("Ugyldig dato");
+    const [y, m, d] = patch.due.split("-").map(Number);
+    next.due = new Date(y, m - 1, d);
+  }
+  if (patch.status !== undefined) {
+    if (!["todo", "doing", "done"].includes(patch.status)) throw new StaffError("Ugyldig status");
+    next.status = patch.status;
+  }
+  await source.updateTask(orgId, i.followupTaskId, next);
+  await syncIssues(orgId);
   return { ok: true };
 }
 
@@ -253,19 +288,8 @@ export async function createFollowupTask(orgId: string, issueId: string, input: 
   if (!i) throw new StaffError("Fant ikke avviket", 404);
   if (i.followupTaskId) throw new StaffError("Det er allerede laget en oppgave for dette avviket");
   if (!i.propertyId) throw new StaffError("Avviket er ikke knyttet til en eiendom");
-  const due = input.due && /^\d{4}-\d{2}-\d{2}$/.test(input.due) ? new Date(`${input.due}T00:00:00`) : new Date();
-  const task = await source.createTask(orgId, {
-    title: `Avvik: ${i.text.slice(0, 60)}${i.text.length > 60 ? "…" : ""}`,
-    type: "Vedlikehold",
-    propertyId: i.propertyId,
-    bookingId: i.bookingId ?? undefined,
-    assignee: input.assignee?.trim() || "Ikke tildelt",
-    due: new Date(due.getFullYear(), due.getMonth(), due.getDate()),
-    priority: i.severity === "høy" ? "høy" : i.severity === "lav" ? "lav" : "normal",
-    checklist: [{ label: i.text, done: false }],
-  });
-  await store.saveIssue({ ...i, followupTaskId: task.id });
-  return { taskId: task.id };
+  const task = await createIssueTask(orgId, i, input);
+  return { taskId: task!.id };
 }
 
 // ---------------------------------------------------------------------------
@@ -285,7 +309,7 @@ export interface TaskProof {
   startedAt: string | null;
   finishedAt: string | null;
   minutes: number | null;
-  checklist: { label: string; done: boolean }[];
+  checklist: ChecklistItem[];
   photos: { id: string; url: string; at: string; by: string; issueId: string | null }[];
   issues: HostIssue[];
 }

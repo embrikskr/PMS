@@ -123,8 +123,8 @@ describe("vaskeappen: oppgave, bilder, avvik og tid", () => {
     await expect(applyStaffAction(session, t.id, { type: "photo", dataUrl: `data:image/jpeg;base64,${"A".repeat(1_200_000)}` })).rejects.toMatchObject({ key: "errPhotoTooBig" });
     const before = (await listTasks(ORG)).length;
     await applyStaffAction(session, t.id, { type: "issue", text: "Tett sluk på badet", severity: "høy", photos: [PNG] });
-    // Avvik lager ikke oppgave av seg selv; verten bestemmer.
-    expect((await listTasks(ORG)).length).toBe(before);
+    // Avviket blir egen vedlikeholdsoppgave med en gang (som i Breezeway); verten setter ansvarlig og frist.
+    expect((await listTasks(ORG)).length).toBe(before + 1);
     await applyStaffAction(session, t.id, { type: "done" });
 
     // Lagringen er uavhengig av sesjonen: les alt på nytt som vert.
@@ -142,8 +142,8 @@ describe("vaskeappen: oppgave, bilder, avvik og tid", () => {
     const open = await listOpenIssues(ORG);
     expect(open.map((i) => i.text)).toContain("Tett sluk på badet");
     const issue = open.find((i) => i.text === "Tett sluk på badet")!;
-    const { taskId } = await createFollowupTask(ORG, issue.id, { assignee: "Ole Haugen" });
-    expect(await getTask(ORG, taskId)).toMatchObject({ type: "Vedlikehold", assignee: "Ole Haugen", priority: "høy" });
+    // Oppgaven ble laget da avviket kom inn; en til kan ikke lages.
+    expect(await getTask(ORG, issue.followupTaskId!)).toMatchObject({ type: "Vedlikehold", assignee: "Ikke tildelt", priority: "høy" });
     await expect(createFollowupTask(ORG, issue.id)).rejects.toThrow(/allerede/);
     await setIssueResolved(ORG, issue.id, true);
     expect((await listOpenIssues(ORG)).some((i) => i.id === issue.id)).toBe(false);

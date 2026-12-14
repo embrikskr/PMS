@@ -20,6 +20,7 @@ import { reportError } from "@/lib/observability";
 import { managerEmails, orgLocale, propertyPlace, taskNote } from "./extras";
 import { tasksText } from "@/i18n/messages/app/tasks";
 import { isStaffLang, type StaffKey, type StaffLang } from "./i18n";
+import { applyTemplateToTask, createIssueTask, missingPhotos } from "./routines";
 import { getStaffStore, hashToken, newId, type Cleaner, type IssueSeverity } from "./store";
 
 /** Feil som vises til vaskeren. `key` oversettes i ruten til vaskerens språk. */
@@ -144,7 +145,8 @@ export function minutesBetween(startedAt: string | null, finishedAt: string | nu
 }
 
 export async function taskDetail(s: StaffSession, taskId: string) {
-  const t = await ownTask(s, taskId);
+  // Riktig sjekklistemal (per rom, med bildekrav) legges på første gang oppgaven åpnes, hvis den ikke er rørt.
+  const t = await applyTemplateToTask(s.orgId, await ownTask(s, taskId));
   const store = getStaffStore();
   const p = t.propertyId ? await source.getProperty(s.orgId, t.propertyId) : null;
   if (!p) throw new StaffError("Fant ikke eiendommen", 404, "errNotFound");
@@ -201,7 +203,7 @@ export async function taskDetail(s: StaffSession, taskId: string) {
       finishedAt: report?.finishedAt ?? null,
       minutes: minutesBetween(report?.startedAt ?? null, report?.finishedAt ?? null),
       photos: photos.map((ph) => ({ id: ph.id, url: urls.get(ph.id) ?? "", issueId: ph.issueId })).filter((ph) => ph.url),
-      issues: issues.map((i) => ({ id: i.id, text: i.text, severity: i.severity, status: i.status })),
+      issues: issues.map((i) => ({ id: i.id, text: i.text, severity: i.severity, status: i.status, hasTask: Boolean(i.followupTaskId) })),
     },
   };
 }
@@ -210,6 +212,7 @@ export type StaffAction =
   | { type: "start" }
   | { type: "check"; index: number; done: boolean }
   | { type: "photo"; dataUrl: string }
+  | { type: "itemPhoto"; index: number; dataUrl: string }
   | { type: "issue"; text: string; severity?: IssueSeverity; photos?: string[] }
   | { type: "meter"; kwh: number; phase: "inn" | "ut" }
   | { type: "wood"; used: number }
@@ -240,6 +243,8 @@ export async function applyStaffAction(s: StaffSession, taskId: string, a: Staff
       break;
     case "check": {
       if (!(Number.isInteger(a.index) && a.index >= 0 && a.index < t.checklist.length)) throw new StaffError("Ukjent punkt");
+      const item = t.checklist[a.index];
+      if (a.done && item.photo && !item.photoIds?.length) throw new StaffError("Ta bilde av punktet først", 400, "errItemPhoto");
       const checklist = t.checklist.map((c, i) => (i === a.index ? { ...c, done: Boolean(a.done) } : c));
       await source.updateTask(s.orgId, t.id, { checklist, ...(t.status === "todo" ? { status: "doing" as const } : {}) });
       await markStarted();
@@ -249,6 +254,17 @@ export async function applyStaffAction(s: StaffSession, taskId: string, a: Staff
       checkPhoto(a.dataUrl);
       if ((await store.listPhotos(s.orgId, t.id)).length >= MAX_PHOTOS_PER_TASK) throw new StaffError("Maks 30 bilder per oppgave", 400, "errMaxPhotos");
       await store.addPhoto({ id: newId(), organizationId: s.orgId, taskId: t.id, issueId: null, byName: s.name, createdAt: now }, a.dataUrl);
+      break;
+    }
+    case "itemPhoto": {
+      // Bilde av ett punkt på sjekklisten: lagres som vanlig bilde og krysser av punktet.
+      if (!(Number.isInteger(a.index) && a.index >= 0 && a.index < t.checklist.length)) throw new StaffError("Ukjent punkt");
+      checkPhoto(a.dataUrl);
+      if ((await store.listPhotos(s.orgId, t.id)).length >= MAX_PHOTOS_PER_TASK) throw new StaffError("Maks 30 bilder per oppgave", 400, "errMaxPhotos");
+      const photo = await store.addPhoto({ id: newId(), organizationId: s.orgId, taskId: t.id, issueId: null, byName: s.name, createdAt: now }, a.dataUrl);
+      const checklist = t.checklist.map((c, i) => (i === a.index ? { ...c, done: true, photoIds: [...(c.photoIds ?? []), photo.id].slice(-5) } : c));
+      await source.updateTask(s.orgId, t.id, { checklist, ...(t.status === "todo" ? { status: "doing" as const } : {}) });
+      await markStarted();
       break;
     }
     case "issue": {
@@ -275,6 +291,8 @@ export async function applyStaffAction(s: StaffSession, taskId: string, a: Staff
       for (const dataUrl of pics) {
         await store.addPhoto({ id: newId(), organizationId: s.orgId, taskId: t.id, issueId: issue.id, byName: s.name, createdAt: now }, dataUrl);
       }
+      // Avviket blir egen oppgave med en gang (status og ansvarlig settes i dashbordet). Feil her skal ikke stoppe meldingen.
+      await createIssueTask(s.orgId, issue).catch((err) => reportError(err, { area: "other" }));
       if (severity === "høy") await alertManagers(s, t, text);
       break;
     }
@@ -292,6 +310,8 @@ export async function applyStaffAction(s: StaffSession, taskId: string, a: Staff
     case "done": {
       const missing = t.checklist.filter((c) => !c.done).length;
       if (missing > 0) throw new StaffError(`${missing} punkt på sjekklisten er ikke krysset av`, 400, "errChecklist", { n: missing });
+      const noPhoto = missingPhotos(t.checklist);
+      if (noPhoto > 0) throw new StaffError(`${noPhoto} punkt mangler bilde`, 400, "errItemPhotos", { n: noPhoto });
       if (t.type === "Vask" && (await store.listPhotos(s.orgId, t.id)).filter((p) => !p.issueId).length === 0) {
         throw new StaffError("Ta minst ett bilde før du melder ferdig", 400, "errPhoto");
       }

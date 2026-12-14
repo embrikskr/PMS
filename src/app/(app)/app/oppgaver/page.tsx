@@ -14,10 +14,12 @@ import { createTaskAction, updateTaskAction } from "../actions";
 import { useAppT } from "@/components/app/AppI18n";
 import { TaskSchedule, UNASSIGNED } from "@/components/app/tasks/TaskSchedule";
 import { CleanersPanel, IssuesPanel, PayoutsPanel, ProofDialog, ReportsPanel, useCleaningData } from "@/components/app/tasks/CleaningPanels";
+import { ChecklistsPanel, MaintenancePanel } from "@/components/app/tasks/RoutinePanels";
+import { cleaningText } from "@/i18n/messages/app/cleaning";
 import { notifyCleanersNowAction } from "./actions";
 
-type View = "kalender" | "tavle" | "vaskeplan" | "rapporter" | "avvik" | "vaskere" | "utbetaling";
-const VIEWS: View[] = ["kalender", "tavle", "vaskeplan", "rapporter", "avvik", "vaskere", "utbetaling"];
+type View = "kalender" | "tavle" | "vaskeplan" | "rapporter" | "avvik" | "sjekklister" | "vedlikehold" | "vaskere" | "utbetaling";
+const VIEWS: View[] = ["kalender", "tavle", "vaskeplan", "rapporter", "avvik", "sjekklister", "vedlikehold", "vaskere", "utbetaling"];
 
 const cols: { id: TaskStatus }[] = [{ id: "todo" }, { id: "doing" }, { id: "done" }];
 
@@ -32,7 +34,7 @@ const typeTone: Record<Task["type"], "fjord" | "amber" | "blue" | "violet" | "ne
 };
 
 export default function TasksPage() {
-  const { tasks: seed } = useData();
+  const { tasks: seed, team } = useData();
   const [items, setItems] = useState<Task[]>(seed);
   const [creating, setCreating] = useState(false);
   useEffect(() => setItems(seed), [seed]);
@@ -58,6 +60,8 @@ export default function TasksPage() {
   const { a, locale } = useAppT();
   const tx = a.tasks;
   const t = tasksText[locale];
+  const ct = cleaningText[locale];
+  const people = useMemo(() => [...new Set([...team.map((m) => m.name), ...(cleaning.data?.cleaners.filter((c) => c.active).map((c) => c.name) ?? [])])], [team, cleaning.data]);
 
   /** Oppdaterer lokalt med en gang og lagrer i bakgrunnen; ruller tilbake ved feil. */
   const update = (id: string, patch: Partial<Pick<Task, "status" | "assignee" | "due" | "checklist">>) => {
@@ -95,6 +99,8 @@ export default function TasksPage() {
               { id: "vaskeplan", label: tx.views.plan },
               { id: "rapporter", label: t.tabs.reports },
               { id: "avvik", label: t.tabs.issues, count: cleaning.data?.issues.filter((i) => i.status === "open").length || undefined },
+              { id: "sjekklister", label: ct.tabs.checklists },
+              { id: "vedlikehold", label: ct.tabs.maintenance },
               { id: "vaskere", label: t.tabs.cleaners },
               { id: "utbetaling", label: t.tabs.payouts },
             ]} />
@@ -147,6 +153,10 @@ export default function TasksPage() {
         <CleaningPlan />
       ) : view === "utbetaling" ? (
         <PayoutsPanel />
+      ) : view === "sjekklister" ? (
+        <ChecklistsPanel />
+      ) : view === "vedlikehold" ? (
+        <MaintenancePanel people={people} />
       ) : cleaning.error ? (
         <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">{taskError(t, cleaning.error)}</p>
       ) : !cleaning.data ? (

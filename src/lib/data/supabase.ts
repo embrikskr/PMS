@@ -329,7 +329,14 @@ function mapMessage(r: Row<"messages">): Message {
 
 function mapTask(r: Row<"tasks">): Task {
   const checklist = Array.isArray(r.checklist)
-    ? (r.checklist as { label?: string; text?: string; done?: boolean }[]).map((c) => ({ label: c.label ?? c.text ?? "", done: !!c.done }))
+    ? (r.checklist as { label?: string; text?: string; done?: boolean; room?: unknown; photo?: unknown; photoIds?: unknown }[]).map((c) => ({
+        label: c.label ?? c.text ?? "",
+        done: !!c.done,
+        // Rom, bildekrav og bilder per punkt (sjekklistemaler). Eldre rader har bare label/done.
+        ...(typeof c.room === "string" && c.room ? { room: c.room } : {}),
+        ...(c.photo === true ? { photo: true } : {}),
+        ...(Array.isArray(c.photoIds) ? { photoIds: c.photoIds.filter((x): x is string => typeof x === "string") } : {}),
+      }))
     : [];
   return {
     id: r.id,
@@ -1048,7 +1055,7 @@ export class SupabaseRepo implements Repo {
         priority: PRIORITY_DB[input.priority ?? "normal"],
         due_at: toDay(input.due).toISOString(),
         assignee_name: input.assignee ?? null,
-        checklist: input.checklist ?? [],
+        checklist: (input.checklist ?? []) as unknown as Json,
         cost: input.cost ?? null,
         auto_created: input.autoCreated ?? false,
         created_by: this.user?.id ?? null,
@@ -1069,7 +1076,7 @@ export class SupabaseRepo implements Repo {
     if (patch.assignee !== undefined) row.assignee_name = patch.assignee && patch.assignee !== "Ikke tildelt" ? patch.assignee : null;
     if (patch.due) row.due_at = toDay(patch.due).toISOString();
     if (patch.priority) row.priority = PRIORITY_DB[patch.priority];
-    if (patch.checklist) row.checklist = patch.checklist;
+    if (patch.checklist) row.checklist = patch.checklist as unknown as Json;
     if (patch.title) row.title = patch.title;
     if (patch.cost !== undefined) row.cost = patch.cost;
     const { data, error } = await this.db.from("tasks").update(row).eq("organization_id", this.orgId).eq("id", id).select("*").single();

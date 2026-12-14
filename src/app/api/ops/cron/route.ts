@@ -4,6 +4,7 @@ import { reportError } from "@/lib/observability";
 import { listOrgIds } from "@/lib/ops/auth";
 import { isCronAuthorized } from "@/lib/server/cron";
 import { runCleanerCron } from "@/lib/staff/notify";
+import { applyTemplates, runMaintenance } from "@/lib/staff/routines";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +16,8 @@ export const maxDuration = 300;
  *  - vaskere: fast vasker på nye oppgaver, e-post om nye/endrede/avlyste oppgaver de neste 48 timene,
  *    og kveldsoppsummering (første kjøring etter kl. 18 norsk tid). Trygt å kjøre ofte: ingenting sendes to ganger.
  *  - dørkoder for kommende bookinger
- *  - én gang i timen (eller med ?alt=1): brøyting, frostvakt og vedlager
+ *  - én gang i timen (eller med ?alt=1): brøyting, frostvakt og vedlager, fast vedlikehold
+ *    (pipe, filter, røykvarslere) og sjekklistemaler på nye oppgaver
  * Én organisasjon som feiler stopper ikke de andre.
  */
 async function handle(req: Request) {
@@ -49,6 +51,13 @@ async function handle(req: Request) {
         row.cabinTasks = (await runCabinChecks(orgId)).flatMap((c) => c.created).length;
       } catch (err) {
         row.cabinError = true;
+        await reportError(err, { area: "cron" });
+      }
+      try {
+        row.maintenance = (await runMaintenance(orgId)).length;
+        row.checklists = await applyTemplates(orgId);
+      } catch (err) {
+        row.routinesError = true;
         await reportError(err, { area: "cron" });
       }
     }
