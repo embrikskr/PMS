@@ -110,7 +110,7 @@ export const sv: MarketingText = {
       highlights: [
         { title: "Allt i en länk", text: "Vägbeskrivning, wifi, husregler och incheckningsinfo samlat." },
         { title: "Lokala tips", text: "Vandringsleder, skidspår, restauranger och närmaste laddstation." },
-        { title: "Flera språk", text: "Guiden kan visas på gästens språk." },
+        { title: "Flera språk", text: "Guiden kan läggas upp på flera språk." },
         { title: "Tillval", text: "Gästen kan beställa tillval som sen utcheckning eller ved till brasan på en egen sida." },
       ],
     },

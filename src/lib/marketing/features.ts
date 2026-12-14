@@ -207,7 +207,7 @@ export const features: Feature[] = [
     highlights: [
       { title: "Alt i én lenke", text: "Veibeskrivelse, wifi, husregler og innsjekkinfo samlet." },
       { title: "Lokale tips", text: "Turstier, skiløyper, restauranter og nærmeste ladestasjon." },
-      { title: "Flere språk", text: "Guiden kan vises på gjestens språk." },
+      { title: "Flere språk", text: "Guiden kan legges opp på flere språk." },
       { title: "Tillegg", text: "Gjesten kan bestille tillegg som sen utsjekk eller ved til peisen på en egen side." },
     ],
   },

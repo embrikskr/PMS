@@ -110,7 +110,7 @@ export const da: MarketingText = {
       highlights: [
         { title: "Alt i ét link", text: "Rutevejledning, wifi, husregler og indtjekningsinfo samlet." },
         { title: "Lokale tips", text: "Vandreruter, skiløjper, restauranter og nærmeste ladestation." },
-        { title: "Flere sprog", text: "Guiden kan vises på gæstens sprog." },
+        { title: "Flere sprog", text: "Guiden kan lægges op på flere sprog." },
         { title: "Tilkøb", text: "Gæsten kan bestille tilkøb som sen udtjekning eller brænde til pejsen på en særskilt side." },
       ],
     },

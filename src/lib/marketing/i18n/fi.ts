@@ -110,7 +110,7 @@ export const fi: MarketingText = {
       highlights: [
         { title: "Kaikki yhdessä linkissä", text: "Ajo-ohjeet, wifi, talon säännöt ja sisäänkirjautumisohjeet samassa paikassa." },
         { title: "Paikalliset vinkit", text: "Retkeilyreitit, hiihtoladut, ravintolat ja lähin latausasema." },
-        { title: "Useita kieliä", text: "Opas voidaan näyttää vieraan kielellä." },
+        { title: "Useita kieliä", text: "Oppaan voi laatia usealla kielellä." },
         { title: "Lisäpalvelut", text: "Vieras voi tilata lisäpalveluita, kuten myöhäisen uloskirjautumisen tai takkapuita, omalla sivullaan." },
       ],
     },

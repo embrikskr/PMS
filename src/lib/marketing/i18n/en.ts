@@ -110,7 +110,7 @@ export const en: MarketingText = {
       highlights: [
         { title: "Everything in one link", text: "Directions, wifi, house rules and check-in details in one place." },
         { title: "Local tips", text: "Hiking trails, ski tracks, restaurants and the nearest charging station." },
-        { title: "Multiple languages", text: "The guide can be shown in the guest's language." },
+        { title: "Multiple languages", text: "The guide can be set up in several languages." },
         { title: "Add-ons", text: "Guests can order add-ons such as late check-out or firewood for the fireplace on a separate page." },
       ],
     },
