@@ -42,6 +42,7 @@ export function SiteChat() {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (QUIET.some((p) => pathname.endsWith(p))) return;
@@ -62,6 +63,23 @@ export function SiteChat() {
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [turns, busy]);
+
+  // Lukk når man klikker utenfor vinduet eller trykker Escape.
+  useEffect(() => {
+    if (!open) return;
+    function onDown(e: PointerEvent) {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) toggle(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") toggle(false);
+    }
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
   function toggle(next: boolean) {
     setOpen(next);
@@ -124,6 +142,7 @@ export function SiteChat() {
 
   return (
     <section
+      ref={boxRef}
       aria-label={c.open}
       className="fixed right-3 bottom-3 z-40 flex max-h-[min(34rem,calc(100dvh-1.5rem))] w-[min(22rem,calc(100vw-1.5rem))] flex-col rounded-2xl border border-fjord-900/10 bg-white shadow-xl sm:right-6 sm:bottom-6"
     >
