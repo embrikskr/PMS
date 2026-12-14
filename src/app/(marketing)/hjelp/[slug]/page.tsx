@@ -3,29 +3,36 @@ import { LocalLink } from "@/components/marketing/LocalLink";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Lightbulb } from "lucide-react";
 import { Container } from "@/components/marketing/ui";
-import { helpArticles, helpTopics, getHelpArticle } from "@/lib/marketing/help";
+import { helpArticles } from "@/lib/marketing/help";
+import { getHelpArticle, getHelpArticles, helpLabels } from "@/lib/marketing/help-i18n";
+import { getHelpTopics } from "@/lib/marketing/i18n";
+import { pageMetadata } from "@/lib/marketing/seo";
+import { getI18n } from "@/i18n/server";
 
 export function generateStaticParams() {
   return helpArticles.map((a) => ({ slug: a.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const a = getHelpArticle((await params).slug);
-  return a ? { title: `${a.title} · Hjelp`, description: a.intro } : {};
+  const { locale } = await getI18n();
+  const a = getHelpArticle((await params).slug, locale);
+  return a ? pageMetadata({ path: `/hjelp/${a.slug}`, locale, title: `${a.title} · ${helpLabels[locale].help}`, description: a.intro }) : {};
 }
 
 export default async function HelpArticlePage({ params }: { params: Promise<{ slug: string }> }) {
-  const a = getHelpArticle((await params).slug);
+  const { locale } = await getI18n();
+  const a = getHelpArticle((await params).slug, locale);
   if (!a) notFound();
-  const topic = helpTopics.find((t) => t.slug === a.topic);
-  const related = helpArticles.filter((r) => r.topic === a.topic && r.slug !== a.slug);
+  const l = helpLabels[locale];
+  const topic = getHelpTopics(locale).find((t) => t.slug === a.topic);
+  const related = getHelpArticles(locale).filter((r) => r.topic === a.topic && r.slug !== a.slug);
 
   return (
     <section className="py-14 sm:py-20">
       <Container className="grid gap-14 lg:grid-cols-[1fr_18rem]">
         <article className="max-w-2xl">
           <LocalLink href={`/hjelp#${a.topic}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-fjord-600 hover:underline">
-            <ArrowLeft className="h-4 w-4" aria-hidden /> Hjelpesenter · {topic?.title}
+            <ArrowLeft className="h-4 w-4" aria-hidden /> {l.center} · {topic?.title}
           </LocalLink>
           <h1 className="mt-5 font-display text-4xl font-semibold tracking-tight text-balance text-fjord-900 sm:text-5xl">{a.title}</h1>
           <p className="mt-5 text-lg leading-relaxed text-muted">{a.intro}</p>
@@ -51,12 +58,12 @@ export default async function HelpArticlePage({ params }: { params: Promise<{ sl
             </p>
           )}
           <p className="mt-12 border-t border-fjord-800/10 pt-6 text-sm text-muted">
-            Står du fast? <LocalLink href="/kontakt?emne=support" className="font-medium text-fjord-700 underline">Skriv til support</LocalLink>, så hjelper vi deg.
+            {l.stuck} <LocalLink href="/kontakt?emne=support" className="font-medium text-fjord-700 underline">{l.writeSupport}</LocalLink>{l.weHelp}
           </p>
         </article>
         {related.length > 0 && (
           <aside className="lg:pt-12">
-            <p className="text-sm font-semibold text-fjord-900">Mer om {topic?.title.toLowerCase()}</p>
+            <p className="text-sm font-semibold text-fjord-900">{l.moreAbout(topic?.title ?? "")}</p>
             <ul className="mt-4 space-y-3">
               {related.map((r) => (
                 <li key={r.slug}>

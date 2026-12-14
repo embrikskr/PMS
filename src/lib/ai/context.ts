@@ -1,5 +1,5 @@
 /**
- * Kompakt, ekte sammendrag av vertens egne tall, som kontekst til «Spør Los».
+ * Kompakt, ekte sammendrag av vertens egne tall, som kontekst til «Spør LosAI».
  * Ren funksjon over et utdrag av datalaget, uten oppdiktede tall. Ingen
  * gjestenavn eller kontaktinfo sendes med.
  */

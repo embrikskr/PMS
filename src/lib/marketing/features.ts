@@ -29,7 +29,7 @@ export type Feature = {
 
 export const featureGroups = {
   gjester: { name: "Gjester og bookinger", text: "Alt fra første forespørsel til anmeldelsen etter utsjekk." },
-  drift: { name: "Drift og distribusjon", text: "Kanaler, kalender og folka som holder enhetene i stand." },
+  drift: { name: "Drift og distribusjon", text: "Kanaler, kalender og folkene som holder enhetene i stand." },
   okonomi: { name: "Økonomi og innsikt", text: "Pris, betaling, eiere og tallene du trenger." },
 } as const;
 
@@ -38,18 +38,18 @@ export const features: Feature[] = [
     slug: "kanalstyring",
     icon: "channels",
     name: "Kanalstyring",
-    tagline: "Én kalender for alle kanalene.",
+    tagline: "Koblet til alle de store plattformene.",
     summary:
       "Alle kanaler i én kalender. Priser og ledige datoer oppdateres overalt, uten dobbeltbookinger.",
-    photo: "fjordCabins",
+    photo: "cityView",
     group: "drift",
     highlights: [
       { title: "I gang på kort tid", text: "Vi kobler kanalene sammen med deg, så hentes bookingene rett inn i kalenderen." },
       { title: "Priser og tilgjengelighet begge veier", text: "Endrer du en pris eller blokkerer en dato, oppdateres kanalene. Nye bookinger kommer rett inn i kalenderen." },
-      { title: "Lås datoer på tvers", text: "En booking på én kanal stenger datoene på de andre ved neste synkronisering." },
-      { title: "Annonsetekst med Los", text: "Skriv beskrivelsen én gang, og la Los foreslå versjoner tilpasset hver kanal." },
+      { title: "Lås datoer på tvers", text: "En booking på én kanal stenger datoene på de andre." },
+      { title: "Annonsetekst med LosAI", text: "Skriv beskrivelsen én gang, og la LosAI foreslå versjoner tilpasset hver kanal." },
     ],
-    steps: ["Koble til kanalene dine", "Eksisterende bookinger hentes inn", "Sett regler for pris og minimumsnetter", "Kalenderne synkroniseres jevnlig"],
+    steps: ["Koble til kanalene dine", "Eksisterende bookinger hentes inn", "Sett regler for pris og minimumsnetter", "Kanalene holdes oppdatert"],
     faq: [
       { q: "Hvor raskt oppdateres kanalene?", a: "Bookinger, priser og tilgjengelighet sendes fortløpende mellom Fjordly og kanalene." },
       { q: "Kan jeg få dobbeltbookinger?", a: "Når en dato bookes på én kanal, stenges den på de andre. Skulle to bookinger likevel overlappe, får du varsel med en gang." },
@@ -62,7 +62,7 @@ export const features: Feature[] = [
     name: "Multikalender",
     tagline: "Hele sesongen for alle enhetene, på én skjerm.",
     summary: "Se alle enhetene dine i én tidslinje. Blokker datoer og se bookingene fra alle kanaler på samme sted.",
-    photo: "snowCabin",
+    photo: "heroLiving",
     group: "drift",
     highlights: [
       { title: "Tidslinje for alle enheter", text: "Rader per enhet, farger per kanal. Du ser hull i belegget før de koster deg penger." },
@@ -75,16 +75,16 @@ export const features: Feature[] = [
     slug: "innboks",
     icon: "inbox",
     name: "Innboks",
-    tagline: "Gjestemeldingene samlet på ett sted.",
+    tagline: "Én innboks for alle kanaler.",
     summary:
-      "Alle gjestemeldinger på ett sted. Los foreslår svaret.",
+      "Alle gjestemeldinger på ett sted. LosAI foreslår svaret.",
     photo: "bedLaptop",
     group: "gjester",
     highlights: [
       { title: "Én tråd per gjest", text: "Samtalen med gjesten ligger sammen med bookingen." },
       { title: "Automatiske meldinger", text: "Velkomst, innsjekkinfo, påminnelse om utsjekk og takk for oppholdet, sendt til riktig tid." },
-      { title: "Oversettelse", text: "Gjesten skriver tysk, du svarer norsk, og Los oversetter begge veier." },
-      { title: "Los foreslår svar", text: "Los skriver et utkast fra gjesteguiden og husreglene. Du sender det, eller endrer det først." },
+      { title: "Oversettelse", text: "Gjesten skriver tysk, du svarer norsk, og LosAI oversetter begge veier." },
+      { title: "LosAI foreslår svar", text: "LosAI skriver et utkast fra gjesteguiden og husreglene. Du sender det, eller endrer det først." },
     ],
     faq: [
       { q: "Hvilke meldinger kommer inn i innboksen?", a: "Meldinger fra gjester som har booket direkte hos deg, og meldinger fra bookingkanalene du har koblet til." },
@@ -93,27 +93,26 @@ export const features: Feature[] = [
   {
     slug: "ai",
     icon: "ai",
-    name: "Los – AI-assistenten",
-    tagline: "En los som kjenner utleiestedene dine.",
+    name: "LosAI",
+    tagline: "Assistenten som svarer gjestene dine.",
     summary:
-      "Los foreslår svar til gjester, priser og annonsetekster, og oppsummerer driften. På Forslag godkjenner du alt. På Halvautomatisk svarer Los selv på enkle spørsmål.",
-    photo: "auroraCabin",
+      "LosAI foreslår svar til gjester, priser og annonsetekster, og oppsummerer driften. På Forslag godkjenner du alt. På Halvautomatisk svarer LosAI selv på enkle spørsmål.",
+    photo: "livingShelf",
     group: "gjester",
     highlights: [
-      { title: "Svarer med dine fakta", text: "Los leser husreglene og gjesteguiden, og sier fra når den ikke vet svaret." },
-      { title: "To nivåer", text: "Forslag: Los spør alltid før noe sendes. Halvautomatisk: Los svarer selv på enkle spørsmål som wifi og innsjekk." },
-      { title: "Spør om driften", text: "«Hvor mye tjente Canal Loft i juli?» eller «Hvem vasker før helgen?» Los svarer fra dataene dine." },
-      { title: "Ikke til trening", text: "Los kjører på Claude fra Anthropic. Gjesteopplysninger brukes ikke til å trene modeller." },
+      { title: "Svarer med dine fakta", text: "LosAI leser husreglene og gjesteguiden, og sier fra når den ikke vet svaret." },
+      { title: "To nivåer", text: "Forslag: LosAI spør alltid før noe sendes. Halvautomatisk: LosAI svarer selv på enkle spørsmål som wifi og innsjekk." },
+      { title: "Spør om driften", text: "«Hvor mye tjente Canal Loft i juli?» eller «Hvem vasker før helgen?» LosAI svarer fra dataene dine." },
     ],
   },
   {
     slug: "dynamisk-prising",
     icon: "pricing",
     name: "Dynamisk prising",
-    tagline: "Prisforslag per natt, uten regneark.",
+    tagline: "Riktig pris, hver natt.",
     summary:
       "Prisforslag for hver natt. Du bestemmer grensene.",
-    photo: "lofotenCabin",
+    photo: "copenhagen",
     group: "okonomi",
     highlights: [
       { title: "Nordiske sesonger", text: "Vinterferie, påske, fellesferie og jul er lagt inn." },
@@ -126,10 +125,10 @@ export const features: Feature[] = [
     slug: "direktebooking",
     icon: "direct",
     name: "Direktebooking",
-    tagline: "Din egen bookingside. Lavt gebyr.",
+    tagline: "Ta imot bookinger direkte.",
     summary:
       "Din egen bookingside, uten provisjon til kanalene.",
-    photo: "stiltHouse",
+    photo: "kitchenIsland",
     group: "gjester",
     highlights: [
       { title: "Klar på minutter", text: "Bilder, tekster og priser hentes fra enhetene du har lagt inn." },
@@ -159,7 +158,7 @@ export const features: Feature[] = [
     name: "Renhold og oppgaver",
     tagline: "Vaskehjelpen vet hva, hvor og når.",
     summary: "Vaskeoppgaver lages automatisk og sendes til renholderen.",
-    photo: "bedroom",
+    photo: "sunnyBed",
     group: "drift",
     highlights: [
       { title: "Automatisk planlegging", text: "Utsjekk lager en vaskeoppgave med tidspunkt." },
@@ -172,12 +171,12 @@ export const features: Feature[] = [
     slug: "rapporter",
     icon: "reports",
     name: "Rapporter og innsikt",
-    tagline: "Belegg, inntekt og ADR, uten Excel.",
+    tagline: "Belegg og inntekt, uten Excel.",
     summary: "Se hvordan hver enhet og hver kanal presterer.",
-    photo: "harbourHouses",
+    photo: "heroPlant",
     group: "okonomi",
     highlights: [
-      { title: "Nøkkeltall", text: "Belegg, snittpris (ADR) og inntekt per kanal." },
+      { title: "Nøkkeltall", text: "Belegg, snittpris og inntekt per kanal." },
       { title: "Per enhet", text: "Se hvilke enheter som går bra, og hvilke som har ledige netter." },
       { title: "Tall til skattemeldingen", text: "Oversikt over leieinntekter og kostnader per år." },
       { title: "Eksport", text: "Last ned som CSV-fil når regnskapsføreren spør." },
@@ -189,7 +188,7 @@ export const features: Feature[] = [
     name: "Eierportal",
     tagline: "For deg som leier ut på vegne av andre.",
     summary: "Gi eierne innsyn i bookinger, inntekter og oppgjør, uten å gi bort nøklene til hele systemet.",
-    photo: "redHouse",
+    photo: "airyLiving",
     group: "okonomi",
     highlights: [
       { title: "Eieroppgjør", text: "Provisjon og kostnader trekkes fra, og oppgjøret regnes ut per eier." },

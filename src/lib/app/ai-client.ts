@@ -1,6 +1,6 @@
 "use client";
 /**
- * Klient for Los (AI). Kaller POST /api/ai ({ task, input } → { text, data? }).
+ * Klient for LosAI (AI). Kaller POST /api/ai ({ task, input } → { text, data? }).
  *
  * Ærlighet: feiler kallet eller AI ikke er satt opp, får ekte brukere en
  * tydelig beskjed (source "unavailable"), aldri et oppdiktet svar. Bare

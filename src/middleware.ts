@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 import { siteRewrite } from "@/lib/site/host";
-import { LOCALE_HEADER, resolveLocaleRoute } from "@/i18n/routing";
+import { LOCALE_COOKIE, defaultLocale, isLocale } from "@/i18n/config";
+import { isBot, localeForCountry } from "@/i18n/geo";
+import { LOCALE_HEADER, isTranslatedPath, localizedPath, resolveLocaleRoute } from "@/i18n/routing";
 
 /** Samme forespørsel med endrede hoder (sendes videre til sidene). */
 function withHeaders(request: NextRequest, change: (h: Headers) => void): NextRequest {
@@ -28,6 +30,21 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
   if (!route.locale) return updateSession(req);
+
+  // Adresse uten språk (/, /priser): send besøkende til sitt språk. Eget valg (cookie) går foran landet.
+  if (route.kind === "marketing" && req.method === "GET" && isTranslatedPath(req.nextUrl.pathname)) {
+    const chosen = req.cookies.get(LOCALE_COOKIE)?.value;
+    const want = isLocale(chosen)
+      ? chosen
+      : isBot(req.headers.get("user-agent"))
+        ? null
+        : localeForCountry(req.headers.get("x-vercel-ip-country") ?? process.env.GEO_TEST_COUNTRY, req.headers.get("accept-language"));
+    if (want && want !== defaultLocale) {
+      const url = req.nextUrl.clone();
+      url.pathname = localizedPath(req.nextUrl.pathname, want);
+      return NextResponse.redirect(url, 307);
+    }
+  }
 
   const locale = route.locale;
   const localized = withHeaders(req, (h) => h.set(LOCALE_HEADER, locale));

@@ -22,9 +22,10 @@ describe("site chat", () => {
     expect(out[0].role).toBe("user");
   });
 
-  it("gir Los fakta og grenser, uten ting vi ikke tilbyr", () => {
+  it("gir LosAI fakta og grenser, uten ting vi ikke tilbyr", () => {
     const s = siteChatSystem("en");
-    expect(s).toContain("149 kr");
+    expect(s).toContain("13 EUR");
+    expect(siteChatSystem("da")).toContain("99 DKK");
     expect(s).toContain("/bli-kunde");
     expect(s).toContain("engelsk");
     expect(s).toMatch(/Finnes ikke:.*prøveperiode/);

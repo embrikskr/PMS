@@ -17,9 +17,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...translatedPaths.flatMap((p) => translated(p)),
     ...features.flatMap((f) => translated(`/funksjoner/${f.slug}`)),
     ...solutions.flatMap((s) => translated(`/losninger/${s.slug}`)),
-    // Juridiske sider, blogg og hjelpeartikler finnes bare på norsk.
+    ...helpArticles.flatMap((a) => translated(`/hjelp/${a.slug}`)),
+    // Bloggen finnes bare på norsk.
     ...norwegianOnlyPaths.map((p) => ({ url: absoluteUrl(p) })),
     ...posts.map((p) => ({ url: absoluteUrl(`/blogg/${p.slug}`), lastModified: p.date })),
-    ...helpArticles.map((a) => ({ url: absoluteUrl(`/hjelp/${a.slug}`) })),
   ];
 }

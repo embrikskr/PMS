@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { ArrowRight, MessageCircle, X } from "lucide-react";
-import { LogoMark } from "@/components/brand/Logo";
+import { ArrowRight, MessageCircle, Sparkles, X } from "lucide-react";
 import { useI18n } from "@/i18n/client";
 import { joinHref } from "@/lib/features";
 import { chatText } from "./chat-text";
@@ -130,10 +129,10 @@ export function SiteChat() {
     >
       <header className="flex items-center gap-3 px-4 pt-4">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tint">
-          <LogoMark className="h-6 w-6" />
+          <Sparkles className="h-5 w-5 text-fjord-800" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] leading-tight font-semibold text-fjord-950">Los</p>
+          <p className="text-[15px] leading-tight font-semibold text-fjord-950">LosAI</p>
           <p className="text-xs text-fjord-900/60">{c.role}</p>
         </div>
         <button type="button" onClick={() => toggle(false)} aria-label={c.close} className="rounded-lg p-1.5 text-fjord-900/60 hover:bg-tint hover:text-fjord-950">

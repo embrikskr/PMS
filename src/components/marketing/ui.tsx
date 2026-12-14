@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { LocalLink } from "./LocalLink";
 import clsx from "clsx";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { photos, type PhotoKey } from "@/lib/marketing/images";
 
 export function Container({ className, children }: { className?: string; children: React.ReactNode }) {
@@ -39,7 +39,11 @@ export function Button({ href, children, variant = "primary", size = "md", class
 
 export function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <p className={clsx("text-sm font-semibold text-sol-600", className)}>{children}</p>
+    <p className={clsx("text-sm font-semibold text-sol-600", className)}>
+      {/* AI-assistenten får stjerneikonet foran navnet, så det er tydelig at det er AI. */}
+      {typeof children === "string" && children.includes("LosAI") && <Sparkles className="mr-1.5 inline h-4 w-4 align-[-3px]" aria-hidden />}
+      {children}
+    </p>
   );
 }
 

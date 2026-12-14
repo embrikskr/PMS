@@ -3,10 +3,12 @@
  * Samme utseende som LegalPage, men med fritt innhold (lenker, lister, tabeller) og utskriftsvisning.
  */
 import type { ReactNode } from "react";
-import Link from "next/link";
+import type { Locale } from "@/i18n/config";
+import { LocalLink as Link } from "@/components/marketing/LocalLink";
 import { Container } from "@/components/marketing/ui";
-import { company, companyLine } from "@/lib/company";
-import { LEGAL_UPDATED, legalReviewed } from "./party";
+import { company } from "@/lib/company";
+import { legalLabels } from "./labels";
+import { legalReviewed, legalUpdated } from "./party";
 import { PrintButton } from "./PrintButton";
 
 export interface LegalSection {
@@ -15,6 +17,8 @@ export interface LegalSection {
 }
 
 // Skjuler meny, bunntekst og knapper ved utskrift, så dokumentet kan lagres som en ren PDF.
+const LEGAL_LINKS = ["vilkar", "personvern", "databehandleravtale", "underleverandorer", "informasjonskapsler"] as const;
+
 const PRINT_CSS = `
 @media print {
   header, footer, .legal-no-print, a[href="#innhold"] { display: none !important; }
@@ -28,13 +32,16 @@ const PRINT_CSS = `
 }`;
 
 export function LegalDoc({
+  locale = "nb",
   title,
   intro,
   sections,
-  updated = LEGAL_UPDATED,
+  updated,
   print = false,
   after,
 }: {
+  /** Språket dokumentet er skrevet på. Styrer faste tekster rundt innholdet. */
+  locale?: Locale;
   title: string;
   intro: ReactNode;
   sections: LegalSection[];
@@ -44,29 +51,31 @@ export function LegalDoc({
   /** Innhold etter siste punkt (f.eks. signaturfelt). */
   after?: ReactNode;
 }) {
-  const line = companyLine();
+  const l = legalLabels[locale];
+  const line = [company.legalName, company.orgNumber && `${l.orgNoCap} ${company.orgNumber}`].filter(Boolean).join(" · ");
   return (
     <section className="legal-doc py-16 sm:py-24">
       <style dangerouslySetInnerHTML={{ __html: PRINT_CSS }} />
       <Container className="max-w-3xl">
         {!legalReviewed && (
           <p className="rounded-lg bg-sol-50 px-4 py-3 text-sm text-sol-600 ring-1 ring-sol-200">
-            Utkast. Teksten må kvalitetssikres juridisk før lansering.
+            {l.draft}
           </p>
         )}
         <h1 className="mt-8 font-display text-4xl font-semibold tracking-tight text-fjord-900 sm:text-5xl">{title}</h1>
         <p className="mt-3 text-sm text-muted">
-          Sist oppdatert {updated}
+          {l.updated} {updated ?? legalUpdated(locale)}
           {line ? ` · ${line}` : ""}
         </p>
         {print && (
           <div className="mt-6">
-            <PrintButton />
+            <PrintButton label={l.print} />
           </div>
         )}
         <div className="mt-8 text-lg leading-relaxed text-ink/85">{intro}</div>
-        <nav className="legal-no-print mt-10 rounded-lg bg-sand-100 p-6" aria-label="Innhold">
-          <p className="text-sm font-semibold text-fjord-900">Innhold</p>
+        {l.translation && <p className="mt-4 text-sm text-muted">{l.translation}</p>}
+        <nav className="legal-no-print mt-10 rounded-lg bg-sand-100 p-6" aria-label={l.contents}>
+          <p className="text-sm font-semibold text-fjord-900">{l.contents}</p>
           <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-fjord-700">
             {sections.map((s, i) => (
               <li key={s.h}>
@@ -87,11 +96,14 @@ export function LegalDoc({
         </div>
         {after}
         <p className="legal-no-print mt-14 border-t border-sand-200 pt-6 text-sm text-muted">
-          Se også <Link href="/vilkar" className="underline">vilkår</Link>,{" "}
-          <Link href="/personvern" className="underline">personvernerklæring</Link>,{" "}
-          <Link href="/databehandleravtale" className="underline">databehandleravtale</Link>,{" "}
-          <Link href="/underleverandorer" className="underline">underleverandører</Link> og{" "}
-          <Link href="/informasjonskapsler" className="underline">informasjonskapsler</Link>.
+          {l.seeAlso}{" "}
+          {LEGAL_LINKS.map((d, i) => (
+            <span key={d}>
+              {i > 0 && (i === LEGAL_LINKS.length - 1 ? ` ${l.and} ` : ", ")}
+              <Link href={`/${d}`} className="underline">{l.docs[d]}</Link>
+            </span>
+          ))}
+          .
           {company.address ? ` ${company.legalName ? `${company.legalName}, ` : ""}${company.address}.` : ""}
         </p>
       </Container>
@@ -120,7 +132,7 @@ export function A({ href, children }: { href: string; children: ReactNode }) {
 }
 
 /** «skriv til personvern@…» eller lenke til kontaktskjemaet når e-post ikke er satt. */
-export function ContactRef({ email }: { email: string | null }) {
+export function ContactRef({ email, locale = "nb" }: { email: string | null; locale?: Locale }) {
   if (email) return <a href={`mailto:${email}`} className="font-medium text-fjord-700 underline">{email}</a>;
-  return <A href="/kontakt">kontaktskjemaet</A>;
+  return <A href="/kontakt">{legalLabels[locale].contactForm}</A>;
 }

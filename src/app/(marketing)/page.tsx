@@ -89,7 +89,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             <Photo name="bedroom" className="col-span-2 row-span-3" sizes="20vw" />
             <Photo name="armchair" className="col-span-2 row-span-3" sizes="20vw" />
             <Photo name="modernLiving" className="col-span-3 row-span-2" sizes="30vw" />
-            <Photo name="snowCabin" className="col-span-1 row-span-2" sizes="15vw" />
+            <Photo name="sunnyBed" className="col-span-1 row-span-2" sizes="15vw" />
           </div>
           <div>
             <SectionHeading
@@ -143,7 +143,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       <section className="relative overflow-hidden bg-tint py-24 text-ink sm:py-32">
         <Container className="relative grid items-center gap-14 lg:grid-cols-2">
           <div>
-            <Eyebrow>Los AI</Eyebrow>
+            <Eyebrow>LosAI</Eyebrow>
             <h2 className="mt-4 font-display text-4xl font-semibold tracking-tight text-balance text-fjord-950 sm:text-6xl">
               {h.losTitle}
             </h2>
@@ -170,7 +170,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       {/* NORDISK */}
       <section className="py-24 sm:py-32">
         <Container className="grid items-center gap-14 lg:grid-cols-2">
-          <Photo name="harbourHouses" className="aspect-[4/5] lg:order-2" />
+          <Photo name="cityView" className="aspect-[4/5] lg:order-2" />
           <div>
             <SectionHeading
               eyebrow={h.nordicEyebrow}

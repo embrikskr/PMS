@@ -319,7 +319,7 @@ function Thread({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoTranslate, c.id, real.length]);
 
-  // Los får bare fakta som finnes. Dørkode og wifi følger med kun for bekreftet booking nær innsjekk.
+  // LosAI får bare fakta som finnes. Dørkode og wifi følger med kun for bekreftet booking nær innsjekk.
   const runAi = () =>
     ai.run({
       guestName: firstName || null,

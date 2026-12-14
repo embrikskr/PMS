@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { useI18n } from "@/i18n/client";
+import { localizedHref } from "@/i18n/routing";
 
 /** Valg i en nedtrekksliste. `value` er den norske verdien som sendes inn, `label` er teksten på sidens språk. */
 type Option = string | { value: string; label: string };
@@ -121,7 +122,7 @@ export function LeadForm({
           {state === "sending" ? f.sending : submitLabel}
         </button>
         <p className="mt-3 text-center text-xs text-muted">
-          {f.privacyBefore}<a href="/personvern" className="underline">{f.privacyLink}</a>{f.privacyAfter}
+          {f.privacyBefore}<a href={localizedHref("/personvern", locale)} className="underline">{f.privacyLink}</a>{f.privacyAfter}
         </p>
       </div>
     </form>

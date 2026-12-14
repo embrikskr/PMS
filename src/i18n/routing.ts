@@ -29,15 +29,20 @@ export const translatedPaths = [
   "/partnere",
   "/karriere",
   "/sikkerhet",
+  "/personvern",
+  "/vilkar",
+  "/databehandleravtale",
+  "/underleverandorer",
+  "/informasjonskapsler",
 ] as const;
 
-/** Oversatte sider med slug: /funksjoner/<slug> og /losninger/<slug>. */
-export const translatedSections = ["/funksjoner", "/losninger"] as const;
+/** Oversatte sider med slug: /funksjoner/<slug>, /losninger/<slug> og /hjelp/<slug>. */
+export const translatedSections = ["/funksjoner", "/losninger", "/hjelp"] as const;
 
-/** Markedssider som bare finnes på norsk (juridisk, blogg og hjelpeartikler). */
-export const norwegianOnlyPaths = ["/personvern", "/vilkar", "/databehandleravtale", "/underleverandorer", "/informasjonskapsler", "/blogg"] as const;
-/** Norske sider med slug: /blogg/<slug> og /hjelp/<slug>. */
-export const norwegianOnlySections = ["/blogg", "/hjelp"] as const;
+/** Markedssider som bare finnes på norsk (bloggen). */
+export const norwegianOnlyPaths = ["/blogg"] as const;
+/** Norske sider med slug: /blogg/<slug>. */
+export const norwegianOnlySections = ["/blogg"] as const;
 
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 

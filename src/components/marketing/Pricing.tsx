@@ -5,17 +5,18 @@ import clsx from "clsx";
 import { Check, Minus } from "lucide-react";
 import { features } from "@/lib/features";
 import { useI18n } from "@/i18n/client";
+import { startPrice } from "@/lib/marketing/prices";
 
 type PlanKey = "start" | "proff" | "byra";
 
-const plans: { key: PlanKey; price?: number; href: string; popular?: boolean }[] = [
-  { key: "start", price: 149, href: features.openSignup ? "/registrer?pakke=start" : "/bli-kunde?pakke=start" },
+const plans: { key: PlanKey; price?: boolean; href: string; popular?: boolean }[] = [
+  { key: "start", price: true, href: features.openSignup ? "/registrer?pakke=start" : "/bli-kunde?pakke=start" },
   { key: "proff", href: "/demo?pakke=proff", popular: true },
   { key: "byra", href: "/demo?pakke=byra" },
 ];
 
 export function PricingCards() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const pt = t.pricing;
   return (
     <div className="grid gap-5 lg:grid-cols-3">
@@ -38,7 +39,7 @@ export function PricingCards() {
           {p.price ? (
             <div className="mt-6">
               <p className="flex items-baseline gap-1.5">
-                <span className="font-display text-5xl font-semibold">{p.price}</span>
+                <span className="font-display text-5xl font-semibold">{startPrice[locale].display}</span>
                 <span className="text-sm text-muted">{pt.perUnit}</span>
               </p>
             </div>

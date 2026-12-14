@@ -29,10 +29,10 @@ describe("splitLocalePrefix", () => {
 
 describe("hvilke sider finnes på hvilke språk", () => {
   it("oversatte sider", () => {
-    for (const p of ["/", "/priser", "/funksjoner", "/funksjoner/kalender", "/losninger/hytteutleie", "/hjelp", "/demo"]) expect(isTranslatedPath(p)).toBe(true);
+    for (const p of ["/", "/priser", "/funksjoner", "/funksjoner/kalender", "/losninger/hytteutleie", "/hjelp", "/demo", "/personvern", "/vilkar", "/hjelp/koble-kanalene"]) expect(isTranslatedPath(p)).toBe(true);
   });
   it("bare norsk", () => {
-    for (const p of ["/personvern", "/vilkar", "/blogg", "/blogg/en-artikkel", "/hjelp/koble-airbnb-med-ical"]) {
+    for (const p of ["/blogg", "/blogg/en-artikkel"]) {
       expect(isNorwegianOnlyPath(p)).toBe(true);
       expect(isTranslatedPath(p)).toBe(false);
     }
@@ -56,7 +56,7 @@ describe("localizedHref", () => {
     expect(localizedHref("/funksjoner/innboks", "en")).toBe("/en/funksjoner/innboks");
   });
   it("lar app, auth, norske sider og eksterne lenker være", () => {
-    for (const h of ["/registrer", "/logg-inn", "/app", "/personvern", "/blogg/x", "/hjelp/x", "mailto:a@b.no", "https://example.com/priser", "//example.com", "#topp"])
+    for (const h of ["/registrer", "/logg-inn", "/app", "/blogg", "/blogg/x", "mailto:a@b.no", "https://example.com/priser", "//example.com", "#topp"])
       expect(localizedHref(h, "sv")).toBe(h);
   });
 });
@@ -72,9 +72,10 @@ describe("resolveLocaleRoute", () => {
     expect(resolveLocaleRoute("/en/funksjoner/ai")).toEqual({ kind: "rewrite", locale: "en", path: "/funksjoner/ai" });
   });
   it("prefiks på norsk side og /nb sendes til adressen uten prefiks", () => {
-    expect(resolveLocaleRoute("/sv/personvern")).toEqual({ kind: "redirect", path: "/personvern" });
+    expect(resolveLocaleRoute("/sv/blogg")).toEqual({ kind: "redirect", path: "/blogg" });
     expect(resolveLocaleRoute("/en/blogg/x")).toEqual({ kind: "redirect", path: "/blogg/x" });
-    expect(resolveLocaleRoute("/fi/hjelp/x")).toEqual({ kind: "redirect", path: "/hjelp/x" });
+    expect(resolveLocaleRoute("/fi/hjelp/x")).toEqual({ kind: "rewrite", locale: "fi", path: "/hjelp/x" });
+    expect(resolveLocaleRoute("/sv/personvern")).toEqual({ kind: "rewrite", locale: "sv", path: "/personvern" });
     expect(resolveLocaleRoute("/nb/priser")).toEqual({ kind: "redirect", path: "/priser" });
     expect(resolveLocaleRoute("/nb")).toEqual({ kind: "redirect", path: "/" });
   });
@@ -100,6 +101,6 @@ describe("languageAlternates", () => {
     expect(languageAlternates("/")["x-default"]).toBe("/");
   });
   it("er tom for sider som bare finnes på norsk", () => {
-    expect(languageAlternates("/personvern")).toEqual({});
+    expect(languageAlternates("/blogg")).toEqual({});
   });
 });

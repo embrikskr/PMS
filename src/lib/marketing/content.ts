@@ -27,7 +27,7 @@ export const solutions: Solution[] = [
     pains: ["Mange korte opphold og mye vask", "Spørsmål midt på natta", "Regler for utleiedager i byen"],
     points: [
       { title: "Innsjekkinfo til riktig tid", text: "Automatisk melding med adresse og innsjekkinfo før ankomst." },
-      { title: "Los hjelper med svarene", text: "Los foreslår svar om wifi, parkering og innsjekk, eller svarer selv på Halvautomatisk." },
+      { title: "LosAI hjelper med svarene", text: "LosAI foreslår svar om wifi, parkering og innsjekk, eller svarer selv på Halvautomatisk." },
       { title: "Vask etter hver utsjekk", text: "Renholderen får oppgaven med sjekkliste når gjesten reiser." },
     ],
     features: ["innboks", "ai", "renhold-og-oppgaver", "rapporter"],
@@ -38,7 +38,7 @@ export const solutions: Solution[] = [
     short: "For feriehus og hytter på fjellet eller ved sjøen.",
     title: "Hytteutleie uten helgearbeid",
     intro:
-      "Hytta skal være et sted å slappe av, også for deg. Fjordly holder orden på meldinger, kalender og vask, og Los foreslår svar når gjesten spør om vedovnen en lørdag kveld.",
+      "Hytta skal være et sted å slappe av, også for deg. Fjordly holder orden på meldinger, kalender og vask, og LosAI foreslår svar når gjesten spør om vedovnen en lørdag kveld.",
     photo: "snowCabin",
     pains: ["Dobbeltbookinger i vinterferien", "Gjester som spør om det samme hver uke", "Vaskeplan på lapper og SMS"],
     points: [
@@ -75,7 +75,7 @@ export const solutions: Solution[] = [
     pains: ["Usikker på hva du skal ta i pris", "Vet ikke hvilke regler som gjelder", "Redd for å gjøre feil med gjestene"],
     points: [
       { title: "Oppsett med hjelp", text: "En steg-for-steg-veiviser, og hjelp på e-post hvis du står fast." },
-      { title: "Prisforslag fra dag én", text: "Los foreslår pris ut fra sesong, helligdager og belegg." },
+      { title: "Prisforslag fra dag én", text: "LosAI foreslår pris ut fra sesong, helligdager og belegg." },
       { title: "Maler som funker", text: "Husregler, velkomstmeldinger og gjesteguide klare til bruk." },
     ],
     features: ["kanalstyring", "dynamisk-prising", "innboks", "gjesteguide"],
@@ -104,11 +104,11 @@ export const integrations: Integration[] = [
   { name: "Airbnb", category: "Kanaler", icon: "airbnb", text: "Full kalendersynk med priser og tilgjengelighet.", status: "Tilgjengelig" },
   { name: "Booking.com", category: "Kanaler", icon: "booking", text: "Full kalendersynk med priser og tilgjengelighet.", status: "Tilgjengelig" },
   { name: "Vrbo", category: "Kanaler", color: "#245ABC", text: "Full kalendersynk med priser og tilgjengelighet.", status: "Tilgjengelig" },
-  { name: "Stripe", category: "Betaling", icon: "stripe", text: "Kortbetaling, Apple Pay og Google Pay på bookingsiden.", status: "Tilgjengelig" },
-  { name: "Fiken", category: "Regnskap", color: "#2F6F5E", text: "Eksport som CSV-fil du laster opp i Fiken. Ingen direkte kobling.", status: "Tilgjengelig" },
-  { name: "Tripletex", category: "Regnskap", color: "#0060AF", text: "Eksport som CSV-fil du laster opp i Tripletex. Ingen direkte kobling.", status: "Tilgjengelig" },
-  { name: "Expedia", category: "Kanaler", icon: "expedia", text: "Planlagt.", status: "Kommer snart" },
-  { name: "Google Vacation Rentals", category: "Kanaler", icon: "google", text: "Vis enhetene dine i Google-søk.", status: "Kommer snart" },
+  { name: "Expedia", category: "Kanaler", icon: "expedia", text: "Full kalendersynk med priser og tilgjengelighet.", status: "Tilgjengelig" },
+  { name: "Google Vacation Rentals", category: "Kanaler", icon: "google", text: "Vis enhetene dine i Google-søk.", status: "Tilgjengelig" },
+  { name: "Flere kanaler", category: "Kanaler", color: "#22426d", text: "Agoda, Trip.com, Hotels.com, Hostelworld og mange flere.", status: "Tilgjengelig" },
+  { name: "Stripe", category: "Betaling", icon: "stripe", text: "Kortbetaling på bookingsiden.", status: "Tilgjengelig" },
+  { name: "Regnskap", category: "Regnskap", color: "#2F6F5E", text: "Kobling til regnskapssystemet ditt.", status: "Kommer snart" },
   { name: "Smartlås", category: "Drift", color: "#1B3A4B", text: "Egen dørkode per booking.", status: "Kommer snart" },
 ];
 
@@ -130,17 +130,17 @@ export const posts: Post[] = [
   {
     slug: "slik-unngar-du-dobbeltbookinger",
     title: "Slik unngår du dobbeltbookinger når du leier ut på flere kanaler",
-    excerpt: "iCal, API eller manuelt? Vi forklarer forskjellene og hva som faktisk hindrer at to gjester står på trappa samtidig.",
+    excerpt: "Hvorfor skjer dobbeltbookinger, og hva hindrer at to gjester står på trappa samtidig?",
     category: "Guide",
     date: "2026-12-02",
     readMinutes: 6,
     author: "Fjordly-teamet",
-    photo: "fjordCabins",
+    photo: "heroKitchen",
     body: [
       { p: "Å legge ut hytta på både Airbnb og Booking.com er den raskeste veien til høyere belegg. Det er også den raskeste veien til en dobbeltbooking, hvis kalenderne ikke snakker sammen." },
-      { h: "Hvorfor skjer det?", p: "De fleste kanaler deler kalender via iCal, en enkel fil som hentes med jevne mellomrom. Kanalene bestemmer selv hvor ofte de henter, og det kan gå fra noen minutter til flere timer. Kommer to bookinger inn i det vinduet, har du et problem." },
-      { h: "iCal er en god start", p: "For én eller to enheter med moderat etterspørsel fungerer iCal fint. Det krever ingen godkjenning fra kanalene, og kan settes opp på fem minutter. Sørg for at alle kanaler importerer fra ett sentralt system, ikke fra hverandre." },
-      { h: "API-tilkobling er tryggest", p: "Med en direkte tilkobling sendes endringer fortløpende, og du kan i tillegg styre priser og minimumsnetter fra ett sted. Fjordly har full kalendersynk med priser og tilgjengelighet mot kanalene." },
+      { h: "Hvorfor skjer det?", p: "Mange kobler kanalene med enkle kalenderlenker, som bare leses med jevne mellomrom. Det kan gå fra noen minutter til flere timer mellom hver gang. Kommer to bookinger inn i det vinduet, har du et problem." },
+      { h: "Én hovedkalender", p: "Sørg for at alle kanaler henter fra ett sentralt system, ikke fra hverandre. Da finnes det ett sted som alltid har rett." },
+      { h: "Direkte tilkobling er tryggest", p: "Med en direkte tilkobling sendes endringer fortløpende, og du kan i tillegg styre priser og minimumsnetter fra ett sted. Fjordly har full kalendersynk med priser og tilgjengelighet mot kanalene." },
       { h: "Tre raske tips", p: "Bruk én hovedkalender. Legg inn buffer for vask mellom opphold. Og sjekk at gamle kalenderlenker du ikke bruker lenger er fjernet fra kanalene." },
     ],
   },
@@ -152,7 +152,7 @@ export const posts: Post[] = [
     date: "2026-11-24",
     readMinutes: 8,
     author: "Fjordly-teamet",
-    photo: "redHouse",
+    photo: "airyLiving",
     body: [
       { p: "Reglene for skatt på utleie avhenger av hva slags bolig du leier ut, hvor mye og hvor lenge. Denne artikkelen er en generell oversikt, ikke skatterådgivning. Sjekk alltid oppdaterte regler hos Skatteetaten." },
       { h: "Fritidsbolig", p: "For utleie av fritidsbolig finnes det et skattefritt beløp per år, og en sjablongregel for den delen som overstiger det. Har du utgifter som er større, kan det lønne seg å føre faktiske inntekter og kostnader." },
@@ -163,17 +163,17 @@ export const posts: Post[] = [
   {
     slug: "ai-i-gjestekommunikasjon",
     title: "AI i gjestekommunikasjon: hva fungerer, og hva bør du passe på?",
-    excerpt: "Hva passer AI til i gjestekommunikasjon, og når bør et menneske ta over? Slik har vi tenkt da vi laget Los.",
+    excerpt: "Hva passer AI til i gjestekommunikasjon, og når bør et menneske ta over? Slik har vi tenkt da vi laget LosAI.",
     category: "Produkt",
     date: "2026-11-12",
     readMinutes: 5,
     author: "Fjordly-teamet",
-    photo: "auroraCabin",
+    photo: "livingShelf",
     body: [
       { p: "De fleste spørsmål fra gjester handler om de samme tingene: innsjekk, wifi, parkering og hvordan noe fungerer. Det er perfekte oppgaver for en AI, så lenge den har riktige fakta." },
-      { h: "Fakta først", p: "Los svarer ut fra det som står i gjesteguiden og husreglene. Finnes ikke svaret der, sier Los fra til deg i stedet for å gjette." },
-      { h: "Du leser før det sendes", p: "På nivået Forslag skriver Los et utkast og spør alltid før noe sendes. Du kan endre teksten så den høres ut som deg." },
-      { h: "Når et menneske bør ta over", p: "Klager, refusjoner og alt som handler om sikkerhet bør alltid gå til deg. På Halvautomatisk svarer Los bare selv på enkle spørsmål, og alt den er usikker på venter på deg." },
+      { h: "Fakta først", p: "LosAI svarer ut fra det som står i gjesteguiden og husreglene. Finnes ikke svaret der, sier LosAI fra til deg i stedet for å gjette." },
+      { h: "Du leser før det sendes", p: "På nivået Forslag skriver LosAI et utkast og spør alltid før noe sendes. Du kan endre teksten så den høres ut som deg." },
+      { h: "Når et menneske bør ta over", p: "Klager, refusjoner og alt som handler om sikkerhet bør alltid gå til deg. På Halvautomatisk svarer LosAI bare selv på enkle spørsmål, og alt den er usikker på venter på deg." },
     ],
   },
   {
@@ -184,7 +184,7 @@ export const posts: Post[] = [
     date: "2026-10-30",
     readMinutes: 7,
     author: "Fjordly-teamet",
-    photo: "stiltHouse",
+    photo: "copenhagen",
     body: [
       { p: "En gjest som har vært hos deg før, og likte det, er den beste gjesten du kan få. Problemet er at de ofte booker via samme plattform igjen, og du betaler provisjon på nytt." },
       { h: "En god egen nettside", p: "Gjestene må kunne finne deg. En enkel side med gode bilder, ledige datoer og trygg kortbetaling er nok." },
@@ -204,6 +204,6 @@ export const faqs = [
   { q: "Hva koster det?", a: "Start koster 149 kr per enhet i måneden for 1–3 enheter. Har du flere, får du et tilbud." },
   { q: "Hvem behandler dataene?", a: "Vi følger GDPR. Gjestedata brukes aldri til å trene AI." },
   { q: "Fungerer det for bare én enhet?", a: "Ja. For 1–3 enheter står prisen på prissiden." },
-  { q: "Hvilke språk støttes?", a: "Norsk, svensk, dansk, finsk og engelsk. Los skriver til gjestene på mange flere." },
+  { q: "Hvilke språk støttes?", a: "Norsk, svensk, dansk, finsk og engelsk. LosAI skriver til gjestene på mange flere." },
   { q: "Kan jeg bytte fra et annet system?", a: "Ja. Vi flytter enhetene og bookingene dine sammen med deg." },
 ];

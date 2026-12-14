@@ -110,6 +110,36 @@ export const photos = {
     credit: "vatsa",
     page: "https://unsplash.com/photos/y62W4seltl8",
   },
+  livingShelf: {
+    src: u("photo-1772797583328-f83bc3f94f80"),
+    alt: "Lys stue med trehyller, planter og spisebord",
+    credit: "Puscas Adryan",
+    page: "https://unsplash.com/photos/modern-living-room-with-natural-light-and-wooden-accents-2cfj0Y5ch00",
+  },
+  kitchenIsland: {
+    src: u("photo-1759150712537-0e32b6c6a373"),
+    alt: "Moderne kjøkken med kjøkkenøy og spisebord",
+    credit: "Alina Tramontana",
+    page: "https://unsplash.com/photos/modern-kitchen-island-with-bar-stools-and-dining-area-Uv2llANteFI",
+  },
+  sunnyBed: {
+    src: u("photo-1765423587693-afd93c579a2d"),
+    alt: "Nyoppredd seng med hvite puter i sollys",
+    credit: "Dean Zhang",
+    page: "https://unsplash.com/photos/a-neatly-made-hotel-bed-with-pillows-and-lamp-1EL9yeKl6fY",
+  },
+  airyLiving: {
+    src: u("photo-1793891362426-ffe784f5d4d8"),
+    alt: "Lys stue med høye vinduer og hvite gardiner",
+    credit: "Alef Morais",
+    page: "https://unsplash.com/photos/living-room-with-sheer-white-curtains-skHpcubWL94",
+  },
+  cityView: {
+    src: u("photo-1649429710616-dad56ce9a076"),
+    alt: "Leilighet med grønn sofa og utsikt over byen",
+    credit: "sophie peng",
+    page: "https://unsplash.com/photos/a-living-room-filled-with-furniture-and-a-large-window-HaP28Y3ZGSg",
+  },
   heroKitchen: {
     src: u("photo-1781249144562-e15ab4c9f63c"),
     alt: "Lys, moderne leilighet med kjøkken og stue",

@@ -399,7 +399,7 @@ Bruk bare tallene i <dagens_data>. Finn ikke på vær, navn, hendelser, hastegra
 });
 
 // ---------------------------------------------------------------------------
-// chat – Los, spørsmål om egne tall
+// chat – LosAI, spørsmål om egne tall
 // ---------------------------------------------------------------------------
 
 const ChatTurn = z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(MAX_TEXT) });

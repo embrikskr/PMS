@@ -28,7 +28,7 @@ export function pageMetadata({
   path: string;
   locale: Locale;
   title: string;
-  description: string;
+  description?: string;
   /** Tittelen brukes som den er, uten « · Fjordly» bak (forsiden). */
   absoluteTitle?: boolean;
 }): Metadata {

@@ -69,7 +69,7 @@ function Card({ i }: { i: LocalizedIntegration }) {
           <BrandIcon name={i.icon} className="h-8 w-8" />
         ) : (
           <span className="text-lg font-bold" style={{ color: i.color }}>
-            {i.name.slice(0, 2)}
+            {i.key === "Flere kanaler" ? "+" : i.name.slice(0, 2)}
           </span>
         )}
       </span>

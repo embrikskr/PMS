@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import Image from "next/image";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, Menu, Sparkles, X } from "lucide-react";
 import { photos } from "@/lib/marketing/images";
 import { Logo } from "@/components/brand/Logo";
 import { features, featureGroups } from "@/lib/marketing/features";
@@ -75,6 +75,7 @@ export function Header() {
           <NavButton label={c.platform} active={open === "plattform"} onClick={() => toggle("plattform")} />
           <NavButton label={c.solutions} active={open === "losninger"} onClick={() => toggle("losninger")} />
           <LocalLink href="/ai" className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
+            <Sparkles className="h-4 w-4 text-sol-500" aria-hidden />
             {c.losAi}
           </LocalLink>
           <LocalLink href="/integrasjoner" className="rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
@@ -139,7 +140,7 @@ export function Header() {
                   </div>
                 ))}
                 <LocalLink href="/funksjoner" className="group relative flex flex-col justify-end overflow-hidden rounded-lg p-6 text-white">
-                  <Image src={photos.snowCabin.src} alt="" fill sizes="300px" className="-z-10 object-cover" />
+                  <Image src={photos.heroLiving.src} alt="" fill sizes="300px" className="-z-10 object-cover" />
                   <span className="absolute inset-0 -z-10 bg-fjord-950/60" />
                   <p className="font-display text-2xl font-semibold">{c.allFeatures}</p>
                   <p className="mt-1 text-sm text-fjord-100">{c.seeOverview}</p>

@@ -1,6 +1,6 @@
-# Los (AI)
+# LosAI (AI)
 
-AI-funksjonene i dashboardet kjører på Claude (Anthropic API) via ett endepunkt. Assistenten heter Los.
+AI-funksjonene i dashboardet kjører på Claude (Anthropic API) via ett endepunkt. Assistenten heter LosAI.
 
 ## Oppsett
 
@@ -28,7 +28,7 @@ Uten nøkkel svarer `POST /api/ai` med 503 `ai_not_configured`. Ekte brukere få
 
 ## Regler mot oppdiktede fakta
 
-`src/lib/ai/prompts.ts` forbyr å finne på koder, wifi, adresser, priser, klokkeslett og regler. Mangler noe, skal svaret si at verten bekrefter det. Tilgangsinfo sendes i en egen blokk der manglende verdier står som «ukjent». Dørkoden leses fra smartlås-laget for bookingen (`src/lib/inbox/door-code.ts`, bare lesing) og deles med AI-en bare for bekreftet booking nær innsjekk. Konteksten til «spør Los» bygges på serveren fra datalaget (`src/lib/ai/context.ts`): belegg og inntekt per måned og eiendom, uten gjestenavn. Klienten kan ikke sende egne tall.
+`src/lib/ai/prompts.ts` forbyr å finne på koder, wifi, adresser, priser, klokkeslett og regler. Mangler noe, skal svaret si at verten bekrefter det. Tilgangsinfo sendes i en egen blokk der manglende verdier står som «ukjent». Dørkoden leses fra smartlås-laget for bookingen (`src/lib/inbox/door-code.ts`, bare lesing) og deles med AI-en bare for bekreftet booking nær innsjekk. Konteksten til «spør LosAI» bygges på serveren fra datalaget (`src/lib/ai/context.ts`): belegg og inntekt per måned og eiendom, uten gjestenavn. Klienten kan ikke sende egne tall.
 
 ## Morgenbrief
 
@@ -80,11 +80,19 @@ Regler per enhet (`pricing_settings.rules`, i dashbordet også `org.settings.pri
 
 **Felles regelsett** (`src/lib/pricing/rule-sets.ts`): `org.settings.pricing_rule_sets` deler prosentene og reglene; `pricing_rules[eiendom] = { setId, overrides }` holder unntakene. Kronebeløpene (grunnpris, minste- og makspris) er alltid per eiendom. Når et sett endres, skrives de gjeldende reglene til `pricing_settings` for alle eiendommene som følger det.
 
-**Prislogg** (`price_changes`, migrasjon `20261214100000_price_changes.sql`): én rad per natt som fikk ny pris eller nytt minimum, med begrunnelse og kilde (`manual`, `semi`, `cron`).
+**Prislogg** (`price_changes`, migrasjon `20261214100000_price_changes.sql`): én rad per natt som fikk ny pris eller nytt minimum, med begrunnelse og kilde (`manual`, `auto`, `cron`).
 
 **Hjelp med grunnpris** (`src/lib/pricing/base-price.ts`): snittpris per natt fra egne bookinger siste 12 måneder med områdets sesong trukket ut, justert for belegg mot målet (maks ±15 %). Krever minst 20 netter. SSB-hotellprisen vises bare som sammenligning.
 
-**Halvautomatisk** (`mode = auto`): den daglige prisjobben bruker bare endringer innenfor ±10 % av dagens pris (`isSmallChange`). Når verten slår det på i dashbordet, brukes de små endringene med en gang. Prisene skrives til `unit_calendar` og gjelder straks på egen bookingside; Airbnb/Booking.com får dem først når Channex er på (iCal sender ikke priser).
+**Minimum netter** (`rules.minStay`): høysesong (høytid/egen sesong ≥ +15 % eller områdeindeks ≥ `highSeasonIndex`) gir `highSeasonNights`, helgenetter `weekendNights`, nær ankomst (`lastMinuteDays`) slippes kravet til `lastMinuteNights`, og hull får minimum lik hullet. Foreslås bare når det avviker fra det som står i kalenderen.
+
+**Felles regelsett** (`src/lib/pricing/rule-sets.ts`): `org.settings.pricing_rule_sets` deler prosentene og reglene; `pricing_rules[eiendom] = { setId, overrides }` holder unntakene. Kronebeløpene (grunnpris, minste- og makspris) er alltid per eiendom. Når et sett endres, skrives de gjeldende reglene til `pricing_settings` for alle eiendommene som følger det.
+
+**Prislogg** (`price_changes`, migrasjon `20261214100000_price_changes.sql`): én rad per natt som fikk ny pris eller nytt minimum, med begrunnelse og kilde (`manual`, `auto`, `cron`).
+
+**Hjelp med grunnpris** (`src/lib/pricing/base-price.ts`): snittpris per natt fra egne bookinger siste 12 måneder med områdets sesong trukket ut, justert for belegg mot målet (maks ±15 %). Krever minst 20 netter. SSB-hotellprisen vises bare som sammenligning.
+
+**Automatisk prising** (`pricing_settings.mode = auto`, standard): prisjobben endrer prisene selv hver natt, innenfor vertens minste- og makspris og maks endring per kjøring (`maxChangePct`). Verten blir fortalt etterpå («Jeg har endret prisen …») og kan beholde, angre eller sette egen pris. En pris verten setter selv låses (`org.settings.pricing_locks`) og røres ikke av automatikken. `suggest` = bare forslag. Prisene skrives til `unit_calendar` og gjelder straks på egen bookingside; Airbnb/Booking.com får dem først når Channex er på (iCal sender ikke priser).
 
 | Endepunkt | Hva |
 |---|---|
@@ -100,16 +108,8 @@ Regler per enhet (`pricing_settings.rules`, i dashbordet også `org.settings.pri
 
 Det finnes to nivåer. Helautomatikk finnes ikke.
 
-- **Forslag** (`autopilot_settings.mode` `off` eller `draft`): Los lager utkast. Ingenting sendes til gjesten uten at verten trykker send.
-- **Minimum netter** (`rules.minStay`): høysesong (høytid/egen sesong ≥ +15 % eller områdeindeks ≥ `highSeasonIndex`) gir `highSeasonNights`, helgenetter `weekendNights`, nær ankomst (`lastMinuteDays`) slippes kravet til `lastMinuteNights`, og hull får minimum lik hullet. Foreslås bare når det avviker fra det som står i kalenderen.
-
-**Felles regelsett** (`src/lib/pricing/rule-sets.ts`): `org.settings.pricing_rule_sets` deler prosentene og reglene; `pricing_rules[eiendom] = { setId, overrides }` holder unntakene. Kronebeløpene (grunnpris, minste- og makspris) er alltid per eiendom. Når et sett endres, skrives de gjeldende reglene til `pricing_settings` for alle eiendommene som følger det.
-
-**Prislogg** (`price_changes`, migrasjon `20261214100000_price_changes.sql`): én rad per natt som fikk ny pris eller nytt minimum, med begrunnelse og kilde (`manual`, `semi`, `cron`).
-
-**Hjelp med grunnpris** (`src/lib/pricing/base-price.ts`): snittpris per natt fra egne bookinger siste 12 måneder med områdets sesong trukket ut, justert for belegg mot målet (maks ±15 %). Krever minst 20 netter. SSB-hotellprisen vises bare som sammenligning.
-
-**Halvautomatisk** (`mode = auto`): Los sender selv bare svar på enkle, forhåndsgodkjente spørsmålstyper (wifi, parkering, innsjekk, utsjekk, veibeskrivelse), og bare når svaret står i dataene, bookingen er bekreftet, sikkerheten er høy, svaret ikke trenger verten, dagsgrensen ikke er nådd og det ikke er stille timer. Alt annet blir utkast. Reglene ligger i `src/lib/autopilot/policy.ts` (`decide`, `SEMI_AUTO_RULES`) og vises på `/app/ai`.
+- **Forslag** (`autopilot_settings.mode` `off` eller `draft`): LosAI lager utkast. Ingenting sendes til gjesten uten at verten trykker send.
+- **Halvautomatisk** (`mode = auto`): LosAI sender selv bare svar på enkle, forhåndsgodkjente spørsmålstyper (wifi, parkering, innsjekk, utsjekk, veibeskrivelse), og bare når svaret står i dataene, bookingen er bekreftet, sikkerheten er høy, svaret ikke trenger verten, dagsgrensen ikke er nådd og det ikke er stille timer. Alt annet blir utkast. Reglene ligger i `src/lib/autopilot/policy.ts` (`decide`, `SEMI_AUTO_RULES`) og vises på `/app/ai`.
 
 Innstillinger i `autopilot_settings`: én rad for organisasjonen (`property_id` null) og valgfri overstyring per eiendom. Bryteren `conversations.ai_autopilot` kan ikke lenger overstyre nivået.
 

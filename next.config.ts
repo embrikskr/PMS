@@ -22,6 +22,9 @@ const nextConfig: NextConfig = {
     return [{ source: "/kunder", destination: "/demo", permanent: false }];
   },
   images: {
+    // Bildene hentes rett fra kilden i riktig størrelse, se src/lib/image-loader.ts.
+    loader: "custom",
+    loaderFile: "./src/lib/image-loader.ts",
     remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
   },
 };

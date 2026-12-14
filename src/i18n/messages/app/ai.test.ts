@@ -4,7 +4,7 @@ import { ALWAYS_HOST, SEMI_AUTO_RULES } from "@/lib/autopilot/policy";
 import { aiText } from "./ai";
 import { textProblems } from "./t3-check";
 
-describe("Los-tekster", () => {
+describe("LosAI-tekster", () => {
   it("alle språk har samme nøkler som norsk, ingen tomme verdier og ingen forbudte ord", () => {
     expect(textProblems(aiText)).toEqual([]);
   });

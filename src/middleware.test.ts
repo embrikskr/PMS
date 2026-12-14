@@ -22,15 +22,31 @@ describe("middleware: språk i adressen", () => {
     expect(rewrite(res)).toBe("/");
     expect(lang(res)).toBe("en");
   });
-  it("markedssider uten prefiks er norske uansett cookie", async () => {
-    const res = await middleware(req("/priser", "fjordly.no", { cookie: "fjordly_lang=sv" }));
+  it("markedssider uten prefiks er norske når land og valg er ukjent", async () => {
+    const res = await middleware(req("/priser"));
     expect(rewrite(res)).toBeNull();
     expect(lang(res)).toBe("nb");
   });
+  it("sender besøkende til språket for landet sitt, men eget valg går foran", async () => {
+    const ua = { "user-agent": "Mozilla/5.0 (Macintosh) Safari/605.1.15" };
+    const dk = await middleware(req("/priser", "fjordly.no", { ...ua, "x-vercel-ip-country": "DK" }));
+    expect(dk.status).toBe(307);
+    expect(new URL(dk.headers.get("location")!).pathname).toBe("/da/priser");
+    const chosen = await middleware(req("/priser", "fjordly.no", { ...ua, "x-vercel-ip-country": "DK", cookie: "fjordly_lang=nb" }));
+    expect(lang(chosen)).toBe("nb");
+    const sv = await middleware(req("/", "fjordly.no", { ...ua, "x-vercel-ip-country": "NO", cookie: "fjordly_lang=sv" }));
+    expect(new URL(sv.headers.get("location")!).pathname).toBe("/sv");
+    const no = await middleware(req("/", "fjordly.no", { ...ua, "x-vercel-ip-country": "NO" }));
+    expect(lang(no)).toBe("nb");
+    const bot = await middleware(req("/", "fjordly.no", { "user-agent": "Googlebot/2.1", "x-vercel-ip-country": "US" }));
+    expect(lang(bot)).toBe("nb");
+    const blog = await middleware(req("/blogg", "fjordly.no", { ...ua, "x-vercel-ip-country": "SE" }));
+    expect(lang(blog)).toBe("nb");
+  });
   it("sender prefiks på norske sider til adressen uten prefiks", async () => {
-    const res = await middleware(req("/sv/personvern"));
+    const res = await middleware(req("/sv/blogg"));
     expect(res.status).toBe(308);
-    expect(new URL(res.headers.get("location")!).pathname).toBe("/personvern");
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/blogg");
   });
   it("setter ikke språk for appen, og fjerner hodet hvis det kommer utenfra", async () => {
     const res = await middleware(req("/app", "fjordly.no", { "x-fjordly-lang": "fi" }));
