@@ -36,11 +36,11 @@ export const VARIABLES: VariableDef[] = [
   { key: "property.door_code", label: "Dørkode", group: "Eiendom", example: "Inngangsdør: 472190 (gyldig 18.12 16:00–20.12 11:00)" },
   { key: "property.access_instructions", label: "Innsjekkinstruks", group: "Eiendom", example: "Nøkkelboks til venstre for døra." },
   { key: "property.parking", label: "Parkering", group: "Eiendom", example: "Gratis parkering ved hytta." },
-  { key: "property.guidebook_url", label: "Lenke til gjesteguide", group: "Eiendom", example: "https://fjordly.no/guide/abc123" },
-  { key: "booking.addon_url", label: "Lenke til tilleggsbutikk", group: "Booking", example: "https://fjordly.no/tillegg/abc123" },
-  ...(features.idCheck ? ([{ key: "guest.verification_url", label: "Lenke til ID-sjekk (BankID)", group: "Gjest", example: "https://fjordly.no/id/abc123" }] as VariableDef[]) : []),
+  { key: "property.guidebook_url", label: "Lenke til gjesteguide", group: "Eiendom", example: "https://northyhost.com/guide/abc123" },
+  { key: "booking.addon_url", label: "Lenke til tilleggsbutikk", group: "Booking", example: "https://northyhost.com/tillegg/abc123" },
+  ...(features.idCheck ? ([{ key: "guest.verification_url", label: "Lenke til ID-sjekk (BankID)", group: "Gjest", example: "https://northyhost.com/id/abc123" }] as VariableDef[]) : []),
   { key: "host.name", label: "Vertens navn", group: "Vert", example: "Embrik" },
-  { key: "host.company", label: "Firmanavn", group: "Vert", example: "Fjordly Utleie" },
+  { key: "host.company", label: "Firmanavn", group: "Vert", example: "Northyhost Utleie" },
 ];
 
 const CHANNEL_NAMES: Record<string, string> = {

@@ -3,7 +3,7 @@ import { dnsRecordsFor, domainKey, evaluateDns, isApexDomain, rejectDomain, veri
 import { MemoryDomainStore, claimDomain, findVerifiedOrg, verifyDomain, type DnsCheck } from "../domain-store";
 import { isReservedSlug } from "../reserved";
 
-const env: DomainEnv = { sitesDomain: "fjordly.site", appHosts: ["fjordly.no", "www.fjordly.no", "app.fjordly.no"], cnameTarget: "sites.fjordly.site" };
+const env: DomainEnv = { sitesDomain: "northyhost.site", appHosts: ["northyhost.com", "www.northyhost.com", "app.northyhost.com"], cnameTarget: "sites.northyhost.site" };
 
 describe("hvilke domener kan kreves", () => {
   it("godtar vanlige domener", () => {
@@ -14,7 +14,7 @@ describe("hvilke domener kan kreves", () => {
     for (const d of ["", "ikke et domene", "localhost", "minhytte", "192.168.1.1", "a..no", "-x.no"]) expect(rejectDomain(d, env)).toBe("invalid");
   });
   it("avviser våre egne og reserverte domener", () => {
-    for (const d of ["fjordly.no", "www.fjordly.no", "app.fjordly.no", "x.fjordly.no", "fjordly.site", "nordichosts.fjordly.site", "sites.fjordly.site", "prosjekt.vercel.app", "x.localhost", "example.com", "abc.supabase.co"])
+    for (const d of ["northyhost.com", "www.northyhost.com", "app.northyhost.com", "x.northyhost.com", "northyhost.site", "nordichosts.northyhost.site", "sites.northyhost.site", "prosjekt.vercel.app", "x.localhost", "example.com", "abc.supabase.co"])
       expect(rejectDomain(d, env)).toBe("reserved");
   });
   it("sammenligner uten www og store bokstaver", () => {
@@ -31,14 +31,14 @@ describe("DNS-poster og vurdering", () => {
   it("gir TXT for eierskap og CNAME/A for peking", () => {
     const sub = dnsRecordsFor("book.minhytte.no", "abc", env);
     expect(sub[0]).toEqual({ purpose: "verify", type: "TXT", name: "_fjordly-verify.book.minhytte.no", value: "fjordly-verify=abc" });
-    expect(sub[1]).toMatchObject({ type: "CNAME", name: "book.minhytte.no", value: "sites.fjordly.site" });
+    expect(sub[1]).toMatchObject({ type: "CNAME", name: "book.minhytte.no", value: "sites.northyhost.site" });
     expect(dnsRecordsFor("minhytte.no", "abc", env)[1]).toMatchObject({ type: "A", value: A_RECORD });
     expect(dnsRecordsFor("www.minhytte.no", "abc", env)[1].type).toBe("CNAME");
     expect(isApexDomain("minhytte.co.uk")).toBe(true);
   });
 
   it("krever nøyaktig riktig token", () => {
-    const ok = evaluateDns({ txt: [["fjordly-verify=", "abc"]], cname: ["sites.fjordly.site."], a: [] }, "abc", env);
+    const ok = evaluateDns({ txt: [["fjordly-verify=", "abc"]], cname: ["sites.northyhost.site."], a: [] }, "abc", env);
     expect(ok).toMatchObject({ tokenFound: true, pointing: "ok" });
     expect(evaluateDns({ txt: [["fjordly-verify=abcd"]], cname: [], a: [] }, "abc", env).tokenFound).toBe(false);
     expect(evaluateDns({ txt: [["v=spf1 -all"], ["abc"]], cname: [], a: [] }, "abc", env).tokenFound).toBe(false);
@@ -46,7 +46,7 @@ describe("DNS-poster og vurdering", () => {
   });
 
   it("peking alene er ikke eierskap", () => {
-    const v = evaluateDns({ txt: [], cname: ["sites.fjordly.site"], a: [] }, "abc", env);
+    const v = evaluateDns({ txt: [], cname: ["sites.northyhost.site"], a: [] }, "abc", env);
     expect(v).toMatchObject({ tokenFound: false, pointing: "ok" });
     expect(evaluateDns({ txt: [], cname: ["annet.example.net"], a: [] }, "abc", env).pointing).toBe("wrong");
     expect(evaluateDns({ txt: [], cname: [], a: [A_RECORD] }, "abc", env).pointing).toBe("ok");
@@ -74,7 +74,7 @@ describe("domeneverifisering", () => {
 
   it("avviser reserverte og ugyldige domener", async () => {
     const store = new MemoryDomainStore();
-    expect(await claimDomain(store, "org-a", "app.fjordly.no", env)).toEqual({ ok: false, error: "reserved" });
+    expect(await claimDomain(store, "org-a", "app.northyhost.com", env)).toEqual({ ok: false, error: "reserved" });
     expect(await claimDomain(store, "org-a", "tull", env)).toEqual({ ok: false, error: "invalid" });
     expect(await store.getForOrg("org-a")).toBeNull();
   });

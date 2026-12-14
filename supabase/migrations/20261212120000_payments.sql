@@ -26,7 +26,7 @@ create table public.payment_accounts (
   prices_include_vat boolean not null default true,
   stripe_account_id text unique,           -- Stripe Connect (Express)
   stripe_charges_enabled boolean not null default false,
-  vipps_msn text check (vipps_msn ~ '^\d{5,7}$'),  -- salgsenhet; Fjordly bruker partnernøkler
+  vipps_msn text check (vipps_msn ~ '^\d{5,7}$'),  -- salgsenhet; Northyhost bruker partnernøkler
   invoice_prefix text not null default 'F' check (invoice_prefix ~ '^[A-Z0-9]{1,6}$'),
   next_invoice_number int not null default 1001 check (next_invoice_number > 0),
   created_at timestamptz not null default now(),
@@ -189,7 +189,7 @@ create index refunds_payment_idx on public.refunds(payment_id);
 
 -- ---------- Egne priser (tilbud) ----------
 -- Bare 1–3 enheter har fast, selvbetjent pris. Større bedrifter ber om tilbud og får egen pris
--- som Fjordly-admin setter. Tilbud skrives kun av serveren (service_role).
+-- som Northyhost-admin setter. Tilbud skrives kun av serveren (service_role).
 create table public.quote_requests (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id) on delete cascade,

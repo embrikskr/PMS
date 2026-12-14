@@ -177,7 +177,7 @@ export async function fetchICal(
 
   const headers: Record<string, string> = {
     accept: "text/calendar, text/plain;q=0.8, */*;q=0.5",
-    "user-agent": "FjordlyCalendarSync/1.0",
+    "user-agent": "NorthyhostCalendarSync/1.0",
   };
   if (cache.etag) headers["if-none-match"] = cache.etag;
   if (cache.lastModified) headers["if-modified-since"] = cache.lastModified;

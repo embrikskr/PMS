@@ -34,7 +34,7 @@ export function vippsConfig() {
     /** Standard salgsenhet. Med partnernøkler overstyres den per vert (PaymentAccount.vippsMsn). */
     defaultMsn: process.env.VIPPS_MERCHANT_SERIAL_NUMBER ?? "",
     webhookSecret: process.env.VIPPS_WEBHOOK_SECRET ?? "",
-    systemName: "fjordly",
+    systemName: "northyhost",
     systemVersion: "0.1.0",
   };
 }

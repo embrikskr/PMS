@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { config, middleware } from "./middleware";
 
 /** Uten Supabase-oppsett slipper updateSession alt gjennom, så her testes bare rutingen. */
-const req = (path: string, host = "fjordly.no", headers: Record<string, string> = {}) =>
+const req = (path: string, host = "northyhost.com", headers: Record<string, string> = {}) =>
   new NextRequest(`https://${host}${path}`, { headers: { host, ...headers } });
 const rewrite = (res: Response) => {
   const to = res.headers.get("x-middleware-rewrite");
@@ -29,18 +29,18 @@ describe("middleware: språk i adressen", () => {
   });
   it("sender besøkende til språket for landet sitt, men eget valg går foran", async () => {
     const ua = { "user-agent": "Mozilla/5.0 (Macintosh) Safari/605.1.15" };
-    const dk = await middleware(req("/priser", "fjordly.no", { ...ua, "x-vercel-ip-country": "DK" }));
+    const dk = await middleware(req("/priser", "northyhost.com", { ...ua, "x-vercel-ip-country": "DK" }));
     expect(dk.status).toBe(307);
     expect(new URL(dk.headers.get("location")!).pathname).toBe("/da/priser");
-    const chosen = await middleware(req("/priser", "fjordly.no", { ...ua, "x-vercel-ip-country": "DK", cookie: "fjordly_lang=nb" }));
+    const chosen = await middleware(req("/priser", "northyhost.com", { ...ua, "x-vercel-ip-country": "DK", cookie: "fjordly_lang=nb" }));
     expect(lang(chosen)).toBe("nb");
-    const sv = await middleware(req("/", "fjordly.no", { ...ua, "x-vercel-ip-country": "NO", cookie: "fjordly_lang=sv" }));
+    const sv = await middleware(req("/", "northyhost.com", { ...ua, "x-vercel-ip-country": "NO", cookie: "fjordly_lang=sv" }));
     expect(new URL(sv.headers.get("location")!).pathname).toBe("/sv");
-    const no = await middleware(req("/", "fjordly.no", { ...ua, "x-vercel-ip-country": "NO" }));
+    const no = await middleware(req("/", "northyhost.com", { ...ua, "x-vercel-ip-country": "NO" }));
     expect(lang(no)).toBe("nb");
-    const bot = await middleware(req("/", "fjordly.no", { "user-agent": "Googlebot/2.1", "x-vercel-ip-country": "US" }));
+    const bot = await middleware(req("/", "northyhost.com", { "user-agent": "Googlebot/2.1", "x-vercel-ip-country": "US" }));
     expect(lang(bot)).toBe("nb");
-    const blog = await middleware(req("/blogg", "fjordly.no", { ...ua, "x-vercel-ip-country": "SE" }));
+    const blog = await middleware(req("/blogg", "northyhost.com", { ...ua, "x-vercel-ip-country": "SE" }));
     expect(lang(blog)).toBe("nb");
   });
   it("sender prefiks på norske sider til adressen uten prefiks", async () => {
@@ -49,7 +49,7 @@ describe("middleware: språk i adressen", () => {
     expect(new URL(res.headers.get("location")!).pathname).toBe("/blogg");
   });
   it("setter ikke språk for appen, og fjerner hodet hvis det kommer utenfra", async () => {
-    const res = await middleware(req("/app", "fjordly.no", { "x-fjordly-lang": "fi" }));
+    const res = await middleware(req("/app", "northyhost.com", { "x-fjordly-lang": "fi" }));
     expect(rewrite(res)).toBeNull();
     expect(lang(res)).toBeNull();
     expect(res.headers.get("x-middleware-override-headers") ?? "").not.toContain("x-fjordly-lang");
@@ -63,11 +63,11 @@ describe("middleware: språk i adressen", () => {
 
 describe("middleware: vertenes nettsider", () => {
   it("skriver robots.txt og sitemap.xml om på underdomener", async () => {
-    expect(rewrite(await middleware(req("/robots.txt", "hytta.fjordly.site")))).toBe("/s/hytta/robots.txt");
-    expect(rewrite(await middleware(req("/sitemap.xml", "hytta.fjordly.site")))).toBe("/s/hytta/sitemap.xml");
+    expect(rewrite(await middleware(req("/robots.txt", "hytta.northyhost.site")))).toBe("/s/hytta/robots.txt");
+    expect(rewrite(await middleware(req("/sitemap.xml", "hytta.northyhost.site")))).toBe("/s/hytta/sitemap.xml");
   });
   it("bruker ikke språkprefiks på vertenes sider", async () => {
-    const res = await middleware(req("/sv/priser", "hytta.fjordly.site"));
+    const res = await middleware(req("/sv/priser", "hytta.northyhost.site"));
     expect(rewrite(res)).toBe("/s/hytta/sv/priser");
     expect(lang(res)).toBeNull();
   });

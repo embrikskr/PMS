@@ -2,7 +2,7 @@
  * Abonnementsplaner for verter (SaaS-fakturering via Stripe Billing).
  *
  * Prismodell (bestemt av Embrik): Start har fast pris og kjøpes selv (1–3 enheter, 149 kr per
- * enhet per måned). Proff og Byrå har pris etter avtale: Fjordly-admin lager et tilbud per bedrift
+ * enhet per måned). Proff og Byrå har pris etter avtale: Northyhost-admin lager et tilbud per bedrift
  * (se offers.ts). Ingen gratis plan og ingen prøveperiode.
  *
  * Interne nøkler følger enum-en organizations.plan: starter = Start, pro = Proff, business = Byrå.

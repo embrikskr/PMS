@@ -15,7 +15,7 @@ type QA = { q: string; a: string };
 
 export const nb = {
   meta: {
-    siteTitle: "Fjordly – utleiesystem for korttidsutleie i Norden",
+    siteTitle: "Northyhost – utleiesystem for korttidsutleie i Norden",
     /** Open Graph: språk og land. */
     ogLocale: "nb_NO",
   },
@@ -70,7 +70,7 @@ export const nb = {
       metaDescription: "LosAI foreslår svar til gjester, priser og annonsetekster, og holder oversikt over driften. Du godkjenner, eller lar LosAI svare selv på enkle spørsmål.",
       eyebrow: "LosAI",
       title: "LosAI skriver svarene. Du bestemmer hva som sendes.",
-      lead: "LosAI er assistenten i Fjordly. Den leser husreglene og gjesteguiden din, svarer på det den vet, og spør deg om resten. Den hjelper også med priser og annonsetekster. Du velger om den bare skal foreslå, eller svare selv på enkle spørsmål.",
+      lead: "LosAI er assistenten i Northyhost. Den leser husreglene og gjesteguiden din, svarer på det den vet, og spør deg om resten. Den hjelper også med priser og annonsetekster. Du velger om den bare skal foreslå, eller svare selv på enkle spørsmål.",
       seeDemo: "Se demo",
       skillsEyebrow: "Hva LosAI kan",
       skillsTitle: "Det LosAI hjelper med i dag",
@@ -193,9 +193,9 @@ export const nb = {
       creditEnd: "Merkelogoer fra Simple Icons (CC0). Varemerker tilhører sine respektive eiere.",
     },
     switch: {
-      metaTitle: "Bytt til Fjordly",
+      metaTitle: "Bytt til Northyhost",
       metaDescription: "Flytt fra et annet utleiesystem eller fra regneark. Vi hjelper deg med flyttingen.",
-      eyebrow: "Bytt til Fjordly",
+      eyebrow: "Bytt til Northyhost",
       title: "Vi hjelper deg med å flytte.",
       text: "Kommer du fra et annet utleiesystem, rene kanalkalendere eller et regneark? Vi hjelper deg med å legge inn enhetene og hente fremtidige bookinger fra kanalene.",
       cta: "Planlegg flyttingen",
@@ -220,7 +220,7 @@ export const nb = {
     solution: {
       talk: "Snakk med oss",
       recognise: "Kjenner du deg igjen?",
-      withProduct: "Med Fjordly",
+      withProduct: "Med Northyhost",
       mostUsedEyebrow: "Mest brukt",
       /** {name} settes inn med små bokstaver. */
       mostUsedTitle: "Funksjonene {name} bruker mest.",
@@ -258,7 +258,7 @@ export const nb = {
     },
     help: {
       metaTitle: "Hjelpesenter",
-      metaDescription: "Svar på spørsmål om Fjordly: kom i gang, kanaler, LosAI, betaling og mer.",
+      metaDescription: "Svar på spørsmål om Northyhost: kom i gang, kanaler, LosAI, betaling og mer.",
       eyebrow: "Hjelpesenter",
       title: "Hva lurer du på?",
       searchLabel: "Søk i hjelpesenteret",

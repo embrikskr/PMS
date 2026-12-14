@@ -92,7 +92,7 @@ function clone<T>(v: T): T {
 function state(): State {
   if (!g.__fjordlyDemo) {
     g.__fjordlyDemo = {
-      properties: clone(seed.properties).map((p) => ({ ...p, unitId: p.id, minNights: p.type === "Leilighet" ? 2 : 3, currency: "NOK", extraGuestFee: 0, wifiName: "Fjordly-Gjest", wifiPassword: "fjord2026", ownerId: null })),
+      properties: clone(seed.properties).map((p) => ({ ...p, unitId: p.id, minNights: p.type === "Leilighet" ? 2 : 3, currency: "NOK", extraGuestFee: 0, wifiName: "Northyhost-Gjest", wifiPassword: "fjord2026", ownerId: null })),
       guests: clone(seed.guests),
       bookings: clone(seed.bookings).map((b) => ({ ...b, unitId: b.propertyId, kind: "reservation" as const, source: b.channel === "direct" ? ("website" as const) : ("channex" as const) })),
       conversations: clone(seed.conversations).map((c) => ({ ...c, propertyId: seed.getBooking(c.bookingId)?.propertyId, autopilot: false })),

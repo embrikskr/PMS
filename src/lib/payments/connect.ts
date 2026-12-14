@@ -1,6 +1,6 @@
 /**
  * Stripe Connect (Express): hver vert får sin egen Stripe-konto, og gjestebetalinger går som
- * «destination charges» rett til verten. Fjordly tar eventuelt plattformgebyr (application fee).
+ * «destination charges» rett til verten. Northyhost tar eventuelt plattformgebyr (application fee).
  */
 import type Stripe from "stripe";
 import { appUrl, stripeConfig } from "./config";

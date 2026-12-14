@@ -41,6 +41,6 @@ export async function requirePlatformAdmin(req?: Request): Promise<{ id: string 
     const { cookies } = await import("next/headers");
     given = (await cookies()).get("fj_admin")?.value ?? "";
   }
-  if (!given || !safeEqual(given, token)) throw new UnauthorizedError("Kun for Fjordly-admin");
+  if (!given || !safeEqual(given, token)) throw new UnauthorizedError("Kun for Northyhost-admin");
   return { id: "platform-admin" };
 }

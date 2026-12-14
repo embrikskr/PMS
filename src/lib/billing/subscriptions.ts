@@ -271,7 +271,7 @@ export async function syncAllUnitCounts(): Promise<{ checked: number; updated: n
     checked++;
     const billable = Math.max(1, units);
     if (billable === sub.units) continue;
-    // Over grensen for fast pris: la antallet stå, Fjordly tar kontakt med tilbud på Proff.
+    // Over grensen for fast pris: la antallet stå, Northyhost tar kontakt med tilbud på Proff.
     if (billable > SELF_SERVE_MAX_UNITS) continue;
     await syncUnitCount(sub.organizationId, billable);
     updated++;

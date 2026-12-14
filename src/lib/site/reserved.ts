@@ -8,7 +8,7 @@ export const RESERVED_SLUGS: readonly string[] = [
   "auth", "login", "logg-inn", "signup", "registrer", "konto", "account", "dashboard", "status", "help", "hjelp",
   "support", "kundeservice", "docs", "blog", "blogg", "dev", "test", "staging", "demo", "preview", "internal",
   "root", "system", "security", "abuse", "postmaster", "webmaster", "hostmaster", "noreply", "no-reply",
-  "fjordly", "los", "partner", "partnere", "eier", "guide", "verifiser", "tillegg", "renhold", "webhooks",
+  "fjordly", "northyhost", "los", "partner", "partnere", "eier", "guide", "verifiser", "tillegg", "renhold", "webhooks",
 ];
 
 const set = new Set(RESERVED_SLUGS);

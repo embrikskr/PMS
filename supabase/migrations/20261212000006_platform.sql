@@ -1,4 +1,4 @@
--- API-nøkler, webhooks, aktivitetslogg og AI-bruk. Fjordly er API-klart fra dag én.
+-- API-nøkler, webhooks, aktivitetslogg og AI-bruk. Northyhost er API-klart fra dag én.
 
 create table public.api_keys (
   id uuid primary key default gen_random_uuid(),

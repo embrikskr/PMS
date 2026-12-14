@@ -37,7 +37,7 @@ const nb = {
   palette: {
     page: "Side",
     placeholder: "Søk etter gjest, booking, eiendom eller side …",
-    askAi: (q: string) => `Spør Fjordly AI: «${q}»`,
+    askAi: (q: string) => `Spør Northyhost AI: «${q}»`,
     ai: "AI",
   },
   notifications: {
@@ -142,7 +142,7 @@ const sv: ShellText = {
   palette: {
     page: "Sida",
     placeholder: "Sök efter gäst, bokning, boende eller sida …",
-    askAi: (q) => `Fråga Fjordly AI: ”${q}”`,
+    askAi: (q) => `Fråga Northyhost AI: ”${q}”`,
     ai: "AI",
   },
   notifications: {
@@ -245,7 +245,7 @@ const da: ShellText = {
   palette: {
     page: "Side",
     placeholder: "Søg efter gæst, booking, bolig eller side …",
-    askAi: (q) => `Spørg Fjordly AI: »${q}«`,
+    askAi: (q) => `Spørg Northyhost AI: »${q}«`,
     ai: "AI",
   },
   notifications: {
@@ -348,7 +348,7 @@ const fi: ShellText = {
   palette: {
     page: "Sivu",
     placeholder: "Hae vierasta, varausta, kohdetta tai sivua …",
-    askAi: (q) => `Kysy Fjordly AI:lta: ”${q}”`,
+    askAi: (q) => `Kysy Northyhost AI:lta: ”${q}”`,
     ai: "AI",
   },
   notifications: {
@@ -451,7 +451,7 @@ const en: ShellText = {
   palette: {
     page: "Page",
     placeholder: "Search for a guest, booking, property or page …",
-    askAi: (q) => `Ask Fjordly AI: “${q}”`,
+    askAi: (q) => `Ask Northyhost AI: “${q}”`,
     ai: "AI",
   },
   notifications: {

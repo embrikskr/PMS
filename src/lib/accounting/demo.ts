@@ -153,7 +153,7 @@ export function demoHistoricExpenses(today: string, propertyIds: string[]): Acct
       }
     });
     const sw = 149_000;
-    out.push({ id: `dx${++n}`, date: addDays(monthStart, 1), propertyId: null, category: "software", description: "Fjordly Pro abonnement", vendor: "Fjordly", amount: sw, vatAmount: vat(sw), billableToOwner: false, hasReceipt: true });
+    out.push({ id: `dx${++n}`, date: addDays(monthStart, 1), propertyId: null, category: "software", description: "Northyhost Pro abonnement", vendor: "Northyhost", amount: sw, vatAmount: vat(sw), billableToOwner: false, hasReceipt: true });
     const ins = 320_000;
     out.push({ id: `dx${++n}`, date: addDays(monthStart, 12), propertyId: null, category: "insurance", description: "Ansvarsforsikring utleie", vendor: "Gjensidige", amount: ins, vatAmount: 0, billableToOwner: false, hasReceipt: true });
   }

@@ -37,7 +37,7 @@ export function readChannelConfig(env: Record<string, string | undefined> = proc
       webhookSecret: env.CHANNEX_WEBHOOK_SECRET || null,
     },
     cronSecret: env.CRON_SECRET || null,
-    icalUidDomain: env.ICAL_UID_DOMAIN || "fjordly.no",
+    icalUidDomain: env.ICAL_UID_DOMAIN || "northyhost.com",
   };
 }
 

@@ -31,7 +31,7 @@ export const appSv: AppMessages = {
     "/app/automatisering": "Automatisering",
     "/app/guidebok": "Gästguide",
     "/app/integrasjoner": "Integrationer",
-    "/app/ai": "Fjordly AI",
+    "/app/ai": "Northyhost AI",
     "/app/innstillinger": "Inställningar",
   },
   shell: {
@@ -57,7 +57,7 @@ export const appSv: AppMessages = {
     "Team og roller": "Team och roller",
     "Gi renholdere, vaktmestere og kolleger akkurat den tilgangen de trenger.": "Ge städare, fastighetsskötare och kollegor precis den åtkomst de behöver.",
     Automatisering: "Automatisering",
-    "La Fjordly ta seg av rutinene, fra første melding til vask og anmeldelse.": "Låt Fjordly sköta rutinerna, från första meddelandet till städning och omdöme.",
+    "La Northyhost ta seg av rutinene, fra første melding til vask og anmeldelse.": "Låt Northyhost sköta rutinerna, från första meddelandet till städning och omdöme.",
     "Regler og registrering": "Regler och registrering",
     "Hold oversikt over registreringsnummer, dagsgrenser og besøksbidrag for hver eiendom.": "Håll koll på registreringsnummer, dagsgränser och turistavgift för varje boende.",
     "Smart prising": "Smart prissättning",
@@ -86,7 +86,7 @@ export const appSv: AppMessages = {
     Direktebooking: "Direktbokning",
     "Din egen bookingside uten provisjon. Gjestene betaler med kort.": "Din egen bokningssida utan provision. Gästerna betalar med kort.",
     Integrasjoner: "Integrationer",
-    "Koble Fjordly til betaling, regnskap, låser og verktøyene du allerede bruker.": "Koppla Fjordly till betalning, bokföring, lås och verktygen du redan använder.",
+    "Koble Northyhost til betaling, regnskap, låser og verktøyene du allerede bruker.": "Koppla Northyhost till betalning, bokföring, lås och verktygen du redan använder.",
     Gjester: "Gäster",
   },
   tasks: {
@@ -137,7 +137,7 @@ export const appSv: AppMessages = {
   overview: {
     greeting: { morning: "God morgon", day: "God dag", evening: "God kväll" },
     customize: "Anpassa",
-    brief: "Dagens sammanfattning från Fjordly AI",
+    brief: "Dagens sammanfattning från Northyhost AI",
     refresh: "Uppdatera",
     replyTo: (n) => `Svara på ${n} meddelanden`,
     seePricing: "Se prisförslag",
@@ -271,7 +271,7 @@ export const appSv: AppMessages = {
     },
     onboarding: {
       welcome: "Välkommen",
-      intro: "Fyra steg, sedan är du igång med Fjordly.",
+      intro: "Fyra steg, sedan är du igång med Northyhost.",
       steps: [
         ["Lägg till ditt boende", "Namn, plats, pris och städning. Tar en minut.", "Lägg till boende"],
         ["Koppla Airbnb och Booking.com", "Importera kalendern så stoppas dubbelbokningar.", "Koppla kanaler"],

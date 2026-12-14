@@ -49,7 +49,7 @@ Alle rutene tar GET eller POST med `Authorization: Bearer $CRON_SECRET` og er tr
 
 ### A. Supabase `pg_cron` + `pg_net` (virker på alle Vercel-planer)
 
-Kjør én gang i Supabase SQL Editor. Bytt `<APP_URL>` (f.eks. `app.fjordly.no`) og `<CRON_SECRET>`. Dette er ikke en migrasjon, fordi hemmeligheten ikke skal i repoet. Tidene er UTC.
+Kjør én gang i Supabase SQL Editor. Bytt `<APP_URL>` (f.eks. `app.northyhost.com`) og `<CRON_SECRET>`. Dette er ikke en migrasjon, fordi hemmeligheten ikke skal i repoet. Tidene er UTC.
 
 ```sql
 create extension if not exists pg_cron;

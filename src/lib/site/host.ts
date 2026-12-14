@@ -7,8 +7,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isReservedSlug } from "./reserved";
 
-const SITES_DOMAIN = (process.env.NEXT_PUBLIC_SITES_DOMAIN || "fjordly.site").toLowerCase();
-/** Vår egen app (dashboard og markedsside). Kommaseparert, f.eks. «fjordly.no,www.fjordly.no». */
+const SITES_DOMAIN = (process.env.NEXT_PUBLIC_SITES_DOMAIN || "northyhost.site").toLowerCase();
+/** Vår egen app (dashboard og markedsside). Kommaseparert, f.eks. «northyhost.com,www.northyhost.com». */
 const APP_HOSTS = (process.env.APP_HOSTS || "").toLowerCase().split(",").map((h) => h.trim()).filter(Boolean);
 /** Egne domener skrus på med SITES_CUSTOM_DOMAINS=1 når DNS og Vercel-domener er satt opp. */
 const CUSTOM_DOMAINS = process.env.SITES_CUSTOM_DOMAINS === "1";

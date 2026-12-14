@@ -44,7 +44,7 @@ function formatStamp(d: Date): string {
 
 export interface ExportOptions {
   calendarName: string;
-  /** Domenet som brukes i UID-er, f.eks. "fjordly.no". */
+  /** Domenet som brukes i UID-er, f.eks. "northyhost.com". */
   uidDomain: string;
   now?: Date;
 }
@@ -54,7 +54,7 @@ export function generateICal(stays: StayRecord[], opts: ExportOptions): string {
   const lines: string[] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Fjordly//Kanalsynk//NO",
+    "PRODID:-//Northyhost//Kanalsynk//NO",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${escapeText(opts.calendarName)}`,

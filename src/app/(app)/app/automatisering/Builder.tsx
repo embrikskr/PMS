@@ -41,7 +41,7 @@ const SAMPLE = {
     doorCode: "4721",
     accessInstructions: "Nøkkelboks til venstre for døra.",
     parkingInfo: "Gratis parkering ved hytta.",
-    guidebookUrl: "https://fjordly.no/guide/demo-fjordhytta",
+    guidebookUrl: "https://northyhost.com/guide/demo-fjordhytta",
   },
   booking: {
     id: "x",
@@ -60,7 +60,7 @@ const SAMPLE = {
     bookedAt: "2026-11-02T10:00:00Z",
   },
   hostName: "Embrik",
-  orgName: "Fjordly Utleie",
+  orgName: "Northyhost Utleie",
 };
 
 export function Builder(props: {

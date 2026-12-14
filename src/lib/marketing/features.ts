@@ -51,7 +51,7 @@ export const features: Feature[] = [
     ],
     steps: ["Koble til kanalene dine", "Eksisterende bookinger hentes inn", "Sett regler for pris og minimumsnetter", "Kanalene holdes oppdatert"],
     faq: [
-      { q: "Hvor raskt oppdateres kanalene?", a: "Bookinger, priser og tilgjengelighet sendes fortløpende mellom Fjordly og kanalene." },
+      { q: "Hvor raskt oppdateres kanalene?", a: "Bookinger, priser og tilgjengelighet sendes fortløpende mellom Northyhost og kanalene." },
       { q: "Kan jeg få dobbeltbookinger?", a: "Når en dato bookes på én kanal, stenges den på de andre. Skulle to bookinger likevel overlappe, får du varsel med en gang." },
       { q: "Mister jeg anmeldelsene mine på Airbnb?", a: "Nei. Annonsene dine blir liggende som før. Vi kobler oss bare på de eksisterende annonsene." },
     ],

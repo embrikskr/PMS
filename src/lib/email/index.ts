@@ -50,7 +50,7 @@ export function emailProvider(): "resend" | "postmark" | "demo" {
 }
 
 function fromAddress(name?: string) {
-  const raw = process.env.EMAIL_FROM || "Fjordly <no-reply@example.com>";
+  const raw = process.env.EMAIL_FROM || "Northyhost <no-reply@example.com>";
   const addr = raw.match(/<([^>]+)>/)?.[1] ?? raw;
   const display = (name ?? raw.match(/^(.*?)\s*</)?.[1] ?? "").replace(/["<>\r\n]/g, "").trim();
   return display ? `${display} <${addr}>` : addr;

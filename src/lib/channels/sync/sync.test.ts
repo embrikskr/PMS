@@ -212,7 +212,7 @@ describe("tjenestelaget", () => {
 
   function svcWith(store: MemoryChannelStore, providers: ChannelProvider[], secret = "s3cret"): ChannelService {
     return {
-      config: { channex: { enabled: true, apiKey: "k", baseUrl: "x", webhookSecret: secret }, cronSecret: "c", icalUidDomain: "fjordly.no" },
+      config: { channex: { enabled: true, apiKey: "k", baseUrl: "x", webhookSecret: secret }, cronSecret: "c", icalUidDomain: "northyhost.com" },
       store,
       registry: new ProviderRegistry(providers),
     };

@@ -108,7 +108,7 @@ Adressene limes inn av brukere, så `ical/fetch.ts` stoler ikke på dem:
 | `NEXT_PUBLIC_SITE_URL` | Lenken til kanalsiden i varsel-e-post |
 | `RESEND_API_KEY` eller `POSTMARK_SERVER_TOKEN`, `EMAIL_FROM` | Varsler om dobbeltbooking (uten nøkkel havner de i demo-utboksen) |
 | `ALERT_EMAIL` | Reserve-mottaker hvis organisasjonen ikke har en eier med e-post |
-| `ICAL_UID_DOMAIN` | Domenet i eksporterte UID-er (standard `fjordly.no`) |
+| `ICAL_UID_DOMAIN` | Domenet i eksporterte UID-er (standard `northyhost.com`) |
 | `CHANNEX_ENABLED` | `true` slår på Channex. Av som standard |
 | `CHANNEX_API_KEY` | API-nøkkel fra Channex |
 | `CHANNEX_ENV` | `staging` (standard) eller `production` |
@@ -129,7 +129,7 @@ av disse:
 ### A. Supabase `pg_cron` + `pg_net` (virker på alle Vercel-planer)
 
 Kjør dette én gang i Supabase SQL Editor. Bytt ut `<APP_URL>` (f.eks.
-`app.fjordly.no`) og `<CRON_SECRET>` (samme verdi som i Vercel). Dette er et
+`app.northyhost.com`) og `<CRON_SECRET>` (samme verdi som i Vercel). Dette er et
 eksempel, ikke en migrasjon, fordi hemmeligheten ikke skal i repoet.
 
 ```sql

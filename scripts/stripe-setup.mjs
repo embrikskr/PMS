@@ -23,7 +23,7 @@ const stripe = new Stripe(key);
 // Holdes i synk med src/lib/billing/plans.ts. Bare Start har fast pris (149 kr per enhet per måned).
 // Proff og Byrå har pris etter avtale: hvert tilbud får sin egen Stripe-pris (src/lib/billing/offers.ts).
 // Appen oppretter også Start-prisen selv første gang noen kjøper, så dette steget er valgfritt.
-const PRODUCT_NAME = process.env.NEXT_PUBLIC_PRODUCT_NAME || "Fjordly";
+const PRODUCT_NAME = process.env.NEXT_PUBLIC_PRODUCT_NAME || "Northyhost";
 const PLANS = [{ id: "starter", name: "Start", lookupKey: "fjordly_start_unit_monthly", monthly: 14900 }];
 
 for (const plan of PLANS) {

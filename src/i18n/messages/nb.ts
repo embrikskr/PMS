@@ -15,7 +15,7 @@ const solutionMap = Object.fromEntries(solutions.map((s) => [s.slug, { name: s.n
 export const nb = {
   common: {
     skipToContent: "Hopp til innhold",
-    homeLabel: "Fjordly forside",
+    homeLabel: "Northyhost forside",
     mainMenu: "Hovedmeny",
     openMenu: "Åpne meny",
     closeMenu: "Lukk meny",
@@ -42,7 +42,7 @@ export const nb = {
     blogText: "Guider og nyheter for utleiere",
     help: "Hjelpesenter",
     helpText: "Svar på det meste, på norsk",
-    switch: "Bytt til Fjordly",
+    switch: "Bytt til Northyhost",
     switchText: "Hjelp med flytting fra andre system",
     partners: "Partnere",
     partnersText: "For renhold, regnskap og byråer",
@@ -99,9 +99,9 @@ export const nb = {
     orDemo: "eller book en demo",
     channels: "Koblet til alle de store plattformene",
     channelsMore: "+ flere",
-    whyEyebrow: "Hvorfor Fjordly",
+    whyEyebrow: "Hvorfor Northyhost",
     whyTitle: "Mindre jobb. Bedre oversikt.",
-    whyText: "Fjordly tar seg av det som stjeler tiden din.",
+    whyText: "Northyhost tar seg av det som stjeler tiden din.",
     why: [
       { t: "Ingen dobbeltbookinger", d: "Alle plattformene dine i én kalender." },
       { t: "Raske svar", d: "LosAI foreslår svar på gjestens språk." },
@@ -158,7 +158,7 @@ export const nb = {
     send: "Send",
     groups: ["Drift", "Portefølje", "Inntekter", "Distribusjon"],
     more: "Les mer",
-    previewNote: "Dette er en del av Fjordly. Se hvordan den virker:",
+    previewNote: "Dette er en del av Northyhost. Se hvordan den virker:",
     extra: {
       bookings: { name: "Bookinger", text: "Alle bookinger fra alle kanaler i én liste, med søk og filtre." },
       locks: { name: "Smartlås", text: "Egen dørkode per gjest. Kommer snart." },
@@ -172,7 +172,7 @@ export const nb = {
       direct: { name: "Direktebooking", text: "Din egen bookingside med kortbetaling." },
       automations: { name: "Automatisering", text: "Hvis–så-regler for meldinger, oppgaver og varsler." },
       guidebook: { name: "Gjesteguide", text: "Digital guide med alt gjesten lurer på." },
-      ai: { name: "Fjordly AI", text: "Spør LosAI om alt i virksomheten din." },
+      ai: { name: "Northyhost AI", text: "Spør LosAI om alt i virksomheten din." },
       settings: { name: "Innstillinger", text: "Team, roller, varsler og abonnement." },
     },
     guide: ["Nøkkeltall og dagens ankomster", "Klikk på en booking for detaljer", "Send svaret LosAI har skrevet", "Godta prisforslag for helgen", "Kryss av vasken som er gjort", "Inntekt måned for måned"],

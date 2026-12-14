@@ -7,9 +7,9 @@ import { TransportError, type MessageTransport } from "./transport";
  */
 export interface PostmarkConfig {
   serverToken: string;
-  /** Avsender, f.eks. "Fjordly <post@fjordly.no>" (må være verifisert i Postmark). */
+  /** Avsender, f.eks. "Northyhost <post@northyhost.com>" (må være verifisert i Postmark). */
   from: string;
-  /** Inbound-adressen, f.eks. "abc123@inbound.postmarkapp.com" eller "svar@inbox.fjordly.no". */
+  /** Inbound-adressen, f.eks. "abc123@inbound.postmarkapp.com" eller "svar@inbox.northyhost.com". */
   inboundAddress: string;
   fetchImpl?: typeof fetch;
 }

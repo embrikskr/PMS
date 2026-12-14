@@ -13,7 +13,7 @@ export const metadata = { title: "Nye kunder" };
 
 const EMAIL_RE = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/;
 
-/** Fjordly-admin: forespørsler fra /bli-kunde, og personlige registreringslenker til dem vi sier ja til. */
+/** Northyhost-admin: forespørsler fra /bli-kunde, og personlige registreringslenker til dem vi sier ja til. */
 export default async function CustomersAdminPage({ searchParams }: { searchParams: Promise<{ epost?: string; sendt?: string }> }) {
   try {
     await requirePlatformAdmin();

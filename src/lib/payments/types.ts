@@ -170,7 +170,7 @@ export interface PaymentAccount {
   /** Stripe Connect-konto (Express). */
   stripeAccountId: string | null;
   stripeChargesEnabled: boolean;
-  /** Vipps MobilePay salgsenhet (Merchant Serial Number). Fjordly bruker partnernøkler. */
+  /** Vipps MobilePay salgsenhet (Merchant Serial Number). Northyhost bruker partnernøkler. */
   vippsMsn: string | null;
   /** Swish-nummer (123...) for svenske utleiere. Mangler det, brukes SWISH_PAYEE_ALIAS. */
   swishPayeeAlias?: string | null;
@@ -247,7 +247,7 @@ export interface Subscription {
   updatedAt: string;
 }
 
-/** Egen pris for en bedrift, satt av Fjordly-admin. */
+/** Egen pris for en bedrift, satt av Northyhost-admin. */
 export interface BillingOffer {
   id: string;
   organizationId: string;

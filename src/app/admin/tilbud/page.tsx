@@ -21,7 +21,7 @@ const STATUS = {
   expired: { label: "Utløpt", tone: "neutral" },
 } as const;
 
-/** Fjordly-admin: forespørsler fra bedrifter med flere enn 3 enheter, og tilbud med egen pris. */
+/** Northyhost-admin: forespørsler fra bedrifter med flere enn 3 enheter, og tilbud med egen pris. */
 export default async function OffersAdminPage({ searchParams }: { searchParams: Promise<{ org?: string; navn?: string; enheter?: string }> }) {
   try {
     await requirePlatformAdmin();

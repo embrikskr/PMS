@@ -62,7 +62,7 @@ organisasjon en adresse eller et nummer hører til:
 | Variabel | Bruk |
 |---|---|
 | `POSTMARK_SERVER_TOKEN` | Sende e-post (også brukt av felles `sendEmail`) |
-| `INBOX_EMAIL_FROM` | Avsender, f.eks. `Fjordly <post@fjordly.no>` (verifisert i Postmark) |
+| `INBOX_EMAIL_FROM` | Avsender, f.eks. `Northyhost <post@northyhost.com>` (verifisert i Postmark) |
 | `POSTMARK_INBOUND_ADDRESS` | Inbound-adressen fra Postmark, f.eks. `abc123@inbound.postmarkapp.com` |
 | `INBOX_EMAIL_WEBHOOK_SECRET` | Passord i webhook-URL-en: `https://postmark:<hemmelighet>@<domene>/api/inbox/email/inbound` |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` | SMS |

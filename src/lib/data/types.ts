@@ -1,5 +1,5 @@
 /**
- * Felles datalag for Fjordly. Alle sider og tråder henter og endrer data via
+ * Felles datalag for Northyhost. Alle sider og tråder henter og endrer data via
  * getRepo() (innlogget, respekterer RLS) eller getPublicRepo() (offentlige sider
  * som direktebooking og guidebok, uten innlogging).
  *

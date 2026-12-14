@@ -1,6 +1,6 @@
 /**
  * Egne priser per bedrift. Kunder med flere enn 3 enheter ser ingen fast pris: de ber om tilbud,
- * Fjordly-admin lager et tilbud (pris per enhet eller fast beløp), og kunden godtar det i
+ * Northyhost-admin lager et tilbud (pris per enhet eller fast beløp), og kunden godtar det i
  * dashboardet. Da opprettes en egen Stripe-pris for tilbudet, og abonnementet går på den.
  */
 import type Stripe from "stripe";

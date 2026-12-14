@@ -183,8 +183,8 @@ export function unpublishSettings(ws: WebsiteSettings): WebsiteSettings {
   return { draft: ws.draft, published: null, publishedAt: null, unpublished: true };
 }
 
-/** Domenet underdomenene ligger på, f.eks. «nordichosts.fjordly.site». */
-export const SITES_DOMAIN = (process.env.NEXT_PUBLIC_SITES_DOMAIN || "fjordly.site").toLowerCase();
+/** Domenet underdomenene ligger på, f.eks. «nordichosts.northyhost.site». */
+export const SITES_DOMAIN = (process.env.NEXT_PUBLIC_SITES_DOMAIN || "northyhost.site").toLowerCase();
 
 /** Adressen der eget domene skal peke (CNAME). */
 export const CNAME_TARGET = (process.env.NEXT_PUBLIC_SITES_CNAME || `sites.${SITES_DOMAIN}`).toLowerCase();

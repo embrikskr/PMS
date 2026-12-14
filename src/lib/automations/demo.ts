@@ -11,7 +11,7 @@ import { DemoRepo } from "@/lib/data/demo";
 import { DEMO_ORG_ID } from "@/lib/ops/source";
 import type { AutomationContext, AutoProperty } from "./types";
 
-export const DEMO_ORG = { id: DEMO_ORG_ID, name: "Fjordly Utleie", host: "Embrik", hostPhone: "+47 900 00 001" };
+export const DEMO_ORG = { id: DEMO_ORG_ID, name: "Northyhost Utleie", host: "Embrik", hostPhone: "+47 900 00 001" };
 
 const EXTRA: Record<string, Partial<AutoProperty>> = {};
 demo.properties.forEach((p) => {
@@ -110,7 +110,7 @@ function seedGuides(): MemoryGuidebookStore {
         lockType: p.lockType,
         amenities: p.amenities,
         image: img(p.images[0], 1600),
-        wifiName: "Fjordly-Gjest",
+        wifiName: "Northyhost-Gjest",
         wifiPassword: "fjord2026",
         parkingInfo: extra.parkingInfo,
       },

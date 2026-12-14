@@ -36,7 +36,7 @@ const text: Record<string, HelpText> = {
   },
   "hvor-ofte-oppdateres-kalenderen": {
     title: "Hur ofta uppdateras kalendern?",
-    intro: "Bokningar, priser och tillgänglighet skickas löpande mellan Fjordly och kanalerna.",
+    intro: "Bokningar, priser och tillgänglighet skickas löpande mellan Northyhost och kanalerna.",
     sections: [
       { h: "Vad händer när det kommer en bokning?", p: "Bokningen läggs in i kalendern, och datumen stängs på de andra kanalerna." },
       { h: "Hur är det med dubbelbokningar?", p: "Skulle två bokningar ändå överlappa får du en avisering direkt, så att du kan reda ut det innan gästerna kommer." },
@@ -63,7 +63,7 @@ const text: Record<string, HelpText> = {
   },
   "lag-en-velkomstmelding": {
     title: "Skapa ett välkomstmeddelande",
-    intro: "Ett bra välkomstmeddelande besparar dig många frågor. Fjordly skickar det automatiskt före incheckningen.",
+    intro: "Ett bra välkomstmeddelande besparar dig många frågor. Northyhost skickar det automatiskt före incheckningen.",
     steps: [
       "Gå till ”Meddelanden” och ”Mallar”.",
       "Välj ”Välkomst” och skriv texten. Använd fälten för gästens namn och incheckningstid.",
@@ -87,19 +87,19 @@ const text: Record<string, HelpText> = {
       "Välj ”Anslut Stripe” och fyll i uppgifterna om företaget och ditt kontonummer hos Stripe.",
       "När Stripe har godkänt kontot aktiverar du kortbetalning för din direktbokningssida.",
     ],
-    tip: "Kortavgiften tillkommer och dras av Stripe. Fjordly tar 1 % per direktbokning på Start, 0,5 % på Proff och 0 % på Byrå.",
+    tip: "Kortavgiften tillkommer och dras av Stripe. Northyhost tar 1 % per direktbokning på Start, 0,5 % på Proff och 0 % på Byrå.",
   },
   "nar-kommer-utbetalingen": {
     title: "När kommer utbetalningen?",
     intro: "Det beror på var gästen har betalat.",
     sections: [
-      { h: "Airbnb, Booking.com och Vrbo", p: "Kanalerna betalar ut enligt sina egna regler, ofta runt incheckningen. Fjordly visar förväntad utbetalning per bokning." },
+      { h: "Airbnb, Booking.com och Vrbo", p: "Kanalerna betalar ut enligt sina egna regler, ofta runt incheckningen. Northyhost visar förväntad utbetalning per bokning." },
       { h: "Direktbokningar", p: "Kortbetalningar betalas ut från Stripe till ditt konto, vanligtvis inom några bankdagar." },
     ],
   },
   "automatisk-vask-etter-utsjekk": {
     title: "Automatisk städning efter utcheckning",
-    intro: "Fjordly kan skapa en städuppgift varje gång en gäst checkar ut och ge den till rätt städare.",
+    intro: "Northyhost kan skapa en städuppgift varje gång en gäst checkar ut och ge den till rätt städare.",
     steps: [
       "Gå till ”Städning” och ”Regler”.",
       "Välj ”Ny regel: städning vid utcheckning” och vilka enheter den gäller.",
@@ -137,7 +137,7 @@ const text: Record<string, HelpText> = {
   },
   "last-ned-faktura": {
     title: "Ladda ner faktura",
-    intro: "Alla fakturor finns i Fjordly och kan laddas ner som PDF.",
+    intro: "Alla fakturor finns i Northyhost och kan laddas ner som PDF.",
     steps: ["Gå till ”Inställningar” och ”Abonnemang”.", "Välj ”Fakturor” och tryck på den faktura du vill ladda ner."],
   },
   "slett-gjestedata": {

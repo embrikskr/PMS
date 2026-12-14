@@ -9,7 +9,7 @@ import { company } from "@/lib/company";
 import { getMarketingText } from "./i18n";
 
 /** Hoveddomenet. Samme som metadataBase i rot-layouten, sitemap og robots. */
-export const SITE_URL = "https://fjordly.no";
+export const SITE_URL = "https://northyhost.com";
 
 /** Full adresse til en markedsside på et språk. */
 export function absoluteUrl(path: string, locale: Locale = "nb"): string {
@@ -29,7 +29,7 @@ export function pageMetadata({
   locale: Locale;
   title: string;
   description?: string;
-  /** Tittelen brukes som den er, uten « · Fjordly» bak (forsiden). */
+  /** Tittelen brukes som den er, uten « · Northyhost» bak (forsiden). */
   absoluteTitle?: boolean;
 }): Metadata {
   const url = absoluteUrl(path, locale);

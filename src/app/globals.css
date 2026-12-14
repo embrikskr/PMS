@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
-  Fjordly – delte merkevaretokens (brukes av både nettsiden og dashboardet).
+  Northyhost – delte merkevaretokens (brukes av både nettsiden og dashboardet).
   fjord = dyp skog-/fjordgrønn, sol = varm aksent, sand = lys bakgrunn, ink = tekst.
 */
 @theme inline {

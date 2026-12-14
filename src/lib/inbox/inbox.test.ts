@@ -137,7 +137,7 @@ describe("e-post (Postmark)", () => {
 
   it("sender med Reply-To til samtalen og tråder svaret", async () => {
     const fetchImpl = vi.fn(async () => Response.json({ MessageID: "pm-1", ErrorCode: 0 }));
-    const t = createPostmarkTransport({ serverToken: "tok", from: "Fjordly <post@fjordly.no>", inboundAddress: "abc@inbound.postmarkapp.com", fetchImpl: fetchImpl as unknown as typeof fetch });
+    const t = createPostmarkTransport({ serverToken: "tok", from: "Northyhost <post@northyhost.com>", inboundAddress: "abc@inbound.postmarkapp.com", fetchImpl: fetchImpl as unknown as typeof fetch });
     const res = await t.send({
       conversation: { id: "C1", subject: "Parkering" } as ConversationRecord,
       guest: { id: "g", email: "kari@example.com", phone: null, firstName: "Kari" },
@@ -168,9 +168,9 @@ describe("SMS (Twilio)", () => {
 
   it("sjekker signatur", () => {
     const params = { From: "+4790000000", Body: "Hei", To: "+4741000000" };
-    const sig = twilioSignature("tok", "https://app.fjordly.no/api/inbox/sms/inbound", params);
-    expect(verifyTwilioSignature("tok", "https://app.fjordly.no/api/inbox/sms/inbound", params, sig)).toBe(true);
-    expect(verifyTwilioSignature("tok", "https://app.fjordly.no/api/inbox/sms/inbound", { ...params, Body: "Hack" }, sig)).toBe(false);
+    const sig = twilioSignature("tok", "https://app.northyhost.com/api/inbox/sms/inbound", params);
+    expect(verifyTwilioSignature("tok", "https://app.northyhost.com/api/inbox/sms/inbound", params, sig)).toBe(true);
+    expect(verifyTwilioSignature("tok", "https://app.northyhost.com/api/inbox/sms/inbound", { ...params, Body: "Hack" }, sig)).toBe(false);
     expect(verifyTwilioSignature("tok", "https://x", params, null)).toBe(false);
   });
 
