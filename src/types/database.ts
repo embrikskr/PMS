@@ -2028,6 +2028,7 @@ export type Database = {
           language: string
           facts: Json
           sections: Json
+          translations: Json
           published: boolean
           share_token: string
           view_count: number
@@ -2044,6 +2045,7 @@ export type Database = {
           language?: string
           facts?: Json
           sections?: Json
+          translations?: Json
           published?: boolean
           share_token?: string
           view_count?: number
@@ -2060,6 +2062,7 @@ export type Database = {
           language?: string
           facts?: Json
           sections?: Json
+          translations?: Json
           published?: boolean
           share_token?: string
           view_count?: number

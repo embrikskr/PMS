@@ -22,7 +22,7 @@ export default async function GuideEditPage({ params }: { params: Promise<{ prop
   const base = svc.shareUrl("").replace(/\/$/, "");
   return (
     <GuideEditor
-      initial={{ ...initial, id: existing?.id }}
+      initial={{ ...withoutTranslations(initial), id: existing?.id }}
       shareToken={existing?.shareToken ?? null}
       viewCount={existing?.viewCount ?? 0}
       shareBase={base}
@@ -30,6 +30,13 @@ export default async function GuideEditPage({ params }: { params: Promise<{ prop
       city={property.city ?? null}
       readOnly={!svc.canEdit}
       isNew={!existing}
+      translations={existing?.translations ?? {}}
     />
   );
+}
+
+function withoutTranslations<T extends { translations?: unknown }>(g: T): Omit<T, "translations"> {
+  const { translations: _t, ...rest } = g;
+  void _t;
+  return rest;
 }

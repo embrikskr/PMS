@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getGuidebookService } from "@/lib/guidebook/service";
-import type { GuidebookInput } from "@/lib/guidebook/types";
+import type { GuidebookInput, GuideTranslation } from "@/lib/guidebook/types";
+import { GUEST_LANGS, isGuestLang } from "@/lib/guest-lang";
 import { getLocale } from "@/i18n/server";
 import { guidebookText } from "@/i18n/messages/app/guidebook";
 
@@ -15,6 +16,7 @@ const Section = z.object({
   body: z.string().max(10_000),
   items: z.array(Item).max(50).optional(),
   hidden: z.boolean().optional(),
+  images: z.array(z.string().max(2_000_000).refine((u) => /^https:\/\//.test(u) || u.startsWith("data:image/"), "bilde")).max(8).optional(),
 });
 const Schema = z.object({
   id: z.string().optional(),
@@ -32,6 +34,8 @@ const Schema = z.object({
     hostName: z.string().max(120).optional(),
     hostPhone: z.string().max(40).optional(),
     mapUrl: z.string().max(500).optional(),
+    doorCode: z.string().max(40).optional(),
+    wifiVisibility: z.enum(["checkin_day", "always"]).optional(),
   }),
   sections: z.array(Section).max(30),
   published: z.boolean(),
@@ -80,4 +84,82 @@ export async function regenerateLinkAction(id: string): Promise<Result<{ shareTo
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
+}
+
+/**
+ * Oversetter den lagrede guiden til språkene med AI og lagrer oversettelsene.
+ * Guiden må være lagret først (vi oversetter det gjestene ser). Feil per språk rapporteres samlet.
+ */
+export async function translateGuideAction(propertyId: string, langs: string[]): Promise<Result<{ done: string[]; translations: Record<string, GuideTranslation> }>> {
+  try {
+    const s = await svc();
+    const t = await errorText();
+    const g = await s.store.getByProperty(propertyId);
+    if (!g) return { ok: false, error: t.saveFirst };
+    const targets = [...new Set(langs)].filter((l) => isGuestLang(l) && l !== g.language).slice(0, GUEST_LANGS.length);
+    if (!targets.length) return { ok: false, error: t.invalid };
+    const { isAiConfigured, AiQuotaError } = await import("@/lib/ai/client");
+    if (!isAiConfigured()) return { ok: false, error: t.aiOff };
+    const caller = await actionCaller();
+    const { translateGuide } = await import("@/lib/guidebook/ai");
+    const translations = { ...(g.translations ?? {}) } as Record<string, GuideTranslation>;
+    const done: string[] = [];
+    let quota = false;
+    for (const lang of targets) {
+      try {
+        translations[lang] = await translateGuide(g, lang, caller);
+        done.push(lang);
+      } catch (e) {
+        if (e instanceof AiQuotaError) {
+          quota = true;
+          break;
+        }
+        const { reportError } = await import("@/lib/observability");
+        await reportError(e, { area: "guide", step: "translate", lang });
+      }
+    }
+    if (done.length) {
+      const { id: _id, shareToken: _s, viewCount: _v, updatedAt: _u, ...rest } = g;
+      void _s;
+      void _v;
+      void _u;
+      await s.store.save({ ...rest, id: _id, translations });
+      revalidatePath(`/app/guidebok/${propertyId}`);
+    }
+    if (!done.length) return { ok: false, error: quota ? t.aiQuota : t.translateFailed };
+    return { ok: true, data: { done, translations } };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** Fjerner én oversettelse (gjestene ser da originalen eller engelsk). */
+export async function removeTranslationAction(propertyId: string, lang: string): Promise<Result> {
+  try {
+    const s = await svc();
+    const g = await s.store.getByProperty(propertyId);
+    if (!g) return { ok: true, data: undefined };
+    const translations = { ...(g.translations ?? {}) };
+    delete translations[lang];
+    const { shareToken: _s, viewCount: _v, updatedAt: _u, ...rest } = g;
+    void _s;
+    void _v;
+    void _u;
+    await s.store.save({ ...rest, translations });
+    revalidatePath(`/app/guidebok/${propertyId}`);
+    return { ok: true, data: undefined };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** AI-kaller for verten: demo per «IP», ellers organisasjonen (telles mot månedskvoten). */
+async function actionCaller() {
+  const { isSupabaseConfigured } = await import("@/lib/supabase/env");
+  const { demoCaller, withMetering } = await import("@/lib/ai/auth");
+  if (!isSupabaseConfigured) return demoCaller("dashboard");
+  const { getCurrentOrg } = await import("@/lib/auth");
+  const me = await getCurrentOrg();
+  if (!me) return null;
+  return withMetering({ userId: me.user.id, orgId: me.organization.id, plan: me.organization.plan, timezone: me.organization.timezone });
 }

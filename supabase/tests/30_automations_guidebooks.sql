@@ -54,4 +54,18 @@ select pg_temp.assert(public.get_published_guidebook(:'tok') ->> 'title' = 'Velk
 select pg_temp.assert(public.get_published_guidebook('feil') is null, 'ukjent token');
 reset role;
 select pg_temp.assert((select view_count from public.guidebooks) = 1, 'visninger telles');
+
+-- Dørkode og Wi-Fi-passord deles ikke offentlig (bare på gjestens personlige lenke via serveren)
+update public.guidebooks set facts = '{"wifiName":"Hytte","wifiPassword":"hemmelig","doorCode":"1234"}'::jsonb;
+set role anon;
+select pg_temp.assert(not ((public.get_published_guidebook(:'tok') -> 'facts') ? 'doorCode'), 'dørkode er aldri offentlig');
+select pg_temp.assert(not ((public.get_published_guidebook(:'tok') -> 'facts') ? 'wifiPassword'), 'wifi-passord skjult som standard');
+select pg_temp.assert(public.get_published_guidebook(:'tok') -> 'facts' ->> 'wifiName' = 'Hytte', 'wifi-navn vises');
+select pg_temp.assert(public.get_published_guidebook(:'tok') ? 'organization_id', 'org-id følger med');
+reset role;
+update public.guidebooks set facts = facts || '{"wifiVisibility":"always"}'::jsonb;
+set role anon;
+select pg_temp.assert(public.get_published_guidebook(:'tok') -> 'facts' ->> 'wifiPassword' = 'hemmelig', 'wifi-passord når verten vil');
+select pg_temp.assert(not ((public.get_published_guidebook(:'tok') -> 'facts') ? 'doorCode'), 'dørkode fortsatt skjult');
+reset role;
 select 'Automasjon/guide-tester OK';

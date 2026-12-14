@@ -15,6 +15,8 @@ export interface GuideSection {
   body: string;
   items?: GuideItem[];
   hidden?: boolean;
+  /** Bilder i seksjonen (offentlige adresser, f.eks. Supabase Storage). Maks 8. */
+  images?: string[];
 }
 
 export interface GuideFacts {
@@ -26,7 +28,26 @@ export interface GuideFacts {
   hostName?: string;
   hostPhone?: string;
   mapUrl?: string;
+  /** Fast dørkode for eiendommer uten smartlås. Vises aldri offentlig, bare på gjestens personlige lenke. */
+  doorCode?: string;
+  /**
+   * Når Wi-Fi-passordet vises. "checkin_day" (standard): bare på gjestens personlige lenke fra innsjekkdagen.
+   * "always": for alle med lenken (som før).
+   */
+  wifiVisibility?: "checkin_day" | "always";
 }
+
+/** Oversatt innhold for ett språk. Nøklene i `sections` er seksjons-id-ene. */
+export interface GuideTranslation {
+  title: string;
+  intro: string;
+  sections: Record<string, { title: string; body: string; items?: { name: string; description?: string; category?: string }[] }>;
+  translatedAt: string;
+  /** Hash av originalteksten da oversettelsen ble laget. Avviker den, er oversettelsen utdatert. */
+  sourceHash: string;
+}
+
+export type GuideTranslations = Partial<Record<string, GuideTranslation>>;
 
 export interface Guidebook {
   id: string;
@@ -37,6 +58,8 @@ export interface Guidebook {
   language: string;
   facts: GuideFacts;
   sections: GuideSection[];
+  /** AI-oversettelser per gjestespråk (nb, en, de, sv, da, fi). */
+  translations?: GuideTranslations;
   published: boolean;
   shareToken: string;
   viewCount: number;
@@ -57,6 +80,8 @@ export interface PublicGuidebook {
   city?: string | null;
   orgName: string;
   updatedAt: string;
+  /** Språket innholdet faktisk vises på (etter oversettelse). */
+  shownLanguage?: string;
 }
 
 export interface GuidebookStore {

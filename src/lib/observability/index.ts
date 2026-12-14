@@ -6,7 +6,7 @@
  * - Sender til ALERT_WEBHOOK_URL (f.eks. Slack) når den er satt.
  * Ikke legg persondata (gjestenavn, e-post, kort) i `context`.
  */
-export type ErrorArea = "payments" | "billing" | "channels" | "automations" | "email" | "booking" | "ai" | "cron" | "locks" | "site" | "other";
+export type ErrorArea = "payments" | "billing" | "channels" | "automations" | "email" | "booking" | "ai" | "cron" | "locks" | "site" | "guide" | "other";
 
 export interface ErrorContext {
   area: ErrorArea;

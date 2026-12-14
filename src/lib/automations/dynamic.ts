@@ -1,11 +1,13 @@
 /**
  * Variabler som hentes ved sending, fra lås-, ID- og tilleggsmodulene:
- * {{property.door_code}}, {{guest.verification_url}}, {{booking.addon_url}}.
+ * {{property.door_code}}, {{guest.verification_url}}, {{booking.addon_url}}, og {{property.guidebook_url}}
+ * som får gjestens personlige nøkkel (dørkode og Wi-Fi vises da i guiden på innsjekkdagen).
  */
 import { features } from "@/lib/features";
 import { addonShopLink } from "@/lib/cabin/service";
 import { requestVerification, verificationLink } from "@/lib/identity/service";
 import { doorCodeText } from "@/lib/locks/message";
+import { personalGuideUrl } from "@/lib/guidebook/personal";
 import { getLockStore } from "@/lib/locks/store";
 import { reportError } from "@/lib/observability";
 import type { AutomationSink } from "./engine";
@@ -35,6 +37,10 @@ export async function resolveDynamicVariables(orgId: string, keys: string[], run
         // ID-sjekk er slått av: lenken blir tom i stedet for å stoppe meldingen.
         if (!features.idCheck) out[key] = "";
         else out[key] = opts.dryRun ? "[lenke til ID-sjekk]" : verificationLink(await requestVerification(orgId, b.id));
+      } else if (key === "property.guidebook_url") {
+        const base = run.property?.guidebookUrl;
+        // Uten publisert guide: la verdien stå tom, så meldingen blir et utkast (som før).
+        if (base) out[key] = opts.dryRun ? base : personalGuideUrl(base, orgId, b.id, new Date(`${b.checkOut}T12:00:00Z`));
       } else if (key === "booking.addon_url") {
         out[key] = addonShopLink(orgId, b.id, new Date(`${b.checkOut}T12:00:00Z`));
       }

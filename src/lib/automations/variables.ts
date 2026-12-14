@@ -123,7 +123,7 @@ export interface RenderResult {
 }
 
 /** Variabler som hentes ved sending (låser, ID-sjekk, tilleggsbutikk), ikke fra konteksten. */
-export const DYNAMIC_VARIABLES = new Set(["property.door_code", "booking.addon_url", "guest.verification_url"]);
+export const DYNAMIC_VARIABLES = new Set(["property.door_code", "booking.addon_url", "guest.verification_url", "property.guidebook_url"]);
 
 /**
  * Variabler der linjen utelates når verdien uttrykkelig er tom (""), i stedet for at meldingen stoppes.

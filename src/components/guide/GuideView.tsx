@@ -1,11 +1,15 @@
 "use client";
 import { useState } from "react";
-import { Car, Check, Clock, Copy, ExternalLink, FileText, Heart, KeyRound, LogOut, MapPin, Phone, ScrollText, Siren, Wifi } from "lucide-react";
+import { Car, Check, Clock, Copy, ExternalLink, FileText, Heart, KeyRound, Languages, Lock, LogOut, MapPin, Phone, ScrollText, ShieldCheck, ShoppingBag, Siren, Wifi } from "lucide-react";
 import { LangSwitcher } from "@/components/booking/LangSwitcher";
 import { bt, fmtDate, fmtMoney } from "@/lib/booking/i18n";
 import { company } from "@/lib/company";
 import type { GuestLang } from "@/lib/guest-lang";
 import type { GuestStay } from "@/lib/guidebook/stay";
+import type { GuestAccess } from "@/lib/guidebook/guest";
+import { ggt } from "@/lib/guidebook/guest-i18n";
+import { GUEST_LANG_LOCALE } from "@/lib/guest-lang";
+import { GuideChat } from "./GuideChat";
 import type { PublicGuidebook, SectionKind } from "@/lib/guidebook/types";
 
 const ICONS: Record<SectionKind, React.ComponentType<{ className?: string }>> = {
@@ -50,6 +54,10 @@ export function GuideView({
   stay = null,
   product = company.product,
   switcher = false,
+  access = null,
+  wifiNote = null,
+  chat = null,
+  translatedHref = null,
 }: {
   guide: PublicGuidebook;
   compact?: boolean;
@@ -59,8 +67,17 @@ export function GuideView({
   stay?: GuestStay | null;
   product?: string;
   switcher?: boolean;
+  /** Gjestens personlige del: dørkode, Wi-Fi, ID-sjekk, tillegg. */
+  access?: GuestAccess | null;
+  /** Wi-Fi-passordet holdes tilbake: «på innsjekkdagen» (personlig lenke) eller «i din personlige lenke». */
+  wifiNote?: "checkin_day" | "personal" | null;
+  /** «Spør guiden». */
+  chat?: { token: string; keys: { b?: string; g?: string } | null } | null;
+  /** Innholdet er maskinoversatt: lenke til originalen. */
+  translatedHref?: string | null;
 }) {
   const t = bt(lang);
+  const tg = ggt(lang);
   const f = guide.facts;
   const sections = guide.sections.filter((s) => !s.hidden);
   return (
@@ -80,11 +97,21 @@ export function GuideView({
           <p className="text-xs font-medium uppercase tracking-[0.18em] text-white/70">{[guide.propertyName, guide.city].filter(Boolean).join(" · ")}</p>
           <h1 className={`mt-2 font-display font-semibold leading-tight ${compact ? "text-2xl" : "text-3xl sm:text-4xl"}`}>{guide.title}</h1>
           {guide.intro && <p className="mt-3 max-w-xl text-sm text-white/85 sm:text-base">{guide.intro}</p>}
+          {translatedHref && (
+            <p className="mt-3 flex items-center gap-1.5 text-xs text-white/75">
+              <Languages className="h-3.5 w-3.5" />
+              {tg.translated} ·{" "}
+              <a href={translatedHref} className="underline hover:text-white">
+                {tg.showOriginal}
+              </a>
+            </p>
+          )}
         </div>
       </header>
 
       <div className={`mx-auto max-w-2xl px-4 ${compact ? "-mt-3" : "-mt-5"} relative`}>
         {stay && <StayCard stay={stay} lang={lang} checkInTime={f.checkInTime} arrivalId={sections.find((s) => s.kind === "arrival")?.id} />}
+        {access && <AccessCard access={access} lang={lang} />}
         <div className={`grid grid-cols-2 gap-2 ${compact ? "" : "sm:grid-cols-4"}`}>
           {(f.checkInTime || f.checkOutTime) && (
             <div className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-sand-200">
@@ -110,6 +137,12 @@ export function GuideView({
                 {f.wifiName}
                 {f.wifiPassword && <span className="font-normal text-white/80"> · {f.wifiPassword}</span>}
               </p>
+              {!f.wifiPassword && wifiNote && (
+                <p className="mt-0.5 flex items-center gap-1 text-[11px] text-white/70">
+                  <Lock className="h-3 w-3" />
+                  {wifiNote === "checkin_day" ? tg.wifiOnCheckIn : tg.wifiPersonal}
+                </p>
+              )}
             </div>
           )}
           {f.hostPhone && (
@@ -130,6 +163,8 @@ export function GuideView({
             <span className="text-xs font-medium text-fjord-600">{t.guideShowMap}</span>
           </a>
         )}
+
+        {access && access.addonUrl && access.addons.length > 0 && <AddonCard access={access} lang={lang} />}
 
         {!compact && sections.length > 3 && (
           <nav className="mt-6 flex gap-2 overflow-x-auto pb-1" aria-label={t.guideContents}>
@@ -153,6 +188,16 @@ export function GuideView({
                   {s.title}
                 </h2>
                 {s.body && <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-ink/85">{s.body}</p>}
+                {s.images && s.images.length > 0 && (
+                  <div className={`mt-4 grid gap-2 ${s.images.length === 1 ? "grid-cols-1" : "grid-cols-2"}`}>
+                    {s.images.map((src, i) => (
+                      <a key={i} href={src} target="_blank" rel="noreferrer" className={s.images!.length === 3 && i === 0 ? "col-span-2" : ""}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={src} alt={`${s.title} ${i + 1}`} loading="lazy" className="aspect-[4/3] w-full rounded-xl object-cover ring-1 ring-sand-200" />
+                      </a>
+                    ))}
+                  </div>
+                )}
                 {s.items && s.items.length > 0 && (
                   <ul className="mt-4 space-y-2">
                     {s.items.map((it, i) => (
@@ -184,10 +229,100 @@ export function GuideView({
           })}
         </div>
       </div>
-      <footer className="pb-10 text-center text-xs text-muted">
+      <footer className={`text-center text-xs text-muted ${chat ? "pb-24" : "pb-10"}`}>
         {guide.orgName} · {t.guideMadeWith(product)}
       </footer>
+      {chat && (
+        <GuideChat
+          token={chat.token}
+          lang={lang}
+          keys={chat.keys}
+          host={{ name: f.hostName, phone: f.hostPhone }}
+          sections={sections.map((s) => ({ id: s.id, title: s.title }))}
+        />
+      )}
     </div>
+  );
+}
+
+function fmtTime(iso: string, lang: GuestLang) {
+  try {
+    return new Intl.DateTimeFormat(GUEST_LANG_LOCALE[lang], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+/** Dørkode og ID-sjekk, på gjestens personlige lenke. Låses opp på innsjekkdagen. */
+function AccessCard({ access, lang }: { access: GuestAccess; lang: GuestLang }) {
+  const tg = ggt(lang);
+  const t = bt(lang);
+  if (access.phase === "after") {
+    return <p className="mb-2 rounded-2xl bg-white p-4 text-sm shadow-sm ring-1 ring-sand-200">{tg.stayOver}</p>;
+  }
+  if (!access.hasDoorCode && !access.verifyUrl && !access.wifiGated) return null;
+  return (
+    <section className="mb-2 rounded-2xl bg-fjord-900 p-4 text-white shadow-sm">
+      <h2 className="flex items-center gap-2 font-display text-base font-semibold">
+        <KeyRound className="h-4 w-4" />
+        {tg.accessTitle}
+      </h2>
+      {access.verifyUrl ? (
+        <div className="mt-2">
+          <p className="text-sm text-white/85">{tg.verifyFirst}</p>
+          <a href={access.verifyUrl} className="mt-3 inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-fjord-900 hover:bg-sand-50">
+            <ShieldCheck className="h-4 w-4" />
+            {tg.verifyButton}
+          </a>
+        </div>
+      ) : !access.unlocked ? (
+        <p className="mt-2 flex items-start gap-2 text-sm text-white/85">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+          {tg.unlocksOn(fmtDate(access.checkInDay, lang, { weekday: "long", day: "numeric", month: "long" }))}
+        </p>
+      ) : access.doorCodes.length > 0 ? (
+        <div className="mt-3 space-y-2">
+          {access.doorCodes.map((c, i) => (
+            <div key={i} className="flex items-center justify-between gap-3 rounded-xl bg-white/10 p-3">
+              <div>
+                <p className="text-[11px] font-medium text-white/70">{c.lock || tg.doorCode}</p>
+                <p className="font-mono text-2xl font-semibold tracking-[0.2em]">{c.code}</p>
+                {c.validFrom && c.validTo && <p className="text-[11px] text-white/70">{tg.valid(fmtTime(c.validFrom, lang), fmtTime(c.validTo, lang))}</p>}
+              </div>
+              <CopyButton text={c.code} labels={{ copy: t.guideCopy, copied: t.guideCopied }} />
+            </div>
+          ))}
+          <p className="text-xs text-white/75">{tg.unlocksToday}</p>
+        </div>
+      ) : access.hasDoorCode ? (
+        <p className="mt-2 text-sm text-white/85">{tg.noCodeYet}</p>
+      ) : null}
+    </section>
+  );
+}
+
+/** Tilleggsbutikken (ved, sengetøy, sen utsjekk) rett i guiden. */
+function AddonCard({ access, lang }: { access: GuestAccess; lang: GuestLang }) {
+  const tg = ggt(lang);
+  const nf = new Intl.NumberFormat(GUEST_LANG_LOCALE[lang]);
+  return (
+    <section className="mt-2 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-sand-200">
+      <h2 className="flex items-center gap-2 font-display text-base font-semibold text-fjord-900">
+        <ShoppingBag className="h-4 w-4 text-fjord-600" />
+        {tg.extrasTitle}
+      </h2>
+      <ul className="mt-3 flex gap-2 overflow-x-auto pb-1">
+        {access.addons.map((a, i) => (
+          <li key={i} className="w-40 shrink-0 rounded-xl bg-sand-50 p-3 ring-1 ring-sand-200">
+            <p className="truncate text-sm font-semibold">{a.name}</p>
+            <p className="mt-0.5 text-xs text-muted">{tg.price(nf.format(a.price))}</p>
+          </li>
+        ))}
+      </ul>
+      <a href={access.addonUrl!} className="mt-3 inline-flex h-10 items-center rounded-xl bg-fjord-700 px-4 text-sm font-semibold text-white hover:bg-fjord-800">
+        {tg.extrasCta}
+      </a>
+    </section>
   );
 }
 

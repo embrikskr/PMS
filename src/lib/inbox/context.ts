@@ -4,6 +4,7 @@ import { mayShareAccessInfo } from "@/lib/autopilot/policy";
 import { readChannelConfig } from "@/lib/channels/config";
 import { getRepo } from "@/lib/data";
 import { getGuidebookService } from "@/lib/guidebook/service";
+import { personalGuideUrl } from "@/lib/guidebook/personal";
 import { DEMO_ORG_ID } from "@/lib/ops/source";
 import type { InboxAccess } from "./access";
 import { readDoorCode } from "./door-code";
@@ -21,12 +22,15 @@ export interface ConversationContext {
   demo: boolean;
 }
 
-async function guideUrl(propertyId: string | null): Promise<string | null> {
+/** Lenke til guiden. Med booking blir den personlig (dørkode og Wi-Fi vises der på innsjekkdagen). */
+async function guideUrl(propertyId: string | null, booking?: { orgId: string; id: string; checkOut: Date } | null): Promise<string | null> {
   if (!propertyId) return null;
   try {
     const svc = await getGuidebookService();
     const guide = await svc?.store.getByProperty(propertyId);
-    return svc && guide?.published && guide.shareToken ? svc.shareUrl(guide.shareToken) : null;
+    if (!svc || !guide?.published || !guide.shareToken) return null;
+    const url = svc.shareUrl(guide.shareToken);
+    return booking ? personalGuideUrl(url, booking.orgId, booking.id, booking.checkOut) : url;
   } catch {
     return null;
   }
@@ -46,7 +50,7 @@ export async function conversationContext(access: InboxAccess, conversationId: s
     const status = b?.status === "bekreftet" ? "confirmed" : b?.status === "innsjekket" ? "checked_in" : null;
     return {
       doorCode: await readDoorCode(DEMO_ORG_ID, b?.id ?? null),
-      guideUrl: await guideUrl(b?.propertyId ?? c.propertyId ?? null),
+      guideUrl: await guideUrl(b?.propertyId ?? c.propertyId ?? null, b ? { orgId: DEMO_ORG_ID, id: b.id, checkOut: new Date(b.checkOut) } : null),
       address: null,
       shareAccessWithAi: mayShareAccessInfo({ bookingStatus: status, checkIn: b ? isoDay(b.checkIn) : null, checkOut: b ? isoDay(b.checkOut) : null, today, daysBefore: 2 }),
       send: describeSend({ channel: c.channel, hasChannelThread: true, channelSendingAvailable: true, guestEmail: g?.email, hostEmail: s.user.email }),
@@ -71,7 +75,7 @@ export async function conversationContext(access: InboxAccess, conversationId: s
   const channex = readChannelConfig().channex;
   return {
     doorCode: await readDoorCode(orgId, c.booking_id),
-    guideUrl: await guideUrl(propertyId),
+    guideUrl: await guideUrl(propertyId, c.booking_id && b ? { orgId, id: c.booking_id, checkOut: new Date(`${b.check_out}T12:00:00Z`) } : null),
     address,
     shareAccessWithAi: mayShareAccessInfo({ bookingStatus: b?.status ?? null, checkIn: b?.check_in ?? null, checkOut: b?.check_out ?? null, today, daysBefore: 2 }),
     send: describeSend({

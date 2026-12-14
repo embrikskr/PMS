@@ -4,8 +4,9 @@ import { getCurrentOrg, canManage } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, siteUrl } from "@/lib/supabase/env";
 import { getDemoState } from "@/lib/automations/demo";
-import { fetchPublicGuidebook, SupabaseGuidebookStore } from "./supabase-store";
-import type { GuidebookStore, PublicGuidebook } from "./types";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchGuideSourceAdmin, fetchPublicGuidebook, SupabaseGuidebookStore } from "./supabase-store";
+import type { GuideFacts, Guidebook, GuidebookStore, GuideTranslations, PublicGuidebook } from "./types";
 import { DEMO_ORG } from "@/lib/automations/demo";
 import { img } from "@/lib/app/data";
 import { DemoRepo } from "@/lib/data/demo";
@@ -86,16 +87,20 @@ export async function getGuidebookService(): Promise<GuidebookService | null> {
   };
 }
 
-/** Cachet per forespørsel, så metadata og side teller ett besøk. */
-export const getPublicGuidebook = cache(async function getPublicGuidebook(token: string): Promise<PublicGuidebook | null> {
-  if (!/^[a-z0-9-]{6,64}$/i.test(token)) return null;
-  if (!isSupabaseConfigured) {
-    const state = await getDemoState();
-    const g = state.guides.getByToken(token);
-    if (!g || !g.published) return null;
-    g.viewCount += 1;
-    const p = await new DemoRepo().getProperty(g.propertyId);
-    return {
+/**
+ * Guiden slik serveren trenger den for gjestesiden: innholdet, hvem den tilhører og oversettelsene.
+ * `guide.facts` kan inneholde Wi-Fi-passordet (demo). Send den aldri rett til nettleseren: bruk publicFacts().
+ */
+export interface GuideSource {
+  guide: PublicGuidebook;
+  orgId: string | null;
+  propertyId: string | null;
+  translations: GuideTranslations;
+}
+
+function demoSource(g: Guidebook, p: { name: string; city?: string | null } | null): GuideSource {
+  return {
+    guide: {
       title: g.title,
       intro: g.intro,
       coverImageUrl: g.coverImageUrl,
@@ -106,8 +111,62 @@ export const getPublicGuidebook = cache(async function getPublicGuidebook(token:
       city: p?.city,
       orgName: DEMO_ORG.name,
       updatedAt: g.updatedAt,
-    };
+    },
+    orgId: DEMO_ORG.id,
+    propertyId: g.propertyId,
+    translations: g.translations ?? {},
+  };
+}
+
+const TOKEN_RE = /^[a-z0-9-]{6,64}$/i;
+
+/** Til gjestesiden. Cachet per forespørsel, så metadata og side teller ett besøk. */
+export const getGuideSource = cache(async function getGuideSource(token: string): Promise<GuideSource | null> {
+  if (!TOKEN_RE.test(token)) return null;
+  if (!isSupabaseConfigured) {
+    const state = await getDemoState();
+    const g = state.guides.getByToken(token);
+    if (!g || !g.published) return null;
+    g.viewCount += 1;
+    return demoSource(g, await new DemoRepo().getProperty(g.propertyId));
   }
   const db = await createClient();
   return fetchPublicGuidebook(db, token);
 });
+
+/** Bakoverkompatibel: bare innholdet. */
+export async function getPublicGuidebook(token: string): Promise<PublicGuidebook | null> {
+  return (await getGuideSource(token))?.guide ?? null;
+}
+
+/** Som getGuideSource, men uten å telle et besøk (chat, videresending til verten). */
+export async function peekGuideSource(token: string): Promise<GuideSource | null> {
+  if (!TOKEN_RE.test(token)) return null;
+  if (!isSupabaseConfigured) {
+    const g = (await getDemoState()).guides.getByToken(token);
+    if (!g || !g.published) return null;
+    return demoSource(g, await new DemoRepo().getProperty(g.propertyId));
+  }
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return fetchPublicGuidebook(await createClient(), token);
+  const { createAdminClient } = await import("@/lib/supabase/server");
+  return fetchGuideSourceAdmin(createAdminClient() as never, token);
+}
+
+/** Wi-Fi-passord og fast dørkode. Hentes bare når gjesten faktisk skal se dem. */
+export async function guideSecrets(token: string): Promise<Pick<GuideFacts, "wifiPassword" | "doorCode">> {
+  if (!TOKEN_RE.test(token)) return {};
+  if (!isSupabaseConfigured) {
+    const g = (await getDemoState()).guides.getByToken(token);
+    return g?.published ? { wifiPassword: g.facts.wifiPassword, doorCode: g.facts.doorCode } : {};
+  }
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return {};
+  const { createAdminClient } = await import("@/lib/supabase/server");
+  const { data } = await (createAdminClient() as unknown as SupabaseClient)
+    .from("guidebooks")
+    .select("facts, published")
+    .eq("share_token", token)
+    .maybeSingle();
+  if (!data?.published) return {};
+  const f = (data.facts ?? {}) as GuideFacts;
+  return { wifiPassword: f.wifiPassword, doorCode: f.doorCode };
+}
