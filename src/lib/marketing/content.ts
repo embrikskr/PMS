@@ -101,14 +101,13 @@ export type Integration = {
 
 /** Bare det som finnes i produktet står som «Tilgjengelig». Resten er merket «Kommer snart». */
 export const integrations: Integration[] = [
-  { name: "Airbnb", category: "Kanaler", icon: "airbnb", text: "Kalendersynk med iCal. Full tilkobling via Channex.", status: "Tilgjengelig" },
-  { name: "Booking.com", category: "Kanaler", icon: "booking", text: "Kalendersynk med iCal. Full tilkobling via Channex.", status: "Tilgjengelig" },
-  { name: "Vrbo", category: "Kanaler", color: "#245ABC", text: "Kalendersynk med iCal.", status: "Tilgjengelig" },
-  { name: "Channex", category: "Kanaler", color: "#1F6FEB", text: "Kanallaget vårt for toveis tilkobling: priser, tilgjengelighet og bookinger. Settes opp sammen med oss.", status: "Tilgjengelig" },
+  { name: "Airbnb", category: "Kanaler", icon: "airbnb", text: "Full kalendersynk med priser og tilgjengelighet.", status: "Tilgjengelig" },
+  { name: "Booking.com", category: "Kanaler", icon: "booking", text: "Full kalendersynk med priser og tilgjengelighet.", status: "Tilgjengelig" },
+  { name: "Vrbo", category: "Kanaler", color: "#245ABC", text: "Full kalendersynk med priser og tilgjengelighet.", status: "Tilgjengelig" },
   { name: "Stripe", category: "Betaling", icon: "stripe", text: "Kortbetaling, Apple Pay og Google Pay på bookingsiden.", status: "Tilgjengelig" },
   { name: "Fiken", category: "Regnskap", color: "#2F6F5E", text: "Eksport som CSV-fil du laster opp i Fiken. Ingen direkte kobling.", status: "Tilgjengelig" },
   { name: "Tripletex", category: "Regnskap", color: "#0060AF", text: "Eksport som CSV-fil du laster opp i Tripletex. Ingen direkte kobling.", status: "Tilgjengelig" },
-  { name: "Expedia", category: "Kanaler", icon: "expedia", text: "Planlagt via Channex.", status: "Kommer snart" },
+  { name: "Expedia", category: "Kanaler", icon: "expedia", text: "Planlagt.", status: "Kommer snart" },
   { name: "Google Vacation Rentals", category: "Kanaler", icon: "google", text: "Vis enhetene dine i Google-søk.", status: "Kommer snart" },
   { name: "Smartlås", category: "Drift", color: "#1B3A4B", text: "Egen dørkode per booking.", status: "Kommer snart" },
 ];
@@ -141,7 +140,7 @@ export const posts: Post[] = [
       { p: "Å legge ut hytta på både Airbnb og Booking.com er den raskeste veien til høyere belegg. Det er også den raskeste veien til en dobbeltbooking, hvis kalenderne ikke snakker sammen." },
       { h: "Hvorfor skjer det?", p: "De fleste kanaler deler kalender via iCal, en enkel fil som hentes med jevne mellomrom. Kanalene bestemmer selv hvor ofte de henter, og det kan gå fra noen minutter til flere timer. Kommer to bookinger inn i det vinduet, har du et problem." },
       { h: "iCal er en god start", p: "For én eller to enheter med moderat etterspørsel fungerer iCal fint. Det krever ingen godkjenning fra kanalene, og kan settes opp på fem minutter. Sørg for at alle kanaler importerer fra ett sentralt system, ikke fra hverandre." },
-      { h: "API-tilkobling er tryggest", p: "Med en direkte tilkobling sendes endringer fortløpende, og du kan i tillegg styre priser og minimumsnetter fra ett sted. I Fjordly starter du på iCal, og kan gå over til full tilkobling via Channex når du er klar." },
+      { h: "API-tilkobling er tryggest", p: "Med en direkte tilkobling sendes endringer fortløpende, og du kan i tillegg styre priser og minimumsnetter fra ett sted. Fjordly har full kalendersynk med priser og tilgjengelighet mot kanalene." },
       { h: "Tre raske tips", p: "Bruk én hovedkalender. Legg inn buffer for vask mellom opphold. Og sjekk at gamle kalenderlenker du ikke bruker lenger er fjernet fra kanalene." },
     ],
   },
@@ -200,11 +199,11 @@ export const getPost = (slug: string) => posts.find((p) => p.slug === slug);
 /* ---------- Felles FAQ ---------- */
 
 export const faqs = [
-  { q: "Hvor lang tid tar det å komme i gang?", a: "Med iCal kobler du kanalene på noen minutter. Vi hjelper deg gjerne med oppsettet." },
+  { q: "Hvor lang tid tar det å komme i gang?", a: "De fleste er i gang på kort tid. Vi setter opp alt sammen med deg." },
   { q: "Må jeg binde meg?", a: "Nei. Du betaler månedlig og kan si opp når du vil." },
-  { q: "Hva koster det?", a: "Start koster 149 kr per enhet per måned for 1–3 enheter. Proff og Byrå har pris etter avtale. På direktebookinger tar vi 1 % på Start, 0,5 % på Proff og 0 % på Byrå, og kortgebyr kommer i tillegg." },
-  { q: "Hvem behandler dataene?", a: "Vi følger GDPR og har en databehandleravtale du kan lese på nettsiden. Underleverandørene våre står på en egen liste. Los bruker Claude fra Anthropic, og gjesteopplysninger brukes ikke til å trene AI-modeller." },
-  { q: "Fungerer det for bare én enhet?", a: "Ja. Med 1–3 enheter ser du prisen rett på prissiden. Har du flere, ber du om tilbud." },
-  { q: "Hvilke språk støttes?", a: "Systemet er på norsk, svensk, dansk, finsk og engelsk. Los kan skrive til gjester på mange språk." },
-  { q: "Kan jeg bytte fra et annet system?", a: "Ja. Vi hjelper deg med å legge inn enhetene og hente fremtidige bookinger fra kanalene." },
+  { q: "Hva koster det?", a: "Start koster 149 kr per enhet i måneden for 1–3 enheter. Har du flere, får du et tilbud." },
+  { q: "Hvem behandler dataene?", a: "Vi følger GDPR. Gjestedata brukes aldri til å trene AI." },
+  { q: "Fungerer det for bare én enhet?", a: "Ja. For 1–3 enheter står prisen på prissiden." },
+  { q: "Hvilke språk støttes?", a: "Norsk, svensk, dansk, finsk og engelsk. Los skriver til gjestene på mange flere." },
+  { q: "Kan jeg bytte fra et annet system?", a: "Ja. Vi flytter enhetene og bookingene dine sammen med deg." },
 ];

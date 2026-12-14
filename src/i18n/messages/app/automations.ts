@@ -208,7 +208,7 @@ const nb = {
     assigneeNone: "Ikke tildelt",
     assigneeCustom: "Navngitt person…",
     name: "Navn",
-    namePersonPh: "F.eks. Kari Nilsen",
+    namePersonPh: "F.eks. Maria Costa",
     due: "Frist",
     hoursAfterCheckOut: "timer etter utsjekk",
     hoursAfterCheckIn: "timer etter innsjekk",

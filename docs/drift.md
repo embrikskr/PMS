@@ -118,3 +118,11 @@ Teaminvitasjoner fra en eksisterende kunde virker som før.
 - Åpne registreringen igjen med `NEXT_PUBLIC_FEATURE_OPEN_SIGNUP=1` (da peker knappene til `/registrer` igjen).
 - Sperren ligger i appen. Supabase sitt eget registrerings-API er fortsatt åpent for den som kaller det direkte med den offentlige nøkkelen. Skal det stenges helt, må registreringen flyttes til serveren (service role) og «Allow new users to sign up» skrus av i Supabase. Ikke gjort ennå.
 - Kjør migrasjonen `20261213200000_leads_tilgang.sql`.
+
+## Chat med Los på nettsiden
+
+Vinduet nede til høyre på nettsiden (`SiteChat`) åpner seg selv etter 15 sekunder, én gang per besøk, og sender spørsmål til `POST /api/site-chat`.
+
+- Med `ANTHROPIC_API_KEY` satt svarer Los ut fra faktaene i `src/lib/marketing/site-chat.ts` (rask modell, kan overstyres med `AI_MODEL_SITECHAT`). Oppdater faktaene der når priser eller funksjoner endres.
+- Uten nøkkel, eller hvis AI-kallet feiler, svares det fra «Ofte stilte spørsmål», ellers vises lenker til Bli kunde og Kontakt.
+- Grenser per IP: 6 spørsmål i minuttet og 40 i døgnet. Samtalene lagres ikke.

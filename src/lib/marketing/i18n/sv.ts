@@ -21,15 +21,15 @@ export const sv: MarketingText = {
   features: {
     kanalstyring: {
       highlights: [
-        { title: "Börja med iCal på fem minuter", text: "Klistra in dina kalenderlänkar, så är du igång i dag. Inget godkännande från kanalerna behövs." },
-        { title: "Full anslutning via Channex", text: "Channex är vårt kanallager för tvåvägsanslutning med priser, tillgänglighet och bokningar. Hör av dig, så hjälper vi dig med uppsättningen." },
+        { title: "Igång på kort tid", text: "Vi kopplar kanalerna tillsammans med dig, så hämtas bokningarna direkt in i kalendern." },
+        { title: "Priser och tillgänglighet åt båda håll", text: "Ändrar du ett pris eller blockerar ett datum uppdateras kanalerna. Nya bokningar kommer direkt in i kalendern." },
         { title: "Lås datum på alla kanaler", text: "En bokning på en kanal stänger datumen på de andra vid nästa synkronisering." },
         { title: "Annonstext med Los", text: "Skriv beskrivningen en gång och låt Los föreslå versioner anpassade för varje kanal." },
       ],
       steps: ["Koppla dina kanaler", "Befintliga bokningar hämtas in", "Sätt regler för pris och minsta antal nätter", "Kalendrarna synkroniseras regelbundet"],
       faq: [
-        { q: "Vad är skillnaden mellan iCal och Channex?", a: "iCal delar bara upptaget och ledigt och hämtas med jämna mellanrum, vanligtvis var 10–15:e minut. Anslutning via Channex skickar priser, tillgänglighet och bokningar löpande." },
-        { q: "Kan jag få dubbelbokningar med iCal?", a: "Risken är liten, men den finns under minuterna mellan synkroniseringarna. Hyr du ut mycket under högsäsong rekommenderar vi anslutning via Channex." },
+        { q: "Hur snabbt uppdateras kanalerna?", a: "Bokningar, priser och tillgänglighet skickas löpande mellan Fjordly och kanalerna." },
+        { q: "Kan jag få dubbelbokningar?", a: "När ett datum bokas på en kanal stängs det på de andra. Skulle två bokningar ändå överlappa får du en avisering direkt." },
         { q: "Förlorar jag mina omdömen på Airbnb?", a: "Nej. Dina annonser ligger kvar som förut. Vi kopplar oss bara till de befintliga annonserna." },
       ],
     },
@@ -49,14 +49,14 @@ export const sv: MarketingText = {
         { title: "Los föreslår svar", text: "Los skriver ett utkast utifrån gästguiden och husreglerna. Du skickar det, eller ändrar det först." },
       ],
       faq: [
-        { q: "Vilka meddelanden kommer in i inkorgen?", a: "Meddelanden från gäster som har bokat direkt hos dig och meddelanden från kanaler som är anslutna via Channex. Med enbart iCal-koppling kommer kanalens meddelanden inte in." },
+        { q: "Vilka meddelanden kommer in i inkorgen?", a: "Meddelanden från gäster som har bokat direkt hos dig och meddelanden från de bokningskanaler du har kopplat." },
       ],
     },
     ai: {
       highlights: [
         { title: "Svarar med dina fakta", text: "Los läser husreglerna och gästguiden och säger till när den inte vet svaret." },
         { title: "Två nivåer", text: "Förslag: Los frågar alltid innan något skickas. Halvautomatisk: Los svarar själv på enkla frågor om till exempel wifi och incheckning." },
-        { title: "Fråga om driften", text: "«Hur mycket tjänade Løkka 3B i juli?» eller «Vem städar före helgen?» Los svarar utifrån dina data." },
+        { title: "Fråga om driften", text: "«Hur mycket tjänade Canal Loft i juli?» eller «Vem städar före helgen?» Los svarar utifrån dina data." },
         { title: "Inte för träning", text: "Los körs på Claude från Anthropic. Gästuppgifter används inte för att träna modeller." },
       ],
     },
@@ -171,14 +171,13 @@ export const sv: MarketingText = {
     status: { Tilgjengelig: "Tillgänglig", "Kommer snart": "Kommer snart" },
     names: { Smartlås: "Smartlås" },
     text: {
-      Airbnb: "Kalendersynk med iCal. Full anslutning via Channex.",
-      "Booking.com": "Kalendersynk med iCal. Full anslutning via Channex.",
-      Vrbo: "Kalendersynk med iCal.",
-      Channex: "Vårt kanallager för tvåvägsanslutning: priser, tillgänglighet och bokningar. Sätts upp tillsammans med oss.",
+      Airbnb: "Full kalendersynk med priser och tillgänglighet.",
+      "Booking.com": "Full kalendersynk med priser och tillgänglighet.",
+      Vrbo: "Full kalendersynk med priser och tillgänglighet.",
       Stripe: "Kortbetalning, Apple Pay och Google Pay på bokningssidan.",
       Fiken: "Export som CSV-fil som du laddar upp i Fiken. Ingen direkt koppling.",
       Tripletex: "Export som CSV-fil som du laddar upp i Tripletex. Ingen direkt koppling.",
-      Expedia: "Planerat via Channex.",
+      Expedia: "Planerat.",
       "Google Vacation Rentals": "Visa dina enheter i Googles sökresultat.",
       Smartlås: "Egen dörrkod per bokning.",
     },
@@ -248,7 +247,7 @@ export const sv: MarketingText = {
       faq: [
         { q: "Kostar Los extra?", a: "Nej. Start har nivån Förslag. Proff och Byrå har även Halvautomatisk." },
         { q: "Vilken AI-modell använder ni?", a: "Los använder Claude från Anthropic. Anthropic står med på listan över underleverantörer." },
-        { q: "Kan Los skicka meddelanden på Airbnb?", a: "Bara när kanalen är ansluten via Channex, som skickar meddelanden åt båda håll. Med iCal kommer meddelandena inte in, och då kan du använda Los för att skriva utkast som du själv klistrar in hos kanalen." },
+        { q: "Kan Los skicka meddelanden på Airbnb?", a: "Ja, när kanalen är ansluten och stöder meddelanden åt båda håll. Annars kan du använda Los för att skriva utkast som du själv klistrar in hos kanalen." },
         { q: "Vad händer om Los svarar fel?", a: "På Förslag skickas ingenting innan du har godkänt det, och du kan rätta utkastet först. På Halvautomatisk svarar Los bara själv på enkla frågor, och osäkra svar går alltid till dig först. Uppdatera gästguiden om Los saknar fakta." },
       ],
       ctaTitle: "Se vad Los föreslår till dina gäster.",
@@ -351,7 +350,7 @@ export const sv: MarketingText = {
       howTitle: "Fyra steg.",
       step: "Steg",
       steps: [
-        { t: "Vi hämtar uppgifterna", d: "iCal-länkar från kanalerna och export från det gamla systemet där det finns." },
+        { t: "Vi hämtar uppgifterna", d: "Bokningar från kanalerna och export från det gamla systemet där det finns." },
         { t: "Vi sätter upp tillsammans", d: "Enheter, priser, meddelandemallar och gästguide." },
         { t: "Parallellkörning", d: "Låt det gamla systemet gå vid sidan av tills du känner dig trygg." },
         { t: "Genomgång", d: "Vi går igenom systemet med dig och ditt team." },
@@ -360,7 +359,7 @@ export const sv: MarketingText = {
       faq: [
         { q: "Kostar flytten något?", a: "Nej. Hjälp med flytten ingår i alla planer: Start, Proff och Byrå." },
         { q: "Förlorar jag omdömen eller annonser?", a: "Nej. Dina annonser på Airbnb, Booking.com och Vrbo ligger kvar. Vi kopplar oss bara till dem." },
-        { q: "Vad händer med bokningar som redan är gjorda?", a: "Kommande bokningar hämtas in från kanalernas kalendrar. Med iCal följer bara datumen med, så gästnamn och belopp får du se hos kanalen eller lägga in själv." },
+        { q: "Vad händer med bokningar som redan är gjorda?", a: "Kommande bokningar hämtas in från kanalerna. Saknas gästnamn eller belopp på någon av dem kan du lägga in det själv." },
       ],
       ctaTitle: "Redo att byta?",
       ctaText: "Berätta vad du använder i dag, så gör vi en plan.",

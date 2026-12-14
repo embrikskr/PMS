@@ -76,6 +76,26 @@ body {
 .animate-marquee {
   animation: marquee 40s linear infinite;
 }
+/* Rolig bevegelse på nettsiden: innhold glir inn når man blar (ScrollReveal), bookinger tegnes inn i forhåndsvisningen. */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.6s ease-out, transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+@keyframes bar-in {
+  from { opacity: 0; transform: scaleX(0.2); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+.animate-bar-in {
+  transform-origin: left center;
+  animation: bar-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee, .animate-rise-in { animation: none; }
+  .animate-marquee, .animate-rise-in, .animate-bar-in { animation: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
 }

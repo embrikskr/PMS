@@ -21,15 +21,15 @@ export const fi: MarketingText = {
   features: {
     kanalstyring: {
       highlights: [
-        { title: "Aloita iCalilla viidessä minuutissa", text: "Liitä kalenterilinkkisi, niin pääset alkuun jo tänään. Kanavien hyväksyntää ei tarvita." },
-        { title: "Täysi yhteys Channexin kautta", text: "Channex on kanavakerroksemme kaksisuuntaiseen yhteyteen: hinnat, saatavuus ja varaukset. Ota yhteyttä, niin autamme käyttöönotossa." },
+        { title: "Alkuun nopeasti", text: "Yhdistämme kanavat yhdessä kanssasi, ja varaukset tulevat suoraan kalenteriin." },
+        { title: "Hinnat ja saatavuus molempiin suuntiin", text: "Kun muutat hintaa tai suljet päivän, kanavat päivittyvät. Uudet varaukset tulevat suoraan kalenteriin." },
         { title: "Päivät lukkoon kaikissa kanavissa", text: "Yhden kanavan varaus sulkee päivät muissa kanavissa seuraavassa synkronoinnissa." },
         { title: "Ilmoitusteksti Losin avulla", text: "Kirjoita kuvaus kerran ja anna Losin ehdottaa kullekin kanavalle sopivat versiot." },
       ],
       steps: ["Yhdistä kanavasi", "Olemassa olevat varaukset tuodaan", "Aseta säännöt hinnalle ja vähimmäisöille", "Kalenterit synkronoidaan säännöllisesti"],
       faq: [
-        { q: "Mitä eroa on iCalilla ja Channexilla?", a: "iCal jakaa vain varatut ja vapaat päivät, ja se haetaan säännöllisin väliajoin, yleensä 10–15 minuutin välein. Channex-yhteys välittää hinnat, saatavuuden ja varaukset jatkuvasti." },
-        { q: "Voiko iCalilla tulla tuplavarauksia?", a: "Riski on pieni, mutta se on olemassa synkronointien välisinä minuutteina. Jos vuokraat paljon sesonkiaikaan, suosittelemme yhteyttä Channexin kautta." },
+        { q: "Kuinka nopeasti kanavat päivittyvät?", a: "Varaukset, hinnat ja saatavuus välittyvät jatkuvasti Fjordlyn ja kanavien välillä." },
+        { q: "Voiko tulla tuplavarauksia?", a: "Kun päivä varataan yhdessä kanavassa, se suljetaan muissa. Jos kaksi varausta silti menisi päällekkäin, saat heti ilmoituksen." },
         { q: "Menetänkö Airbnb-arvosteluni?", a: "Et. Ilmoituksesi pysyvät ennallaan. Yhdistämme vain olemassa oleviin ilmoituksiin." },
       ],
     },
@@ -49,14 +49,14 @@ export const fi: MarketingText = {
         { title: "Los ehdottaa vastauksia", text: "Los kirjoittaa luonnoksen vierasoppaan ja talon sääntöjen pohjalta. Lähetät sen tai muokkaat sitä ensin." },
       ],
       faq: [
-        { q: "Mitkä viestit tulevat Saapuneet-kansioon?", a: "Suoraan sinulta varanneiden vieraiden viestit sekä Channexin kautta yhdistettyjen kanavien viestit. Pelkällä iCal-yhteydellä kanavan viestit eivät tule perille." },
+        { q: "Mitkä viestit tulevat Saapuneet-kansioon?", a: "Suoraan sinulta varanneiden vieraiden viestit sekä yhdistämiesi varauskanavien viestit." },
       ],
     },
     ai: {
       highlights: [
         { title: "Vastaa sinun tiedoillasi", text: "Los lukee talon säännöt ja vierasoppaan ja kertoo, kun se ei tiedä vastausta." },
         { title: "Kaksi tasoa", text: "Ehdotukset: Los kysyy aina ennen kuin mitään lähetetään. Puoliautomaattinen: Los vastaa itse yksinkertaisiin kysymyksiin, kuten wifiin ja sisäänkirjautumiseen." },
-        { title: "Kysy toiminnasta", text: "«Paljonko Løkka 3B tuotti heinäkuussa?» tai «Kuka siivoaa ennen viikonloppua?» Los vastaa omien tietojesi pohjalta." },
+        { title: "Kysy toiminnasta", text: "«Paljonko Canal Loft tuotti heinäkuussa?» tai «Kuka siivoaa ennen viikonloppua?» Los vastaa omien tietojesi pohjalta." },
         { title: "Ei koulutukseen", text: "Los toimii Anthropicin Claudella. Vieraiden tietoja ei käytetä mallien kouluttamiseen." },
       ],
     },
@@ -171,14 +171,13 @@ export const fi: MarketingText = {
     status: { Tilgjengelig: "Saatavilla", "Kommer snart": "Tulossa pian" },
     names: { Smartlås: "Älylukot" },
     text: {
-      Airbnb: "Kalenterisynkronointi iCalilla. Täysi yhteys Channexin kautta.",
-      "Booking.com": "Kalenterisynkronointi iCalilla. Täysi yhteys Channexin kautta.",
-      Vrbo: "Kalenterisynkronointi iCalilla.",
-      Channex: "Kanavakerroksemme kaksisuuntaiseen yhteyteen: hinnat, saatavuus ja varaukset. Otetaan käyttöön yhdessä kanssamme.",
+      Airbnb: "Täysi kalenterisynkronointi hintoineen ja saatavuuksineen.",
+      "Booking.com": "Täysi kalenterisynkronointi hintoineen ja saatavuuksineen.",
+      Vrbo: "Täysi kalenterisynkronointi hintoineen ja saatavuuksineen.",
       Stripe: "Korttimaksut, Apple Pay ja Google Pay varaussivulla.",
       Fiken: "Vienti CSV-tiedostona, jonka lataat Fikeniin. Ei suoraa yhteyttä.",
       Tripletex: "Vienti CSV-tiedostona, jonka lataat Tripletexiin. Ei suoraa yhteyttä.",
-      Expedia: "Suunnitteilla Channexin kautta.",
+      Expedia: "Suunnitteilla.",
       "Google Vacation Rentals": "Näytä kohteesi Google-haussa.",
       Smartlås: "Oma ovikoodi jokaiselle varaukselle.",
     },
@@ -248,7 +247,7 @@ export const fi: MarketingText = {
       faq: [
         { q: "Maksaako Los erikseen?", a: "Ei. Start sisältää Ehdotukset-tason. Proff ja Byrå sisältävät myös Puoliautomaattisen tason." },
         { q: "Mitä tekoälymallia käytätte?", a: "Los käyttää Anthropicin Claudea. Anthropic on alihankkijaluettelossamme." },
-        { q: "Voiko Los lähettää viestejä Airbnb:ssä?", a: "Vain kun kanava on yhdistetty Channexin kautta, joka välittää viestit molempiin suuntiin. iCalilla viestit eivät tule perille, ja silloin voit käyttää Losia luonnosten kirjoittamiseen ja liittää ne itse kanavaan." },
+        { q: "Voiko Los lähettää viestejä Airbnb:ssä?", a: "Kyllä, kun kanava on yhdistetty ja tukee viestejä molempiin suuntiin. Muuten voit käyttää Losia luonnosten kirjoittamiseen ja liittää ne itse kanavaan." },
         { q: "Entä jos Los vastaa väärin?", a: "Ehdotukset-tasolla mitään ei lähetetä ennen kuin olet hyväksynyt sen, ja voit korjata luonnosta ensin. Puoliautomaattisella tasolla Los vastaa itse vain yksinkertaisiin kysymyksiin, ja epävarmat vastaukset tulevat aina ensin sinulle. Päivitä vierasopasta, jos Losilta puuttuu tietoja." },
       ],
       ctaTitle: "Katso, mitä Los ehdottaa vieraillesi.",
@@ -351,7 +350,7 @@ export const fi: MarketingText = {
       howTitle: "Neljä vaihetta.",
       step: "Vaihe",
       steps: [
-        { t: "Haemme tiedot", d: "iCal-linkit kanavista ja vienti vanhasta järjestelmästä, jos sellainen on." },
+        { t: "Haemme tiedot", d: "Varaukset kanavista ja vienti vanhasta järjestelmästä, jos sellainen on." },
         { t: "Teemme käyttöönoton yhdessä", d: "Kohteet, hinnat, viestipohjat ja vierasopas." },
         { t: "Rinnakkaiskäyttö", d: "Anna vanhan järjestelmän pyöriä rinnalla, kunnes olo on varma." },
         { t: "Perehdytys", d: "Läpikäynti sinun ja tiimisi kanssa." },
@@ -360,7 +359,7 @@ export const fi: MarketingText = {
       faq: [
         { q: "Maksaako siirtyminen jotain?", a: "Ei. Apu siirtymiseen sisältyy kaikkiin tasoihin: Start, Proff ja Byrå." },
         { q: "Menetänkö arvosteluja tai ilmoituksia?", a: "Et. Ilmoituksesi Airbnb:ssä, Booking.comissa ja Vrbossa pysyvät paikoillaan. Yhdistämme vain niihin." },
-        { q: "Entä jo tehdyt varaukset?", a: "Tulevat varaukset tuodaan kanavien kalentereista. iCalilla mukana tulevat vain päivämäärät, joten vieraan nimi ja summa täytyy katsoa kanavasta tai lisätä itse." },
+        { q: "Entä jo tehdyt varaukset?", a: "Tulevat varaukset tuodaan kanavista. Jos jostakin puuttuu vieraan nimi tai summa, voit lisätä sen itse." },
       ],
       ctaTitle: "Valmis vaihtamaan?",
       ctaText: "Kerro, mitä käytät nyt, niin teemme suunnitelman.",
