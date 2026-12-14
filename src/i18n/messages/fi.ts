@@ -73,7 +73,7 @@ export const fi: Messages = {
     kanalstyring: { name: "Kanavahallinta", tagline: "Yhdistetty kaikkiin suuriin alustoihin.", summary: "Kaikki kanavat yhdessä kalenterissa. Hinnat ja vapaat päivät päivittyvät kaikkialle, ilman tuplavarauksia." },
     kalender: { name: "Monikalenteri", tagline: "Koko kausi ja kaikki kohteet yhdellä näytöllä.", summary: "Näe kaikki kohteesi yhdellä aikajanalla. Estä päiviä ja näe kaikkien kanavien varaukset samassa paikassa." },
     innboks: { name: "Saapuneet", tagline: "Yksi postilaatikko kaikille kanaville.", summary: "Kaikki vieraiden viestit yhdessä paikassa. LosAI ehdottaa vastauksen." },
-    ai: { name: "LosAI", tagline: "Avustaja, joka tuntee kohteesi.", summary: "LosAI ehdottaa vastauksia vieraille, hintoja ja ilmoitustekstejä sekä tekee yhteenvedon toiminnasta. Ehdotukset-tasolla hyväksyt kaiken itse. Puoliautomaattisella tasolla LosAI vastaa itse yksinkertaisiin kysymyksiin." },
+    ai: { name: "LosAI", tagline: "Avustaja, joka tuntee kohteesi.", summary: "LosAI vastaa vieraille, ohjaa hintoja ja tekee yhteenvedon toiminnasta. ”Ehdotukset”-tasolla hyväksyt vastaukset ennen lähettämistä. Puoliautomaattisella tasolla LosAI vastaa itse yksinkertaisiin kysymyksiin." },
     "dynamisk-prising": { name: "Dynaaminen hinnoittelu", tagline: "Oikea hinta joka yölle.", summary: "Hintaehdotus jokaiselle yölle. Sinä päätät rajat." },
     direktebooking: { name: "Suoravaraus", tagline: "Ota varauksia vastaan suoraan.", summary: "Oma varaussivu, ilman kanavien provisiota." },
     betaling: { name: "Maksut ja tilitykset", tagline: "Korttimaksut ja tilitykset yhdessä.", summary: "Veloita kortilla. Omistajien tilitykset lasketaan puolestasi." },
@@ -267,7 +267,7 @@ export const fi: Messages = {
       proff: {
         who: "3–100 kohdetta",
         text: "Sinulle, joka pyörität vuokrausta yrityksenä, omalla tiimillä tai ulkoistetulla siivouksella.",
-        features: ["Kaikki Start-tason ominaisuudet", "Täysi kanavayhteys hintoineen ja saatavuuksineen", "LosAI voi vastata itse yksinkertaisiin kysymyksiin (Puoliautomaattinen)", "Dynaaminen hinnoittelu", "Varaussivu pienemmällä maksulla (0,5 % + korttimaksun kulut)", "Siivous ja tehtävät sekä oma sivu siivoojille", "Vienti CSV-tiedostona Fikeniin ja Tripletexiin"],
+        features: ["Kaikki Start-tason ominaisuudet", "Täysi kanavayhteys hintoineen ja saatavuuksineen", "LosAI voi vastata itse yksinkertaisiin kysymyksiin (”Puoliautomaattinen”)", "Dynaaminen hinnoittelu", "Varaussivu pienemmällä maksulla (0,5 % + korttimaksun kulut)", "Siivous ja tehtävät sekä oma sivu siivoojille", "Vienti CSV-tiedostona Fikeniin ja Tripletexiin"],
       },
       byra: {
         who: "3–500+ kohdetta",

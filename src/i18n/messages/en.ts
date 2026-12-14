@@ -73,7 +73,7 @@ export const en: Messages = {
     kanalstyring: { name: "Channel manager", tagline: "Connected to all the major platforms.", summary: "Every channel in one calendar. Rates and availability update everywhere, with no double bookings." },
     kalender: { name: "Multi-calendar", tagline: "The whole season for every unit, on one screen.", summary: "See all your units on one timeline. Block dates and see bookings from every channel in one place." },
     innboks: { name: "Inbox", tagline: "One inbox for every channel.", summary: "All guest messages in one place. LosAI suggests the reply." },
-    ai: { name: "LosAI", tagline: "An assistant that knows your properties.", summary: "LosAI suggests replies to guests, prices and listing copy, and summarises operations. On Suggestions you approve everything. On Semi-automatic, LosAI answers simple questions itself." },
+    ai: { name: "LosAI", tagline: "An assistant that knows your properties.", summary: "LosAI answers your guests, manages your prices and summarises operations. On “Suggestions” you approve replies before they are sent. On “Semi-automatic”, LosAI answers simple questions itself." },
     "dynamisk-prising": { name: "Dynamic pricing", tagline: "The right price, every night.", summary: "Price suggestions for every night. You set the limits." },
     direktebooking: { name: "Direct booking", tagline: "Take bookings directly.", summary: "Your own booking site, with no commission to the channels." },
     betaling: { name: "Payments and statements", tagline: "Card payments and owner statements in one place.", summary: "Take card payments. Owner statements are calculated for you." },
@@ -267,7 +267,7 @@ export const en: Messages = {
       proff: {
         who: "3–100 units",
         text: "For hosts who run rentals as a business, with their own team or outsourced cleaning.",
-        features: ["Everything in Start", "Full channel connection with rates and availability", "LosAI can answer simple questions itself (Semi-automatic)", "Dynamic pricing", "Booking site with a lower fee (0.5% + card fee)", "Cleaning and tasks with a page for cleaners", "CSV export for Fiken and Tripletex"],
+        features: ["Everything in Start", "Full channel connection with rates and availability", "LosAI can answer simple questions itself (“Semi-automatic”)", "Dynamic pricing", "Booking site with a lower fee (0.5% + card fee)", "Cleaning and tasks with a page for cleaners", "CSV export for Fiken and Tripletex"],
       },
       byra: {
         who: "3–500+ units",

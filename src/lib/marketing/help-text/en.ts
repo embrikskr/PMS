@@ -53,7 +53,7 @@ const text: Record<string, HelpText> = {
   },
   "velg-hvor-mye-los-skal-gjore": {
     title: "Choose how much LosAI does on its own",
-    intro: "LosAI has two levels: Suggestions and Semi-automatic. You decide which one is used.",
+    intro: "LosAI has two levels: “Suggestions” and “Semi-automatic”. You decide which one is used.",
     sections: [
       { h: "Suggestions", p: 'LosAI writes a draft for every reply and always asks before anything is sent. You see the draft in the inbox and press "Send" or edit it first. This is the default.' },
       { h: "Semi-automatic", p: "LosAI answers simple questions itself, such as check-in, wifi and parking. Everything else, and anything it is unsure about, waits for you." },

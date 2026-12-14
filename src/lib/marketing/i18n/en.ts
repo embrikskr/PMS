@@ -129,7 +129,7 @@ export const en: MarketingText = {
       pains: ["Many short stays and lots of cleaning", "Questions in the middle of the night", "Rules on rental days in the city"],
       points: [
         { title: "Check-in details at the right time", text: "An automatic message with the address and check-in details before arrival." },
-        { title: "LosAI helps with the replies", text: "LosAI suggests replies about wifi, parking and check-in, or answers itself on Semi-automatic." },
+        { title: "LosAI helps with the replies", text: "LosAI suggests replies about wifi, parking and check-in, or answers itself on “Semi-automatic”." },
         { title: "Cleaning after every check-out", text: "The cleaner gets the task with a checklist when the guest leaves." },
       ],
     },
@@ -230,7 +230,7 @@ export const en: MarketingText = {
       ],
       controlEyebrow: "You are in control",
       controlTitle: "Choose how much LosAI should do on its own.",
-      controlText: "LosAI has two levels. Start with Suggestions, and move to Semi-automatic once you see the replies are right.",
+      controlText: "LosAI has two levels. Start with “Suggestions”, and move to “Semi-automatic” once you see the replies are right.",
       levels: [
         { name: "Suggestions", text: "LosAI writes drafts and always asks before anything is sent. You read, adjust and send.", tag: "Default" },
         { name: "Semi-automatic", text: "Simple questions about wifi, parking and check-in are answered by LosAI. The rest waits for you.", tag: "Optional" },
@@ -243,10 +243,10 @@ export const en: MarketingText = {
       ],
       faqTitle: "Questions about LosAI",
       faq: [
-        { q: "Does LosAI cost extra?", a: "No. Start includes the Suggestions level. Proff and Byrå also include Semi-automatic." },
+        { q: "Does LosAI cost extra?", a: "No. Start includes the “Suggestions” level. Proff and Byrå also include “Semi-automatic”." },
         { q: "Which AI model do you use?", a: "LosAI uses Claude from Anthropic. Anthropic is on our list of subprocessors." },
         { q: "Can LosAI send messages on Airbnb?", a: "Yes, when the channel is connected and supports messages both ways. Otherwise you can use LosAI to write drafts that you paste in at the channel yourself." },
-        { q: "What if LosAI gets an answer wrong?", a: "On Suggestions nothing is sent until you have approved it, and you can correct the draft first. On Semi-automatic LosAI only answers simple questions itself, and uncertain answers always go to you first. Update the guidebook if LosAI is missing facts." },
+        { q: "What if LosAI gets an answer wrong?", a: "On “Suggestions” nothing is sent until you have approved it, and you can correct the draft first. On “Semi-automatic” LosAI only answers simple questions itself, and uncertain answers always go to you first. Update the guidebook if LosAI is missing facts." },
       ],
       ctaTitle: "See what LosAI suggests for your guests.",
     },

@@ -86,7 +86,7 @@ export const helpArticles: HelpArticle[] = [
     slug: "velg-hvor-mye-los-skal-gjore",
     topic: "los",
     title: "Velg hvor mye LosAI skal gjøre selv",
-    intro: "LosAI har to nivåer: Forslag og Halvautomatisk. Du bestemmer hvilket som brukes.",
+    intro: "LosAI har to nivåer: «Forslag» og «Halvautomatisk». Du bestemmer hvilket som brukes.",
     sections: [
       { h: "Forslag", p: "LosAI skriver et utkast til hvert svar og spør alltid før noe sendes. Du ser utkastet i innboksen og trykker «Send» eller endrer det først. Dette er standard." },
       { h: "Halvautomatisk", p: "LosAI svarer selv på enkle spørsmål, som innsjekk, wifi og parkering. Alt annet, og alt den er usikker på, venter på deg." },

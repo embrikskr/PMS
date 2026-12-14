@@ -252,7 +252,7 @@ export const nb = {
       proff: {
         who: "3–100 enheter",
         text: "For deg som driver utleie som en bedrift, med eget team eller innleid renhold.",
-        features: ["Alt i Start", "Full kanaltilkobling med priser og tilgjengelighet", "LosAI kan svare selv på enkle spørsmål (Halvautomatisk)", "Dynamisk prising", "Bookingside med lavere gebyr (0,5 % + kortgebyr)", "Renhold og oppgaver med egen side for renholdere", "Eksport som CSV-fil til Fiken og Tripletex"],
+        features: ["Alt i Start", "Full kanaltilkobling med priser og tilgjengelighet", "LosAI kan svare selv på enkle spørsmål («Halvautomatisk»)", "Dynamisk prising", "Bookingside med lavere gebyr (0,5 % + kortgebyr)", "Renhold og oppgaver med egen side for renholdere", "Eksport som CSV-fil til Fiken og Tripletex"],
       },
       byra: {
         who: "3–500+ enheter",

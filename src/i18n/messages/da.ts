@@ -73,7 +73,7 @@ export const da: Messages = {
     kanalstyring: { name: "Kanalstyring", tagline: "Forbundet til alle de store platforme.", summary: "Alle kanaler i én kalender. Priser og ledige datoer opdateres overalt, uden dobbeltbookinger." },
     kalender: { name: "Multikalender", tagline: "Hele sæsonen for alle enheder, på én skærm.", summary: "Se alle dine enheder i én tidslinje. Bloker datoer, og se bookingerne fra alle kanaler samme sted." },
     innboks: { name: "Indbakke", tagline: "Én indbakke til alle kanaler.", summary: "Alle gæstebeskeder ét sted. LosAI foreslår svaret." },
-    ai: { name: "LosAI", tagline: "En assistent, der kender dine udlejningssteder.", summary: "LosAI foreslår svar til gæster, priser og annoncetekster og opsummerer driften. På Forslag godkender du alt. På Halvautomatisk svarer LosAI selv på enkle spørgsmål." },
+    ai: { name: "LosAI", tagline: "En assistent, der kender dine udlejningssteder.", summary: "LosAI svarer gæsterne, styrer priserne og opsummerer driften. På »Forslag« godkender du svarene, før de sendes. På »Halvautomatisk« svarer LosAI selv på enkle spørgsmål." },
     "dynamisk-prising": { name: "Dynamisk prissætning", tagline: "Den rigtige pris, hver nat.", summary: "Prisforslag for hver nat. Du bestemmer grænserne." },
     direktebooking: { name: "Direkte booking", tagline: "Tag imod bookinger direkte.", summary: "Din egen bookingside, uden provision til kanalerne." },
     betaling: { name: "Betaling og afregning", tagline: "Kortbetaling og afregning, samlet.", summary: "Tag betaling med kort. Afregningen til ejerne regnes ud for dig." },
@@ -267,7 +267,7 @@ export const da: Messages = {
       proff: {
         who: "3–100 enheder",
         text: "Til dig, der driver udlejning som en virksomhed, med eget team eller ekstern rengøring.",
-        features: ["Alt i Start", "Fuld kanaltilslutning med priser og tilgængelighed", "LosAI kan selv svare på enkle spørgsmål (Halvautomatisk)", "Dynamisk prissætning", "Bookingside med lavere gebyr (0,5 % + kortgebyr)", "Rengøring og opgaver med egen side til rengøringsfolk", "Eksport som CSV-fil til Fiken og Tripletex"],
+        features: ["Alt i Start", "Fuld kanaltilslutning med priser og tilgængelighed", "LosAI kan selv svare på enkle spørgsmål (»Halvautomatisk«)", "Dynamisk prissætning", "Bookingside med lavere gebyr (0,5 % + kortgebyr)", "Rengøring og opgaver med egen side til rengøringsfolk", "Eksport som CSV-fil til Fiken og Tripletex"],
       },
       byra: {
         who: "3–500+ enheder",

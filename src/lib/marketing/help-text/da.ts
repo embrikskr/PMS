@@ -53,7 +53,7 @@ const text: Record<string, HelpText> = {
   },
   "velg-hvor-mye-los-skal-gjore": {
     title: "Vælg, hvor meget LosAI skal gøre selv",
-    intro: "LosAI har to niveauer: Forslag og Halvautomatisk. Du bestemmer, hvilket der bruges.",
+    intro: "LosAI har to niveauer: »Forslag« og »Halvautomatisk«. Du bestemmer, hvilket der bruges.",
     sections: [
       { h: "Forslag", p: "LosAI skriver et udkast til hvert svar og spørger altid, før noget sendes. Du ser udkastet i indbakken og trykker »Send« eller ændrer det først. Det er standard." },
       { h: "Halvautomatisk", p: "LosAI svarer selv på enkle spørgsmål, som indtjekning, wifi og parkering. Alt andet, og alt den er usikker på, venter på dig." },

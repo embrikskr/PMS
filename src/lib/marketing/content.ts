@@ -27,7 +27,7 @@ export const solutions: Solution[] = [
     pains: ["Mange korte opphold og mye vask", "Spørsmål midt på natta", "Regler for utleiedager i byen"],
     points: [
       { title: "Innsjekkinfo til riktig tid", text: "Automatisk melding med adresse og innsjekkinfo før ankomst." },
-      { title: "LosAI hjelper med svarene", text: "LosAI foreslår svar om wifi, parkering og innsjekk, eller svarer selv på Halvautomatisk." },
+      { title: "LosAI hjelper med svarene", text: "LosAI foreslår svar om wifi, parkering og innsjekk, eller svarer selv på «Halvautomatisk»." },
       { title: "Vask etter hver utsjekk", text: "Renholderen får oppgaven med sjekkliste når gjesten reiser." },
     ],
     features: ["innboks", "ai", "renhold-og-oppgaver", "rapporter"],
@@ -172,8 +172,8 @@ export const posts: Post[] = [
     body: [
       { p: "De fleste spørsmål fra gjester handler om de samme tingene: innsjekk, wifi, parkering og hvordan noe fungerer. Det er perfekte oppgaver for en AI, så lenge den har riktige fakta." },
       { h: "Fakta først", p: "LosAI svarer ut fra det som står i gjesteguiden og husreglene. Finnes ikke svaret der, sier LosAI fra til deg i stedet for å gjette." },
-      { h: "Du leser før det sendes", p: "På nivået Forslag skriver LosAI et utkast og spør alltid før noe sendes. Du kan endre teksten så den høres ut som deg." },
-      { h: "Når et menneske bør ta over", p: "Klager, refusjoner og alt som handler om sikkerhet bør alltid gå til deg. På Halvautomatisk svarer LosAI bare selv på enkle spørsmål, og alt den er usikker på venter på deg." },
+      { h: "Du leser før det sendes", p: "På nivået «Forslag» skriver LosAI et utkast og spør alltid før noe sendes. Du kan endre teksten så den høres ut som deg." },
+      { h: "Når et menneske bør ta over", p: "Klager, refusjoner og alt som handler om sikkerhet bør alltid gå til deg. På «Halvautomatisk» svarer LosAI bare selv på enkle spørsmål, og alt den er usikker på venter på deg." },
     ],
   },
   {

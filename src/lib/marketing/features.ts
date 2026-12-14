@@ -96,7 +96,7 @@ export const features: Feature[] = [
     name: "LosAI",
     tagline: "Assistenten som svarer gjestene dine.",
     summary:
-      "LosAI foreslår svar til gjester, priser og annonsetekster, og oppsummerer driften. På Forslag godkjenner du alt. På Halvautomatisk svarer LosAI selv på enkle spørsmål.",
+      "LosAI svarer gjestene, styrer prisene og oppsummerer driften. På «Forslag» godkjenner du svarene før de sendes. På «Halvautomatisk» svarer LosAI selv på enkle spørsmål.",
     photo: "livingShelf",
     group: "gjester",
     highlights: [

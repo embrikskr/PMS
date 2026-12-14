@@ -129,7 +129,7 @@ export const da: MarketingText = {
       pains: ["Mange korte ophold og meget rengøring", "Spørgsmål midt om natten", "Regler for antal udlejningsdage i byen"],
       points: [
         { title: "Indtjekningsinfo til tiden", text: "Automatisk besked med adresse og indtjekningsinfo før ankomst." },
-        { title: "LosAI hjælper med svarene", text: "LosAI foreslår svar om wifi, parkering og indtjekning, eller svarer selv på Halvautomatisk." },
+        { title: "LosAI hjælper med svarene", text: "LosAI foreslår svar om wifi, parkering og indtjekning, eller svarer selv på »Halvautomatisk«." },
         { title: "Rengøring efter hver udtjekning", text: "Rengøringshjælpen får opgaven med tjekliste, når gæsten rejser." },
       ],
     },
@@ -230,7 +230,7 @@ export const da: MarketingText = {
       ],
       controlEyebrow: "Du har kontrollen",
       controlTitle: "Vælg, hvor meget LosAI skal gøre selv.",
-      controlText: "LosAI har to niveauer. Start med Forslag, og gå til Halvautomatisk, når du kan se, at svarene sidder.",
+      controlText: "LosAI har to niveauer. Start med »Forslag«, og gå til »Halvautomatisk«, når du kan se, at svarene sidder.",
       levels: [
         { name: "Forslag", text: "LosAI skriver udkast og spørger altid, før noget sendes. Du læser, justerer og sender.", tag: "Standard" },
         { name: "Halvautomatisk", text: "Enkle spørgsmål om wifi, parkering og indtjekning besvarer LosAI selv. Resten venter på dig.", tag: "Valgfrit" },
@@ -243,10 +243,10 @@ export const da: MarketingText = {
       ],
       faqTitle: "Spørgsmål om LosAI",
       faq: [
-        { q: "Koster LosAI ekstra?", a: "Nej. Start har niveauet Forslag. Proff og Byrå har også Halvautomatisk." },
+        { q: "Koster LosAI ekstra?", a: "Nej. Start har niveauet »Forslag«. Proff og Byrå har også »Halvautomatisk«." },
         { q: "Hvilken AI-model bruger I?", a: "LosAI bruger Claude fra Anthropic. Anthropic står på listen over underleverandører." },
         { q: "Kan LosAI sende beskeder på Airbnb?", a: "Ja, når kanalen er tilsluttet og understøtter beskeder begge veje. Ellers kan du bruge LosAI til at skrive udkast, som du selv indsætter hos kanalen." },
-        { q: "Hvad hvis LosAI svarer forkert?", a: "På Forslag sendes intet, før du har godkendt det, og du kan rette udkastet først. På Halvautomatisk svarer LosAI kun selv på enkle spørgsmål, og usikre svar går altid til dig først. Opdater gæsteguiden, hvis LosAI mangler fakta." },
+        { q: "Hvad hvis LosAI svarer forkert?", a: "På »Forslag« sendes intet, før du har godkendt det, og du kan rette udkastet først. På »Halvautomatisk« svarer LosAI kun selv på enkle spørgsmål, og usikre svar går altid til dig først. Opdater gæsteguiden, hvis LosAI mangler fakta." },
       ],
       ctaTitle: "Se, hvad LosAI foreslår til dine gæster.",
     },

@@ -84,7 +84,7 @@ export const nb = {
       ] as TD[],
       controlEyebrow: "Du har kontrollen",
       controlTitle: "Velg hvor mye LosAI skal gjøre selv.",
-      controlText: "LosAI har to nivåer. Start med Forslag, og gå til Halvautomatisk når du ser at svarene sitter.",
+      controlText: "LosAI har to nivåer. Start med «Forslag», og gå til «Halvautomatisk» når du ser at svarene sitter.",
       levels: [
         { name: "Forslag", text: "LosAI skriver utkast og spør alltid før noe sendes. Du leser, justerer og sender.", tag: "Standard" },
         { name: "Halvautomatisk", text: "Enkle spørsmål om wifi, parkering og innsjekk besvares selv. Resten venter på deg.", tag: "Valgfritt" },
@@ -97,10 +97,10 @@ export const nb = {
       ] as TD[],
       faqTitle: "Spørsmål om LosAI",
       faq: [
-        { q: "Koster LosAI ekstra?", a: "Nei. Start har nivået Forslag. Proff og Byrå har også Halvautomatisk." },
+        { q: "Koster LosAI ekstra?", a: "Nei. Start har nivået «Forslag». Proff og Byrå har også «Halvautomatisk»." },
         { q: "Hvilken AI-modell bruker dere?", a: "LosAI bruker Claude fra Anthropic. Anthropic står på listen over underleverandører." },
         { q: "Kan LosAI sende meldinger på Airbnb?", a: "Ja, når kanalen er koblet til og støtter meldinger begge veier. Ellers kan du bruke LosAI til å skrive utkast du selv limer inn hos kanalen." },
-        { q: "Hva hvis LosAI svarer feil?", a: "På Forslag sendes ingenting før du har godkjent det, og du kan rette utkastet først. På Halvautomatisk svarer LosAI bare selv på enkle spørsmål, og usikre svar går alltid til deg først. Oppdater gjesteguiden hvis LosAI mangler fakta." },
+        { q: "Hva hvis LosAI svarer feil?", a: "På «Forslag» sendes ingenting før du har godkjent det, og du kan rette utkastet først. På «Halvautomatisk» svarer LosAI bare selv på enkle spørsmål, og usikre svar går alltid til deg først. Oppdater gjesteguiden hvis LosAI mangler fakta." },
       ] as QA[],
       ctaTitle: "Se hva LosAI foreslår til dine gjester.",
     },

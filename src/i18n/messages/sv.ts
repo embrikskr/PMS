@@ -73,7 +73,7 @@ export const sv: Messages = {
     kanalstyring: { name: "Kanalhantering", tagline: "Kopplat till alla de stora plattformarna.", summary: "Alla kanaler i en kalender. Priser och lediga datum uppdateras överallt, utan dubbelbokningar." },
     kalender: { name: "Multikalender", tagline: "Hela säsongen för alla enheter, på en skärm.", summary: "Se alla dina enheter i en tidslinje. Blockera datum och se bokningarna från alla kanaler på samma ställe." },
     innboks: { name: "Inkorg", tagline: "En inkorg för alla kanaler.", summary: "Alla gästmeddelanden på ett ställe. LosAI föreslår svaret." },
-    ai: { name: "LosAI", tagline: "En assistent som känner dina boenden.", summary: "LosAI föreslår svar till gäster, priser och annonstexter och sammanfattar driften. På Förslag godkänner du allt. På Halvautomatisk svarar LosAI själv på enkla frågor." },
+    ai: { name: "LosAI", tagline: "En assistent som känner dina boenden.", summary: "LosAI svarar gästerna, styr priserna och sammanfattar driften. På ”Förslag” godkänner du svaren innan de skickas. På ”Halvautomatisk” svarar LosAI själv på enkla frågor." },
     "dynamisk-prising": { name: "Dynamisk prissättning", tagline: "Rätt pris, varje natt.", summary: "Prisförslag för varje natt. Du bestämmer gränserna." },
     direktebooking: { name: "Direktbokning", tagline: "Ta emot bokningar direkt.", summary: "Din egen bokningssida, utan provision till kanalerna." },
     betaling: { name: "Betalning och avräkning", tagline: "Kortbetalning och avräkning, samlat.", summary: "Ta betalt med kort. Avräkningen till ägarna räknas ut åt dig." },
@@ -267,7 +267,7 @@ export const sv: Messages = {
       proff: {
         who: "3–100 enheter",
         text: "För dig som driver uthyrning som ett företag, med eget team eller inhyrd städning.",
-        features: ["Allt i Start", "Full kanalanslutning med priser och tillgänglighet", "LosAI kan svara själv på enkla frågor (Halvautomatisk)", "Dynamisk prissättning", "Bokningssida med lägre avgift (0,5 % + kortavgift)", "Städning och uppgifter med egen sida för städare", "Export som CSV-fil till Fiken och Tripletex"],
+        features: ["Allt i Start", "Full kanalanslutning med priser och tillgänglighet", "LosAI kan svara själv på enkla frågor (”Halvautomatisk”)", "Dynamisk prissättning", "Bokningssida med lägre avgift (0,5 % + kortavgift)", "Städning och uppgifter med egen sida för städare", "Export som CSV-fil till Fiken och Tripletex"],
       },
       byra: {
         who: "3–500+ enheter",

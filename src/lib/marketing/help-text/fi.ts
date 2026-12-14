@@ -53,7 +53,7 @@ const text: Record<string, HelpText> = {
   },
   "velg-hvor-mye-los-skal-gjore": {
     title: "Valitse, kuinka paljon LosAI tekee itse",
-    intro: "LosAI:ssa on kaksi tasoa: Ehdotus ja Puoliautomaattinen. Sinä päätät, kumpaa käytetään.",
+    intro: "LosAI:ssa on kaksi tasoa: ”Ehdotus” ja ”Puoliautomaattinen”. Sinä päätät, kumpaa käytetään.",
     sections: [
       { h: "Ehdotus", p: "LosAI kirjoittaa luonnoksen jokaiseen vastaukseen ja kysyy aina ennen kuin mitään lähetetään. Näet luonnoksen Saapuneet-näkymässä ja painat ”Lähetä” tai muokkaat sitä ensin. Tämä on oletus." },
       { h: "Puoliautomaattinen", p: "LosAI vastaa itse yksinkertaisiin kysymyksiin, kuten sisäänkirjautumisesta, wifistä ja pysäköinnistä. Kaikki muu ja kaikki, mistä se on epävarma, jää odottamaan sinua." },

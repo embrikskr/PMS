@@ -230,7 +230,7 @@ export const fi: MarketingText = {
       ],
       controlEyebrow: "Sinä päätät",
       controlTitle: "Valitse, kuinka paljon LosAI tekee itse.",
-      controlText: "LosAI:ssa on kaksi tasoa. Aloita Ehdotukset-tasolla ja siirry Puoliautomaattiseen, kun näet, että vastaukset osuvat kohdalleen.",
+      controlText: "LosAI:ssa on kaksi tasoa. Aloita ”Ehdotukset”-tasolla ja siirry Puoliautomaattiseen, kun näet, että vastaukset osuvat kohdalleen.",
       levels: [
         { name: "Ehdotukset", text: "LosAI kirjoittaa luonnokset ja kysyy aina ennen kuin mitään lähetetään. Sinä luet, muokkaat ja lähetät.", tag: "Oletus" },
         { name: "Puoliautomaattinen", text: "LosAI vastaa itse yksinkertaisiin kysymyksiin wifistä, pysäköinnistä ja sisäänkirjautumisesta. Loput odottavat sinua.", tag: "Valinnainen" },
@@ -243,7 +243,7 @@ export const fi: MarketingText = {
       ],
       faqTitle: "Kysymyksiä LosAI:sta",
       faq: [
-        { q: "Maksaako LosAI erikseen?", a: "Ei. Start sisältää Ehdotukset-tason. Proff ja Byrå sisältävät myös Puoliautomaattisen tason." },
+        { q: "Maksaako LosAI erikseen?", a: "Ei. Start sisältää ”Ehdotukset”-tason. Proff ja Byrå sisältävät myös Puoliautomaattisen tason." },
         { q: "Mitä tekoälymallia käytätte?", a: "LosAI käyttää Anthropicin Claudea. Anthropic on alihankkijaluettelossamme." },
         { q: "Voiko LosAI lähettää viestejä Airbnb:ssä?", a: "Kyllä, kun kanava on yhdistetty ja tukee viestejä molempiin suuntiin. Muuten voit käyttää LosAI:ta luonnosten kirjoittamiseen ja liittää ne itse kanavaan." },
         { q: "Entä jos LosAI vastaa väärin?", a: "Ehdotukset-tasolla mitään ei lähetetä ennen kuin olet hyväksynyt sen, ja voit korjata luonnosta ensin. Puoliautomaattisella tasolla LosAI vastaa itse vain yksinkertaisiin kysymyksiin, ja epävarmat vastaukset tulevat aina ensin sinulle. Päivitä vierasopasta, jos LosAI:lta puuttuu tietoja." },
