@@ -38,7 +38,7 @@ export const nb = {
     categories: { Kanaler: "Kanaler", Betaling: "Betaling", Regnskap: "Regnskap", Drift: "Drift" } as Record<Integration["category"], string>,
     status: { Tilgjengelig: "Tilgjengelig", "Kommer snart": "Kommer snart" } as Record<NonNullable<Integration["status"]>, string>,
     /** Navn som ikke er merkenavn. */
-    names: { Smartlås: "Smartlås" } as Record<string, string>,
+    names: { Smartlås: "Smartlås", Regnskap: "Regnskap" } as Record<string, string>,
     text: Object.fromEntries(integrations.map((i) => [i.name, i.text])) as Record<string, string>,
     searchLabel: "Søk etter integrasjon",
     searchPlaceholder: "Søk …",
@@ -145,7 +145,7 @@ export const nb = {
     },
     integrations: {
       metaTitle: "Integrasjoner",
-      metaDescription: "Kalendersynk med Airbnb, Booking.com og Vrbo, kortbetaling med Stripe og eksport som CSV-fil til Fiken og Tripletex.",
+      metaDescription: "Koblet til Airbnb, Booking.com, Vrbo og flere. Kortbetaling med Stripe.",
       eyebrow: "Integrasjoner",
       title: "Koble til det du allerede bruker.",
       text: "Kanaler, betaling og regnskap. Her ser du hva som virker i dag, og hva som kommer.",
@@ -266,8 +266,6 @@ export const nb = {
       noHits: "Ingen treff på «{q}»",
       hits: "{n} treff på «{q}»",
       tryAgain: "Prøv et annet ord, eller skriv til oss, så hjelper vi deg.",
-      /** Vises bare på andre språk enn norsk: artiklene er på norsk. */
-      articlesNote: "",
       notFoundTitle: "Fant du ikke svaret?",
       notFoundText: "Skriv til oss, så hjelper vi deg.",
       contactSupport: "Kontakt support",

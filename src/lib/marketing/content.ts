@@ -104,11 +104,10 @@ export const integrations: Integration[] = [
   { name: "Airbnb", category: "Kanaler", icon: "airbnb", text: "Full kalendersynk med priser og tilgjengelighet.", status: "Tilgjengelig" },
   { name: "Booking.com", category: "Kanaler", icon: "booking", text: "Full kalendersynk med priser og tilgjengelighet.", status: "Tilgjengelig" },
   { name: "Vrbo", category: "Kanaler", color: "#245ABC", text: "Full kalendersynk med priser og tilgjengelighet.", status: "Tilgjengelig" },
-  { name: "Stripe", category: "Betaling", icon: "stripe", text: "Kortbetaling, Apple Pay og Google Pay på bookingsiden.", status: "Tilgjengelig" },
-  { name: "Fiken", category: "Regnskap", color: "#2F6F5E", text: "Eksport som CSV-fil du laster opp i Fiken. Ingen direkte kobling.", status: "Tilgjengelig" },
-  { name: "Tripletex", category: "Regnskap", color: "#0060AF", text: "Eksport som CSV-fil du laster opp i Tripletex. Ingen direkte kobling.", status: "Tilgjengelig" },
   { name: "Expedia", category: "Kanaler", icon: "expedia", text: "Full kalendersynk med priser og tilgjengelighet.", status: "Tilgjengelig" },
   { name: "Google Vacation Rentals", category: "Kanaler", icon: "google", text: "Vis enhetene dine i Google-søk.", status: "Tilgjengelig" },
+  { name: "Stripe", category: "Betaling", icon: "stripe", text: "Kortbetaling på bookingsiden.", status: "Tilgjengelig" },
+  { name: "Regnskap", category: "Regnskap", color: "#2F6F5E", text: "Kobling til regnskapssystemet ditt.", status: "Kommer snart" },
   { name: "Smartlås", category: "Drift", color: "#1B3A4B", text: "Egen dørkode per booking.", status: "Kommer snart" },
 ];
 

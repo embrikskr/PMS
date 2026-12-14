@@ -3,7 +3,12 @@
  * Vises på /underleverandorer og i databehandleravtalen. Hold listen lik det koden faktisk bruker:
  * legg til her FØR en ny leverandør tas i bruk, og varsle kundene (se databehandleravtalen pkt. 8).
  */
+import type { Locale } from "@/i18n/config";
 import { features } from "@/lib/features";
+import { subprocessorText } from "./docs/subprocessor-text";
+
+/** Tekstfeltene som oversettes per språk (resten er like på alle språk). */
+export type SubprocessorText = Pick<Subprocessor, "entity" | "purpose" | "data" | "location"> & { transfer?: string; condition?: string; name?: string };
 
 export type SubprocessorUse =
   /** Brukes for alle kunder. */
@@ -173,10 +178,11 @@ const ALL: (Subprocessor & { hidden?: boolean })[] = [
   },
 ];
 
-/** Listen som vises. Leverandører bak skjulte funksjoner (f.eks. mobilbetaling) tas ikke med. */
-export function listSubprocessors(): Subprocessor[] {
+/** Listen som vises, på valgt språk (norsk er originalen, se ./docs/<språk>/subprocessors.ts). Leverandører bak skjulte funksjoner (f.eks. mobilbetaling) tas ikke med. */
+export function listSubprocessors(locale: Locale = "nb"): Subprocessor[] {
+  const text = locale === "nb" ? {} : subprocessorText[locale];
   return ALL.filter((s) => !s.hidden).map((s) => {
-    const copy = { ...s };
+    const copy = { ...s, ...(text[s.id] ?? {}) };
     delete copy.hidden;
     return copy;
   });

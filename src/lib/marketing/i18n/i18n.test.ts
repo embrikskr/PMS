@@ -24,20 +24,19 @@ describe("markedssidenes tekster", () => {
   for (const l of locales.filter((x) => x !== "nb")) {
     it(`${l} har samme form som norsk (nøkler og listelengder)`, () => {
       const t = rawMarketingText[l];
-      expect(shape({ ...t, pages: { ...t.pages, help: { ...t.pages.help, articlesNote: "" } } })).toEqual(shape(nb));
+      expect(shape(t)).toEqual(shape(nb));
     });
 
     it(`${l} er oversatt og beholder plassholderne`, () => {
       const t = rawMarketingText[l];
       const a = strings(nb.pages);
-      const b = strings({ ...t.pages, help: { ...t.pages.help, articlesNote: "" } });
+      const b = strings(t.pages);
       expect(b.length).toBe(a.length);
       a.forEach((s, i) => {
         const ph = (x: string) => (x.match(/\{\w+\}/g) ?? []).sort();
         expect(ph(b[i]), s).toEqual(ph(s));
         if (s) expect(b[i].trim().length, s).toBeGreaterThan(0);
       });
-      expect(t.pages.help.articlesNote).not.toBe("");
     });
 
     it(`${l} lover ikke noe den norske teksten ikke lover`, () => {

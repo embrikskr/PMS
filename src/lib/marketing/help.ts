@@ -199,7 +199,7 @@ export const helpArticles: HelpArticle[] = [
     steps: [
       "Søk opp gjesten under «Gjester».",
       "Be om sletting for gjesten. Navn, kontaktinfo og meldinger slettes eller anonymiseres.",
-      "Bookingen beholdes uten personopplysninger, fordi regnskapsloven krever at salget kan dokumenteres.",
+      "Bookingen beholdes uten personopplysninger, fordi bokføringsloven krever at salget kan dokumenteres.",
     ],
     tip: "Les mer om hvordan vi behandler data i personvernerklæringen.",
   },

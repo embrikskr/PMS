@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LocalLink } from "@/components/marketing/LocalLink";
 import { Search, BookOpen, MessageCircle } from "lucide-react";
 import { Container, Eyebrow } from "@/components/marketing/ui";
-import { helpArticles } from "@/lib/marketing/help";
+import { getHelpArticles } from "@/lib/marketing/help-i18n";
 import { localizedHref } from "@/i18n/routing";
 
 import { getI18n } from "@/i18n/server";
@@ -22,6 +22,7 @@ export default async function HelpPage({ searchParams }: { searchParams: Promise
   const { locale } = await getI18n();
   const p = getMarketingText(locale).pages.help;
   const helpTopics = getHelpTopics(locale);
+  const helpArticles = getHelpArticles(locale);
   const words = norm(q).split(/\s+/).filter(Boolean);
   const hits = words.length
     ? helpArticles.filter((a) => {
@@ -63,8 +64,6 @@ export default async function HelpPage({ searchParams }: { searchParams: Promise
               {hits.length === 0 && <p className="mt-4 text-muted">{p.tryAgain}</p>}
             </div>
           )}
-          {/* Artiklene finnes bare på norsk: si fra på andre språk. */}
-          {p.articlesNote && <p className="mb-8 rounded-lg bg-sol-50 px-4 py-3 text-sm text-fjord-900">{p.articlesNote}</p>}
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {helpTopics.map((t) => (
               <div key={t.slug} id={t.slug} className="rounded-lg bg-white p-7 ring-1 ring-fjord-800/5">
