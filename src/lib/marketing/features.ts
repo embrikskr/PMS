@@ -41,7 +41,7 @@ export const features: Feature[] = [
     tagline: "Koblet til alle de store plattformene.",
     summary:
       "Alle kanaler i én kalender. Priser og ledige datoer oppdateres overalt, uten dobbeltbookinger.",
-    photo: "fjordCabins",
+    photo: "cityView",
     group: "drift",
     highlights: [
       { title: "I gang på kort tid", text: "Vi kobler kanalene sammen med deg, så hentes bookingene rett inn i kalenderen." },
@@ -62,7 +62,7 @@ export const features: Feature[] = [
     name: "Multikalender",
     tagline: "Hele sesongen for alle enhetene, på én skjerm.",
     summary: "Se alle enhetene dine i én tidslinje. Blokker datoer og se bookingene fra alle kanaler på samme sted.",
-    photo: "snowCabin",
+    photo: "heroLiving",
     group: "drift",
     highlights: [
       { title: "Tidslinje for alle enheter", text: "Rader per enhet, farger per kanal. Du ser hull i belegget før de koster deg penger." },
@@ -97,7 +97,7 @@ export const features: Feature[] = [
     tagline: "Assistenten som svarer gjestene dine.",
     summary:
       "LosAI foreslår svar til gjester, priser og annonsetekster, og oppsummerer driften. På Forslag godkjenner du alt. På Halvautomatisk svarer LosAI selv på enkle spørsmål.",
-    photo: "auroraCabin",
+    photo: "livingShelf",
     group: "gjester",
     highlights: [
       { title: "Svarer med dine fakta", text: "LosAI leser husreglene og gjesteguiden, og sier fra når den ikke vet svaret." },
@@ -112,7 +112,7 @@ export const features: Feature[] = [
     tagline: "Riktig pris, hver natt.",
     summary:
       "Prisforslag for hver natt. Du bestemmer grensene.",
-    photo: "lofotenCabin",
+    photo: "copenhagen",
     group: "okonomi",
     highlights: [
       { title: "Nordiske sesonger", text: "Vinterferie, påske, fellesferie og jul er lagt inn." },
@@ -128,7 +128,7 @@ export const features: Feature[] = [
     tagline: "Ta imot bookinger direkte.",
     summary:
       "Din egen bookingside, uten provisjon til kanalene.",
-    photo: "stiltHouse",
+    photo: "kitchenIsland",
     group: "gjester",
     highlights: [
       { title: "Klar på minutter", text: "Bilder, tekster og priser hentes fra enhetene du har lagt inn." },
@@ -158,7 +158,7 @@ export const features: Feature[] = [
     name: "Renhold og oppgaver",
     tagline: "Vaskehjelpen vet hva, hvor og når.",
     summary: "Vaskeoppgaver lages automatisk og sendes til renholderen.",
-    photo: "bedroom",
+    photo: "sunnyBed",
     group: "drift",
     highlights: [
       { title: "Automatisk planlegging", text: "Utsjekk lager en vaskeoppgave med tidspunkt." },
@@ -173,7 +173,7 @@ export const features: Feature[] = [
     name: "Rapporter og innsikt",
     tagline: "Belegg og inntekt, uten Excel.",
     summary: "Se hvordan hver enhet og hver kanal presterer.",
-    photo: "harbourHouses",
+    photo: "heroPlant",
     group: "okonomi",
     highlights: [
       { title: "Nøkkeltall", text: "Belegg, snittpris og inntekt per kanal." },
@@ -188,7 +188,7 @@ export const features: Feature[] = [
     name: "Eierportal",
     tagline: "For deg som leier ut på vegne av andre.",
     summary: "Gi eierne innsyn i bookinger, inntekter og oppgjør, uten å gi bort nøklene til hele systemet.",
-    photo: "redHouse",
+    photo: "airyLiving",
     group: "okonomi",
     highlights: [
       { title: "Eieroppgjør", text: "Provisjon og kostnader trekkes fra, og oppgjøret regnes ut per eier." },

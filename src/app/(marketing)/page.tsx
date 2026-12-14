@@ -89,7 +89,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             <Photo name="bedroom" className="col-span-2 row-span-3" sizes="20vw" />
             <Photo name="armchair" className="col-span-2 row-span-3" sizes="20vw" />
             <Photo name="modernLiving" className="col-span-3 row-span-2" sizes="30vw" />
-            <Photo name="snowCabin" className="col-span-1 row-span-2" sizes="15vw" />
+            <Photo name="sunnyBed" className="col-span-1 row-span-2" sizes="15vw" />
           </div>
           <div>
             <SectionHeading
@@ -170,7 +170,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       {/* NORDISK */}
       <section className="py-24 sm:py-32">
         <Container className="grid items-center gap-14 lg:grid-cols-2">
-          <Photo name="harbourHouses" className="aspect-[4/5] lg:order-2" />
+          <Photo name="cityView" className="aspect-[4/5] lg:order-2" />
           <div>
             <SectionHeading
               eyebrow={h.nordicEyebrow}

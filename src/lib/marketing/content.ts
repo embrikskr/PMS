@@ -106,6 +106,7 @@ export const integrations: Integration[] = [
   { name: "Vrbo", category: "Kanaler", color: "#245ABC", text: "Full kalendersynk med priser og tilgjengelighet.", status: "Tilgjengelig" },
   { name: "Expedia", category: "Kanaler", icon: "expedia", text: "Full kalendersynk med priser og tilgjengelighet.", status: "Tilgjengelig" },
   { name: "Google Vacation Rentals", category: "Kanaler", icon: "google", text: "Vis enhetene dine i Google-søk.", status: "Tilgjengelig" },
+  { name: "Flere kanaler", category: "Kanaler", color: "#22426d", text: "Agoda, Trip.com, Hotels.com, Hostelworld og mange flere.", status: "Tilgjengelig" },
   { name: "Stripe", category: "Betaling", icon: "stripe", text: "Kortbetaling på bookingsiden.", status: "Tilgjengelig" },
   { name: "Regnskap", category: "Regnskap", color: "#2F6F5E", text: "Kobling til regnskapssystemet ditt.", status: "Kommer snart" },
   { name: "Smartlås", category: "Drift", color: "#1B3A4B", text: "Egen dørkode per booking.", status: "Kommer snart" },
@@ -134,7 +135,7 @@ export const posts: Post[] = [
     date: "2026-12-02",
     readMinutes: 6,
     author: "Fjordly-teamet",
-    photo: "fjordCabins",
+    photo: "heroKitchen",
     body: [
       { p: "Å legge ut hytta på både Airbnb og Booking.com er den raskeste veien til høyere belegg. Det er også den raskeste veien til en dobbeltbooking, hvis kalenderne ikke snakker sammen." },
       { h: "Hvorfor skjer det?", p: "Mange kobler kanalene med enkle kalenderlenker, som bare leses med jevne mellomrom. Det kan gå fra noen minutter til flere timer mellom hver gang. Kommer to bookinger inn i det vinduet, har du et problem." },
@@ -151,7 +152,7 @@ export const posts: Post[] = [
     date: "2026-11-24",
     readMinutes: 8,
     author: "Fjordly-teamet",
-    photo: "redHouse",
+    photo: "airyLiving",
     body: [
       { p: "Reglene for skatt på utleie avhenger av hva slags bolig du leier ut, hvor mye og hvor lenge. Denne artikkelen er en generell oversikt, ikke skatterådgivning. Sjekk alltid oppdaterte regler hos Skatteetaten." },
       { h: "Fritidsbolig", p: "For utleie av fritidsbolig finnes det et skattefritt beløp per år, og en sjablongregel for den delen som overstiger det. Har du utgifter som er større, kan det lønne seg å føre faktiske inntekter og kostnader." },
@@ -167,7 +168,7 @@ export const posts: Post[] = [
     date: "2026-11-12",
     readMinutes: 5,
     author: "Fjordly-teamet",
-    photo: "auroraCabin",
+    photo: "livingShelf",
     body: [
       { p: "De fleste spørsmål fra gjester handler om de samme tingene: innsjekk, wifi, parkering og hvordan noe fungerer. Det er perfekte oppgaver for en AI, så lenge den har riktige fakta." },
       { h: "Fakta først", p: "LosAI svarer ut fra det som står i gjesteguiden og husreglene. Finnes ikke svaret der, sier LosAI fra til deg i stedet for å gjette." },
@@ -183,7 +184,7 @@ export const posts: Post[] = [
     date: "2026-10-30",
     readMinutes: 7,
     author: "Fjordly-teamet",
-    photo: "stiltHouse",
+    photo: "copenhagen",
     body: [
       { p: "En gjest som har vært hos deg før, og likte det, er den beste gjesten du kan få. Problemet er at de ofte booker via samme plattform igjen, og du betaler provisjon på nytt." },
       { h: "En god egen nettside", p: "Gjestene må kunne finne deg. En enkel side med gode bilder, ledige datoer og trygg kortbetaling er nok." },

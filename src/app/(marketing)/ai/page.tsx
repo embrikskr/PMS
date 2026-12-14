@@ -25,7 +25,7 @@ export default async function AiPage() {
   return (
     <>
       <section className="relative overflow-hidden bg-fjord-950 text-white">
-        <Photo name="auroraCabin" rounded={false} priority sizes="100vw" className="!absolute inset-0 opacity-45" />
+        <Photo name="cityView" rounded={false} priority sizes="100vw" className="!absolute inset-0 opacity-45" />
         <div className="absolute inset-0 bg-fjord-950/80" aria-hidden />
         <Container className="relative grid items-center gap-14 py-20 sm:py-28 lg:grid-cols-2">
           <div>

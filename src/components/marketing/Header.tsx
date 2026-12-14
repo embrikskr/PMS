@@ -140,7 +140,7 @@ export function Header() {
                   </div>
                 ))}
                 <LocalLink href="/funksjoner" className="group relative flex flex-col justify-end overflow-hidden rounded-lg p-6 text-white">
-                  <Image src={photos.snowCabin.src} alt="" fill sizes="300px" className="-z-10 object-cover" />
+                  <Image src={photos.heroLiving.src} alt="" fill sizes="300px" className="-z-10 object-cover" />
                   <span className="absolute inset-0 -z-10 bg-fjord-950/60" />
                   <p className="font-display text-2xl font-semibold">{c.allFeatures}</p>
                   <p className="mt-1 text-sm text-fjord-100">{c.seeOverview}</p>

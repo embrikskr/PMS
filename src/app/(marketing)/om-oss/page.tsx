@@ -26,7 +26,7 @@ export default async function AboutPage() {
         eyebrow={p.eyebrow}
         title={p.title}
         text={p.text}
-        photo="redHouse"
+        photo="heroLiving"
       />
       <section className="py-20 sm:py-28">
         <Container className="grid gap-16 lg:grid-cols-2">

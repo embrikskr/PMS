@@ -38,7 +38,7 @@ export const nb = {
     categories: { Kanaler: "Kanaler", Betaling: "Betaling", Regnskap: "Regnskap", Drift: "Drift" } as Record<Integration["category"], string>,
     status: { Tilgjengelig: "Tilgjengelig", "Kommer snart": "Kommer snart" } as Record<NonNullable<Integration["status"]>, string>,
     /** Navn som ikke er merkenavn. */
-    names: { Smartlås: "Smartlås", Regnskap: "Regnskap" } as Record<string, string>,
+    names: { Smartlås: "Smartlås", Regnskap: "Regnskap", "Flere kanaler": "Mange flere kanaler" } as Record<string, string>,
     text: Object.fromEntries(integrations.map((i) => [i.name, i.text])) as Record<string, string>,
     searchLabel: "Søk etter integrasjon",
     searchPlaceholder: "Søk …",

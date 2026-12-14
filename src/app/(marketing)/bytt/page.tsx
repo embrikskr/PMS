@@ -25,7 +25,7 @@ export default async function SwitchPage() {
         eyebrow={p.eyebrow}
         title={p.title}
         text={p.text}
-        photo="harbourHouses"
+        photo="airyLiving"
       >
         <Button href="/demo?emne=bytte" size="lg" arrow>{p.cta}</Button>
       </PageHero>

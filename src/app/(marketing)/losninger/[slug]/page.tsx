@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** Bilder på funksjonskortene, tilpasset målgruppen: leiligheter får interiør og by, hytter får hytter og natur. */
 const CARD_PHOTOS: Record<string, PhotoKey[]> = {
   leiligheter: ["heroLiving", "bedroom", "heroKitchen", "armchair"],
-  hytteutleie: ["fjordCabins", "fireplace", "lofotenCabin", "redHouse"],
+  hytteutleie: ["modernLiving", "fireplace", "lofotenCabin", "armchair"],
 };
 
 export default async function SolutionPage({ params }: Props) {
