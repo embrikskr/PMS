@@ -31,6 +31,8 @@ export type EngineInput = {
   /** Netter som er manuelt stengt – prises ikke. */
   closedNights?: Set<ISODate>;
   defaultMinStay?: number;
+  /** Minimum netter som står i kalenderen nå per dato. Mangler = defaultMinStay. */
+  currentMinStays?: Record<ISODate, number | null | undefined>;
   /** Arrangementer og datoer verten selv har lagt inn. Motoren kjenner ingen andre arrangementer. */
   events?: HostEvent[];
   /** Etterspørsel i området per måned (SSB). Mangler = ingen områdejustering. */
@@ -138,17 +140,21 @@ export function priceNights(input: EngineInput, locale: Locale = "nb"): PricedNi
     if (ev) apply(ev.adjustPct, `${ev.name} (${t.ownEvent})`);
 
     let ownSeason = false;
+    let ownSeasonPct = 0;
     for (const s of rules.seasons) {
       if (inMonthDayRange(date, s.from, s.to)) {
         ownSeason = true;
+        ownSeasonPct = Math.max(ownSeasonPct, s.adjustPct);
         apply(s.adjustPct, s.name || t.season);
       }
     }
+    let areaIdx: number | null = null;
 
     // Områdets sesong (SSB): bare når verten ikke har lagt inn egen sesong for datoen.
     const areaRule = rules.area ?? { enabled: true, strengthPct: 50, maxAdjustPct: 25 };
     if (input.area && areaRule.enabled && !ownSeason) {
       const idx = demandIndexOn(input.area.months, date);
+      areaIdx = idx;
       if (idx != null) {
         const raw = (idx - 1) * areaRule.strengthPct;
         const adj = Math.round(Math.max(-areaRule.maxAdjustPct, Math.min(areaRule.maxAdjustPct, raw)));
@@ -170,12 +176,34 @@ export function priceNights(input: EngineInput, locale: Locale = "nb"): PricedNi
       apply(occAdjust, t.occupancy(Math.round(occ * 100), rules.occupancy.targetPct));
     }
 
-    let minStay: number | undefined;
     const gapLen = orphan.get(date);
-    if (gapLen) {
-      apply(-rules.orphanGaps.discountPct, t.gap(gapLen));
-      if ((input.defaultMinStay ?? 1) > gapLen) minStay = gapLen;
+    if (gapLen) apply(-rules.orphanGaps.discountPct, t.gap(gapLen));
+
+    // Anbefalt minimum netter.
+    const def = input.defaultMinStay ?? 1;
+    let rec = def;
+    let why: keyof typeof t.minStayWhy | null = null;
+    const ms = rules.minStay;
+    if (ms?.enabled) {
+      const high = (hol && hol.p >= 15) || ownSeasonPct >= 15 || (!ownSeason && areaIdx != null && areaIdx >= ms.highSeasonIndex);
+      if (high && ms.highSeasonNights > rec) {
+        rec = ms.highSeasonNights;
+        why = "highSeason";
+      } else if (rules.weekendNights.includes(weekday(date)) && ms.weekendNights > rec) {
+        rec = ms.weekendNights;
+        why = "weekend";
+      }
+      if (lead < ms.lastMinuteDays && rec > ms.lastMinuteNights) {
+        rec = ms.lastMinuteNights;
+        why = "lastMinute";
+      }
     }
+    if (gapLen && rec > gapLen) {
+      rec = gapLen;
+      why = "gap";
+    }
+    const currentMin = input.currentMinStays?.[date] ?? def;
+    const minStay = rec !== currentMin && (why || rec === def) ? rec : undefined;
 
     const current = Number(input.currentPrices[date] ?? input.basePrice);
     let price = round(input.basePrice * multiplier);
@@ -193,6 +221,7 @@ export function priceNights(input: EngineInput, locale: Locale = "nb"): PricedNi
     }
 
     if (!reasons.length) reasons.push(t.base);
+    if (minStay != null) reasons.push(t.minStay(minStay, why ? t.minStayWhy[why] : t.minStayWhy.standard));
     out.push({ date, currentPrice: current, price, minStay, reasons });
   }
   return out;

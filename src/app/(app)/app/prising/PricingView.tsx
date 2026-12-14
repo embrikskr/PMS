@@ -15,6 +15,7 @@ import { pricingText } from "@/i18n/messages/app/pricing";
 import { dateFmt } from "../kalender/fmt";
 import { img } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
+import type { Property } from "@/lib/app/types";
 import { savePricingMode } from "@/lib/app/pricing-client";
 import { updateOrgSettingsAction } from "../actions";
 import { addPricingEventAction, applyPricesAction, removePricingEventAction } from "./actions";
@@ -25,6 +26,9 @@ import type { PropertyPricingRules } from "@/lib/pricing/settings";
 import type { AreaEvent } from "@/lib/pricing/market/area";
 import { AreaCard } from "./AreaCard";
 import { RulesCard, initialRules } from "./RulesCard";
+import { PriceLogCard } from "./PriceLogCard";
+import { RuleSet, effectiveRules, isMember, parseEntry, type PricingEntry } from "@/lib/pricing/rule-sets";
+import { suggestBasePrice } from "@/lib/pricing/base-price";
 
 type Rec = { current: number; rec: number; minStay?: number; booked: boolean; reasons: string[] };
 
@@ -48,12 +52,31 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
   const [events, setEvents] = useState<PricingEvent[]>(initialEvents);
   /** Økes etter at priser er brukt, så forslagene regnes ut på nytt fra de nye prisene. */
   const [refresh, setRefresh] = useState(0);
-  const [savedRules, setSavedRules] = useState<Record<string, PropertyPricingRules>>(
-    () => ((org.settings.pricing_rules ?? {}) as Record<string, PropertyPricingRules>),
+  // Prisregler: per eiendom (egne eller { setId, overrides }) og felles regelsett.
+  const [entries, setEntries] = useState<Record<string, PricingEntry>>(() =>
+    Object.fromEntries(
+      Object.entries((org.settings.pricing_rules ?? {}) as Record<string, unknown>).flatMap(([id, raw]) => {
+        const e = parseEntry(raw);
+        return e ? [[id, e]] : [];
+      }),
+    ),
   );
+  const [sets, setSets] = useState<RuleSet[]>(() =>
+    ((org.settings.pricing_rule_sets ?? []) as unknown[]).flatMap((raw) => {
+      const r = RuleSet.safeParse(raw);
+      return r.success ? [r.data] : [];
+    }),
+  );
+  /** Reglene som faktisk gjelder per eiendom (regelsett + unntak, eller egne). */
+  const savedRules = useMemo(
+    () => Object.fromEntries(properties.map((x) => [x.id, effectiveRules(entries[x.id], sets, initialRules(x, null))])) as Record<string, PropertyPricingRules>,
+    [properties, entries, sets],
+  );
+  const memberCount = (setId: string) => properties.filter((x) => { const e = entries[x.id]; return isMember(e) && e.setId === setId; }).length;
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(today, i)), [today]);
   const isBooked = (pid: string, day: Date) => staysOn(day).some((b) => b.propertyId === pid);
-  const engine = usePricingSuggestions({ properties, today, days: 60, nightlyRate, isBooked, events, bookings, locale, savedRules, refresh });
+  const currentMinStay = (x: Property, day: Date) => data.calendarDay(x.id, day)?.minStay;
+  const engine = usePricingSuggestions({ properties, today, days: 60, nightlyRate, isBooked, currentMinStay, events, bookings, locale, savedRules, refresh });
   const server = engine.data;
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNote, setAiNote] = useState<string | null>(null);
@@ -83,7 +106,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
     setAiBusy(true);
     setAiNote(null);
     try {
-      const res = await fetchPreview({ property: p, today, days: 60, nightlyRate, isBooked, events, bookings, useAi: true, locale, saved: savedRules[p.id] ?? null });
+      const res = await fetchPreview({ property: p, today, days: 60, nightlyRate, isBooked, currentMinStay, events, bookings, useAi: true, locale, saved: savedRules[p.id] ?? null });
       engine.setProperty(p.id, res);
       if (!res.aiUsed) setAiNote(t.aiNotSetUp);
       else if (!Object.values(res.byDate).some((n) => n.reasons.some((r) => r.startsWith("AI:")))) setAiNote(t.aiNoChanges);
@@ -123,21 +146,33 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
     const { small, large } = smallChanges(s.byDate, SEMI_AUTO_MAX_CHANGE_PCT);
     const use = includeLarge ? [...small, ...large] : small;
     if (use.length) {
-      const res = await applyPricesAction(use.map((n) => ({ propertyId: id, date: n.date, price: n.price, minStay: n.minStay })));
+      const pp = properties.find((x) => x.id === id)!;
+      const res = await applyPricesAction(
+        use.map((n) => ({ propertyId: id, date: n.date, price: n.price, minStay: n.minStay, oldPrice: n.currentPrice, oldMinStay: currentMinStay(pp, noon(n.date)) ?? pp.minNights ?? null, reasons: n.reasons })),
+        includeLarge ? "manual" : "semi",
+      );
       if (!res.ok) return setNotice({ text: t.noPricesChanged(res.error), error: true });
       setRefresh((x) => x + 1);
     }
     setNotice({ text: includeLarge ? t.nightsUpdated(use.length) : ta.semi.on(small.length, large.length) });
   }
 
-  async function saveRules(id: string, next: PropertyPricingRules): Promise<string | null> {
-    const all = { ...savedRules, [id]: next };
-    const r = await updateOrgSettingsAction({ pricing_rules: all }).catch(() => null);
+  async function saveRules(id: string, next: PricingEntry, nextSets?: RuleSet[]): Promise<string | null> {
+    const allEntries = { ...entries, [id]: next };
+    const allSets = nextSets ?? sets;
+    const r = await updateOrgSettingsAction(nextSets ? { pricing_rules: allEntries, pricing_rule_sets: allSets } : { pricing_rules: allEntries }).catch(() => null);
     if (!r) return t.noServer;
     if (!r.ok) return r.error;
-    setSavedRules(all);
-    // Samme regler i pricing_settings, som den daglige prisjobben leser. Finnes ikke i demomodus.
-    void savePricingRulesRemote(id, next).catch(() => {});
+    setEntries(allEntries);
+    if (nextSets) setSets(allSets);
+    // Samme regler i pricing_settings, som den daglige prisjobben leser (finnes ikke i demomodus).
+    // Endres et regelsett, gjelder det alle eiendommene som følger det.
+    const changedSet = nextSets ? new Set(allSets.filter((x) => !sets.some((o) => JSON.stringify(o) === JSON.stringify(x))).map((x) => x.id)) : new Set<string>();
+    for (const x of properties) {
+      const e = allEntries[x.id];
+      if (x.id !== id && !(isMember(e) && changedSet.has(e.setId))) continue;
+      void savePricingRulesRemote(x.id, effectiveRules(e, allSets, initialRules(x, null))).catch(() => {});
+    }
     return null;
   }
 
@@ -155,12 +190,13 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
   async function apply(ids: string[]) {
     setBusy(ids.length > 1 ? "all" : ids[0]);
     setNotice(null);
-    const items: { propertyId: string; date: string; price: number; minStay?: number }[] = [];
+    const items: { propertyId: string; date: string; price: number; minStay?: number; oldPrice: number; oldMinStay: number | null; reasons: string[] }[] = [];
     for (const id of ids) {
+      const pp = properties.find((x) => x.id === id)!;
       for (const day of days) {
         const r = recommend(id, day);
         if (r.booked || (r.rec === r.current && !r.minStay)) continue;
-        items.push({ propertyId: id, date: iso(day), price: r.rec, minStay: r.minStay });
+        items.push({ propertyId: id, date: iso(day), price: r.rec, minStay: r.minStay, oldPrice: r.current, oldMinStay: currentMinStay(pp, day) ?? pp.minNights ?? null, reasons: r.reasons });
       }
     }
     if (!items.length) {
@@ -188,6 +224,15 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
     .slice(0, 8);
   const periods = knownPeriods(iso(today), 180, locale);
   const sel = server[p.id];
+  const effP = savedRules[p.id];
+  const baseHelp = suggestBasePrice({
+    today: iso(today),
+    stays: bookings
+      .filter((b) => b.propertyId === p.id && b.status !== "avbestilt" && (b.kind ?? "reservation") === "reservation")
+      .map((b) => ({ checkIn: iso(b.checkIn), checkOut: iso(b.checkOut), accommodation: b.accommodation })),
+    targetOccupancyPct: effP.rules.occupancy.targetPct,
+    area: sel?.area?.months.length ? { months: sel.area.months, ...effP.rules.area } : null,
+  });
   const semiCounts = sel ? smallChanges(sel.byDate, SEMI_AUTO_MAX_CHANGE_PCT) : null;
 
   return (
@@ -259,6 +304,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
                           {!r.booked && Math.abs(diff) > 0.03 && (
                             <div className="text-[9px]">{diff > 0 ? "▲" : "▼"} {Math.round(Math.abs(diff) * 100)} %</div>
                           )}
+                          {!r.booked && r.minStay != null && <div className="text-[9px] font-medium text-fjord-700">{ta.minNights(r.minStay)}</div>}
                         </div>
                       </td>
                     );
@@ -291,7 +337,18 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
             </div>
           </Card>
 
-          <RulesCard key={p.id} property={p} saved={savedRules[p.id] ?? initialRules(p, null)} onSave={(next) => saveRules(p.id, next)} />
+          <RulesCard
+            property={p}
+            entry={entries[p.id]}
+            sets={sets}
+            effective={savedRules[p.id]}
+            memberCount={memberCount}
+            baseHelp={baseHelp}
+            areaName={sel?.area?.region?.name ?? null}
+            onSave={(next, nextSets) => saveRules(p.id, next, nextSets)}
+          />
+
+          <PriceLogCard properties={properties} selected={p.id} refresh={refresh} />
 
           <EventsCard
             events={events}

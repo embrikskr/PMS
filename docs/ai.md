@@ -76,6 +76,14 @@ Regler per enhet (`pricing_settings.rules`, i dashbordet også `org.settings.pri
 - **Ticketmaster Discovery API** (gratis nøkkel, 5000 kall per døgn): arrangementer innen 30 km (eller i byen når eiendommen mangler koordinater) de neste 120 dagene. Nøkkel i `TICKETMASTER_API_KEY`. Arrangementene går til AI-en per natt; verten kan også gjøre dem om til egne arrangementer (+15 %) med ett klikk. Lokale arrangementer som selges andre steder kommer ikke med.
 - Vi har ingen priser eller belegg fra andre korttidsutleiere. AI-en får beskjed om aldri å anta det (`ai-context.ts`).
 
+**Minimum netter** (`rules.minStay`): høysesong (høytid/egen sesong ≥ +15 % eller områdeindeks ≥ `highSeasonIndex`) gir `highSeasonNights`, helgenetter `weekendNights`, nær ankomst (`lastMinuteDays`) slippes kravet til `lastMinuteNights`, og hull får minimum lik hullet. Foreslås bare når det avviker fra det som står i kalenderen.
+
+**Felles regelsett** (`src/lib/pricing/rule-sets.ts`): `org.settings.pricing_rule_sets` deler prosentene og reglene; `pricing_rules[eiendom] = { setId, overrides }` holder unntakene. Kronebeløpene (grunnpris, minste- og makspris) er alltid per eiendom. Når et sett endres, skrives de gjeldende reglene til `pricing_settings` for alle eiendommene som følger det.
+
+**Prislogg** (`price_changes`, migrasjon `20261214100000_price_changes.sql`): én rad per natt som fikk ny pris eller nytt minimum, med begrunnelse og kilde (`manual`, `semi`, `cron`).
+
+**Hjelp med grunnpris** (`src/lib/pricing/base-price.ts`): snittpris per natt fra egne bookinger siste 12 måneder med områdets sesong trukket ut, justert for belegg mot målet (maks ±15 %). Krever minst 20 netter. SSB-hotellprisen vises bare som sammenligning.
+
 **Halvautomatisk** (`mode = auto`): den daglige prisjobben bruker bare endringer innenfor ±10 % av dagens pris (`isSmallChange`). Når verten slår det på i dashbordet, brukes de små endringene med en gang. Prisene skrives til `unit_calendar` og gjelder straks på egen bookingside; Airbnb/Booking.com får dem først når Channex er på (iCal sender ikke priser).
 
 | Endepunkt | Hva |
@@ -93,7 +101,15 @@ Regler per enhet (`pricing_settings.rules`, i dashbordet også `org.settings.pri
 Det finnes to nivåer. Helautomatikk finnes ikke.
 
 - **Forslag** (`autopilot_settings.mode` `off` eller `draft`): Los lager utkast. Ingenting sendes til gjesten uten at verten trykker send.
-- **Halvautomatisk** (`mode = auto`): Los sender selv bare svar på enkle, forhåndsgodkjente spørsmålstyper (wifi, parkering, innsjekk, utsjekk, veibeskrivelse), og bare når svaret står i dataene, bookingen er bekreftet, sikkerheten er høy, svaret ikke trenger verten, dagsgrensen ikke er nådd og det ikke er stille timer. Alt annet blir utkast. Reglene ligger i `src/lib/autopilot/policy.ts` (`decide`, `SEMI_AUTO_RULES`) og vises på `/app/ai`.
+- **Minimum netter** (`rules.minStay`): høysesong (høytid/egen sesong ≥ +15 % eller områdeindeks ≥ `highSeasonIndex`) gir `highSeasonNights`, helgenetter `weekendNights`, nær ankomst (`lastMinuteDays`) slippes kravet til `lastMinuteNights`, og hull får minimum lik hullet. Foreslås bare når det avviker fra det som står i kalenderen.
+
+**Felles regelsett** (`src/lib/pricing/rule-sets.ts`): `org.settings.pricing_rule_sets` deler prosentene og reglene; `pricing_rules[eiendom] = { setId, overrides }` holder unntakene. Kronebeløpene (grunnpris, minste- og makspris) er alltid per eiendom. Når et sett endres, skrives de gjeldende reglene til `pricing_settings` for alle eiendommene som følger det.
+
+**Prislogg** (`price_changes`, migrasjon `20261214100000_price_changes.sql`): én rad per natt som fikk ny pris eller nytt minimum, med begrunnelse og kilde (`manual`, `semi`, `cron`).
+
+**Hjelp med grunnpris** (`src/lib/pricing/base-price.ts`): snittpris per natt fra egne bookinger siste 12 måneder med områdets sesong trukket ut, justert for belegg mot målet (maks ±15 %). Krever minst 20 netter. SSB-hotellprisen vises bare som sammenligning.
+
+**Halvautomatisk** (`mode = auto`): Los sender selv bare svar på enkle, forhåndsgodkjente spørsmålstyper (wifi, parkering, innsjekk, utsjekk, veibeskrivelse), og bare når svaret står i dataene, bookingen er bekreftet, sikkerheten er høy, svaret ikke trenger verten, dagsgrensen ikke er nådd og det ikke er stille timer. Alt annet blir utkast. Reglene ligger i `src/lib/autopilot/policy.ts` (`decide`, `SEMI_AUTO_RULES`) og vises på `/app/ai`.
 
 Innstillinger i `autopilot_settings`: én rad for organisasjonen (`property_id` null) og valgfri overstyring per eiendom. Bryteren `conversations.ai_autopilot` kan ikke lenger overstyre nivået.
 

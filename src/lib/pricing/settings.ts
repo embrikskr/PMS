@@ -60,6 +60,20 @@ export const PricingRules = z.object({
   area: z
     .object({ enabled: z.boolean(), strengthPct: pct(0, 100), maxAdjustPct: pct(0, 60) })
     .default({ enabled: true, strengthPct: 50, maxAdjustPct: 25 }),
+  /**
+   * Anbefalt minimum netter. Høysesong (høytid/egen sesong på minst +15 % eller områdeindeks over
+   * highSeasonIndex) og helgenetter kan kreve flere netter; nær ankomst og i hull slippes kravet ned.
+   */
+  minStay: z
+    .object({
+      enabled: z.boolean(),
+      highSeasonNights: z.number().int().min(1).max(30),
+      highSeasonIndex: z.number().min(1.05).max(3),
+      weekendNights: z.number().int().min(1).max(14),
+      lastMinuteDays: z.number().int().min(0).max(30),
+      lastMinuteNights: z.number().int().min(1).max(14),
+    })
+    .default({ enabled: true, highSeasonNights: 3, highSeasonIndex: 1.25, weekendNights: 2, lastMinuteDays: 3, lastMinuteNights: 1 }),
   /** SSB-region valgt av verten (f.eks. "34105" Trysil). Tom = finnes ut fra stedet. */
   areaRegion: z.string().regex(/^\d{5}$/).optional(),
 });

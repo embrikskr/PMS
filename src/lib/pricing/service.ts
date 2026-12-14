@@ -7,6 +7,7 @@ import { aiAdjustPrices } from "./ai";
 import { addDaysISO, toISO, type ISODate } from "./dates";
 import { occupancy, priceNights, type PricedNight } from "./engine";
 import { eventsFor, supabaseEventStore } from "./events";
+import { supabaseChangeStore, type PriceChangeSource } from "./changelog";
 import { aiArea, areaDemandFrom } from "./market/area";
 import { getAreaData, type AreaData } from "./market";
 import { DEFAULT_SETTINGS, PricingSettingsInput, isSmallChange, parseRules, type PricingSettings } from "./settings";
@@ -210,8 +211,10 @@ export async function runPricing(
 
   const currentPrices: Record<ISODate, number | null> = {};
   const closed = new Set<ISODate>();
+  const currentMinStays: Record<ISODate, number | null> = {};
   for (const row of cal.data ?? []) {
     currentPrices[row.date] = row.price == null ? null : Number(row.price);
+    currentMinStays[row.date] = row.min_stay == null ? null : Number(row.min_stay);
     if (row.closed) closed.add(row.date);
   }
   const booked = new Set<ISODate>();
@@ -252,6 +255,7 @@ export async function runPricing(
     bookedNights: booked,
     closedNights: closed,
     defaultMinStay: ctx.ratePlan?.min_stay ?? ctx.property.min_nights,
+    currentMinStays,
     events: hostEvents,
     area: areaDemandFrom(area),
   });
@@ -361,11 +365,11 @@ export async function listSuggestions(db: Db, orgId: string, unitId: string) {
  */
 export async function applySuggestions(
   db: Db,
-  opts: { orgId: string; unitId: string; dates: ISODate[] | "all"; userId?: string | null },
+  opts: { orgId: string; unitId: string; dates: ISODate[] | "all"; userId?: string | null; source?: PriceChangeSource },
 ): Promise<{ applied: number; channels: { ok: boolean; warnings: string[] }[] }> {
   let q = db
     .from("price_suggestions")
-    .select("id, date, suggested_price, suggested_min_stay")
+    .select("id, date, current_price, suggested_price, suggested_min_stay, reasons")
     .eq("organization_id", opts.orgId)
     .eq("unit_id", opts.unitId)
     .eq("status", "pending");
@@ -410,6 +414,28 @@ export async function applySuggestions(
     .in("id", rows.map((r) => r.id));
   if (upd.error) throw new PricingError(upd.error.message, 500);
 
+  // Prisloggen. Feiler den (f.eks. migrasjonen er ikke kjørt), er prisene likevel brukt.
+  try {
+    const unit = await db.from("units").select("property_id").eq("organization_id", opts.orgId).eq("id", opts.unitId).maybeSingle();
+    const propertyId = unit.data?.property_id as string | undefined;
+    if (propertyId) {
+      await supabaseChangeStore(db, opts.orgId, opts.userId).add(
+        rows.map((r) => ({
+          propertyId,
+          night: r.date as string,
+          oldPrice: r.current_price == null ? null : Number(r.current_price),
+          newPrice: Number(r.suggested_price),
+          oldMinStay: null,
+          newMinStay: (r.suggested_min_stay as number | null) ?? null,
+          reasons: (r.reasons as string[] | null) ?? [],
+          source: opts.source ?? "manual",
+        })),
+      );
+    }
+  } catch (err) {
+    console.warn("[pricing] kunne ikke skrive prisloggen", (err as Error).message);
+  }
+
   return { applied: rows.length, channels: await pushToChannels(opts.unitId) };
 }
 
@@ -451,7 +477,7 @@ export async function runAutoPricing(admin: Db, now = new Date()) {
       await runPricing(admin, { orgId: row.organization_id, unitId: row.unit_id, caller: systemCaller(admin, row.organization_id), now });
       const pending = await listSuggestions(admin, row.organization_id, row.unit_id);
       const small = pending.filter((s) => isSmallChange(s.currentPrice, s.suggestedPrice)).map((s) => s.date);
-      const res = small.length ? await applySuggestions(admin, { orgId: row.organization_id, unitId: row.unit_id, dates: small }) : { applied: 0 };
+      const res = small.length ? await applySuggestions(admin, { orgId: row.organization_id, unitId: row.unit_id, dates: small, source: "cron" }) : { applied: 0 };
       results.push({ unitId: row.unit_id, ok: true, applied: res.applied });
     } catch (err) {
       results.push({ unitId: row.unit_id, ok: false, error: (err as Error).message });

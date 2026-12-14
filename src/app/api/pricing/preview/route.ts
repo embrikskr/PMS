@@ -37,6 +37,7 @@ const Input = z.object({
   rules: PricingRules.default(PricingRules.parse({})),
   currentPrices: z.record(isoDate, z.number().nullable()).default({}),
   bookedNights: z.array(isoDate).max(400).default([]),
+  currentMinStays: z.record(isoDate, z.number().int().min(1).max(60)).default({}),
   defaultMinStay: z.number().int().min(1).max(60).optional(),
   useAi: z.boolean().default(false),
   /** Vertens egne arrangementer. Eneste kilde til arrangementer i prismotoren. */

@@ -54,6 +54,8 @@ export type PreviewInput = {
   days: number;
   nightlyRate: (p: Property, day: Date) => number;
   isBooked: (propertyId: string, day: Date) => boolean;
+  /** Minimum netter som står i kalenderen for natten (overstyring), ellers undefined. */
+  currentMinStay?: (p: Property, day: Date) => number | null | undefined;
   events: HostEventInput[];
   bookings: Booking[];
   useAi?: boolean;
@@ -67,16 +69,20 @@ export type PreviewInput = {
 };
 
 /** Forespørselen til prismotoren. Egen funksjon så innholdet kan testes. */
-export function buildPreviewBody({ property: p, today, days, nightlyRate, isBooked, events, bookings, useAi, saved, withEvents }: Omit<PreviewInput, "signal" | "locale">) {
+export function buildPreviewBody({ property: p, today, days, nightlyRate, isBooked, currentMinStay, events, bookings, useAi, saved, withEvents }: Omit<PreviewInput, "signal" | "locale">) {
   const currentPrices: Record<string, number> = {};
   const bookedNights: string[] = [];
+  const currentMinStays: Record<string, number> = {};
   for (let i = 0; i < days; i++) {
     const day = addDays(today, i);
     const key = format(day, "yyyy-MM-dd");
     currentPrices[key] = nightlyRate(p, day);
     if (isBooked(p.id, day)) bookedNights.push(key);
+    const ms = currentMinStay?.(p, day);
+    if (ms) currentMinStays[key] = ms;
   }
   return {
+    currentMinStays,
     basePrice: saved?.rules.basePrice ?? p.baseRate,
     minPrice: saved ? (saved.minPrice ?? null) : p.minRate || null,
     maxPrice: saved?.maxPrice ?? null,

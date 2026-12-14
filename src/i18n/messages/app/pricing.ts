@@ -106,6 +106,8 @@ const nb = {
     minPrice: "Begrenset av minstepris",
     maxPrice: "Begrenset av makspris",
     area: (region: string, occ: number | null, avg: number) => (occ == null ? `Området ${region} (SSB)` : `Området ${region}: hotellbelegg ${occ} % mot snitt ${avg} %`),
+    minStay: (n: number, why: string) => `Min. ${n} ${n === 1 ? "natt" : "netter"} (${why})`,
+    minStayWhy: { highSeason: "høysesong", weekend: "helg", lastMinute: "siste liten", gap: "fyller hull", standard: "standard" },
     base: "Grunnpris",
     publicHolidays: {
       newYearsDay: "1. nyttårsdag",
@@ -234,6 +236,8 @@ const sv: PricingText = {
     minPrice: "Begränsat av lägsta pris",
     maxPrice: "Begränsat av högsta pris",
     area: (region: string, occ: number | null, avg: number) => (occ == null ? `Området ${region} (SSB)` : `Området ${region}: hotellbeläggning ${occ} % mot snitt ${avg} %`),
+    minStay: (n: number, why: string) => `Minst ${n} ${n === 1 ? "natt" : "nätter"} (${why})`,
+    minStayWhy: { highSeason: "högsäsong", weekend: "helg", lastMinute: "sista minuten", gap: "fyller lucka", standard: "standard" },
     base: "Grundpris",
     publicHolidays: {
       newYearsDay: "Nyårsdagen",
@@ -360,6 +364,8 @@ const da: PricingText = {
     minPrice: "Begrænset af mindstepris",
     maxPrice: "Begrænset af makspris",
     area: (region: string, occ: number | null, avg: number) => (occ == null ? `Området ${region} (SSB)` : `Området ${region}: hotelbelægning ${occ} % mod snit ${avg} %`),
+    minStay: (n: number, why: string) => `Min. ${n} ${n === 1 ? "nat" : "nætter"} (${why})`,
+    minStayWhy: { highSeason: "højsæson", weekend: "weekend", lastMinute: "sidste øjeblik", gap: "udfylder hul", standard: "standard" },
     base: "Grundpris",
     publicHolidays: {
       newYearsDay: "Nytårsdag",
@@ -486,6 +492,8 @@ const fi: PricingText = {
     minPrice: "Vähimmäishinta rajoittaa",
     maxPrice: "Enimmäishinta rajoittaa",
     area: (region: string, occ: number | null, avg: number) => (occ == null ? `Alue ${region} (SSB)` : `Alue ${region}: hotellien käyttöaste ${occ} % (keskiarvo ${avg} %)`),
+    minStay: (n: number, why: string) => `Vähintään ${n} ${n === 1 ? "yö" : "yötä"} (${why})`,
+    minStayWhy: { highSeason: "sesonki", weekend: "viikonloppu", lastMinute: "viime hetki", gap: "täyttää aukon", standard: "vakio" },
     base: "Perushinta",
     publicHolidays: {
       newYearsDay: "Uudenvuodenpäivä",
@@ -612,6 +620,8 @@ const en: PricingText = {
     minPrice: "Limited by minimum price",
     maxPrice: "Limited by maximum price",
     area: (region: string, occ: number | null, avg: number) => (occ == null ? `Area ${region} (SSB)` : `Area ${region}: hotel occupancy ${occ}% vs. ${avg}% average`),
+    minStay: (n: number, why: string) => `Min. ${n} ${n === 1 ? "night" : "nights"} (${why})`,
+    minStayWhy: { highSeason: "high season", weekend: "weekend", lastMinute: "last minute", gap: "fills gap", standard: "default" },
     base: "Base price",
     publicHolidays: {
       newYearsDay: "New Year's Day",

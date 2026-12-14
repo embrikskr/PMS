@@ -64,7 +64,7 @@ describe("prismotor", () => {
       ...base,
       bookedNights: booked,
       defaultMinStay: 3,
-      rules: rules({ lastMinute: { days: 0, discountPct: 0 }, occupancy: { targetPct: 50, maxAdjustPct: 0, windowDays: 30 } }),
+      rules: rules({ lastMinute: { days: 0, discountPct: 0 }, minStay: { enabled: false, highSeasonNights: 3, highSeasonIndex: 1.25, weekendNights: 2, lastMinuteDays: 0, lastMinuteNights: 1 }, occupancy: { targetPct: 50, maxAdjustPct: 0, windowDays: 30 } }),
     });
     const gap = out.find((n) => n.date === "2026-03-04")!;
     expect(gap.minStay).toBe(2);
@@ -171,7 +171,7 @@ describe("vertens egne arrangementer", () => {
   };
 
   it("uten arrangementer fra verten finnes det ingen arrangementer i prisingen", () => {
-    const out = priceNights(input);
+    const out = priceNights({ ...input, rules: { ...input.rules, minStay: { ...input.rules.minStay, enabled: false } } });
     expect(out.every((n) => n.price === 1000)).toBe(true);
     expect(out.flatMap((n) => n.reasons)).toEqual(Array(7).fill("Grunnpris"));
   });
