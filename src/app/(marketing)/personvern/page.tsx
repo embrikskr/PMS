@@ -81,10 +81,10 @@ export default function Page() {
           h: "AI-assistenten",
           body: (
             <p>
-              Når utleieren bruker AI-assistenten Los, sendes den aktuelle meldingen og nødvendige bookingopplysninger til
+              Når utleieren bruker AI-assistenten LosAI, sendes den aktuelle meldingen og nødvendige bookingopplysninger til
               AI-leverandøren vår, Anthropic, for å lage et forslag til svar, en oversettelse eller en oppsummering. Behandlingen
               kan skje utenfor EU/EØS og bygger da på EUs standard personvernbestemmelser. Etter leverandørens vilkår brukes
-              ikke innholdet til å trene AI-modeller. Los tar ingen avgjørelser med rettslig virkning for gjesten.
+              ikke innholdet til å trene AI-modeller. LosAI tar ingen avgjørelser med rettslig virkning for gjesten.
             </p>
           ),
         },

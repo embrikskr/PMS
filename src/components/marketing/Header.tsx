@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import Image from "next/image";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, Menu, Sparkles, X } from "lucide-react";
 import { photos } from "@/lib/marketing/images";
 import { Logo } from "@/components/brand/Logo";
 import { features, featureGroups } from "@/lib/marketing/features";
@@ -75,6 +75,7 @@ export function Header() {
           <NavButton label={c.platform} active={open === "plattform"} onClick={() => toggle("plattform")} />
           <NavButton label={c.solutions} active={open === "losninger"} onClick={() => toggle("losninger")} />
           <LocalLink href="/ai" className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
+            <Sparkles className="h-4 w-4 text-sol-500" aria-hidden />
             {c.losAi}
           </LocalLink>
           <LocalLink href="/integrasjoner" className="rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">

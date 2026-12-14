@@ -47,7 +47,7 @@ export const features: Feature[] = [
       { title: "I gang på kort tid", text: "Vi kobler kanalene sammen med deg, så hentes bookingene rett inn i kalenderen." },
       { title: "Priser og tilgjengelighet begge veier", text: "Endrer du en pris eller blokkerer en dato, oppdateres kanalene. Nye bookinger kommer rett inn i kalenderen." },
       { title: "Lås datoer på tvers", text: "En booking på én kanal stenger datoene på de andre." },
-      { title: "Annonsetekst med Los", text: "Skriv beskrivelsen én gang, og la Los foreslå versjoner tilpasset hver kanal." },
+      { title: "Annonsetekst med LosAI", text: "Skriv beskrivelsen én gang, og la LosAI foreslå versjoner tilpasset hver kanal." },
     ],
     steps: ["Koble til kanalene dine", "Eksisterende bookinger hentes inn", "Sett regler for pris og minimumsnetter", "Kanalene holdes oppdatert"],
     faq: [
@@ -77,14 +77,14 @@ export const features: Feature[] = [
     name: "Innboks",
     tagline: "Én innboks for alle kanaler.",
     summary:
-      "Alle gjestemeldinger på ett sted. Los foreslår svaret.",
+      "Alle gjestemeldinger på ett sted. LosAI foreslår svaret.",
     photo: "bedLaptop",
     group: "gjester",
     highlights: [
       { title: "Én tråd per gjest", text: "Samtalen med gjesten ligger sammen med bookingen." },
       { title: "Automatiske meldinger", text: "Velkomst, innsjekkinfo, påminnelse om utsjekk og takk for oppholdet, sendt til riktig tid." },
-      { title: "Oversettelse", text: "Gjesten skriver tysk, du svarer norsk, og Los oversetter begge veier." },
-      { title: "Los foreslår svar", text: "Los skriver et utkast fra gjesteguiden og husreglene. Du sender det, eller endrer det først." },
+      { title: "Oversettelse", text: "Gjesten skriver tysk, du svarer norsk, og LosAI oversetter begge veier." },
+      { title: "LosAI foreslår svar", text: "LosAI skriver et utkast fra gjesteguiden og husreglene. Du sender det, eller endrer det først." },
     ],
     faq: [
       { q: "Hvilke meldinger kommer inn i innboksen?", a: "Meldinger fra gjester som har booket direkte hos deg, og meldinger fra bookingkanalene du har koblet til." },
@@ -93,17 +93,16 @@ export const features: Feature[] = [
   {
     slug: "ai",
     icon: "ai",
-    name: "Los AI",
+    name: "LosAI",
     tagline: "Assistenten som svarer gjestene dine.",
     summary:
-      "Los foreslår svar til gjester, priser og annonsetekster, og oppsummerer driften. På Forslag godkjenner du alt. På Halvautomatisk svarer Los selv på enkle spørsmål.",
+      "LosAI foreslår svar til gjester, priser og annonsetekster, og oppsummerer driften. På Forslag godkjenner du alt. På Halvautomatisk svarer LosAI selv på enkle spørsmål.",
     photo: "auroraCabin",
     group: "gjester",
     highlights: [
-      { title: "Svarer med dine fakta", text: "Los leser husreglene og gjesteguiden, og sier fra når den ikke vet svaret." },
-      { title: "To nivåer", text: "Forslag: Los spør alltid før noe sendes. Halvautomatisk: Los svarer selv på enkle spørsmål som wifi og innsjekk." },
-      { title: "Spør om driften", text: "«Hvor mye tjente Canal Loft i juli?» eller «Hvem vasker før helgen?» Los svarer fra dataene dine." },
-      { title: "Ikke til trening", text: "Los kjører på Claude fra Anthropic. Gjesteopplysninger brukes ikke til å trene modeller." },
+      { title: "Svarer med dine fakta", text: "LosAI leser husreglene og gjesteguiden, og sier fra når den ikke vet svaret." },
+      { title: "To nivåer", text: "Forslag: LosAI spør alltid før noe sendes. Halvautomatisk: LosAI svarer selv på enkle spørsmål som wifi og innsjekk." },
+      { title: "Spør om driften", text: "«Hvor mye tjente Canal Loft i juli?» eller «Hvem vasker før helgen?» LosAI svarer fra dataene dine." },
     ],
   },
   {

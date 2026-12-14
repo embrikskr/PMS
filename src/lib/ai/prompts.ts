@@ -1,7 +1,7 @@
 import { company } from "@/lib/company";
 
 /** Navnet på AI-assistenten. */
-export const ASSISTANT_NAME = "Los";
+export const ASSISTANT_NAME = "LosAI";
 
 /**
  * Felles stemme og faste regler. Holdes stabil (ingen datoer eller ID-er her),

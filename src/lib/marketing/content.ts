@@ -27,7 +27,7 @@ export const solutions: Solution[] = [
     pains: ["Mange korte opphold og mye vask", "Spørsmål midt på natta", "Regler for utleiedager i byen"],
     points: [
       { title: "Innsjekkinfo til riktig tid", text: "Automatisk melding med adresse og innsjekkinfo før ankomst." },
-      { title: "Los hjelper med svarene", text: "Los foreslår svar om wifi, parkering og innsjekk, eller svarer selv på Halvautomatisk." },
+      { title: "LosAI hjelper med svarene", text: "LosAI foreslår svar om wifi, parkering og innsjekk, eller svarer selv på Halvautomatisk." },
       { title: "Vask etter hver utsjekk", text: "Renholderen får oppgaven med sjekkliste når gjesten reiser." },
     ],
     features: ["innboks", "ai", "renhold-og-oppgaver", "rapporter"],
@@ -38,7 +38,7 @@ export const solutions: Solution[] = [
     short: "For feriehus og hytter på fjellet eller ved sjøen.",
     title: "Hytteutleie uten helgearbeid",
     intro:
-      "Hytta skal være et sted å slappe av, også for deg. Fjordly holder orden på meldinger, kalender og vask, og Los foreslår svar når gjesten spør om vedovnen en lørdag kveld.",
+      "Hytta skal være et sted å slappe av, også for deg. Fjordly holder orden på meldinger, kalender og vask, og LosAI foreslår svar når gjesten spør om vedovnen en lørdag kveld.",
     photo: "snowCabin",
     pains: ["Dobbeltbookinger i vinterferien", "Gjester som spør om det samme hver uke", "Vaskeplan på lapper og SMS"],
     points: [
@@ -75,7 +75,7 @@ export const solutions: Solution[] = [
     pains: ["Usikker på hva du skal ta i pris", "Vet ikke hvilke regler som gjelder", "Redd for å gjøre feil med gjestene"],
     points: [
       { title: "Oppsett med hjelp", text: "En steg-for-steg-veiviser, og hjelp på e-post hvis du står fast." },
-      { title: "Prisforslag fra dag én", text: "Los foreslår pris ut fra sesong, helligdager og belegg." },
+      { title: "Prisforslag fra dag én", text: "LosAI foreslår pris ut fra sesong, helligdager og belegg." },
       { title: "Maler som funker", text: "Husregler, velkomstmeldinger og gjesteguide klare til bruk." },
     ],
     features: ["kanalstyring", "dynamisk-prising", "innboks", "gjesteguide"],
@@ -163,7 +163,7 @@ export const posts: Post[] = [
   {
     slug: "ai-i-gjestekommunikasjon",
     title: "AI i gjestekommunikasjon: hva fungerer, og hva bør du passe på?",
-    excerpt: "Hva passer AI til i gjestekommunikasjon, og når bør et menneske ta over? Slik har vi tenkt da vi laget Los.",
+    excerpt: "Hva passer AI til i gjestekommunikasjon, og når bør et menneske ta over? Slik har vi tenkt da vi laget LosAI.",
     category: "Produkt",
     date: "2026-11-12",
     readMinutes: 5,
@@ -171,9 +171,9 @@ export const posts: Post[] = [
     photo: "auroraCabin",
     body: [
       { p: "De fleste spørsmål fra gjester handler om de samme tingene: innsjekk, wifi, parkering og hvordan noe fungerer. Det er perfekte oppgaver for en AI, så lenge den har riktige fakta." },
-      { h: "Fakta først", p: "Los svarer ut fra det som står i gjesteguiden og husreglene. Finnes ikke svaret der, sier Los fra til deg i stedet for å gjette." },
-      { h: "Du leser før det sendes", p: "På nivået Forslag skriver Los et utkast og spør alltid før noe sendes. Du kan endre teksten så den høres ut som deg." },
-      { h: "Når et menneske bør ta over", p: "Klager, refusjoner og alt som handler om sikkerhet bør alltid gå til deg. På Halvautomatisk svarer Los bare selv på enkle spørsmål, og alt den er usikker på venter på deg." },
+      { h: "Fakta først", p: "LosAI svarer ut fra det som står i gjesteguiden og husreglene. Finnes ikke svaret der, sier LosAI fra til deg i stedet for å gjette." },
+      { h: "Du leser før det sendes", p: "På nivået Forslag skriver LosAI et utkast og spør alltid før noe sendes. Du kan endre teksten så den høres ut som deg." },
+      { h: "Når et menneske bør ta over", p: "Klager, refusjoner og alt som handler om sikkerhet bør alltid gå til deg. På Halvautomatisk svarer LosAI bare selv på enkle spørsmål, og alt den er usikker på venter på deg." },
     ],
   },
   {
@@ -204,6 +204,6 @@ export const faqs = [
   { q: "Hva koster det?", a: "Start koster 149 kr per enhet i måneden for 1–3 enheter. Har du flere, får du et tilbud." },
   { q: "Hvem behandler dataene?", a: "Vi følger GDPR. Gjestedata brukes aldri til å trene AI." },
   { q: "Fungerer det for bare én enhet?", a: "Ja. For 1–3 enheter står prisen på prissiden." },
-  { q: "Hvilke språk støttes?", a: "Norsk, svensk, dansk, finsk og engelsk. Los skriver til gjestene på mange flere." },
+  { q: "Hvilke språk støttes?", a: "Norsk, svensk, dansk, finsk og engelsk. LosAI skriver til gjestene på mange flere." },
   { q: "Kan jeg bytte fra et annet system?", a: "Ja. Vi flytter enhetene og bookingene dine sammen med deg." },
 ];

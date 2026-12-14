@@ -143,7 +143,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
       <section className="relative overflow-hidden bg-tint py-24 text-ink sm:py-32">
         <Container className="relative grid items-center gap-14 lg:grid-cols-2">
           <div>
-            <Eyebrow>Los AI</Eyebrow>
+            <Eyebrow>LosAI</Eyebrow>
             <h2 className="mt-4 font-display text-4xl font-semibold tracking-tight text-balance text-fjord-950 sm:text-6xl">
               {h.losTitle}
             </h2>

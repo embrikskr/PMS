@@ -57,7 +57,7 @@ export function Topbar({
   const { a, locale } = useAppT();
   const t = shellText[locale];
   const [seen, markSeen] = useSeen();
-  // Begrensede roller (vasker) ser ikke Los eller innstillinger.
+  // Begrensede roller (vasker) ser ikke LosAI eller innstillinger.
   const allowed = (href: string) => !allowedHrefs || allowedHrefs.includes(href);
   const canAi = allowed("/app/ai");
 

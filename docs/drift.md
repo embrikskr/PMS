@@ -24,7 +24,7 @@ Settes i Vercel (Production). Full liste med forklaringer står i `.env.example`
 | Appen | `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_APP_URL`, `CRON_SECRET`, `FJORDLY_ADMIN_TOKEN`, `FJORDLY_LINK_SECRET`, `ROLE_COOKIE_SECRET` (valgfri) | `CRON_SECRET`: lang tilfeldig streng, samme verdi i cron-jobbene under. Admin- og lenkehemmelighet minst 24 tegn. |
 | Stripe | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_CONNECT_WEBHOOK_SECRET`, `STRIPE_TAX_RATE_ID` eller `STRIPE_AUTOMATIC_TAX=on` | Webhook (plattform og Connect): `$NEXT_PUBLIC_APP_URL/api/webhooks/stripe`. `node scripts/stripe-setup.mjs` lager mva-sats, kundeportal og Start-prisen. |
 | E-post | `RESEND_API_KEY` eller `POSTMARK_SERVER_TOKEN`, `EMAIL_FROM`, `LEADS_EMAIL` | Avsenderdomenet må være verifisert. Uten nøkkel havner e-post i demo-utboksen. |
-| Anthropic (Los) | `ANTHROPIC_API_KEY`; valgfritt `AI_MODEL_FAST`, `AI_MODEL_SMART`, `AI_MONTHLY_LIMIT_START/PROFF/BYRA`, `AI_RATE_LIMIT_PER_MIN`, `AI_DEMO_DAILY_LIMIT_PER_IP` | Uten nøkkel er AI av. |
+| Anthropic (LosAI) | `ANTHROPIC_API_KEY`; valgfritt `AI_MODEL_FAST`, `AI_MODEL_SMART`, `AI_MONTHLY_LIMIT_START/PROFF/BYRA`, `AI_RATE_LIMIT_PER_MIN`, `AI_DEMO_DAILY_LIMIT_PER_IP` | Uten nøkkel er AI av. |
 | Channex | `CHANNEX_ENABLED`, `CHANNEX_API_KEY`, `CHANNEX_ENV` (eller `CHANNEX_BASE_URL`), `CHANNEX_WEBHOOK_SECRET`, `ICAL_UID_DOMAIN` | iCal virker uten Channex. Se `docs/kanalsynk.md`. |
 | Vertsnettsider | `NEXT_PUBLIC_SITES_DOMAIN`, `NEXT_PUBLIC_SITES_CNAME`, `SITES_CUSTOM_DOMAINS`, `SITES_A_RECORD`, `APP_HOSTS`, `VERCEL_API_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID` | Wildcard-domenet må peke til appen. |
 | Smartlås og vær | `SEAM_API_KEY`, `NUKI_API_TOKEN`, `MET_USER_AGENT` | Tomt = demolåser. |
@@ -40,7 +40,7 @@ Alle rutene tar GET eller POST med `Authorization: Bearer $CRON_SECRET` og er tr
 | Rute | Intervall | Gjør |
 | --- | --- | --- |
 | `/api/book/cron` | 5 min | Frigir datoer fra direktebookinger som ikke ble betalt innen 30 minutter |
-| `/api/cron/autopilot` | 5 min | Los: lager svarutkast (Forslag) og sender køede enkle svar (Halvautomatisk) |
+| `/api/cron/autopilot` | 5 min | LosAI: lager svarutkast (Forslag) og sender køede enkle svar (Halvautomatisk) |
 | `/api/channels/sync` | 10 min | Henter iCal-kalendere og Channex-endringer, oppdager dobbeltbookinger |
 | `/api/automations/cron` | 10 min | Kjører automasjoner som har forfalt (meldinger, oppgaver, varsler) |
 | `/api/ops/cron` | 15 min | Vaskervarsler, dørkoder; en gang i timen brøyting, frostvakt og vedlager |
@@ -119,10 +119,10 @@ Teaminvitasjoner fra en eksisterende kunde virker som før.
 - Sperren ligger i appen. Supabase sitt eget registrerings-API er fortsatt åpent for den som kaller det direkte med den offentlige nøkkelen. Skal det stenges helt, må registreringen flyttes til serveren (service role) og «Allow new users to sign up» skrus av i Supabase. Ikke gjort ennå.
 - Kjør migrasjonen `20261213200000_leads_tilgang.sql`.
 
-## Chat med Los på nettsiden
+## Chat med LosAI på nettsiden
 
 Vinduet nede til høyre på nettsiden (`SiteChat`) åpner seg selv etter 15 sekunder, én gang per besøk, og sender spørsmål til `POST /api/site-chat`.
 
-- Med `ANTHROPIC_API_KEY` satt svarer Los ut fra faktaene i `src/lib/marketing/site-chat.ts` (rask modell, kan overstyres med `AI_MODEL_SITECHAT`). Oppdater faktaene der når priser eller funksjoner endres.
+- Med `ANTHROPIC_API_KEY` satt svarer LosAI ut fra faktaene i `src/lib/marketing/site-chat.ts` (rask modell, kan overstyres med `AI_MODEL_SITECHAT`). Oppdater faktaene der når priser eller funksjoner endres.
 - Uten nøkkel, eller hvis AI-kallet feiler, svares det fra «Ofte stilte spørsmål», ellers vises lenker til Bli kunde og Kontakt.
 - Grenser per IP: 6 spørsmål i minuttet og 40 i døgnet. Samtalene lagres ikke.

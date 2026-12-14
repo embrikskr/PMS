@@ -15,7 +15,7 @@ export type HelpArticle = {
 export const helpTopics = [
   { slug: "kom-i-gang", title: "Kom i gang", text: "Opprett konto, legg inn første enhet og koble kanaler." },
   { slug: "kanaler", title: "Kanaler og kalender", text: "Synkronisering, blokkeringer og minimumsnetter." },
-  { slug: "los", title: "Los og meldinger", text: "Automatiske meldinger og AI-svar." },
+  { slug: "los", title: "LosAI og meldinger", text: "Automatiske meldinger og AI-svar." },
   { slug: "betaling", title: "Betaling", text: "Kortbetaling og utbetalinger." },
   { slug: "drift", title: "Renhold og drift", text: "Oppgaver og sjekklister." },
   { slug: "konto", title: "Konto og personvern", text: "Abonnement, faktura og GDPR." },
@@ -85,14 +85,14 @@ export const helpArticles: HelpArticle[] = [
   {
     slug: "velg-hvor-mye-los-skal-gjore",
     topic: "los",
-    title: "Velg hvor mye Los skal gjøre selv",
-    intro: "Los har to nivåer: Forslag og Halvautomatisk. Du bestemmer hvilket som brukes.",
+    title: "Velg hvor mye LosAI skal gjøre selv",
+    intro: "LosAI har to nivåer: Forslag og Halvautomatisk. Du bestemmer hvilket som brukes.",
     sections: [
-      { h: "Forslag", p: "Los skriver et utkast til hvert svar og spør alltid før noe sendes. Du ser utkastet i innboksen og trykker «Send» eller endrer det først. Dette er standard." },
-      { h: "Halvautomatisk", p: "Los svarer selv på enkle spørsmål, som innsjekk, wifi og parkering. Alt annet, og alt den er usikker på, venter på deg." },
-      { h: "Av", p: "Los skriver ingenting. Automatiske meldinger fra malene dine sendes fortsatt." },
+      { h: "Forslag", p: "LosAI skriver et utkast til hvert svar og spør alltid før noe sendes. Du ser utkastet i innboksen og trykker «Send» eller endrer det først. Dette er standard." },
+      { h: "Halvautomatisk", p: "LosAI svarer selv på enkle spørsmål, som innsjekk, wifi og parkering. Alt annet, og alt den er usikker på, venter på deg." },
+      { h: "Av", p: "LosAI skriver ingenting. Automatiske meldinger fra malene dine sendes fortsatt." },
     ],
-    tip: "Los svarer bare ut fra det som står i gjesteguiden og husreglene dine. Vet den ikke svaret, sier den fra i stedet for å gjette.",
+    tip: "LosAI svarer bare ut fra det som står i gjesteguiden og husreglene dine. Vet den ikke svaret, sier den fra i stedet for å gjette.",
   },
   {
     slug: "lag-en-velkomstmelding",
@@ -112,8 +112,8 @@ export const helpArticles: HelpArticle[] = [
     title: "Oversettelse av meldinger",
     intro: "Skriver gjesten på et annet språk, ser du både originalen og en oversettelse i innboksen.",
     sections: [
-      { h: "Når du svarer", p: "Skriv på norsk som vanlig. Los oversetter svaret til gjestens språk før det sendes, og du ser begge versjonene." },
-      { h: "Hvilke språk?", p: "Los håndterer de fleste store språk, blant annet engelsk, tysk, fransk, spansk, nederlandsk, italiensk, polsk og de nordiske språkene." },
+      { h: "Når du svarer", p: "Skriv på norsk som vanlig. LosAI oversetter svaret til gjestens språk før det sendes, og du ser begge versjonene." },
+      { h: "Hvilke språk?", p: "LosAI håndterer de fleste store språk, blant annet engelsk, tysk, fransk, spansk, nederlandsk, italiensk, polsk og de nordiske språkene." },
     ],
   },
   {

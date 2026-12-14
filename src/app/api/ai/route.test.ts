@@ -134,7 +134,7 @@ describe("/api/ai tilgang", () => {
     expect(String(generated.at(-1)!.messages[0].content)).toMatch(/"dørkode": "739104"/);
   });
 
-  it("«spør Los» får tall fra datalaget, ikke fra klienten", async () => {
+  it("«spør LosAI» får tall fra datalaget, ikke fra klienten", async () => {
     state.caller = demo();
     await post({ task: "chat", input: { question: "Hvorfor er mars tom?", context: { page: "/app/ai", inntekt: 999999 } } });
     const user = String(generated.at(-1)!.messages.at(-1)!.content);

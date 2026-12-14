@@ -22,7 +22,7 @@ describe("site chat", () => {
     expect(out[0].role).toBe("user");
   });
 
-  it("gir Los fakta og grenser, uten ting vi ikke tilbyr", () => {
+  it("gir LosAI fakta og grenser, uten ting vi ikke tilbyr", () => {
     const s = siteChatSystem("en");
     expect(s).toContain("149 kr");
     expect(s).toContain("/bli-kunde");

@@ -67,7 +67,7 @@ export function AiDemo() {
         <div className="mt-5 flex justify-end">
           <div className="max-w-[90%]">
             <p className="flex items-center justify-end gap-1.5 text-xs font-semibold text-sol-500">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden /> Los
+              <Sparkles className="h-3.5 w-3.5" aria-hidden /> LosAI
             </p>
             <p className="mt-1.5 rounded-lg rounded-tr-sm bg-fjord-800 px-4 py-3 leading-relaxed text-white" aria-live="polite">
               {s.los.slice(0, shown)}

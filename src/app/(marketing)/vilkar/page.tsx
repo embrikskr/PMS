@@ -24,7 +24,7 @@ export default function Page() {
             <>
               <p>
                 {product} er et nettbasert system for korttidsutleie: kalender og bookinger, kanalsynk, innboks for meldinger fra
-                bookingkanaler og direktebooking, bookingside med kortbetaling, oppgaver og drift, og AI-assistenten Los.
+                bookingkanaler og direktebooking, bookingside med kortbetaling, oppgaver og drift, og AI-assistenten LosAI.
               </p>
               <p>
                 Tjenesten leveres slik den er til enhver tid. Vi utvikler den videre og kan endre eller fjerne funksjoner. Fjerner
@@ -134,9 +134,9 @@ export default function Page() {
           h: "AI-assistenten",
           body: (
             <p>
-              Los lager forslag til svar, oversettelser, oppsummeringer og priser. På nivået «Forslag» sendes eller endres
-              ingenting uten at du godkjenner det. På nivået «Halvautomatisk» kan Los gjøre enkle ting selv, innenfor rammene du
-              har satt. AI kan ta feil. Du har ansvaret for det som sendes til gjester og for prisene dine, også når Los har
+              LosAI lager forslag til svar, oversettelser, oppsummeringer og priser. På nivået «Forslag» sendes eller endres
+              ingenting uten at du godkjenner det. På nivået «Halvautomatisk» kan LosAI gjøre enkle ting selv, innenfor rammene du
+              har satt. AI kan ta feil. Du har ansvaret for det som sendes til gjester og for prisene dine, også når LosAI har
               laget forslaget.
             </p>
           ),

@@ -13,7 +13,7 @@ export const maxDuration = 30;
 /**
  * POST /api/site-chat { locale, messages: [{ role, text }] } → { text, source }
  * Åpen for besøkende på nettsiden, derfor strenge grenser per IP og korte svar.
- * source: "ai" (Los svarte), "faq" (svar fra ofte stilte spørsmål) eller "none"
+ * source: "ai" (LosAI svarte), "faq" (svar fra ofte stilte spørsmål) eller "none"
  * (ingen svar; klienten viser lenker til kontakt og demo).
  */
 export async function POST(req: Request) {
