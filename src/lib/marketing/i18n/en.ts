@@ -61,10 +61,12 @@ export const en: MarketingText = {
     },
     "dynamisk-prising": {
       highlights: [
+        { title: "Events", text: "LosAI and our team look for events in your area every day and adjust the price." },
+        { title: "Occupancy", text: "The price follows how much is booked." },
+        { title: "Price level in the area", text: "The price also follows the price level where you rent out." },
         { title: "Nordic seasons", text: "Winter break, Easter, the summer holidays and Christmas are built in." },
-        { title: "Occupancy", text: "The price is adjusted to how full the period is." },
-        { title: "Last minute", text: "Lower the price automatically for vacant nights close to arrival." },
-        { title: "Floor and ceiling", text: "Set a minimum and maximum price per unit. Suggestions stay within them." },
+        { title: "Last minute", text: "Vacant nights close to arrival are lowered automatically." },
+        { title: "Floor and ceiling", text: "Set a minimum and maximum price per unit. The price always stays within them." },
       ],
     },
     direktebooking: {

@@ -74,7 +74,7 @@ export const en: Messages = {
     kalender: { name: "Multi-calendar", tagline: "The whole season for every unit, on one screen.", summary: "See all your units on one timeline. Block dates and see bookings from every channel in one place." },
     innboks: { name: "Inbox", tagline: "One inbox for every channel.", summary: "All guest messages in one place. LosAI suggests the reply." },
     ai: { name: "LosAI", tagline: "An assistant that knows your properties.", summary: "LosAI answers your guests, manages your prices and summarises operations. On “Suggestions” you approve replies before they are sent. On “Semi-automatic”, LosAI answers simple questions itself." },
-    "dynamisk-prising": { name: "Dynamic pricing", tagline: "The right price, every night.", summary: "Price suggestions for every night. You set the limits." },
+    "dynamisk-prising": { name: "Dynamic pricing", tagline: "The right price, every night.", summary: "The price adjusts automatically for every night. You set the limits." },
     direktebooking: { name: "Direct booking", tagline: "Take bookings directly.", summary: "Your own booking site, with no commission to the channels." },
     betaling: { name: "Payments and statements", tagline: "Card payments and owner statements in one place.", summary: "Take card payments. Owner statements are calculated for you." },
     "renhold-og-oppgaver": { name: "Cleaning and tasks", tagline: "Your cleaners know what, where and when.", summary: "Cleaning tasks are created automatically and sent to the cleaner." },

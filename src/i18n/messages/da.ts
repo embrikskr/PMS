@@ -74,7 +74,7 @@ export const da: Messages = {
     kalender: { name: "Multikalender", tagline: "Hele sæsonen for alle enheder, på én skærm.", summary: "Se alle dine enheder i én tidslinje. Bloker datoer, og se bookingerne fra alle kanaler samme sted." },
     innboks: { name: "Indbakke", tagline: "Én indbakke til alle kanaler.", summary: "Alle gæstebeskeder ét sted. LosAI foreslår svaret." },
     ai: { name: "LosAI", tagline: "En assistent, der kender dine udlejningssteder.", summary: "LosAI svarer gæsterne, styrer priserne og opsummerer driften. På »Forslag« godkender du svarene, før de sendes. På »Halvautomatisk« svarer LosAI selv på enkle spørgsmål." },
-    "dynamisk-prising": { name: "Dynamisk prissætning", tagline: "Den rigtige pris, hver nat.", summary: "Prisforslag for hver nat. Du bestemmer grænserne." },
+    "dynamisk-prising": { name: "Dynamisk prissætning", tagline: "Den rigtige pris, hver nat.", summary: "Prisen justeres automatisk for hver nat. Du bestemmer grænserne." },
     direktebooking: { name: "Direkte booking", tagline: "Tag imod bookinger direkte.", summary: "Din egen bookingside, uden provision til kanalerne." },
     betaling: { name: "Betaling og afregning", tagline: "Kortbetaling og afregning, samlet.", summary: "Tag betaling med kort. Afregningen til ejerne regnes ud for dig." },
     "renhold-og-oppgaver": { name: "Rengøring og opgaver", tagline: "Rengøringen ved hvad, hvor og hvornår.", summary: "Rengøringsopgaver oprettes automatisk og sendes til rengøringen." },

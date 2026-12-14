@@ -61,10 +61,12 @@ export const sv: MarketingText = {
     },
     "dynamisk-prising": {
       highlights: [
+        { title: "Evenemang", text: "LosAI och vårt team letar dagligen efter evenemang i ditt område och justerar priset." },
+        { title: "Beläggning", text: "Priset följer hur mycket som är bokat." },
+        { title: "Prisnivån i området", text: "Priset följer också prisnivån där du hyr ut." },
         { title: "Nordiska säsonger", text: "Sportlov, påsk, sommarsemester och jul är inlagda." },
-        { title: "Beläggning", text: "Priset justeras efter hur fullt det är under perioden." },
-        { title: "Sista minuten", text: "Sänk priset automatiskt för lediga nätter nära ankomst." },
-        { title: "Golv och tak", text: "Sätt lägsta och högsta pris per enhet. Förslagen håller sig inom gränserna." },
+        { title: "Sista minuten", text: "Lediga nätter nära ankomst sänks automatiskt." },
+        { title: "Golv och tak", text: "Sätt lägsta och högsta pris per enhet. Priset håller sig alltid inom gränserna." },
       ],
     },
     direktebooking: {

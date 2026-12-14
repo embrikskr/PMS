@@ -111,15 +111,17 @@ export const features: Feature[] = [
     name: "Dynamisk prising",
     tagline: "Riktig pris, hver natt.",
     summary:
-      "Prisforslag for hver natt. Du bestemmer grensene.",
+      "Prisen justeres automatisk for hver natt. Du bestemmer grensene.",
     photo: "copenhagen",
     group: "okonomi",
     highlights: [
-      { title: "Nordiske sesonger", text: "Vinterferie, påske, fellesferie og jul er lagt inn." },
-      { title: "Belegg", text: "Prisen justeres etter hvor fullt det er i perioden." },
-      { title: "Siste liten", text: "Senk prisen automatisk for ledige netter nær ankomst." },
-      { title: "Gulv og tak", text: "Sett minste- og høyestepris per enhet. Forslagene holder seg innenfor." },
-    ],
+        { title: "Arrangementer", text: "LosAI og teamet vårt ser daglig etter arrangementer i området ditt og justerer prisen." },
+        { title: "Belegg", text: "Prisen følger hvor mye som er booket." },
+        { title: "Prisnivået i området", text: "Prisen følger også prisnivået der du leier ut." },
+        { title: "Nordiske sesonger", text: "Vinterferie, påske, fellesferie og jul er lagt inn." },
+        { title: "Siste liten", text: "Ledige netter nær ankomst settes ned automatisk." },
+        { title: "Gulv og tak", text: "Sett minste- og høyestepris per enhet. Prisen holder seg alltid innenfor." },
+      ],
   },
   {
     slug: "direktebooking",

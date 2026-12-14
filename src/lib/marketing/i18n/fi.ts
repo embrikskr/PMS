@@ -61,10 +61,12 @@ export const fi: MarketingText = {
     },
     "dynamisk-prising": {
       highlights: [
+        { title: "Tapahtumat", text: "LosAI ja tiimimme etsivät päivittäin alueesi tapahtumia ja säätävät hintaa." },
+        { title: "Käyttöaste", text: "Hinta seuraa sitä, kuinka paljon on varattu." },
+        { title: "Alueen hintataso", text: "Hinta seuraa myös alueesi hintatasoa." },
         { title: "Pohjoismaiset sesongit", text: "Hiihtoloma, pääsiäinen, kesäloma ja joulu ovat mukana." },
-        { title: "Käyttöaste", text: "Hintaa säädetään sen mukaan, kuinka täyttä jaksolla on." },
-        { title: "Viime hetki", text: "Laske hintaa automaattisesti vapaille öille lähellä saapumista." },
-        { title: "Lattia ja katto", text: "Aseta alin ja ylin hinta kohdekohtaisesti. Ehdotukset pysyvät niiden sisällä." },
+        { title: "Viime hetki", text: "Vapaiden öiden hinta laskee automaattisesti saapumisen lähestyessä." },
+        { title: "Lattia ja katto", text: "Aseta alin ja ylin hinta kohdekohtaisesti. Hinta pysyy aina niiden sisällä." },
       ],
     },
     direktebooking: {

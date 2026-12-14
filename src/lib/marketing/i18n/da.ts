@@ -61,10 +61,12 @@ export const da: MarketingText = {
     },
     "dynamisk-prising": {
       highlights: [
+        { title: "Arrangementer", text: "LosAI og vores team leder dagligt efter arrangementer i dit område og justerer prisen." },
+        { title: "Belægning", text: "Prisen følger, hvor meget der er booket." },
+        { title: "Prisniveauet i området", text: "Prisen følger også prisniveauet der, hvor du lejer ud." },
         { title: "Nordiske sæsoner", text: "Vinterferie, påske, sommerferie og jul er lagt ind." },
-        { title: "Belægning", text: "Prisen justeres efter, hvor fyldt der er i perioden." },
-        { title: "Sidste øjeblik", text: "Sænk prisen automatisk for ledige nætter tæt på ankomst." },
-        { title: "Gulv og loft", text: "Sæt mindste- og højestepris pr. enhed. Forslagene holder sig inden for dem." },
+        { title: "Sidste øjeblik", text: "Ledige nætter tæt på ankomst sættes ned automatisk." },
+        { title: "Gulv og loft", text: "Sæt mindste- og højestepris pr. enhed. Prisen holder sig altid inden for dem." },
       ],
     },
     direktebooking: {

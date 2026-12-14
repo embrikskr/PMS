@@ -74,7 +74,7 @@ export const fi: Messages = {
     kalender: { name: "Monikalenteri", tagline: "Koko kausi ja kaikki kohteet yhdellä näytöllä.", summary: "Näe kaikki kohteesi yhdellä aikajanalla. Estä päiviä ja näe kaikkien kanavien varaukset samassa paikassa." },
     innboks: { name: "Saapuneet", tagline: "Yksi postilaatikko kaikille kanaville.", summary: "Kaikki vieraiden viestit yhdessä paikassa. LosAI ehdottaa vastauksen." },
     ai: { name: "LosAI", tagline: "Avustaja, joka tuntee kohteesi.", summary: "LosAI vastaa vieraille, ohjaa hintoja ja tekee yhteenvedon toiminnasta. ”Ehdotukset”-tasolla hyväksyt vastaukset ennen lähettämistä. Puoliautomaattisella tasolla LosAI vastaa itse yksinkertaisiin kysymyksiin." },
-    "dynamisk-prising": { name: "Dynaaminen hinnoittelu", tagline: "Oikea hinta joka yölle.", summary: "Hintaehdotus jokaiselle yölle. Sinä päätät rajat." },
+    "dynamisk-prising": { name: "Dynaaminen hinnoittelu", tagline: "Oikea hinta joka yölle.", summary: "Hinta säätyy automaattisesti joka yölle. Sinä päätät rajat." },
     direktebooking: { name: "Suoravaraus", tagline: "Ota varauksia vastaan suoraan.", summary: "Oma varaussivu, ilman kanavien provisiota." },
     betaling: { name: "Maksut ja tilitykset", tagline: "Korttimaksut ja tilitykset yhdessä.", summary: "Veloita kortilla. Omistajien tilitykset lasketaan puolestasi." },
     "renhold-og-oppgaver": { name: "Siivous ja tehtävät", tagline: "Siivooja tietää mitä, missä ja milloin.", summary: "Siivoustehtävät luodaan automaattisesti ja lähetetään siivoojalle." },
