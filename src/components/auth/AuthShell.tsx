@@ -3,7 +3,7 @@ import { Logo } from "@/components/brand/Logo";
 import { company } from "@/lib/company";
 
 const HERO_IMAGE =
-  "https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=1600&q=80";
+  "https://images.unsplash.com/photo-1793891362426-ffe784f5d4d8?auto=format&fit=crop&w=1600&q=80";
 
 /** Delt ramme for innloggingssidene: skjema til venstre, bilde til høyre. */
 export function AuthShell({
@@ -40,7 +40,7 @@ export function AuthShell({
         className="relative hidden overflow-hidden bg-fjord-800 bg-cover bg-center lg:block"
         style={{ backgroundImage: `url(${HERO_IMAGE})` }}
       >
-        <div className="absolute inset-0 bg-gradient-to-t from-fjord-950/90 via-fjord-900/40 to-fjord-900/10" />
+        <div className="absolute inset-0 bg-gradient-to-t from-fjord-950/75 via-fjord-950/10 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-12 text-white">
           <p className="max-w-lg font-display text-2xl leading-snug">
             Kalender, bookinger, gjestemeldinger og din egen bookingside på ett sted.
