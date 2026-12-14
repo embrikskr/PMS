@@ -32,7 +32,7 @@ describe("hvilke sider finnes på hvilke språk", () => {
     for (const p of ["/", "/priser", "/funksjoner", "/funksjoner/kalender", "/losninger/hytteutleie", "/hjelp", "/demo"]) expect(isTranslatedPath(p)).toBe(true);
   });
   it("bare norsk", () => {
-    for (const p of ["/personvern", "/vilkar", "/blogg", "/blogg/en-artikkel", "/hjelp/koble-airbnb-med-ical"]) {
+    for (const p of ["/personvern", "/vilkar", "/blogg", "/blogg/en-artikkel", "/hjelp/koble-kanalene"]) {
       expect(isNorwegianOnlyPath(p)).toBe(true);
       expect(isTranslatedPath(p)).toBe(false);
     }

@@ -50,15 +50,15 @@ export const nb = {
       metaTitle: "Funksjoner",
       metaDescription: "Kanalstyring, innboks, AI-forslag, dynamisk prising, kortbetaling, renhold og eieroppgjør i ett utleiesystem.",
       eyebrow: "Plattformen",
-      title: "Moduler som snakker sammen.",
-      text: "Modulene henger sammen, slik at en booking blir til en velkomstmelding, en vaskeoppgave og en linje i eieroppgjøret.",
+      title: "Alt henger sammen.",
+      text: "En booking blir til en velkomstmelding, en vaskeoppgave og en linje i oppgjøret, helt av seg selv.",
       readMore: "Les mer",
     },
     feature: {
       back: "← Alle funksjoner",
       demoCta: "Se det i en demo",
       getEyebrow: "Dette får du",
-      getTitle: "{name}, gjort enkelt.",
+      getTitle: "{name} i korte trekk.",
       howEyebrow: "Slik fungerer det",
       howTitle: "Fra oppsett til daglig bruk.",
       /** {name} settes inn med små bokstaver. */
@@ -90,7 +90,7 @@ export const nb = {
         { name: "Halvautomatisk", text: "Enkle spørsmål om wifi, parkering og innsjekk besvares selv. Resten venter på deg.", tag: "Valgfritt" },
       ],
       safeEyebrow: "Trygg bruk av AI",
-      safeTitle: "Los gjetter ikke.",
+      safeTitle: "Los holder seg til fakta.",
       safe: [
         { t: "Svarer bare fra dine fakta", d: "Los bruker gjesteguiden, husreglene og samtalen med gjesten. Finnes ikke svaret, spør den deg." },
         { t: "Ikke til trening", d: "Los kjører på Claude fra Anthropic. Gjesteopplysninger brukes ikke til å trene AI-modeller." },
@@ -110,9 +110,9 @@ export const nb = {
       metaDescription: "Se {product} i en demo, eller be om tilbud for flere enheter.",
       demo: {
         eyebrow: "Demo",
-        title: "30 minutter. Din utleie. Ingen salgsmanus.",
-        text: "Vi viser {product} med eksempler som ligner dine egne enheter, og svarer ærlig på om vi passer for deg.",
-        points: ["Gjennomgang av kalender, innboks og Los", "Plan for å flytte fra dagens system", "Prisforslag for din portefølje"],
+        title: "Se systemet på 30 minutter.",
+        text: "Vi viser {product} med eksempler som ligner dine egne enheter. Spør om det du lurer på.",
+        points: ["Gjennomgang av kalender, innboks og Los", "Plan for å flytte fra dagens system", "Pris for dine enheter"],
         submit: "Book demo",
         success: "Vi har fått forespørselen og tar kontakt for å avtale tid.",
       },
@@ -156,7 +156,7 @@ export const nb = {
       metaDescription: "Slik behandler {product} dine og gjestenes data: tilgangsstyring, kryptert trafikk, databehandleravtale og underleverandører.",
       eyebrow: "Sikkerhet",
       title: "Slik tar vi vare på dataene dine.",
-      text: "Du har ansvaret for gjestenes personopplysninger. Her står det hva vi gjør, uten å love mer enn vi har.",
+      text: "Du har ansvaret for gjestenes personopplysninger. Her står det hva vi gjør for å passe på dem.",
       items: [
         { t: "Kryptert trafikk", d: "All trafikk mellom deg, gjestene og tjenesten går over HTTPS (TLS)." },
         { t: "Innlogging", d: "Logg inn med e-post og passord, eller med Google." },
@@ -185,7 +185,6 @@ export const nb = {
       valuesTitle: "Det vi står for.",
       values: [
         { t: "Enkelt først", d: "Hvis en funksjon trenger en manual, har vi ikke gjort jobben vår." },
-        { t: "Gjesten i fokus", d: "Fornøyde gjester gir gode anmeldelser og faste kunder." },
         { t: "Ærlig og trygt", d: "Ingen skjulte gebyrer. Klar tale om hva som finnes, og om hva AI gjør." },
         { t: "Nordisk", d: "Laget i Norge, for utleiere i Norden." },
       ] as TD[],

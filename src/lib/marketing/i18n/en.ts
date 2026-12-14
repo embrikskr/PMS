@@ -23,10 +23,10 @@ export const en: MarketingText = {
       highlights: [
         { title: "Up and running quickly", text: "We connect your channels together with you, and bookings flow straight into the calendar." },
         { title: "Rates and availability both ways", text: "Change a rate or block a date and the channels are updated. New bookings land straight in the calendar." },
-        { title: "Block dates across channels", text: "A booking on one channel closes the dates on the others at the next sync." },
+        { title: "Block dates across channels", text: "A booking on one channel closes the dates on the others." },
         { title: "Listing copy with Los", text: "Write the description once and let Los suggest versions tailored to each channel." },
       ],
-      steps: ["Connect your channels", "Existing bookings are imported", "Set rules for price and minimum nights", "Calendars sync regularly"],
+      steps: ["Connect your channels", "Existing bookings are imported", "Set rules for price and minimum nights", "Channels stay up to date"],
       faq: [
         { q: "How quickly are the channels updated?", a: "Bookings, rates and availability are sent continuously between Fjordly and the channels." },
         { q: "Can I get double bookings?", a: "When a date is booked on one channel, it is closed on the others. If two bookings should still overlap, you are alerted right away." },
@@ -94,7 +94,7 @@ export const en: MarketingText = {
     },
     rapporter: {
       highlights: [
-        { title: "Key figures", text: "Occupancy, average daily rate (ADR) and revenue per channel." },
+        { title: "Key figures", text: "Occupancy, average daily rate and revenue per channel." },
         { title: "Per unit", text: "See which units are doing well, and which have vacant nights." },
         { title: "Figures for your tax return", text: "An overview of rental income and costs per year." },
         { title: "Export", text: "Download as a CSV file when your accountant asks." },
@@ -177,7 +177,7 @@ export const en: MarketingText = {
       Stripe: "Card payments, Apple Pay and Google Pay on the booking site.",
       Fiken: "Export as a CSV file that you upload to Fiken. No direct connection.",
       Tripletex: "Export as a CSV file that you upload to Tripletex. No direct connection.",
-      Expedia: "Planned.",
+      Expedia: "Full calendar sync with rates and availability.",
       "Google Vacation Rentals": "Show your units in Google Search.",
       Smartlås: "A separate door code for each booking.",
     },
@@ -198,15 +198,15 @@ export const en: MarketingText = {
       metaTitle: "Features",
       metaDescription: "Channel management, inbox, AI suggestions, dynamic pricing, card payments, cleaning and owner statements in one rental system.",
       eyebrow: "The platform",
-      title: "Modules that talk to each other.",
-      text: "The modules are connected, so a booking becomes a welcome message, a cleaning task and a line in the owner statement.",
+      title: "Everything works together.",
+      text: "A booking turns into a welcome message, a cleaning task and a line in the payout, all by itself.",
       readMore: "Read more",
     },
     feature: {
       back: "← All features",
       demoCta: "See it in a demo",
       getEyebrow: "What you get",
-      getTitle: "{name}, made simple.",
+      getTitle: "{name} at a glance.",
       howEyebrow: "How it works",
       howTitle: "From setup to daily use.",
       faqTitle: "Questions about {name}",
@@ -237,7 +237,7 @@ export const en: MarketingText = {
         { name: "Semi-automatic", text: "Simple questions about wifi, parking and check-in are answered by Los. The rest waits for you.", tag: "Optional" },
       ],
       safeEyebrow: "Safe use of AI",
-      safeTitle: "Los doesn't guess.",
+      safeTitle: "Los sticks to the facts.",
       safe: [
         { t: "Answers only from your facts", d: "Los uses the guidebook, the house rules and the conversation with the guest. If the answer isn't there, it asks you." },
         { t: "Not used for training", d: "Los runs on Claude from Anthropic. Guest information is not used to train AI models." },
@@ -257,9 +257,9 @@ export const en: MarketingText = {
       metaDescription: "See {product} in a demo, or request a quote for more units.",
       demo: {
         eyebrow: "Demo",
-        title: "30 minutes. Your rentals. No sales script.",
-        text: "We show {product} with examples that resemble your own units, and tell you honestly whether we are a good fit for you.",
-        points: ["A walkthrough of the calendar, inbox and Los", "A plan for moving from your current system", "A price proposal for your portfolio"],
+        title: "See the system in 30 minutes.",
+        text: "We show you {product} with examples that look like your own units. Ask us anything.",
+        points: ["A walkthrough of the calendar, inbox and Los", "A plan for moving from your current system", "A price for your units"],
         submit: "Book demo",
         success: "We have received your request and will get in touch to arrange a time.",
       },
@@ -302,7 +302,7 @@ export const en: MarketingText = {
       metaDescription: "How {product} handles your data and your guests' data: access control, encrypted traffic, data processing agreement and subprocessors.",
       eyebrow: "Security",
       title: "How we look after your data.",
-      text: "You are responsible for your guests' personal data. This is what we do, without promising more than we have.",
+      text: "You are responsible for your guests' personal data. This is what we do to protect it.",
       items: [
         { t: "Encrypted traffic", d: "All traffic between you, your guests and the service goes over HTTPS (TLS)." },
         { t: "Sign-in", d: "Log in with email and password, or with Google." },
@@ -330,7 +330,6 @@ export const en: MarketingText = {
       valuesTitle: "What we stand for.",
       values: [
         { t: "Simple first", d: "If a feature needs a manual, we haven't done our job." },
-        { t: "Guests first", d: "Happy guests leave good reviews and come back." },
         { t: "Honest and safe", d: "No hidden fees. Plain talk about what exists, and about what AI does." },
         { t: "Nordic", d: "Made in Norway, for hosts in the Nordics." },
       ],

@@ -23,10 +23,10 @@ export const sv: MarketingText = {
       highlights: [
         { title: "Igång på kort tid", text: "Vi kopplar kanalerna tillsammans med dig, så hämtas bokningarna direkt in i kalendern." },
         { title: "Priser och tillgänglighet åt båda håll", text: "Ändrar du ett pris eller blockerar ett datum uppdateras kanalerna. Nya bokningar kommer direkt in i kalendern." },
-        { title: "Lås datum på alla kanaler", text: "En bokning på en kanal stänger datumen på de andra vid nästa synkronisering." },
+        { title: "Lås datum på alla kanaler", text: "En bokning på en kanal stänger datumen på de andra." },
         { title: "Annonstext med Los", text: "Skriv beskrivningen en gång och låt Los föreslå versioner anpassade för varje kanal." },
       ],
-      steps: ["Koppla dina kanaler", "Befintliga bokningar hämtas in", "Sätt regler för pris och minsta antal nätter", "Kalendrarna synkroniseras regelbundet"],
+      steps: ["Koppla dina kanaler", "Befintliga bokningar hämtas in", "Sätt regler för pris och minsta antal nätter", "Kanalerna hålls uppdaterade"],
       faq: [
         { q: "Hur snabbt uppdateras kanalerna?", a: "Bokningar, priser och tillgänglighet skickas löpande mellan Fjordly och kanalerna." },
         { q: "Kan jag få dubbelbokningar?", a: "När ett datum bokas på en kanal stängs det på de andra. Skulle två bokningar ändå överlappa får du en avisering direkt." },
@@ -94,7 +94,7 @@ export const sv: MarketingText = {
     },
     rapporter: {
       highlights: [
-        { title: "Nyckeltal", text: "Beläggning, snittpris (ADR) och intäkt per kanal." },
+        { title: "Nyckeltal", text: "Beläggning, snittpris och intäkt per kanal." },
         { title: "Per enhet", text: "Se vilka enheter som går bra och vilka som har lediga nätter." },
         { title: "Siffror till deklarationen", text: "Översikt över hyresintäkter och kostnader per år." },
         { title: "Export", text: "Ladda ner som CSV-fil när redovisningskonsulten frågar." },
@@ -177,7 +177,7 @@ export const sv: MarketingText = {
       Stripe: "Kortbetalning, Apple Pay och Google Pay på bokningssidan.",
       Fiken: "Export som CSV-fil som du laddar upp i Fiken. Ingen direkt koppling.",
       Tripletex: "Export som CSV-fil som du laddar upp i Tripletex. Ingen direkt koppling.",
-      Expedia: "Planerat.",
+      Expedia: "Full kalendersynk med priser och tillgänglighet.",
       "Google Vacation Rentals": "Visa dina enheter i Googles sökresultat.",
       Smartlås: "Egen dörrkod per bokning.",
     },
@@ -198,15 +198,15 @@ export const sv: MarketingText = {
       metaTitle: "Funktioner",
       metaDescription: "Kanalhantering, inkorg, AI-förslag, dynamisk prissättning, kortbetalning, städning och ägaravräkning i ett uthyrningssystem.",
       eyebrow: "Plattformen",
-      title: "Moduler som pratar med varandra.",
-      text: "Modulerna hänger ihop, så att en bokning blir ett välkomstmeddelande, en städuppgift och en rad i ägaravräkningen.",
+      title: "Allt hänger ihop.",
+      text: "En bokning blir ett välkomstmeddelande, en städuppgift och en rad i avräkningen, helt av sig själv.",
       readMore: "Läs mer",
     },
     feature: {
       back: "← Alla funktioner",
       demoCta: "Se det i en demo",
       getEyebrow: "Det här får du",
-      getTitle: "{name}, på ett enkelt sätt.",
+      getTitle: "{name} i korthet.",
       howEyebrow: "Så fungerar det",
       howTitle: "Från uppsättning till daglig användning.",
       faqTitle: "Frågor om {name}",
@@ -237,7 +237,7 @@ export const sv: MarketingText = {
         { name: "Halvautomatisk", text: "Enkla frågor om wifi, parkering och incheckning besvaras av Los. Resten väntar på dig.", tag: "Valfritt" },
       ],
       safeEyebrow: "Trygg användning av AI",
-      safeTitle: "Los gissar inte.",
+      safeTitle: "Los håller sig till fakta.",
       safe: [
         { t: "Svarar bara utifrån dina fakta", d: "Los använder gästguiden, husreglerna och samtalet med gästen. Finns inte svaret frågar den dig." },
         { t: "Inte för träning", d: "Los körs på Claude från Anthropic. Gästuppgifter används inte för att träna AI-modeller." },
@@ -257,9 +257,9 @@ export const sv: MarketingText = {
       metaDescription: "Se {product} i en demo, eller begär offert för flera enheter.",
       demo: {
         eyebrow: "Demo",
-        title: "30 minuter. Din uthyrning. Inget säljmanus.",
-        text: "Vi visar {product} med exempel som liknar dina egna enheter och svarar ärligt på om vi passar dig.",
-        points: ["Genomgång av kalender, inkorg och Los", "Plan för flytten från ditt nuvarande system", "Prisförslag för din portfölj"],
+        title: "Se systemet på 30 minuter.",
+        text: "Vi visar {product} med exempel som liknar dina egna enheter. Fråga om det du undrar över.",
+        points: ["Genomgång av kalender, inkorg och Los", "Plan för flytten från ditt nuvarande system", "Pris för dina enheter"],
         submit: "Boka demo",
         success: "Vi har fått din förfrågan och hör av oss för att boka en tid.",
       },
@@ -302,7 +302,7 @@ export const sv: MarketingText = {
       metaDescription: "Så hanterar {product} dina och gästernas uppgifter: behörighetsstyrning, krypterad trafik, personuppgiftsbiträdesavtal och underleverantörer.",
       eyebrow: "Säkerhet",
       title: "Så tar vi hand om dina uppgifter.",
-      text: "Du ansvarar för gästernas personuppgifter. Här står vad vi gör, utan att lova mer än vi har.",
+      text: "Du ansvarar för gästernas personuppgifter. Här står vad vi gör för att skydda dem.",
       items: [
         { t: "Krypterad trafik", d: "All trafik mellan dig, gästerna och tjänsten går över HTTPS (TLS)." },
         { t: "Inloggning", d: "Logga in med e-post och lösenord, eller med Google." },
@@ -330,7 +330,6 @@ export const sv: MarketingText = {
       valuesTitle: "Det vi står för.",
       values: [
         { t: "Enkelt först", d: "Om en funktion behöver en manual har vi inte gjort vårt jobb." },
-        { t: "Gästen i fokus", d: "Nöjda gäster ger bra omdömen och återkommande kunder." },
         { t: "Ärligt och tryggt", d: "Inga dolda avgifter. Raka besked om vad som finns och om vad AI gör." },
         { t: "Nordiskt", d: "Gjort i Norge, för uthyrare i Norden." },
       ],

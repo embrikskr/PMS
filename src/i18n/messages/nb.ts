@@ -235,7 +235,7 @@ export const nb = {
     metaDescription: "Start: 149 kr per enhet per måned for 1–3 enheter. Proff og Byrå: pris etter avtale.",
     eyebrow: "Priser",
     title: "Fast pris for de små. Tilbud til resten.",
-    text: "Leier du ut én til tre enheter, ser du prisen her og kan starte med en gang. Har du flere, lager vi et tilbud som passer størrelsen og behovene deres.",
+    text: "Leier du ut én til tre enheter, står prisen her. Har du flere, får du et tilbud.",
     note: "Prisen er eks. mva. Det er ingen gratisplan eller prøveperiode. Vi tar ikke provisjon på bookinger fra Airbnb og andre kanaler. På direktebookinger tar vi 1 % på Start, 0,5 % på Proff og 0 % på Byrå. Kortgebyret kommer i tillegg og trekkes av Stripe.",
     perUnit: "kr per enhet i måneden",
     onRequest: "Pris etter avtale",

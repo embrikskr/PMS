@@ -23,10 +23,10 @@ export const fi: MarketingText = {
       highlights: [
         { title: "Alkuun nopeasti", text: "Yhdistämme kanavat yhdessä kanssasi, ja varaukset tulevat suoraan kalenteriin." },
         { title: "Hinnat ja saatavuus molempiin suuntiin", text: "Kun muutat hintaa tai suljet päivän, kanavat päivittyvät. Uudet varaukset tulevat suoraan kalenteriin." },
-        { title: "Päivät lukkoon kaikissa kanavissa", text: "Yhden kanavan varaus sulkee päivät muissa kanavissa seuraavassa synkronoinnissa." },
+        { title: "Päivät lukkoon kaikissa kanavissa", text: "Varaus yhdessä kanavassa sulkee päivät muissa." },
         { title: "Ilmoitusteksti Losin avulla", text: "Kirjoita kuvaus kerran ja anna Losin ehdottaa kullekin kanavalle sopivat versiot." },
       ],
-      steps: ["Yhdistä kanavasi", "Olemassa olevat varaukset tuodaan", "Aseta säännöt hinnalle ja vähimmäisöille", "Kalenterit synkronoidaan säännöllisesti"],
+      steps: ["Yhdistä kanavasi", "Olemassa olevat varaukset tuodaan", "Aseta säännöt hinnalle ja vähimmäisöille", "Kanavat pysyvät ajan tasalla"],
       faq: [
         { q: "Kuinka nopeasti kanavat päivittyvät?", a: "Varaukset, hinnat ja saatavuus välittyvät jatkuvasti Fjordlyn ja kanavien välillä." },
         { q: "Voiko tulla tuplavarauksia?", a: "Kun päivä varataan yhdessä kanavassa, se suljetaan muissa. Jos kaksi varausta silti menisi päällekkäin, saat heti ilmoituksen." },
@@ -94,7 +94,7 @@ export const fi: MarketingText = {
     },
     rapporter: {
       highlights: [
-        { title: "Tunnusluvut", text: "Käyttöaste, keskihinta (ADR) ja tulot kanavittain." },
+        { title: "Tunnusluvut", text: "Käyttöaste, keskihinta ja tulot kanavittain." },
         { title: "Kohdekohtaisesti", text: "Näe, mitkä kohteet menestyvät ja missä on vapaita öitä." },
         { title: "Luvut veroilmoitukseen", text: "Yhteenveto vuokratuloista ja kuluista vuosittain." },
         { title: "Vienti", text: "Lataa CSV-tiedostona, kun kirjanpitäjä kysyy." },
@@ -177,7 +177,7 @@ export const fi: MarketingText = {
       Stripe: "Korttimaksut, Apple Pay ja Google Pay varaussivulla.",
       Fiken: "Vienti CSV-tiedostona, jonka lataat Fikeniin. Ei suoraa yhteyttä.",
       Tripletex: "Vienti CSV-tiedostona, jonka lataat Tripletexiin. Ei suoraa yhteyttä.",
-      Expedia: "Suunnitteilla.",
+      Expedia: "Täysi kalenterisynkronointi hintoineen ja saatavuuksineen.",
       "Google Vacation Rentals": "Näytä kohteesi Google-haussa.",
       Smartlås: "Oma ovikoodi jokaiselle varaukselle.",
     },
@@ -198,15 +198,15 @@ export const fi: MarketingText = {
       metaTitle: "Toiminnot",
       metaDescription: "Kanavahallinta, viestit, tekoälyehdotukset, dynaaminen hinnoittelu, korttimaksut, siivous ja omistajatilitykset yhdessä vuokrausjärjestelmässä.",
       eyebrow: "Alusta",
-      title: "Moduulit, jotka toimivat yhdessä.",
-      text: "Moduulit liittyvät toisiinsa, joten varauksesta syntyy tervetuloviesti, siivoustehtävä ja rivi omistajatilitykseen.",
+      title: "Kaikki toimii yhdessä.",
+      text: "Varauksesta syntyy tervetuloviesti, siivoustehtävä ja rivi tilitykseen, täysin itsestään.",
       readMore: "Lue lisää",
     },
     feature: {
       back: "← Kaikki toiminnot",
       demoCta: "Katso demossa",
       getEyebrow: "Tämän saat",
-      getTitle: "{name} – helposti.",
+      getTitle: "{name} lyhyesti.",
       howEyebrow: "Näin se toimii",
       howTitle: "Käyttöönotosta päivittäiseen käyttöön.",
       faqTitle: "Usein kysyttyä: {name}",
@@ -237,7 +237,7 @@ export const fi: MarketingText = {
         { name: "Puoliautomaattinen", text: "Los vastaa itse yksinkertaisiin kysymyksiin wifistä, pysäköinnistä ja sisäänkirjautumisesta. Loput odottavat sinua.", tag: "Valinnainen" },
       ],
       safeEyebrow: "Tekoälyn turvallinen käyttö",
-      safeTitle: "Los ei arvaile.",
+      safeTitle: "Los pysyy tosiasioissa.",
       safe: [
         { t: "Vastaa vain sinun tiedoillasi", d: "Los käyttää vierasopasta, talon sääntöjä ja keskustelua vieraan kanssa. Jos vastausta ei löydy, se kysyy sinulta." },
         { t: "Ei koulutukseen", d: "Los toimii Anthropicin Claudella. Vieraiden tietoja ei käytetä tekoälymallien kouluttamiseen." },
@@ -257,9 +257,9 @@ export const fi: MarketingText = {
       metaDescription: "Tutustu {product}-järjestelmään demossa tai pyydä tarjous useammalle kohteelle.",
       demo: {
         eyebrow: "Demo",
-        title: "30 minuuttia. Sinun vuokrauksesi. Ei myyntipuhetta.",
-        text: "Näytämme, miten {product} toimii, esimerkeillä, jotka muistuttavat omia kohteitasi, ja kerromme rehellisesti, sovimmeko sinulle.",
-        points: ["Kalenterin, viestien ja Losin läpikäynti", "Suunnitelma siirtymiseen nykyisestä järjestelmästä", "Hintaehdotus kohteillesi"],
+        title: "Näe järjestelmä 30 minuutissa.",
+        text: "Näytämme {product}-järjestelmän esimerkeillä, jotka muistuttavat omia kohteitasi. Kysy mitä tahansa.",
+        points: ["Kalenterin, viestien ja Losin läpikäynti", "Suunnitelma siirtymiseen nykyisestä järjestelmästä", "Hinta kohteillesi"],
         submit: "Varaa demo",
         success: "Olemme saaneet pyyntösi ja otamme yhteyttä sopiaksemme ajan.",
       },
@@ -302,7 +302,7 @@ export const fi: MarketingText = {
       metaDescription: "Näin {product} käsittelee sinun ja vieraidesi tietoja: käyttöoikeuksien hallinta, salattu liikenne, tietojenkäsittelysopimus ja alihankkijat.",
       eyebrow: "Tietoturva",
       title: "Näin pidämme huolta tiedoistasi.",
-      text: "Sinä vastaat vieraidesi henkilötiedoista. Tässä kerromme, mitä me teemme, lupaamatta enempää kuin meillä on.",
+      text: "Vastaat vieraidesi henkilötiedoista. Tässä kerrotaan, mitä teemme niiden suojaamiseksi.",
       items: [
         { t: "Salattu liikenne", d: "Kaikki liikenne sinun, vieraiden ja palvelun välillä kulkee HTTPS:n (TLS) yli." },
         { t: "Kirjautuminen", d: "Kirjaudu sähköpostilla ja salasanalla tai Googlella." },
@@ -330,7 +330,6 @@ export const fi: MarketingText = {
       valuesTitle: "Minkä puolesta seisomme.",
       values: [
         { t: "Helppous ensin", d: "Jos toiminto tarvitsee käyttöohjeen, emme ole tehneet työtämme." },
-        { t: "Vieras keskiössä", d: "Tyytyväiset vieraat antavat hyviä arvosteluja ja palaavat uudelleen." },
         { t: "Rehellinen ja turvallinen", d: "Ei piilomaksuja. Suoraa puhetta siitä, mitä on olemassa ja mitä tekoäly tekee." },
         { t: "Pohjoismainen", d: "Tehty Norjassa, pohjoismaisille vuokraajille." },
       ],

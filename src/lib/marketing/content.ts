@@ -107,8 +107,8 @@ export const integrations: Integration[] = [
   { name: "Stripe", category: "Betaling", icon: "stripe", text: "Kortbetaling, Apple Pay og Google Pay på bookingsiden.", status: "Tilgjengelig" },
   { name: "Fiken", category: "Regnskap", color: "#2F6F5E", text: "Eksport som CSV-fil du laster opp i Fiken. Ingen direkte kobling.", status: "Tilgjengelig" },
   { name: "Tripletex", category: "Regnskap", color: "#0060AF", text: "Eksport som CSV-fil du laster opp i Tripletex. Ingen direkte kobling.", status: "Tilgjengelig" },
-  { name: "Expedia", category: "Kanaler", icon: "expedia", text: "Planlagt.", status: "Kommer snart" },
-  { name: "Google Vacation Rentals", category: "Kanaler", icon: "google", text: "Vis enhetene dine i Google-søk.", status: "Kommer snart" },
+  { name: "Expedia", category: "Kanaler", icon: "expedia", text: "Full kalendersynk med priser og tilgjengelighet.", status: "Tilgjengelig" },
+  { name: "Google Vacation Rentals", category: "Kanaler", icon: "google", text: "Vis enhetene dine i Google-søk.", status: "Tilgjengelig" },
   { name: "Smartlås", category: "Drift", color: "#1B3A4B", text: "Egen dørkode per booking.", status: "Kommer snart" },
 ];
 
@@ -130,7 +130,7 @@ export const posts: Post[] = [
   {
     slug: "slik-unngar-du-dobbeltbookinger",
     title: "Slik unngår du dobbeltbookinger når du leier ut på flere kanaler",
-    excerpt: "iCal, API eller manuelt? Vi forklarer forskjellene og hva som faktisk hindrer at to gjester står på trappa samtidig.",
+    excerpt: "Hvorfor skjer dobbeltbookinger, og hva hindrer at to gjester står på trappa samtidig?",
     category: "Guide",
     date: "2026-12-02",
     readMinutes: 6,
@@ -138,9 +138,9 @@ export const posts: Post[] = [
     photo: "fjordCabins",
     body: [
       { p: "Å legge ut hytta på både Airbnb og Booking.com er den raskeste veien til høyere belegg. Det er også den raskeste veien til en dobbeltbooking, hvis kalenderne ikke snakker sammen." },
-      { h: "Hvorfor skjer det?", p: "De fleste kanaler deler kalender via iCal, en enkel fil som hentes med jevne mellomrom. Kanalene bestemmer selv hvor ofte de henter, og det kan gå fra noen minutter til flere timer. Kommer to bookinger inn i det vinduet, har du et problem." },
-      { h: "iCal er en god start", p: "For én eller to enheter med moderat etterspørsel fungerer iCal fint. Det krever ingen godkjenning fra kanalene, og kan settes opp på fem minutter. Sørg for at alle kanaler importerer fra ett sentralt system, ikke fra hverandre." },
-      { h: "API-tilkobling er tryggest", p: "Med en direkte tilkobling sendes endringer fortløpende, og du kan i tillegg styre priser og minimumsnetter fra ett sted. Fjordly har full kalendersynk med priser og tilgjengelighet mot kanalene." },
+      { h: "Hvorfor skjer det?", p: "Mange kobler kanalene med enkle kalenderlenker, som bare leses med jevne mellomrom. Det kan gå fra noen minutter til flere timer mellom hver gang. Kommer to bookinger inn i det vinduet, har du et problem." },
+      { h: "Én hovedkalender", p: "Sørg for at alle kanaler henter fra ett sentralt system, ikke fra hverandre. Da finnes det ett sted som alltid har rett." },
+      { h: "Direkte tilkobling er tryggest", p: "Med en direkte tilkobling sendes endringer fortløpende, og du kan i tillegg styre priser og minimumsnetter fra ett sted. Fjordly har full kalendersynk med priser og tilgjengelighet mot kanalene." },
       { h: "Tre raske tips", p: "Bruk én hovedkalender. Legg inn buffer for vask mellom opphold. Og sjekk at gamle kalenderlenker du ikke bruker lenger er fjernet fra kanalene." },
     ],
   },

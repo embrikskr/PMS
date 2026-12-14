@@ -2,6 +2,7 @@ import { joinHref } from "@/lib/features";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { X, Check } from "lucide-react";
+import type { PhotoKey } from "@/lib/marketing/images";
 import { Button, Container, Photo, SectionHeading, PageHero } from "@/components/marketing/ui";
 import { FeatureIcon } from "@/components/marketing/FeatureIcon";
 import { CtaBand } from "@/components/marketing/sections";
@@ -23,11 +24,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return s ? pageMetadata({ path: `/losninger/${s.slug}`, locale, title: s.title, description: s.short }) : {};
 }
 
+/** Bilder på funksjonskortene, tilpasset målgruppen: leiligheter får interiør og by, hytter får hytter og natur. */
+const CARD_PHOTOS: Record<string, PhotoKey[]> = {
+  leiligheter: ["heroLiving", "bedroom", "heroKitchen", "armchair"],
+  hytteutleie: ["fjordCabins", "fireplace", "lofotenCabin", "redHouse"],
+};
+
 export default async function SolutionPage({ params }: Props) {
   const { locale, t } = await getI18n();
   const pt = getMarketingText(locale).pages.solution;
   const s = getSolution((await params).slug, locale);
   if (!s) notFound();
+  const cardPhotos = CARD_PHOTOS[s.slug] ?? CARD_PHOTOS.leiligheter;
   return (
     <>
       <PageHero eyebrow={s.name} title={s.title} text={s.intro} photo={s.photo}>
@@ -47,15 +55,15 @@ export default async function SolutionPage({ params }: Props) {
               ))}
             </ul>
           </div>
-          <div className="rounded-lg bg-fjord-800 p-8 text-white sm:p-10">
-            <p className="text-sm font-semibold uppercase tracking-wider text-sol-300">{pt.withProduct}</p>
+          <div className="rounded-lg bg-tint p-8 text-fjord-950 sm:p-10">
+            <p className="text-sm font-semibold uppercase tracking-wider text-fjord-700">{pt.withProduct}</p>
             <ul className="mt-6 space-y-6">
               {s.points.map((p) => (
                 <li key={p.title} className="flex items-start gap-3">
                   <Check className="mt-1 h-5 w-5 shrink-0 rounded-full bg-sol-400 p-0.5 text-fjord-950" aria-hidden />
                   <div>
                     <p className="text-lg font-semibold">{p.title}</p>
-                    <p className="mt-1 text-fjord-100">{p.text}</p>
+                    <p className="mt-1 text-fjord-900/75">{p.text}</p>
                   </div>
                 </li>
               ))}
@@ -68,11 +76,11 @@ export default async function SolutionPage({ params }: Props) {
         <Container>
           <SectionHeading eyebrow={pt.mostUsedEyebrow} title={fill(pt.mostUsedTitle, { name: s.name.toLowerCase() })} />
           <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {s.features.map((slug) => {
+            {s.features.map((slug, i) => {
               const f = getFeature(slug, locale)!;
               return (
                 <LocalLink key={slug} href={`/funksjoner/${slug}`} className="overflow-hidden rounded-lg bg-white ring-1 ring-fjord-800/5 hover:ring-fjord-800/20">
-                  <Photo name={f.photo} rounded={false} className="aspect-[4/3]" sizes="25vw" />
+                  <Photo name={cardPhotos[i % cardPhotos.length]} rounded={false} className="aspect-[4/3]" sizes="25vw" />
                   <div className="p-6">
                     <FeatureIcon name={f.icon} className="h-5 w-5 text-fjord-600" />
                     <h3 className="mt-3 text-lg font-semibold text-fjord-900">{f.name}</h3>
@@ -90,7 +98,7 @@ export default async function SolutionPage({ params }: Props) {
           <p className="text-sm font-semibold text-muted">{pt.others}</p>
           <div className="mt-4 flex flex-wrap gap-3">
             {getSolutions(locale)
-              .filter((o) => o.slug !== s.slug)
+              .filter((o) => o.slug !== s.slug && (o.slug === "leiligheter" || o.slug === "hytteutleie"))
               .map((o) => (
                 <LocalLink key={o.slug} href={`/losninger/${o.slug}`} className="rounded-md border border-fjord-800/15 bg-white px-5 py-2.5 font-medium text-fjord-800 hover:border-fjord-800/30">
                   {o.name}

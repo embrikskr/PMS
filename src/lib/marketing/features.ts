@@ -29,7 +29,7 @@ export type Feature = {
 
 export const featureGroups = {
   gjester: { name: "Gjester og bookinger", text: "Alt fra første forespørsel til anmeldelsen etter utsjekk." },
-  drift: { name: "Drift og distribusjon", text: "Kanaler, kalender og folka som holder enhetene i stand." },
+  drift: { name: "Drift og distribusjon", text: "Kanaler, kalender og folkene som holder enhetene i stand." },
   okonomi: { name: "Økonomi og innsikt", text: "Pris, betaling, eiere og tallene du trenger." },
 } as const;
 
@@ -38,7 +38,7 @@ export const features: Feature[] = [
     slug: "kanalstyring",
     icon: "channels",
     name: "Kanalstyring",
-    tagline: "Én kalender for alle kanalene.",
+    tagline: "Koblet til alle de store plattformene.",
     summary:
       "Alle kanaler i én kalender. Priser og ledige datoer oppdateres overalt, uten dobbeltbookinger.",
     photo: "fjordCabins",
@@ -46,10 +46,10 @@ export const features: Feature[] = [
     highlights: [
       { title: "I gang på kort tid", text: "Vi kobler kanalene sammen med deg, så hentes bookingene rett inn i kalenderen." },
       { title: "Priser og tilgjengelighet begge veier", text: "Endrer du en pris eller blokkerer en dato, oppdateres kanalene. Nye bookinger kommer rett inn i kalenderen." },
-      { title: "Lås datoer på tvers", text: "En booking på én kanal stenger datoene på de andre ved neste synkronisering." },
+      { title: "Lås datoer på tvers", text: "En booking på én kanal stenger datoene på de andre." },
       { title: "Annonsetekst med Los", text: "Skriv beskrivelsen én gang, og la Los foreslå versjoner tilpasset hver kanal." },
     ],
-    steps: ["Koble til kanalene dine", "Eksisterende bookinger hentes inn", "Sett regler for pris og minimumsnetter", "Kalenderne synkroniseres jevnlig"],
+    steps: ["Koble til kanalene dine", "Eksisterende bookinger hentes inn", "Sett regler for pris og minimumsnetter", "Kanalene holdes oppdatert"],
     faq: [
       { q: "Hvor raskt oppdateres kanalene?", a: "Bookinger, priser og tilgjengelighet sendes fortløpende mellom Fjordly og kanalene." },
       { q: "Kan jeg få dobbeltbookinger?", a: "Når en dato bookes på én kanal, stenges den på de andre. Skulle to bookinger likevel overlappe, får du varsel med en gang." },
@@ -75,7 +75,7 @@ export const features: Feature[] = [
     slug: "innboks",
     icon: "inbox",
     name: "Innboks",
-    tagline: "Gjestemeldingene samlet på ett sted.",
+    tagline: "Én innboks for alle kanaler.",
     summary:
       "Alle gjestemeldinger på ett sted. Los foreslår svaret.",
     photo: "bedLaptop",
@@ -93,8 +93,8 @@ export const features: Feature[] = [
   {
     slug: "ai",
     icon: "ai",
-    name: "Los – AI-assistenten",
-    tagline: "En los som kjenner utleiestedene dine.",
+    name: "Los AI",
+    tagline: "Assistenten som svarer gjestene dine.",
     summary:
       "Los foreslår svar til gjester, priser og annonsetekster, og oppsummerer driften. På Forslag godkjenner du alt. På Halvautomatisk svarer Los selv på enkle spørsmål.",
     photo: "auroraCabin",
@@ -110,7 +110,7 @@ export const features: Feature[] = [
     slug: "dynamisk-prising",
     icon: "pricing",
     name: "Dynamisk prising",
-    tagline: "Prisforslag per natt, uten regneark.",
+    tagline: "Riktig pris, hver natt.",
     summary:
       "Prisforslag for hver natt. Du bestemmer grensene.",
     photo: "lofotenCabin",
@@ -126,7 +126,7 @@ export const features: Feature[] = [
     slug: "direktebooking",
     icon: "direct",
     name: "Direktebooking",
-    tagline: "Din egen bookingside. Lavt gebyr.",
+    tagline: "Ta imot bookinger direkte.",
     summary:
       "Din egen bookingside, uten provisjon til kanalene.",
     photo: "stiltHouse",
@@ -172,12 +172,12 @@ export const features: Feature[] = [
     slug: "rapporter",
     icon: "reports",
     name: "Rapporter og innsikt",
-    tagline: "Belegg, inntekt og ADR, uten Excel.",
+    tagline: "Belegg og inntekt, uten Excel.",
     summary: "Se hvordan hver enhet og hver kanal presterer.",
     photo: "harbourHouses",
     group: "okonomi",
     highlights: [
-      { title: "Nøkkeltall", text: "Belegg, snittpris (ADR) og inntekt per kanal." },
+      { title: "Nøkkeltall", text: "Belegg, snittpris og inntekt per kanal." },
       { title: "Per enhet", text: "Se hvilke enheter som går bra, og hvilke som har ledige netter." },
       { title: "Tall til skattemeldingen", text: "Oversikt over leieinntekter og kostnader per år." },
       { title: "Eksport", text: "Last ned som CSV-fil når regnskapsføreren spør." },
