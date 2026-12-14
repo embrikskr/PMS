@@ -52,14 +52,14 @@ const text: Record<string, HelpText> = {
     ],
   },
   "velg-hvor-mye-los-skal-gjore": {
-    title: "Choose how much LosAI does on its own",
-    intro: "LosAI has two levels: “Suggestions” and “Semi-automatic”. You decide which one is used.",
+    title: "Choose how much Polaris AI does on its own",
+    intro: "Polaris AI has two levels: “Suggestions” and “Semi-automatic”. You decide which one is used.",
     sections: [
-      { h: "Suggestions", p: 'LosAI writes a draft for every reply and always asks before anything is sent. You see the draft in the inbox and press "Send" or edit it first. This is the default.' },
-      { h: "Semi-automatic", p: "LosAI answers simple questions itself, such as check-in, wifi and parking. Everything else, and anything it is unsure about, waits for you." },
-      { h: "Off", p: "LosAI writes nothing. Automatic messages from your templates are still sent." },
+      { h: "Suggestions", p: 'Polaris AI writes a draft for every reply and always asks before anything is sent. You see the draft in the inbox and press "Send" or edit it first. This is the default.' },
+      { h: "Semi-automatic", p: "Polaris AI answers simple questions itself, such as check-in, wifi and parking. Everything else, and anything it is unsure about, waits for you." },
+      { h: "Off", p: "Polaris AI writes nothing. Automatic messages from your templates are still sent." },
     ],
-    tip: "LosAI only answers based on what is in your guidebook and house rules. If it does not know the answer, it says so instead of guessing.",
+    tip: "Polaris AI only answers based on what is in your guidebook and house rules. If it does not know the answer, it says so instead of guessing.",
   },
   "lag-en-velkomstmelding": {
     title: "Create a welcome message",
@@ -75,8 +75,8 @@ const text: Record<string, HelpText> = {
     title: "Translation of messages",
     intro: "If the guest writes in another language, you see both the original and a translation in the inbox.",
     sections: [
-      { h: "When you reply", p: "Write in your own language as usual. LosAI translates the reply into the guest's language before it is sent, and you see both versions." },
-      { h: "Which languages?", p: "LosAI handles most major languages, including English, German, French, Spanish, Dutch, Italian, Polish and the Nordic languages." },
+      { h: "When you reply", p: "Write in your own language as usual. Polaris AI translates the reply into the guest's language before it is sent, and you see both versions." },
+      { h: "Which languages?", p: "Polaris AI handles most major languages, including English, German, French, Spanish, Dutch, Italian, Polish and the Nordic languages." },
     ],
   },
   "aktiver-kortbetaling": {

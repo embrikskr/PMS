@@ -44,7 +44,7 @@ export async function GET(req: Request) {
   );
 }
 
-/** Ekte tall fra datalaget som kontekst til «Spør LosAI». Klienten bestemmer ikke innholdet. */
+/** Ekte tall fra datalaget som kontekst til «Spør Polaris AI». Klienten bestemmer ikke innholdet. */
 async function hostContext(): Promise<unknown> {
   try {
     const s = await (await getRepo()).snapshot();

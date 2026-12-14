@@ -151,7 +151,7 @@ export function SiteChat() {
           <Sparkles className="h-5 w-5 text-fjord-800" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] leading-tight font-semibold text-fjord-950">LosAI</p>
+          <p className="text-[15px] leading-tight font-semibold text-fjord-950">Polaris AI</p>
           <p className="text-xs text-fjord-900/60">{c.role}</p>
         </div>
         <button type="button" onClick={() => toggle(false)} aria-label={c.close} className="rounded-lg p-1.5 text-fjord-900/60 hover:bg-tint hover:text-fjord-950">

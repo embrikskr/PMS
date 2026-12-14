@@ -539,7 +539,7 @@ function CalendarView({ guest }: { guest: (g: string) => string }) {
   );
 }
 
-/** Tre ekstra samtaler på gjestens eget språk. LosAI svarer på samme språk. */
+/** Tre ekstra samtaler på gjestens eget språk. Polaris AI svarer på samme språk. */
 const moreThreads: { guest: string; unit: string; ch: Ch; msg: string; reply: string }[] = [
   {
     guest: "Chloe Martin",
@@ -662,7 +662,7 @@ function InboxView({ guest }: { guest: (g: string) => string }) {
 }
 
 const basePrice = [1980, 2700, 1950, 2280, 2450, 3100, 1650];
-/** Forslag fra LosAI for (enhet, dag): prosent opp eller ned. */
+/** Forslag fra Polaris AI for (enhet, dag): prosent opp eller ned. */
 function suggestion(u: number, d: number): number {
   const k = (u * 5 + d * 3) % 11;
   return k === 0 ? 14 : k === 4 ? -12 : k === 7 ? 22 : 0;

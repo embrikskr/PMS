@@ -23,7 +23,7 @@ export default function Doc() {
             <>
               <p>
                 {product} är ett webbaserat system för korttidsuthyrning: kalender och bokningar, kanalsynk, inkorg för meddelanden från
-                bokningskanaler och direktbokning, bokningssida med kortbetalning, uppgifter och drift samt AI-assistenten LosAI.
+                bokningskanaler och direktbokning, bokningssida med kortbetalning, uppgifter och drift samt AI-assistenten Polaris AI.
               </p>
               <p>
                 Tjänsten levereras i det skick den har vid var tid. Vi vidareutvecklar den och kan ändra eller ta bort funktioner. Tar
@@ -133,9 +133,9 @@ export default function Doc() {
           h: "AI-assistenten",
           body: (
             <p>
-              LosAI tar fram förslag på svar, översättningar, sammanfattningar och priser. På nivån ”Förslag” skickas eller ändras
-              ingenting utan att du godkänner det. På nivån ”Halvautomatisk” kan LosAI göra enkla saker själv, inom de ramar du
-              har satt. AI kan göra fel. Du ansvarar för det som skickas till gäster och för dina priser, även när LosAI har
+              Polaris AI tar fram förslag på svar, översättningar, sammanfattningar och priser. På nivån ”Förslag” skickas eller ändras
+              ingenting utan att du godkänner det. På nivån ”Halvautomatisk” kan Polaris AI göra enkla saker själv, inom de ramar du
+              har satt. AI kan göra fel. Du ansvarar för det som skickas till gäster och för dina priser, även när Polaris AI har
               tagit fram förslaget.
             </p>
           ),

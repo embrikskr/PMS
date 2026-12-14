@@ -1,4 +1,4 @@
-/** Felles sjekker for tekstfilene til innboks, LosAI, automatisering og gjesteguide (brukes bare av testene). */
+/** Felles sjekker for tekstfilene til innboks, Polaris AI, automatisering og gjesteguide (brukes bare av testene). */
 import { locales, type Locale } from "@/i18n/config";
 
 export const FORBIDDEN = ["vipps", "mobilepay", "swish", "autopilot", "bankid"];

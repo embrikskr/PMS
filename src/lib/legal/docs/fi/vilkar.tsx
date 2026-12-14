@@ -24,7 +24,7 @@ export default function Doc() {
               <p>
                 {product} on verkossa toimiva järjestelmä lyhytaikaiseen vuokraukseen: kalenteri ja varaukset,
                 kanavasynkronointi, saapuneet-kansio varauskanavien ja suoravarausten viesteille, varaussivu korttimaksulla,
-                tehtävät ja päivittäinen toiminta sekä tekoälyavustaja LosAI.
+                tehtävät ja päivittäinen toiminta sekä tekoälyavustaja Polaris AI.
               </p>
               <p>
                 Palvelu toimitetaan sellaisena kuin se kulloinkin on. Kehitämme sitä edelleen ja voimme muuttaa tai poistaa
@@ -139,10 +139,10 @@ export default function Doc() {
           h: "Tekoälyavustaja",
           body: (
             <p>
-              LosAI laatii ehdotuksia vastauksiksi, käännöksiksi, yhteenvedoiksi ja hinnoiksi. Tasolla ”Ehdotus” mitään ei
-              lähetetä eikä muuteta ilman hyväksyntääsi. Tasolla ”Puoliautomaattinen” LosAI voi tehdä yksinkertaisia asioita
+              Polaris AI laatii ehdotuksia vastauksiksi, käännöksiksi, yhteenvedoiksi ja hinnoiksi. Tasolla ”Ehdotus” mitään ei
+              lähetetä eikä muuteta ilman hyväksyntääsi. Tasolla ”Puoliautomaattinen” Polaris AI voi tehdä yksinkertaisia asioita
               itse asettamiesi rajojen puitteissa. Tekoäly voi erehtyä. Vastaat siitä, mitä vieraille lähetetään, ja
-              hinnoistasi myös silloin, kun ehdotuksen on laatinut LosAI.
+              hinnoistasi myös silloin, kun ehdotuksen on laatinut Polaris AI.
             </p>
           ),
         },

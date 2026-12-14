@@ -8,8 +8,8 @@ import { shellText } from "@/i18n/messages/app/shell";
 
 /**
  * AI-nivå. Det finnes bare to:
- * - «Forslag»: LosAI lager utkast. Ingenting sendes til gjesten før du trykker send.
- * - «Halvautomatisk»: LosAI sender selv svar på enkle, forhåndsgodkjente spørsmål
+ * - «Forslag»: Polaris AI lager utkast. Ingenting sendes til gjesten før du trykker send.
+ * - «Halvautomatisk»: Polaris AI sender selv svar på enkle, forhåndsgodkjente spørsmål
  *   (wifi, parkering, inn-/utsjekk, veibeskrivelse) når svaret står i dataene dine.
  *   Alt annet venter på deg.
  */

@@ -17,7 +17,7 @@ export function AiThread({ initial, compact = false }: { initial?: string; compa
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const sentInitial = useRef(false);
-  // Forslagene er spørsmål LosAI kan svare på ut fra vertens egne tall (belegg og inntekt per måned og eiendom).
+  // Forslagene er spørsmål Polaris AI kan svare på ut fra vertens egne tall (belegg og inntekt per måned og eiendom).
   const t = shellText[useAppT().locale].ai;
 
   async function send(text: string) {
@@ -145,7 +145,7 @@ export function AiDrawerProvider({ children }: { children: React.ReactNode }) {
               <Sparkles className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-sm font-semibold">LosAI</p>
+              <p className="text-sm font-semibold">Polaris AI</p>
               <p className="text-[11px] text-muted">{t.subtitle}</p>
             </div>
           </div>

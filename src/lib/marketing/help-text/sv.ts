@@ -52,14 +52,14 @@ const text: Record<string, HelpText> = {
     ],
   },
   "velg-hvor-mye-los-skal-gjore": {
-    title: "Välj hur mycket LosAI ska göra själv",
-    intro: "LosAI har två nivåer: ”Förslag” och ”Halvautomatisk”. Du bestämmer vilken som används.",
+    title: "Välj hur mycket Polaris AI ska göra själv",
+    intro: "Polaris AI har två nivåer: ”Förslag” och ”Halvautomatisk”. Du bestämmer vilken som används.",
     sections: [
-      { h: "Förslag", p: "LosAI skriver ett utkast till varje svar och frågar alltid innan något skickas. Du ser utkastet i inkorgen och trycker på ”Skicka” eller ändrar det först. Det här är standard." },
-      { h: "Halvautomatisk", p: "LosAI svarar själv på enkla frågor, som incheckning, wifi och parkering. Allt annat, och allt den är osäker på, väntar på dig." },
-      { h: "Av", p: "LosAI skriver ingenting. Automatiska meddelanden från dina mallar skickas fortfarande." },
+      { h: "Förslag", p: "Polaris AI skriver ett utkast till varje svar och frågar alltid innan något skickas. Du ser utkastet i inkorgen och trycker på ”Skicka” eller ändrar det först. Det här är standard." },
+      { h: "Halvautomatisk", p: "Polaris AI svarar själv på enkla frågor, som incheckning, wifi och parkering. Allt annat, och allt den är osäker på, väntar på dig." },
+      { h: "Av", p: "Polaris AI skriver ingenting. Automatiska meddelanden från dina mallar skickas fortfarande." },
     ],
-    tip: "LosAI svarar bara utifrån det som står i din gästguide och dina husregler. Vet den inte svaret säger den till i stället för att gissa.",
+    tip: "Polaris AI svarar bara utifrån det som står i din gästguide och dina husregler. Vet den inte svaret säger den till i stället för att gissa.",
   },
   "lag-en-velkomstmelding": {
     title: "Skapa ett välkomstmeddelande",
@@ -75,8 +75,8 @@ const text: Record<string, HelpText> = {
     title: "Översättning av meddelanden",
     intro: "Skriver gästen på ett annat språk ser du både originalet och en översättning i inkorgen.",
     sections: [
-      { h: "När du svarar", p: "Skriv på svenska som vanligt. LosAI översätter svaret till gästens språk innan det skickas, och du ser båda versionerna." },
-      { h: "Vilka språk?", p: "LosAI hanterar de flesta stora språk, bland annat engelska, tyska, franska, spanska, nederländska, italienska, polska och de nordiska språken." },
+      { h: "När du svarar", p: "Skriv på svenska som vanligt. Polaris AI översätter svaret till gästens språk innan det skickas, och du ser båda versionerna." },
+      { h: "Vilka språk?", p: "Polaris AI hanterar de flesta stora språk, bland annat engelska, tyska, franska, spanska, nederländska, italienska, polska och de nordiska språken." },
     ],
   },
   "aktiver-kortbetaling": {

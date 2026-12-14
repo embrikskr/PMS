@@ -82,10 +82,10 @@ export default function Doc() {
           h: "The AI assistant",
           body: (
             <p>
-              When the host uses the AI assistant LosAI, the relevant message and the necessary booking details are sent to
+              When the host uses the AI assistant Polaris AI, the relevant message and the necessary booking details are sent to
               our AI provider, Anthropic, to produce a suggested reply, a translation or a summary. The processing may take
               place outside the EU/EEA and is then based on the EU Standard Contractual Clauses. Under the provider&apos;s
-              terms, the content is not used to train AI models. LosAI makes no decisions with legal effect for the guest.
+              terms, the content is not used to train AI models. Polaris AI makes no decisions with legal effect for the guest.
             </p>
           ),
         },

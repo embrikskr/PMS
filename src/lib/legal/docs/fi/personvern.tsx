@@ -82,10 +82,10 @@ export default function Doc() {
           h: "Tekoälyavustaja",
           body: (
             <p>
-              Kun vuokranantaja käyttää tekoälyavustaja LosAI:ta, kyseinen viesti ja tarvittavat varaustiedot lähetetään
+              Kun vuokranantaja käyttää tekoälyavustaja Polaris AI:ta, kyseinen viesti ja tarvittavat varaustiedot lähetetään
               tekoälytoimittajallemme Anthropicille vastausehdotuksen, käännöksen tai yhteenvedon laatimista varten.
               Käsittely voi tapahtua EU/ETA-alueen ulkopuolella, ja se perustuu silloin EU:n vakiolausekkeisiin.
-              Toimittajan ehtojen mukaan sisältöä ei käytetä tekoälymallien kouluttamiseen. LosAI ei tee päätöksiä, joilla on
+              Toimittajan ehtojen mukaan sisältöä ei käytetä tekoälymallien kouluttamiseen. Polaris AI ei tee päätöksiä, joilla on
               vierasta koskevia oikeusvaikutuksia.
             </p>
           ),

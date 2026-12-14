@@ -52,14 +52,14 @@ const text: Record<string, HelpText> = {
     ],
   },
   "velg-hvor-mye-los-skal-gjore": {
-    title: "Valitse, kuinka paljon LosAI tekee itse",
-    intro: "LosAI:ssa on kaksi tasoa: ”Ehdotus” ja ”Puoliautomaattinen”. Sinä päätät, kumpaa käytetään.",
+    title: "Valitse, kuinka paljon Polaris AI tekee itse",
+    intro: "Polaris AI:ssa on kaksi tasoa: ”Ehdotus” ja ”Puoliautomaattinen”. Sinä päätät, kumpaa käytetään.",
     sections: [
-      { h: "Ehdotus", p: "LosAI kirjoittaa luonnoksen jokaiseen vastaukseen ja kysyy aina ennen kuin mitään lähetetään. Näet luonnoksen Saapuneet-näkymässä ja painat ”Lähetä” tai muokkaat sitä ensin. Tämä on oletus." },
-      { h: "Puoliautomaattinen", p: "LosAI vastaa itse yksinkertaisiin kysymyksiin, kuten sisäänkirjautumisesta, wifistä ja pysäköinnistä. Kaikki muu ja kaikki, mistä se on epävarma, jää odottamaan sinua." },
-      { h: "Pois päältä", p: "LosAI ei kirjoita mitään. Viestipohjiesi automaattiset viestit lähetetään edelleen." },
+      { h: "Ehdotus", p: "Polaris AI kirjoittaa luonnoksen jokaiseen vastaukseen ja kysyy aina ennen kuin mitään lähetetään. Näet luonnoksen Saapuneet-näkymässä ja painat ”Lähetä” tai muokkaat sitä ensin. Tämä on oletus." },
+      { h: "Puoliautomaattinen", p: "Polaris AI vastaa itse yksinkertaisiin kysymyksiin, kuten sisäänkirjautumisesta, wifistä ja pysäköinnistä. Kaikki muu ja kaikki, mistä se on epävarma, jää odottamaan sinua." },
+      { h: "Pois päältä", p: "Polaris AI ei kirjoita mitään. Viestipohjiesi automaattiset viestit lähetetään edelleen." },
     ],
-    tip: "LosAI vastaa vain sen perusteella, mitä vierasoppaassasi ja talon säännöissäsi lukee. Jos se ei tiedä vastausta, se kertoo siitä eikä arvaa.",
+    tip: "Polaris AI vastaa vain sen perusteella, mitä vierasoppaassasi ja talon säännöissäsi lukee. Jos se ei tiedä vastausta, se kertoo siitä eikä arvaa.",
   },
   "lag-en-velkomstmelding": {
     title: "Luo tervetuloviesti",
@@ -75,8 +75,8 @@ const text: Record<string, HelpText> = {
     title: "Viestien kääntäminen",
     intro: "Jos vieras kirjoittaa toisella kielellä, näet Saapuneet-näkymässä sekä alkuperäisen viestin että käännöksen.",
     sections: [
-      { h: "Kun vastaat", p: "Kirjoita suomeksi tavalliseen tapaan. LosAI kääntää vastauksen vieraan kielelle ennen lähettämistä, ja näet molemmat versiot." },
-      { h: "Mitä kieliä?", p: "LosAI osaa useimmat suuret kielet, muun muassa englannin, saksan, ranskan, espanjan, hollannin, italian, puolan ja pohjoismaiset kielet." },
+      { h: "Kun vastaat", p: "Kirjoita suomeksi tavalliseen tapaan. Polaris AI kääntää vastauksen vieraan kielelle ennen lähettämistä, ja näet molemmat versiot." },
+      { h: "Mitä kieliä?", p: "Polaris AI osaa useimmat suuret kielet, muun muassa englannin, saksan, ranskan, espanjan, hollannin, italian, puolan ja pohjoismaiset kielet." },
     ],
   },
   "aktiver-kortbetaling": {

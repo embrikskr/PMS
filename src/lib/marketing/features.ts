@@ -47,7 +47,7 @@ export const features: Feature[] = [
       { title: "I gang på kort tid", text: "Vi kobler kanalene sammen med deg, så hentes bookingene rett inn i kalenderen." },
       { title: "Priser og tilgjengelighet begge veier", text: "Endrer du en pris eller blokkerer en dato, oppdateres kanalene. Nye bookinger kommer rett inn i kalenderen." },
       { title: "Lås datoer på tvers", text: "En booking på én kanal stenger datoene på de andre." },
-      { title: "Annonsetekst med LosAI", text: "Skriv beskrivelsen én gang, og la LosAI foreslå versjoner tilpasset hver kanal." },
+      { title: "Annonsetekst med Polaris AI", text: "Skriv beskrivelsen én gang, og la Polaris AI foreslå versjoner tilpasset hver kanal." },
     ],
     steps: ["Koble til kanalene dine", "Eksisterende bookinger hentes inn", "Sett regler for pris og minimumsnetter", "Kanalene holdes oppdatert"],
     faq: [
@@ -77,14 +77,14 @@ export const features: Feature[] = [
     name: "Innboks",
     tagline: "Én innboks for alle kanaler.",
     summary:
-      "Alle gjestemeldinger på ett sted. LosAI foreslår svaret.",
+      "Alle gjestemeldinger på ett sted. Polaris AI foreslår svaret.",
     photo: "bedLaptop",
     group: "gjester",
     highlights: [
       { title: "Én tråd per gjest", text: "Samtalen med gjesten ligger sammen med bookingen." },
       { title: "Automatiske meldinger", text: "Velkomst, innsjekkinfo, påminnelse om utsjekk og takk for oppholdet, sendt til riktig tid." },
-      { title: "Oversettelse", text: "Gjesten skriver tysk, du svarer norsk, og LosAI oversetter begge veier." },
-      { title: "LosAI foreslår svar", text: "LosAI skriver et utkast fra gjesteguiden og husreglene. Du sender det, eller endrer det først." },
+      { title: "Oversettelse", text: "Gjesten skriver tysk, du svarer norsk, og Polaris AI oversetter begge veier." },
+      { title: "Polaris AI foreslår svar", text: "Polaris AI skriver et utkast fra gjesteguiden og husreglene. Du sender det, eller endrer det først." },
     ],
     faq: [
       { q: "Hvilke meldinger kommer inn i innboksen?", a: "Meldinger fra gjester som har booket direkte hos deg, og meldinger fra bookingkanalene du har koblet til." },
@@ -93,16 +93,16 @@ export const features: Feature[] = [
   {
     slug: "ai",
     icon: "ai",
-    name: "LosAI",
+    name: "Polaris AI",
     tagline: "Assistenten som svarer gjestene dine.",
     summary:
-      "LosAI svarer gjestene, styrer prisene og oppsummerer driften. På «Forslag» godkjenner du svarene før de sendes. På «Halvautomatisk» svarer LosAI selv på enkle spørsmål.",
+      "Polaris AI svarer gjestene, styrer prisene og oppsummerer driften. På «Forslag» godkjenner du svarene før de sendes. På «Halvautomatisk» svarer Polaris AI selv på enkle spørsmål.",
     photo: "livingShelf",
     group: "gjester",
     highlights: [
-      { title: "Svarer med dine fakta", text: "LosAI leser husreglene og gjesteguiden, og sier fra når den ikke vet svaret." },
-      { title: "To nivåer", text: "Forslag: LosAI spør alltid før noe sendes. Halvautomatisk: LosAI svarer selv på enkle spørsmål som wifi og innsjekk." },
-      { title: "Spør om driften", text: "«Hvor mye tjente Canal Loft i juli?» eller «Hvem vasker før helgen?» LosAI svarer fra dataene dine." },
+      { title: "Svarer med dine fakta", text: "Polaris AI leser husreglene og gjesteguiden, og sier fra når den ikke vet svaret." },
+      { title: "To nivåer", text: "Forslag: Polaris AI spør alltid før noe sendes. Halvautomatisk: Polaris AI svarer selv på enkle spørsmål som wifi og innsjekk." },
+      { title: "Spør om driften", text: "«Hvor mye tjente Canal Loft i juli?» eller «Hvem vasker før helgen?» Polaris AI svarer fra dataene dine." },
     ],
   },
   {
@@ -115,7 +115,7 @@ export const features: Feature[] = [
     photo: "copenhagen",
     group: "okonomi",
     highlights: [
-        { title: "Arrangementer", text: "LosAI og teamet vårt ser daglig etter arrangementer i området ditt og justerer prisen." },
+        { title: "Arrangementer", text: "Polaris AI og teamet vårt ser daglig etter arrangementer i området ditt og justerer prisen." },
         { title: "Belegg", text: "Prisen følger hvor mye som er booket." },
         { title: "Prisnivået i området", text: "Prisen følger også prisnivået der du leier ut." },
         { title: "Nordiske sesonger", text: "Vinterferie, påske, fellesferie og jul er lagt inn." },

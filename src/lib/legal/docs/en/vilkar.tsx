@@ -24,7 +24,7 @@ export default function Doc() {
               <p>
                 {product} is a web-based system for short-term rentals: calendar and bookings, channel sync, an inbox for
                 messages from booking channels and direct bookings, a booking page with card payment, tasks and operations,
-                and the AI assistant LosAI.
+                and the AI assistant Polaris AI.
               </p>
               <p>
                 The service is provided as it is at any given time. We keep developing it and may change or remove features.
@@ -137,10 +137,10 @@ export default function Doc() {
           h: "The AI assistant",
           body: (
             <p>
-              LosAI produces suggested replies, translations, summaries and prices. At the &quot;Suggestions&quot; level,
-              nothing is sent or changed without your approval. At the &quot;Semi-automatic&quot; level, LosAI can do simple
+              Polaris AI produces suggested replies, translations, summaries and prices. At the &quot;Suggestions&quot; level,
+              nothing is sent or changed without your approval. At the &quot;Semi-automatic&quot; level, Polaris AI can do simple
               things on its own, within the limits you have set. AI can make mistakes. You are responsible for what is sent to
-              guests and for your prices, also when LosAI has produced the suggestion.
+              guests and for your prices, also when Polaris AI has produced the suggestion.
             </p>
           ),
         },

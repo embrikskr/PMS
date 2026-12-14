@@ -1,9 +1,9 @@
-/** Tekstene på LosAI-siden (/app/ai) og i AI-klienten (src/lib/app/ai-client.ts), på de fem språkene. */
+/** Tekstene på Polaris AI-siden (/app/ai) og i AI-klienten (src/lib/app/ai-client.ts), på de fem språkene. */
 import type { Locale } from "@/i18n/config";
 import { ALWAYS_HOST, SEMI_AUTO_RULES } from "@/lib/autopilot/policy";
 
 const nb = {
-  title: "LosAI",
+  title: "Polaris AI",
   usageFailed: "Kunne ikke hente forbruket akkurat nå.",
   usageTitle: "Forbruk denne måneden",
   notConfigured: (demo: boolean) => `AI er ikke satt opp ennå${demo ? " i denne demoen. Svar merket «Eksempel» er ikke laget av AI." : ". Ingen AI-funksjoner gir svar før det er på plass."}`,
@@ -11,13 +11,13 @@ const nb = {
   remaining: (n: string) => `${n} igjen. `,
   quotaUsed: "Kvoten er brukt opp. AI-funksjonene er på pause. ",
   resets: (date: string) => `Kvoten fylles på igjen ${date}.`,
-  callExplain: "Ett kall er ett svar fra LosAI. Morgenbriefen lages én gang per dag, og oversettelser og sammendrag lagres, så de teller bare første gang.",
+  callExplain: "Ett kall er ett svar fra Polaris AI. Morgenbriefen lages én gang per dag, og oversettelser og sammendrag lagres, så de teller bare første gang.",
   tasks: {
     reply: "Svarforslag til gjester",
     summary: "Sammendrag av samtaler",
     translate: "Oversettelse",
     brief: "Morgenbrief",
-    chat: "Spørsmål til LosAI",
+    chat: "Spørsmål til Polaris AI",
     pricing: "Prisforslag",
     listing: "Annonsetekst",
     website: "Tekst til nettsiden",
@@ -33,8 +33,8 @@ const nb = {
   goToInbox: "Gå til innboksen",
   /** Forklaring under nivåvelgeren (samme tekst som AI_LEVEL_TEXT i AiLevel.tsx). */
   level: {
-    draft: "LosAI skriver forslag til svar. Ingenting sendes til gjesten før du trykker send.",
-    semi: "LosAI sender selv svar på enkle spørsmål om wifi, parkering, innsjekk, utsjekk og veibeskrivelse når svaret står i dataene dine. Alt annet blir forslag som venter på deg.",
+    draft: "Polaris AI skriver forslag til svar. Ingenting sendes til gjesten før du trykker send.",
+    semi: "Polaris AI sender selv svar på enkle spørsmål om wifi, parkering, innsjekk, utsjekk og veibeskrivelse når svaret står i dataene dine. Alt annet blir forslag som venter på deg.",
   },
   /** Meldinger fra AI-klienten når det ikke kom noe svar. */
   client: {
@@ -77,14 +77,14 @@ const nb = {
     briefUnread: (n: number) => (n > 0 ? `${n} ${n === 1 ? "samtale" : "samtaler"} er ulest.` : "Ingen uleste samtaler."),
     briefTasks: (n: number) => `${n} ${n === 1 ? "oppgave" : "oppgaver"} har frist i dag.`,
     briefOccupancy: (pct: number) => `Belegget neste 30 dager er ${pct} %.`,
-    chat: "AI er ikke koblet til i denne demoen, så LosAI kan ikke svare på spørsmål ennå. Når en API-nøkkel er lagt inn, svarer LosAI ut fra tallene dine.",
+    chat: "AI er ikke koblet til i denne demoen, så Polaris AI kan ikke svare på spørsmål ennå. Når en API-nøkkel er lagt inn, svarer Polaris AI ut fra tallene dine.",
   },
 };
 
 export type AiText = typeof nb;
 
 const sv: AiText = {
-  title: "LosAI",
+  title: "Polaris AI",
   usageFailed: "Det gick inte att hämta förbrukningen just nu.",
   usageTitle: "Förbrukning den här månaden",
   notConfigured: (demo) => `AI är inte konfigurerat än${demo ? " i den här demon. Svar märkta «Exempel» är inte skapade av AI." : ". Inga AI-funktioner ger svar förrän det är på plats."}`,
@@ -92,13 +92,13 @@ const sv: AiText = {
   remaining: (n) => `${n} kvar. `,
   quotaUsed: "Kvoten är förbrukad. AI-funktionerna är pausade. ",
   resets: (date) => `Kvoten fylls på igen ${date}.`,
-  callExplain: "Ett anrop är ett svar från LosAI. Morgonbriefen skapas en gång per dag, och översättningar och sammanfattningar sparas, så de räknas bara första gången.",
+  callExplain: "Ett anrop är ett svar från Polaris AI. Morgonbriefen skapas en gång per dag, och översättningar och sammanfattningar sparas, så de räknas bara första gången.",
   tasks: {
     reply: "Svarsförslag till gäster",
     summary: "Sammanfattningar av samtal",
     translate: "Översättning",
     brief: "Morgonbrief",
-    chat: "Frågor till LosAI",
+    chat: "Frågor till Polaris AI",
     pricing: "Prisförslag",
     listing: "Annonstext",
     website: "Text till webbplatsen",
@@ -119,8 +119,8 @@ const sv: AiText = {
   alwaysHost: "Klagomål, skador, återbetalning, rabatt, ändring av datum, tidig incheckning, sen utcheckning och allt annat väntar alltid på dig.",
   goToInbox: "Gå till inkorgen",
   level: {
-    draft: "LosAI skriver förslag till svar. Inget skickas till gästen förrän du trycker på skicka.",
-    semi: "LosAI skickar själv svar på enkla frågor om wifi, parkering, incheckning, utcheckning och vägbeskrivning när svaret finns i dina uppgifter. Allt annat blir förslag som väntar på dig.",
+    draft: "Polaris AI skriver förslag till svar. Inget skickas till gästen förrän du trycker på skicka.",
+    semi: "Polaris AI skickar själv svar på enkla frågor om wifi, parkering, incheckning, utcheckning och vägbeskrivning när svaret finns i dina uppgifter. Allt annat blir förslag som väntar på dig.",
   },
   client: {
     network: "Fick ingen kontakt med AI-tjänsten. Försök igen.",
@@ -161,12 +161,12 @@ const sv: AiText = {
     briefUnread: (n) => (n > 0 ? `${n} ${n === 1 ? "samtal är oläst" : "samtal är olästa"}.` : "Inga olästa samtal."),
     briefTasks: (n) => `${n} ${n === 1 ? "uppgift" : "uppgifter"} ska vara klara i dag.`,
     briefOccupancy: (pct) => `Beläggningen de närmaste 30 dagarna är ${pct} %.`,
-    chat: "AI är inte anslutet i den här demon, så LosAI kan inte svara på frågor än. När en API-nyckel har lagts in svarar LosAI utifrån dina siffror.",
+    chat: "AI är inte anslutet i den här demon, så Polaris AI kan inte svara på frågor än. När en API-nyckel har lagts in svarar Polaris AI utifrån dina siffror.",
   },
 };
 
 const da: AiText = {
-  title: "LosAI",
+  title: "Polaris AI",
   usageFailed: "Forbruget kunne ikke hentes lige nu.",
   usageTitle: "Forbrug denne måned",
   notConfigured: (demo) => `AI er ikke sat op endnu${demo ? " i denne demo. Svar mærket «Eksempel» er ikke lavet af AI." : ". Ingen AI-funktioner giver svar, før det er på plads."}`,
@@ -174,13 +174,13 @@ const da: AiText = {
   remaining: (n) => `${n} tilbage. `,
   quotaUsed: "Kvoten er brugt op. AI-funktionerne er sat på pause. ",
   resets: (date) => `Kvoten fyldes op igen ${date}.`,
-  callExplain: "Ét kald er ét svar fra LosAI. Morgenbriefen laves én gang om dagen, og oversættelser og resuméer gemmes, så de tæller kun første gang.",
+  callExplain: "Ét kald er ét svar fra Polaris AI. Morgenbriefen laves én gang om dagen, og oversættelser og resuméer gemmes, så de tæller kun første gang.",
   tasks: {
     reply: "Svarforslag til gæster",
     summary: "Resuméer af samtaler",
     translate: "Oversættelse",
     brief: "Morgenbrief",
-    chat: "Spørgsmål til LosAI",
+    chat: "Spørgsmål til Polaris AI",
     pricing: "Prisforslag",
     listing: "Annoncetekst",
     website: "Tekst til hjemmesiden",
@@ -201,8 +201,8 @@ const da: AiText = {
   alwaysHost: "Klager, skader, refusion, rabat, ændring af datoer, tidlig indtjekning, sen udtjekning og alt andet venter altid på dig.",
   goToInbox: "Gå til indbakken",
   level: {
-    draft: "LosAI skriver forslag til svar. Intet sendes til gæsten, før du trykker send.",
-    semi: "LosAI sender selv svar på enkle spørgsmål om wifi, parkering, indtjekning, udtjekning og rutevejledning, når svaret står i dine data. Alt andet bliver forslag, der venter på dig.",
+    draft: "Polaris AI skriver forslag til svar. Intet sendes til gæsten, før du trykker send.",
+    semi: "Polaris AI sender selv svar på enkle spørgsmål om wifi, parkering, indtjekning, udtjekning og rutevejledning, når svaret står i dine data. Alt andet bliver forslag, der venter på dig.",
   },
   client: {
     network: "Kunne ikke få kontakt med AI-tjenesten. Prøv igen.",
@@ -243,12 +243,12 @@ const da: AiText = {
     briefUnread: (n) => (n > 0 ? `${n} ${n === 1 ? "samtale er ulæst" : "samtaler er ulæste"}.` : "Ingen ulæste samtaler."),
     briefTasks: (n) => `${n} ${n === 1 ? "opgave" : "opgaver"} har frist i dag.`,
     briefOccupancy: (pct) => `Belægningen de næste 30 dage er ${pct} %.`,
-    chat: "AI er ikke tilsluttet i denne demo, så LosAI kan ikke svare på spørgsmål endnu. Når en API-nøgle er lagt ind, svarer LosAI ud fra dine tal.",
+    chat: "AI er ikke tilsluttet i denne demo, så Polaris AI kan ikke svare på spørgsmål endnu. Når en API-nøgle er lagt ind, svarer Polaris AI ud fra dine tal.",
   },
 };
 
 const fi: AiText = {
-  title: "LosAI",
+  title: "Polaris AI",
   usageFailed: "Käyttötietoja ei juuri nyt saatu haettua.",
   usageTitle: "Käyttö tässä kuussa",
   notConfigured: (demo) => `Tekoälyä ei ole vielä otettu käyttöön${demo ? " tässä demossa. «Esimerkki»-merkityt vastaukset eivät ole tekoälyn tekemiä." : ". Tekoälytoiminnot eivät anna vastauksia ennen sitä."}`,
@@ -256,13 +256,13 @@ const fi: AiText = {
   remaining: (n) => `${n} jäljellä. `,
   quotaUsed: "Kiintiö on käytetty. Tekoälytoiminnot ovat tauolla. ",
   resets: (date) => `Kiintiö täyttyy uudelleen ${date}.`,
-  callExplain: "Yksi kutsu on yksi LosAI:n vastaus. Aamukatsaus tehdään kerran päivässä, ja käännökset ja yhteenvedot tallennetaan, joten ne lasketaan vain ensimmäisellä kerralla.",
+  callExplain: "Yksi kutsu on yksi Polaris AI:n vastaus. Aamukatsaus tehdään kerran päivässä, ja käännökset ja yhteenvedot tallennetaan, joten ne lasketaan vain ensimmäisellä kerralla.",
   tasks: {
     reply: "Vastausehdotukset vieraille",
     summary: "Keskustelujen yhteenvedot",
     translate: "Käännökset",
     brief: "Aamukatsaus",
-    chat: "Kysymykset LosAI:lle",
+    chat: "Kysymykset Polaris AI:lle",
     pricing: "Hintaehdotukset",
     listing: "Ilmoitusteksti",
     website: "Verkkosivun teksti",
@@ -283,8 +283,8 @@ const fi: AiText = {
   alwaysHost: "Valitukset, vahingot, hyvitykset, alennukset, päivien muutokset, aikainen sisäänkirjautuminen, myöhäinen uloskirjautuminen ja kaikki muu odottavat aina sinua.",
   goToInbox: "Siirry viesteihin",
   level: {
-    draft: "LosAI kirjoittaa vastausehdotuksia. Vieraalle ei lähetetä mitään ennen kuin painat lähetä.",
-    semi: "LosAI lähettää itse vastaukset yksinkertaisiin kysymyksiin wifistä, pysäköinnistä, sisäänkirjautumisesta, uloskirjautumisesta ja ajo-ohjeista, kun vastaus löytyy tiedoistasi. Kaikesta muusta tulee ehdotus, joka odottaa sinua.",
+    draft: "Polaris AI kirjoittaa vastausehdotuksia. Vieraalle ei lähetetä mitään ennen kuin painat lähetä.",
+    semi: "Polaris AI lähettää itse vastaukset yksinkertaisiin kysymyksiin wifistä, pysäköinnistä, sisäänkirjautumisesta, uloskirjautumisesta ja ajo-ohjeista, kun vastaus löytyy tiedoistasi. Kaikesta muusta tulee ehdotus, joka odottaa sinua.",
   },
   client: {
     network: "Tekoälypalveluun ei saatu yhteyttä. Yritä uudelleen.",
@@ -325,12 +325,12 @@ const fi: AiText = {
     briefUnread: (n) => (n > 0 ? `Lukemattomia keskusteluja: ${n}.` : "Ei lukemattomia keskusteluja."),
     briefTasks: (n) => `Tänään erääntyviä tehtäviä: ${n}.`,
     briefOccupancy: (pct) => `Seuraavan 30 päivän käyttöaste on ${pct} %.`,
-    chat: "Tekoälyä ei ole yhdistetty tässä demossa, joten LosAI ei voi vielä vastata kysymyksiin. Kun API-avain on lisätty, LosAI vastaa omien lukujesi pohjalta.",
+    chat: "Tekoälyä ei ole yhdistetty tässä demossa, joten Polaris AI ei voi vielä vastata kysymyksiin. Kun API-avain on lisätty, Polaris AI vastaa omien lukujesi pohjalta.",
   },
 };
 
 const en: AiText = {
-  title: "LosAI",
+  title: "Polaris AI",
   usageFailed: "Couldn't load usage right now.",
   usageTitle: "Usage this month",
   notConfigured: (demo) => `AI hasn't been set up yet${demo ? " in this demo. Replies marked «Example» aren't written by AI." : ". No AI features will give answers until it's in place."}`,
@@ -338,13 +338,13 @@ const en: AiText = {
   remaining: (n) => `${n} left. `,
   quotaUsed: "The quota has been used up. AI features are paused. ",
   resets: (date) => `The quota refills on ${date}.`,
-  callExplain: "One call is one answer from LosAI. The morning brief is made once a day, and translations and summaries are saved, so they only count the first time.",
+  callExplain: "One call is one answer from Polaris AI. The morning brief is made once a day, and translations and summaries are saved, so they only count the first time.",
   tasks: {
     reply: "Reply suggestions for guests",
     summary: "Conversation summaries",
     translate: "Translation",
     brief: "Morning brief",
-    chat: "Questions to LosAI",
+    chat: "Questions to Polaris AI",
     pricing: "Price suggestions",
     listing: "Listing text",
     website: "Website text",
@@ -365,8 +365,8 @@ const en: AiText = {
   alwaysHost: "Complaints, damage, refunds, discounts, date changes, early check-in, late check-out and everything else always wait for you.",
   goToInbox: "Go to the inbox",
   level: {
-    draft: "LosAI writes reply suggestions. Nothing is sent to the guest until you press send.",
-    semi: "LosAI sends replies itself to simple questions about wifi, parking, check-in, check-out and directions when the answer is in your data. Everything else becomes a suggestion that waits for you.",
+    draft: "Polaris AI writes reply suggestions. Nothing is sent to the guest until you press send.",
+    semi: "Polaris AI sends replies itself to simple questions about wifi, parking, check-in, check-out and directions when the answer is in your data. Everything else becomes a suggestion that waits for you.",
   },
   client: {
     network: "Couldn't reach the AI service. Try again.",
@@ -407,7 +407,7 @@ const en: AiText = {
     briefUnread: (n) => (n > 0 ? `${n} ${n === 1 ? "conversation is" : "conversations are"} unread.` : "No unread conversations."),
     briefTasks: (n) => `${n} ${n === 1 ? "task is" : "tasks are"} due today.`,
     briefOccupancy: (pct) => `Occupancy for the next 30 days is ${pct}%.`,
-    chat: "AI isn't connected in this demo, so LosAI can't answer questions yet. Once an API key has been added, LosAI answers based on your numbers.",
+    chat: "AI isn't connected in this demo, so Polaris AI can't answer questions yet. Once an API key has been added, Polaris AI answers based on your numbers.",
   },
 };
 

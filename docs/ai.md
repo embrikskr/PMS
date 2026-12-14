@@ -1,6 +1,6 @@
-# LosAI (AI)
+# Polaris AI (AI)
 
-AI-funksjonene i dashboardet kjører på Claude (Anthropic API) via ett endepunkt. Assistenten heter LosAI.
+AI-funksjonene i dashboardet kjører på Claude (Anthropic API) via ett endepunkt. Assistenten heter Polaris AI.
 
 ## Oppsett
 
@@ -28,7 +28,7 @@ Uten nøkkel svarer `POST /api/ai` med 503 `ai_not_configured`. Ekte brukere få
 
 ## Regler mot oppdiktede fakta
 
-`src/lib/ai/prompts.ts` forbyr å finne på koder, wifi, adresser, priser, klokkeslett og regler. Mangler noe, skal svaret si at verten bekrefter det. Tilgangsinfo sendes i en egen blokk der manglende verdier står som «ukjent». Dørkoden leses fra smartlås-laget for bookingen (`src/lib/inbox/door-code.ts`, bare lesing) og deles med AI-en bare for bekreftet booking nær innsjekk. Konteksten til «spør LosAI» bygges på serveren fra datalaget (`src/lib/ai/context.ts`): belegg og inntekt per måned og eiendom, uten gjestenavn. Klienten kan ikke sende egne tall.
+`src/lib/ai/prompts.ts` forbyr å finne på koder, wifi, adresser, priser, klokkeslett og regler. Mangler noe, skal svaret si at verten bekrefter det. Tilgangsinfo sendes i en egen blokk der manglende verdier står som «ukjent». Dørkoden leses fra smartlås-laget for bookingen (`src/lib/inbox/door-code.ts`, bare lesing) og deles med AI-en bare for bekreftet booking nær innsjekk. Konteksten til «spør Polaris AI» bygges på serveren fra datalaget (`src/lib/ai/context.ts`): belegg og inntekt per måned og eiendom, uten gjestenavn. Klienten kan ikke sende egne tall.
 
 ## Morgenbrief
 
@@ -84,8 +84,8 @@ Regler per enhet (`pricing_settings.rules`): grunnpris, helgetillegg, egne seson
 
 Det finnes to nivåer. Helautomatikk finnes ikke.
 
-- **Forslag** (`autopilot_settings.mode` `off` eller `draft`): LosAI lager utkast. Ingenting sendes til gjesten uten at verten trykker send.
-- **Halvautomatisk** (`mode = auto`): LosAI sender selv bare svar på enkle, forhåndsgodkjente spørsmålstyper (wifi, parkering, innsjekk, utsjekk, veibeskrivelse), og bare når svaret står i dataene, bookingen er bekreftet, sikkerheten er høy, svaret ikke trenger verten, dagsgrensen ikke er nådd og det ikke er stille timer. Alt annet blir utkast. Reglene ligger i `src/lib/autopilot/policy.ts` (`decide`, `SEMI_AUTO_RULES`) og vises på `/app/ai`.
+- **Forslag** (`autopilot_settings.mode` `off` eller `draft`): Polaris AI lager utkast. Ingenting sendes til gjesten uten at verten trykker send.
+- **Halvautomatisk** (`mode = auto`): Polaris AI sender selv bare svar på enkle, forhåndsgodkjente spørsmålstyper (wifi, parkering, innsjekk, utsjekk, veibeskrivelse), og bare når svaret står i dataene, bookingen er bekreftet, sikkerheten er høy, svaret ikke trenger verten, dagsgrensen ikke er nådd og det ikke er stille timer. Alt annet blir utkast. Reglene ligger i `src/lib/autopilot/policy.ts` (`decide`, `SEMI_AUTO_RULES`) og vises på `/app/ai`.
 
 Innstillinger i `autopilot_settings`: én rad for organisasjonen (`property_id` null) og valgfri overstyring per eiendom. Bryteren `conversations.ai_autopilot` kan ikke lenger overstyre nivået.
 

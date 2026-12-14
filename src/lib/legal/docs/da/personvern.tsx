@@ -80,10 +80,10 @@ export default function Doc() {
           h: "AI-assistenten",
           body: (
             <p>
-              Når udlejeren bruger AI-assistenten LosAI, sendes den aktuelle besked og de nødvendige bookingoplysninger til
+              Når udlejeren bruger AI-assistenten Polaris AI, sendes den aktuelle besked og de nødvendige bookingoplysninger til
               vores AI-leverandør, Anthropic, for at lave et forslag til svar, en oversættelse eller en opsummering. Behandlingen
               kan ske uden for EU/EØS og bygger i så fald på EU-Kommissionens standardkontraktbestemmelser. Efter leverandørens vilkår bruges
-              indholdet ikke til at træne AI-modeller. LosAI træffer ingen afgørelser med retsvirkning for gæsten.
+              indholdet ikke til at træne AI-modeller. Polaris AI træffer ingen afgørelser med retsvirkning for gæsten.
             </p>
           ),
         },
