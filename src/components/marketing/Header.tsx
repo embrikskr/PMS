@@ -66,12 +66,12 @@ export function Header() {
         scrolled || open ? "border-fjord-800/10 bg-sand-50/95 backdrop-blur" : "border-transparent bg-sand-50/0",
       )}
     >
-      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-6 px-5 sm:px-8">
+      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
         <LocalLink href="/" aria-label={c.homeLabel}>
           <Logo />
         </LocalLink>
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label={c.mainMenu}>
+        <nav className="hidden items-center gap-1 whitespace-nowrap xl:flex" aria-label={c.mainMenu}>
           <NavButton label={c.platform} active={open === "plattform"} onClick={() => toggle("plattform")} />
           <NavButton label={c.solutions} active={open === "losninger"} onClick={() => toggle("losninger")} />
           <LocalLink href="/ai" className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
@@ -87,7 +87,7 @@ export function Header() {
           <NavButton label={c.resources} active={open === "ressurser"} onClick={() => toggle("ressurser")} />
         </nav>
 
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden items-center gap-2 whitespace-nowrap xl:flex">
           <LanguageSwitcher className="mr-1" />
           <LocalLink href="/logg-inn" className="rounded-md px-3 py-2 text-sm font-medium text-fjord-900 hover:bg-fjord-50">
             {c.logIn}
@@ -102,7 +102,7 @@ export function Header() {
 
         <button
           type="button"
-          className="rounded-full p-2 text-fjord-900 hover:bg-fjord-50 lg:hidden"
+          className="rounded-full p-2 text-fjord-900 hover:bg-fjord-50 xl:hidden"
           aria-label={mobile ? c.closeMenu : c.openMenu}
           aria-expanded={mobile}
           onClick={() => setMobile((m) => !m)}
@@ -113,7 +113,7 @@ export function Header() {
 
       {/* Mega-menyer */}
       {open && (
-        <div className="absolute inset-x-0 top-full hidden border-b border-fjord-800/10 bg-sand-50 shadow-xl shadow-fjord-900/5 lg:block">
+        <div className="absolute inset-x-0 top-full hidden border-b border-fjord-800/10 bg-sand-50 shadow-xl shadow-fjord-900/5 xl:block">
           <div className="mx-auto max-w-7xl px-8 py-8 animate-rise-in">
             {open === "plattform" && (
               <div className="grid grid-cols-[1fr_1fr_1fr_0.9fr] gap-8">
@@ -173,7 +173,7 @@ export function Header() {
 
       {/* Mobilmeny */}
       {mobile && (
-        <div className="max-h-[calc(100vh-4.5rem)] overflow-y-auto border-t border-fjord-800/10 bg-sand-50 px-5 pb-8 lg:hidden">
+        <div className="max-h-[calc(100vh-4.5rem)] overflow-y-auto border-t border-fjord-800/10 bg-sand-50 px-5 pb-8 xl:hidden">
           <MobileGroup title={c.platform} links={features.map((f) => ({ href: `/funksjoner/${f.slug}`, name: fName(f.slug) }))} />
           <MobileGroup title={c.solutions} links={solutions.map((s) => ({ href: `/losninger/${s.slug}`, name: t.solutions[s.slug]?.name ?? s.name }))} />
           <MobileGroup
