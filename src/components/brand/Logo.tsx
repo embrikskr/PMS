@@ -4,7 +4,7 @@ import clsx from "clsx";
 const STAR = "M16 5 19.3 12.7 27 16 19.3 19.3 16 27 12.7 19.3 5 16 12.7 12.7Z";
 
 /**
- * Northyhost-merket: en oransje nordstjerne i en mørkeblå rute.
+ * Northguest-merket: en oransje nordstjerne i en mørkeblå rute.
  * På mørk bakgrunn (tone="light") blir ruten hvit og stjernen beholder fargen.
  */
 export function LogoMark({ className, tone = "dark" }: { className?: string; tone?: "dark" | "light" }) {
@@ -26,7 +26,7 @@ export function Logo({ className, tone = "dark" }: { className?: string; tone?: 
           tone === "dark" ? "text-fjord-800" : "text-white",
         )}
       >
-        northy<span className="text-sol-400">host</span>
+        north<span className="text-sol-400">guest</span>
       </span>
     </span>
   );

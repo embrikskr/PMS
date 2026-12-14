@@ -31,7 +31,7 @@ export const appDa: AppMessages = {
     "/app/automatisering": "Automatisering",
     "/app/guidebok": "Gæsteguide",
     "/app/integrasjoner": "Integrationer",
-    "/app/ai": "Northyhost AI",
+    "/app/ai": "Northguest AI",
     "/app/innstillinger": "Indstillinger",
   },
   shell: {
@@ -57,7 +57,7 @@ export const appDa: AppMessages = {
     "Team og roller": "Team og roller",
     "Gi renholdere, vaktmestere og kolleger akkurat den tilgangen de trenger.": "Giv rengøring, viceværter og kolleger præcis den adgang, de har brug for.",
     Automatisering: "Automatisering",
-    "La Northyhost ta seg av rutinene, fra første melding til vask og anmeldelse.": "Lad Northyhost klare rutinerne, fra første besked til rengøring og anmeldelse.",
+    "La Northguest ta seg av rutinene, fra første melding til vask og anmeldelse.": "Lad Northguest klare rutinerne, fra første besked til rengøring og anmeldelse.",
     "Regler og registrering": "Regler og registrering",
     "Hold oversikt over registreringsnummer, dagsgrenser og besøksbidrag for hver eiendom.": "Hold styr på registreringsnummer, dagsgrænser og turistafgift for hver ejendom.",
     "Smart prising": "Smart prissætning",
@@ -86,7 +86,7 @@ export const appDa: AppMessages = {
     Direktebooking: "Direkte booking",
     "Din egen bookingside uten provisjon. Gjestene betaler med kort.": "Din egen bookingside uden provision. Gæsterne betaler med kort.",
     Integrasjoner: "Integrationer",
-    "Koble Northyhost til betaling, regnskap, låser og verktøyene du allerede bruker.": "Forbind Northyhost med betaling, regnskab, låse og de værktøjer, du allerede bruger.",
+    "Koble Northguest til betaling, regnskap, låser og verktøyene du allerede bruker.": "Forbind Northguest med betaling, regnskab, låse og de værktøjer, du allerede bruger.",
     Gjester: "Gæster",
   },
   tasks: {
@@ -137,7 +137,7 @@ export const appDa: AppMessages = {
   overview: {
     greeting: { morning: "Godmorgen", day: "Goddag", evening: "Godaften" },
     customize: "Tilpas",
-    brief: "Dagens overblik fra Northyhost AI",
+    brief: "Dagens overblik fra Northguest AI",
     refresh: "Opdater",
     replyTo: (n) => `Svar på ${n} beskeder`,
     seePricing: "Se prisforslag",
@@ -271,7 +271,7 @@ export const appDa: AppMessages = {
     },
     onboarding: {
       welcome: "Velkommen",
-      intro: "Fire trin, så er du i gang med Northyhost.",
+      intro: "Fire trin, så er du i gang med Northguest.",
       steps: [
         ["Tilføj din ejendom", "Navn, sted, pris og rengøring. Tager et minut.", "Tilføj ejendom"],
         ["Forbind Airbnb og Booking.com", "Importér kalenderen, så dobbeltbookinger stoppes.", "Forbind kanaler"],

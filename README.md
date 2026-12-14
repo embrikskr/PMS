@@ -1,4 +1,4 @@
-# Northyhost
+# Northguest
 
 Utleiesystem (PMS) for korttidsutleie i Norden. Next.js 15 (App Router), TypeScript, Tailwind CSS v4.
 

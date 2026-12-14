@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const badge = ownersText[await getLocale()].portal.badge;
-  return { title: { default: badge, template: `%s · ${badge} · Northyhost` }, robots: { index: false } };
+  return { title: { default: badge, template: `%s · ${badge} · Northguest` }, robots: { index: false } };
 }
 
 export default async function OwnerPortalLayout({ children }: { children: React.ReactNode }) {

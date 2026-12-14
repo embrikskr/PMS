@@ -18,8 +18,8 @@ afterEach(() => {
 describe("vert-ruting", () => {
   it("finner underdomener", async () => {
     const { siteKeyForHost } = await load();
-    expect(siteKeyForHost("nordichosts.northyhost.site")).toBe("nordichosts");
-    expect(siteKeyForHost("NordicHosts.Northyhost.Site:443")).toBe("nordichosts");
+    expect(siteKeyForHost("nordichosts.northguest.site")).toBe("nordichosts");
+    expect(siteKeyForHost("NordicHosts.Northguest.Site:443")).toBe("nordichosts");
     expect(siteKeyForHost("nordichosts.localhost:3000")).toBe("nordichosts");
     expect(siteKeyForHost("localhost:3000")).toBeNull();
     expect(siteKeyForHost(null)).toBeNull();
@@ -27,14 +27,14 @@ describe("vert-ruting", () => {
 
   it("ruter aldri reserverte underdomener", async () => {
     const { siteKeyForHost } = await load();
-    for (const sub of ["www", "app", "api", "admin", "mail", "book", "sites", "status", "staging"]) expect(siteKeyForHost(`${sub}.northyhost.site`)).toBeNull();
+    for (const sub of ["www", "app", "api", "admin", "mail", "book", "sites", "status", "staging"]) expect(siteKeyForHost(`${sub}.northguest.site`)).toBeNull();
   });
 
   it("avviser rare underdomener", async () => {
     const { siteKeyForHost } = await load();
-    expect(siteKeyForHost("a.b.northyhost.site")).toBeNull();
-    expect(siteKeyForHost("-x.northyhost.site")).toBeNull();
-    expect(siteKeyForHost("x_y.northyhost.site")).toBeNull();
+    expect(siteKeyForHost("a.b.northguest.site")).toBeNull();
+    expect(siteKeyForHost("-x.northguest.site")).toBeNull();
+    expect(siteKeyForHost("x_y.northguest.site")).toBeNull();
   });
 
   it("lar egne domener være av til de skrus på", async () => {
@@ -43,21 +43,21 @@ describe("vert-ruting", () => {
   });
 
   it("sender egne domener videre når det er skrudd på, men aldri våre egne", async () => {
-    const { siteKeyForHost } = await load({ SITES_CUSTOM_DOMAINS: "1", APP_HOSTS: "northyhost.com,www.northyhost.com", NEXT_PUBLIC_SITE_URL: "https://app.northyhost.com" });
+    const { siteKeyForHost } = await load({ SITES_CUSTOM_DOMAINS: "1", APP_HOSTS: "northguest.com,www.northguest.com", NEXT_PUBLIC_SITE_URL: "https://app.northguest.com" });
     expect(siteKeyForHost("book.minhytte.no")).toBe("book.minhytte.no");
     expect(siteKeyForHost("WWW.MinHytte.no:443")).toBe("www.minhytte.no");
-    for (const own of ["northyhost.com", "www.northyhost.com", "app.northyhost.com", "northyhost.site", "prosjekt.vercel.app", "localhost", "127.0.0.1", "10.0.0.5:3000"]) expect(siteKeyForHost(own)).toBeNull();
+    for (const own of ["northguest.com", "www.northguest.com", "app.northguest.com", "northguest.site", "prosjekt.vercel.app", "localhost", "127.0.0.1", "10.0.0.5:3000"]) expect(siteKeyForHost(own)).toBeNull();
   });
 
   it("skriver om til /s/<nøkkel>, men lar booking, betaling og API gå til appen", async () => {
     const { siteRewrite } = await load();
     const { NextRequest } = await import("next/server");
-    const req = (path: string, host = "nordichosts.northyhost.site") => new NextRequest(`https://${host}${path}`, { headers: { host } });
+    const req = (path: string, host = "nordichosts.northguest.site") => new NextRequest(`https://${host}${path}`, { headers: { host } });
     const target = (path: string) => siteRewrite(req(path))?.headers.get("x-middleware-rewrite") ?? null;
-    expect(target("/")).toBe("https://nordichosts.northyhost.site/s/nordichosts");
-    expect(target("/enheter/p1")).toBe("https://nordichosts.northyhost.site/s/nordichosts/enheter/p1");
-    expect(target("/sitemap.xml")).toBe("https://nordichosts.northyhost.site/s/nordichosts/sitemap.xml");
+    expect(target("/")).toBe("https://nordichosts.northguest.site/s/nordichosts");
+    expect(target("/enheter/p1")).toBe("https://nordichosts.northguest.site/s/nordichosts/enheter/p1");
+    expect(target("/sitemap.xml")).toBe("https://nordichosts.northguest.site/s/nordichosts/sitemap.xml");
     for (const path of ["/api/book/x", "/book/nordichosts", "/betal/abc", "/_next/static/x.js", "/s/nordichosts"]) expect(siteRewrite(req(path))).toBeNull();
-    expect(siteRewrite(req("/", "northyhost.site"))).toBeNull();
+    expect(siteRewrite(req("/", "northguest.site"))).toBeNull();
   });
 });

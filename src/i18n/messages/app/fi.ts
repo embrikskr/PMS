@@ -31,7 +31,7 @@ export const appFi: AppMessages = {
     "/app/automatisering": "Automaatio",
     "/app/guidebok": "Vierasopas",
     "/app/integrasjoner": "Integraatiot",
-    "/app/ai": "Northyhost AI",
+    "/app/ai": "Northguest AI",
     "/app/innstillinger": "Asetukset",
   },
   shell: {
@@ -57,7 +57,7 @@ export const appFi: AppMessages = {
     "Team og roller": "Tiimi ja roolit",
     "Gi renholdere, vaktmestere og kolleger akkurat den tilgangen de trenger.": "Anna siivoojille, huoltomiehille ja kollegoille juuri tarvittavat oikeudet.",
     Automatisering: "Automaatio",
-    "La Northyhost ta seg av rutinene, fra første melding til vask og anmeldelse.": "Anna Northyhostin hoitaa rutiinit ensimmäisestä viestistä siivoukseen ja arvosteluun.",
+    "La Northguest ta seg av rutinene, fra første melding til vask og anmeldelse.": "Anna Northguestin hoitaa rutiinit ensimmäisestä viestistä siivoukseen ja arvosteluun.",
     "Regler og registrering": "Säännöt ja rekisteröinti",
     "Hold oversikt over registreringsnummer, dagsgrenser og besøksbidrag for hver eiendom.": "Pidä kirjaa rekisterinumeroista, päivärajoista ja turistimaksuista kohteittain.",
     "Smart prising": "Älykäs hinnoittelu",
@@ -86,7 +86,7 @@ export const appFi: AppMessages = {
     Direktebooking: "Suoravaraus",
     "Din egen bookingside uten provisjon. Gjestene betaler med kort.": "Oma varaussivu ilman provisiota. Vieraat maksavat kortilla.",
     Integrasjoner: "Integraatiot",
-    "Koble Northyhost til betaling, regnskap, låser og verktøyene du allerede bruker.": "Yhdistä Northyhost maksuihin, kirjanpitoon, lukkoihin ja jo käyttämiisi työkaluihin.",
+    "Koble Northguest til betaling, regnskap, låser og verktøyene du allerede bruker.": "Yhdistä Northguest maksuihin, kirjanpitoon, lukkoihin ja jo käyttämiisi työkaluihin.",
     Gjester: "Vieraat",
   },
   tasks: {
@@ -137,7 +137,7 @@ export const appFi: AppMessages = {
   overview: {
     greeting: { morning: "Hyvää huomenta", day: "Hyvää päivää", evening: "Hyvää iltaa" },
     customize: "Muokkaa",
-    brief: "Northyhost AI:n päivän katsaus",
+    brief: "Northguest AI:n päivän katsaus",
     refresh: "Päivitä",
     replyTo: (n) => `Vastaa ${n} viestiin`,
     seePricing: "Katso hintaehdotukset",
@@ -271,7 +271,7 @@ export const appFi: AppMessages = {
     },
     onboarding: {
       welcome: "Tervetuloa",
-      intro: "Neljä vaihetta, niin pääset alkuun Northyhostin kanssa.",
+      intro: "Neljä vaihetta, niin pääset alkuun Northguestin kanssa.",
       steps: [
         ["Lisää kohteesi", "Nimi, sijainti, hinta ja siivous. Vie minuutin.", "Lisää kohde"],
         ["Yhdistä Airbnb ja Booking.com", "Tuo kalenteri, niin päällekkäiset varaukset estyvät.", "Yhdistä kanavat"],

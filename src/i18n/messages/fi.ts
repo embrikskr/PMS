@@ -4,7 +4,7 @@ import { appFi } from "./app/fi";
 export const fi: Messages = {
   common: {
     skipToContent: "Siirry sisältöön",
-    homeLabel: "Northyhost etusivu",
+    homeLabel: "Northguest etusivu",
     mainMenu: "Päävalikko",
     openMenu: "Avaa valikko",
     closeMenu: "Sulje valikko",
@@ -31,7 +31,7 @@ export const fi: Messages = {
     blogText: "Oppaita ja uutisia vuokraajille",
     help: "Ohjekeskus",
     helpText: "Vastauksia useimpiin kysymyksiin",
-    switch: "Vaihda Northyhostiin",
+    switch: "Vaihda Northguestiin",
     switchText: "Apua siirtymiseen muista järjestelmistä",
     partners: "Kumppanit",
     partnersText: "Siivoukseen, kirjanpitoon ja toimistoille",
@@ -114,9 +114,9 @@ export const fi: Messages = {
     orDemo: "tai varaa demo",
     channels: "Yhdistetty kaikkiin suuriin alustoihin",
     channelsMore: "+ muita",
-    whyEyebrow: "Miksi Northyhost",
+    whyEyebrow: "Miksi Northguest",
     whyTitle: "Vähemmän työtä. Parempi yleiskuva.",
-    whyText: "Northyhost hoitaa sen, mikä vie aikaasi.",
+    whyText: "Northguest hoitaa sen, mikä vie aikaasi.",
     why: [
       { t: "Ei tuplavarauksia", d: "Kaikki alustasi yhdessä kalenterissa." },
       { t: "Nopeat vastaukset", d: "LosAI ehdottaa vastauksen vieraan kielellä." },
@@ -173,7 +173,7 @@ export const fi: Messages = {
     send: "Lähetä",
     groups: ["Ylläpito", "Kohteet", "Tulot", "Jakelu"],
     more: "Lue lisää",
-    previewNote: "Tämä on osa Northyhostia. Katso, miten se toimii:",
+    previewNote: "Tämä on osa Northguestia. Katso, miten se toimii:",
     extra: {
       bookings: { name: "Varaukset", text: "Kaikkien kanavien varaukset yhdessä listassa hakuineen ja suodattimineen." },
       locks: { name: "Älylukot", text: "Oma ovikoodi jokaiselle vieraalle. Tulossa pian." },
@@ -187,7 +187,7 @@ export const fi: Messages = {
       direct: { name: "Suoravaraus", text: "Oma varaussivu korttimaksuilla." },
       automations: { name: "Automaatio", text: "Jos–niin-säännöt viesteille, tehtäville ja ilmoituksille." },
       guidebook: { name: "Vierasopas", text: "Digitaalinen opas kaikkeen, mitä vieras kysyy." },
-      ai: { name: "Northyhost AI", text: "Kysy LosAI:lta mitä tahansa liiketoiminnastasi." },
+      ai: { name: "Northguest AI", text: "Kysy LosAI:lta mitä tahansa liiketoiminnastasi." },
       settings: { name: "Asetukset", text: "Tiimi, roolit, ilmoitukset ja tilaus." },
     },
     guide: ["Tunnusluvut ja päivän saapujat", "Klikkaa varausta nähdäksesi tiedot", "Lähetä LosAI:n kirjoittama vastaus", "Hyväksy viikonlopun hintaehdotus", "Merkitse valmiit siivoukset", "Tulot kuukausittain"],

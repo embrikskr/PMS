@@ -22,7 +22,7 @@ export const solutions: Solution[] = [
     short: "For korttidsutleie av leiligheter.",
     title: "Byleiligheter med hotellfølelse",
     intro:
-      "Gjester i byen forventer tydelig innsjekkinfo, raske svar og et skinnende rent bad. Northyhost hjelper deg med å levere det uten at alt går via deg.",
+      "Gjester i byen forventer tydelig innsjekkinfo, raske svar og et skinnende rent bad. Northguest hjelper deg med å levere det uten at alt går via deg.",
     photo: "copenhagen",
     pains: ["Mange korte opphold og mye vask", "Spørsmål midt på natta", "Regler for utleiedager i byen"],
     points: [
@@ -38,7 +38,7 @@ export const solutions: Solution[] = [
     short: "For feriehus og hytter på fjellet eller ved sjøen.",
     title: "Hytteutleie uten helgearbeid",
     intro:
-      "Hytta skal være et sted å slappe av, også for deg. Northyhost holder orden på meldinger, kalender og vask, og LosAI foreslår svar når gjesten spør om vedovnen en lørdag kveld.",
+      "Hytta skal være et sted å slappe av, også for deg. Northguest holder orden på meldinger, kalender og vask, og LosAI foreslår svar når gjesten spør om vedovnen en lørdag kveld.",
     photo: "snowCabin",
     pains: ["Dobbeltbookinger i vinterferien", "Gjester som spør om det samme hver uke", "Vaskeplan på lapper og SMS"],
     points: [
@@ -54,7 +54,7 @@ export const solutions: Solution[] = [
     short: "For deg som drifter utleie for andre eiere.",
     title: "Skalér byrået uten å ansette like mye",
     intro:
-      "Når porteføljen vokser, er det oppgjør, eierkommunikasjon og koordinering av renhold som tar tiden. Northyhost er bygget for team med flere roller og mange eiere.",
+      "Når porteføljen vokser, er det oppgjør, eierkommunikasjon og koordinering av renhold som tar tiden. Northguest er bygget for team med flere roller og mange eiere.",
     photo: "team",
     pains: ["Månedlige eieroppgjør i regneark", "Mange ansatte med ulike behov", "Eiere som vil ha innsyn"],
     points: [
@@ -70,7 +70,7 @@ export const solutions: Solution[] = [
     short: "For deg som skal leie ut for første gang og vil gjøre det riktig fra start.",
     title: "Kom i gang med utleie, trygt",
     intro:
-      "Du trenger ikke kunne alt om kanaler og priser fra dag én. Northyhost guider deg gjennom oppsettet.",
+      "Du trenger ikke kunne alt om kanaler og priser fra dag én. Northguest guider deg gjennom oppsettet.",
     photo: "hostLaptop",
     pains: ["Usikker på hva du skal ta i pris", "Vet ikke hvilke regler som gjelder", "Redd for å gjøre feil med gjestene"],
     points: [
@@ -134,13 +134,13 @@ export const posts: Post[] = [
     category: "Guide",
     date: "2026-12-02",
     readMinutes: 6,
-    author: "Northyhost-teamet",
+    author: "Northguest-teamet",
     photo: "heroKitchen",
     body: [
       { p: "Å legge ut hytta på både Airbnb og Booking.com er den raskeste veien til høyere belegg. Det er også den raskeste veien til en dobbeltbooking, hvis kalenderne ikke snakker sammen." },
       { h: "Hvorfor skjer det?", p: "Mange kobler kanalene med enkle kalenderlenker, som bare leses med jevne mellomrom. Det kan gå fra noen minutter til flere timer mellom hver gang. Kommer to bookinger inn i det vinduet, har du et problem." },
       { h: "Én hovedkalender", p: "Sørg for at alle kanaler henter fra ett sentralt system, ikke fra hverandre. Da finnes det ett sted som alltid har rett." },
-      { h: "Direkte tilkobling er tryggest", p: "Med en direkte tilkobling sendes endringer fortløpende, og du kan i tillegg styre priser og minimumsnetter fra ett sted. Northyhost har full kalendersynk med priser og tilgjengelighet mot kanalene." },
+      { h: "Direkte tilkobling er tryggest", p: "Med en direkte tilkobling sendes endringer fortløpende, og du kan i tillegg styre priser og minimumsnetter fra ett sted. Northguest har full kalendersynk med priser og tilgjengelighet mot kanalene." },
       { h: "Tre raske tips", p: "Bruk én hovedkalender. Legg inn buffer for vask mellom opphold. Og sjekk at gamle kalenderlenker du ikke bruker lenger er fjernet fra kanalene." },
     ],
   },
@@ -151,13 +151,13 @@ export const posts: Post[] = [
     category: "Skatt og regler",
     date: "2026-11-24",
     readMinutes: 8,
-    author: "Northyhost-teamet",
+    author: "Northguest-teamet",
     photo: "airyLiving",
     body: [
       { p: "Reglene for skatt på utleie avhenger av hva slags bolig du leier ut, hvor mye og hvor lenge. Denne artikkelen er en generell oversikt, ikke skatterådgivning. Sjekk alltid oppdaterte regler hos Skatteetaten." },
       { h: "Fritidsbolig", p: "For utleie av fritidsbolig finnes det et skattefritt beløp per år, og en sjablongregel for den delen som overstiger det. Har du utgifter som er større, kan det lønne seg å føre faktiske inntekter og kostnader." },
       { h: "Korttidsutleie av egen bolig", p: "Leier du ut deler av eller hele boligen du bor i, gjelder egne regler for korttidsutleie. Hvor mye som er skattepliktig, avhenger av hvor mye du leier ut i løpet av året." },
-      { h: "Hva du bør ha oversikt over", p: "Samlet leieinntekt per bolig, antall utleide dager, gebyrer til kanalene og kostnader til renhold og vedlikehold. Rapportene i Northyhost viser inntekter og kostnader per enhet, som du kan bruke som grunnlag." },
+      { h: "Hva du bør ha oversikt over", p: "Samlet leieinntekt per bolig, antall utleide dager, gebyrer til kanalene og kostnader til renhold og vedlikehold. Rapportene i Northguest viser inntekter og kostnader per enhet, som du kan bruke som grunnlag." },
     ],
   },
   {
@@ -167,7 +167,7 @@ export const posts: Post[] = [
     category: "Produkt",
     date: "2026-11-12",
     readMinutes: 5,
-    author: "Northyhost-teamet",
+    author: "Northguest-teamet",
     photo: "livingShelf",
     body: [
       { p: "De fleste spørsmål fra gjester handler om de samme tingene: innsjekk, wifi, parkering og hvordan noe fungerer. Det er perfekte oppgaver for en AI, så lenge den har riktige fakta." },
@@ -183,7 +183,7 @@ export const posts: Post[] = [
     category: "Bransje",
     date: "2026-10-30",
     readMinutes: 7,
-    author: "Northyhost-teamet",
+    author: "Northguest-teamet",
     photo: "copenhagen",
     body: [
       { p: "En gjest som har vært hos deg før, og likte det, er den beste gjesten du kan få. Problemet er at de ofte booker via samme plattform igjen, og du betaler provisjon på nytt." },

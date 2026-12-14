@@ -37,7 +37,7 @@ describe("søkemotorer", () => {
     expect(xml).toContain("<loc>https://book.nordichosts.no/enheter/p1</loc>");
     expect(xml).toContain('hreflang="de" href="https://book.nordichosts.no/enheter/p1?lang=de"');
     expect(xml).toContain("<lastmod>2026-12-13</lastmod>");
-    expect(xml).not.toContain("northyhost.com");
+    expect(xml).not.toContain("northguest.com");
     expect(buildSitemapXml({ ...site, config: { ...site.config, showAbout: false, showContact: false } })).not.toMatch(/om-oss|kontakt/);
   });
 

@@ -65,7 +65,7 @@ export const helpArticles: HelpArticle[] = [
     slug: "hvor-ofte-oppdateres-kalenderen",
     topic: "kanaler",
     title: "Hvor ofte oppdateres kalenderen?",
-    intro: "Bookinger, priser og tilgjengelighet sendes fortløpende mellom Northyhost og kanalene.",
+    intro: "Bookinger, priser og tilgjengelighet sendes fortløpende mellom Northguest og kanalene.",
     sections: [
       { h: "Hva skjer når det kommer en booking?", p: "Bookingen legges i kalenderen, og datoene stenges på de andre kanalene." },
       { h: "Hva med dobbeltbookinger?", p: "Skulle to bookinger likevel overlappe, får du varsel med en gang, så du kan rydde opp før gjestene kommer." },
@@ -98,7 +98,7 @@ export const helpArticles: HelpArticle[] = [
     slug: "lag-en-velkomstmelding",
     topic: "los",
     title: "Lag en velkomstmelding",
-    intro: "En god velkomstmelding sparer deg for mange spørsmål. Northyhost sender den automatisk før innsjekk.",
+    intro: "En god velkomstmelding sparer deg for mange spørsmål. Northguest sender den automatisk før innsjekk.",
     steps: [
       "Gå til «Meldinger» og «Maler».",
       "Velg «Velkomst» og skriv teksten. Bruk feltene for gjestens navn og innsjekktid.",
@@ -126,7 +126,7 @@ export const helpArticles: HelpArticle[] = [
       "Velg «Koble til Stripe» og fyll inn opplysningene om selskapet og kontonummeret ditt hos Stripe.",
       "Når Stripe har godkjent kontoen, slår du på kortbetaling for direktebookingsiden din.",
     ],
-    tip: "Kortgebyret kommer i tillegg og trekkes av Stripe. Northyhost tar 1 % per direktebooking på Start, 0,5 % på Proff og 0 % på Byrå.",
+    tip: "Kortgebyret kommer i tillegg og trekkes av Stripe. Northguest tar 1 % per direktebooking på Start, 0,5 % på Proff og 0 % på Byrå.",
   },
   {
     slug: "nar-kommer-utbetalingen",
@@ -134,7 +134,7 @@ export const helpArticles: HelpArticle[] = [
     title: "Når kommer utbetalingen?",
     intro: "Det kommer an på hvor gjesten har betalt.",
     sections: [
-      { h: "Airbnb, Booking.com og Vrbo", p: "Kanalene betaler ut etter sine egne regler, ofte rundt innsjekk. Northyhost viser forventet utbetaling per booking." },
+      { h: "Airbnb, Booking.com og Vrbo", p: "Kanalene betaler ut etter sine egne regler, ofte rundt innsjekk. Northguest viser forventet utbetaling per booking." },
       { h: "Direktebookinger", p: "Kortbetalinger utbetales fra Stripe til kontoen din, vanligvis innen noen virkedager." },
     ],
   },
@@ -142,7 +142,7 @@ export const helpArticles: HelpArticle[] = [
     slug: "automatisk-vask-etter-utsjekk",
     topic: "drift",
     title: "Automatisk vask etter utsjekk",
-    intro: "Northyhost kan lage en vaskeoppgave hver gang en gjest sjekker ut, og gi den til riktig renholder.",
+    intro: "Northguest kan lage en vaskeoppgave hver gang en gjest sjekker ut, og gi den til riktig renholder.",
     steps: [
       "Gå til «Renhold» og «Regler».",
       "Velg «Ny regel: vask ved utsjekk» og hvilke enheter den gjelder.",
@@ -188,7 +188,7 @@ export const helpArticles: HelpArticle[] = [
     slug: "last-ned-faktura",
     topic: "konto",
     title: "Last ned faktura",
-    intro: "Alle fakturaer ligger i Northyhost og kan lastes ned som PDF.",
+    intro: "Alle fakturaer ligger i Northguest og kan lastes ned som PDF.",
     steps: ["Gå til «Innstillinger» og «Abonnement».", "Velg «Fakturaer» og trykk på fakturaen du vil laste ned."],
   },
   {

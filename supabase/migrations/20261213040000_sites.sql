@@ -42,7 +42,7 @@ as $$
     'auth','login','logg-inn','signup','registrer','konto','account','dashboard','status','help','hjelp',
     'support','kundeservice','docs','blog','blogg','dev','test','staging','demo','preview','internal',
     'root','system','security','abuse','postmaster','webmaster','hostmaster','noreply','no-reply',
-    'fjordly','northyhost','los','partner','partnere','eier','guide','verifiser','tillegg','renhold','webhooks'
+    'fjordly','northguest','los','partner','partnere','eier','guide','verifiser','tillegg','renhold','webhooks'
   ]);
 $$;
 

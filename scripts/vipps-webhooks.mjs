@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Registrerer Northyhost-webhooken hos Vipps MobilePay (testmiljø som standard) og skriver ut
+ * Registrerer Northguest-webhooken hos Vipps MobilePay (testmiljø som standard) og skriver ut
  * hemmeligheten som skal i VIPPS_WEBHOOK_SECRET.
  *
  *   node --env-file=.env.local scripts/vipps-webhooks.mjs https://<din-url>/api/webhooks/vipps

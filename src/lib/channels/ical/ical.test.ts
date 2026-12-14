@@ -134,13 +134,13 @@ describe("iCal-eksport", () => {
         { id: "b1", unitId: "u", checkIn: "2027-01-02", checkOut: "2027-01-05", status: "confirmed", kind: "reservation", channel: "direct", guestName: "Kari Nordmann" },
         { id: "b2", unitId: "u", checkIn: "2027-02-01", checkOut: "2027-02-03", status: "confirmed", kind: "block", channel: "direct" },
       ],
-      { calendarName: "Hytte, Geilo; nr 1", uidDomain: "northyhost.com", now: new Date("2026-12-12T00:00:00Z") },
+      { calendarName: "Hytte, Geilo; nr 1", uidDomain: "northguest.com", now: new Date("2026-12-12T00:00:00Z") },
     );
     expect(ics).toContain("\r\n");
     expect(ics).not.toContain("Kari");
     expect(ics).toContain("X-WR-CALNAME:Hytte\\, Geilo\; nr 1");
     expect(ics).toContain("DTSTART;VALUE=DATE:20270102");
-    expect(ics).toContain("UID:b1@northyhost.com");
+    expect(ics).toContain("UID:b1@northguest.com");
     const back = toSnapshotEvents(parseICal(ics));
     expect(back.map((e) => [e.checkIn, e.checkOut, e.kind])).toEqual([
       ["2027-01-02", "2027-01-05", "reservation"],

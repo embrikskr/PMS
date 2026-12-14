@@ -13,7 +13,7 @@ export async function GET(req: Request) {
   }
 }
 
-/** Northyhost-admin lager et tilbud med egen pris til en bedrift. Beløp i øre ekskl. mva. */
+/** Northguest-admin lager et tilbud med egen pris til en bedrift. Beløp i øre ekskl. mva. */
 export async function POST(req: Request) {
   try {
     const admin = await requirePlatformAdmin(req);

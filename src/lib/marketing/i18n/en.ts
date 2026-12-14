@@ -3,7 +3,7 @@ import type { MarketingText } from "./nb";
 
 export const en: MarketingText = {
   meta: {
-    siteTitle: "Northyhost – rental software for short-term rentals in the Nordics",
+    siteTitle: "Northguest – rental software for short-term rentals in the Nordics",
     ogLocale: "en_GB",
   },
   notFound: {
@@ -28,7 +28,7 @@ export const en: MarketingText = {
       ],
       steps: ["Connect your channels", "Existing bookings are imported", "Set rules for price and minimum nights", "Channels stay up to date"],
       faq: [
-        { q: "How quickly are the channels updated?", a: "Bookings, rates and availability are sent continuously between Northyhost and the channels." },
+        { q: "How quickly are the channels updated?", a: "Bookings, rates and availability are sent continuously between Northguest and the channels." },
         { q: "Can I get double bookings?", a: "When a date is booked on one channel, it is closed on the others. If two bookings should still overlap, you are alerted right away." },
         { q: "Will I lose my reviews on Airbnb?", a: "No. Your listings stay as they are. We only connect to the existing listings." },
       ],
@@ -127,7 +127,7 @@ export const en: MarketingText = {
   solutions: {
     leiligheter: {
       title: "City apartments with a hotel feel",
-      intro: "Guests in the city expect clear check-in details, quick replies and a spotless bathroom. Northyhost helps you deliver that without everything going through you.",
+      intro: "Guests in the city expect clear check-in details, quick replies and a spotless bathroom. Northguest helps you deliver that without everything going through you.",
       pains: ["Many short stays and lots of cleaning", "Questions in the middle of the night", "Rules on rental days in the city"],
       points: [
         { title: "Check-in details at the right time", text: "An automatic message with the address and check-in details before arrival." },
@@ -137,7 +137,7 @@ export const en: MarketingText = {
     },
     hytteutleie: {
       title: "Cabin rental without the weekend work",
-      intro: "The cabin should be a place to relax, for you too. Northyhost keeps track of messages, calendar and cleaning, and LosAI suggests a reply when a guest asks about the wood stove on a Saturday night.",
+      intro: "The cabin should be a place to relax, for you too. Northguest keeps track of messages, calendar and cleaning, and LosAI suggests a reply when a guest asks about the wood stove on a Saturday night.",
       pains: ["Double bookings in the winter break", "Guests asking the same thing every week", "Cleaning schedule on notes and text messages"],
       points: [
         { title: "Add-ons made for cabins", text: "Bed linen, a bag of firewood, late check-out and end-of-stay cleaning as add-ons in the booking." },
@@ -147,7 +147,7 @@ export const en: MarketingText = {
     },
     utleiebyraer: {
       title: "Scale the agency without hiring at the same pace",
-      intro: "As the portfolio grows, it's statements, owner communication and coordinating cleaning that take the time. Northyhost is built for teams with several roles and many owners.",
+      intro: "As the portfolio grows, it's statements, owner communication and coordinating cleaning that take the time. Northguest is built for teams with several roles and many owners.",
       pains: ["Monthly owner statements in spreadsheets", "Many employees with different needs", "Owners who want visibility"],
       points: [
         { title: "Roles and access", text: "Guest contact, cleaning, accounting and owners see only what they need." },
@@ -157,7 +157,7 @@ export const en: MarketingText = {
     },
     "nye-utleiere": {
       title: "Get started with renting, safely",
-      intro: "You don't need to know everything about channels and pricing from day one. Northyhost guides you through the setup.",
+      intro: "You don't need to know everything about channels and pricing from day one. Northguest guides you through the setup.",
       pains: ["Unsure what to charge", "Don't know which rules apply", "Afraid of getting things wrong with guests"],
       points: [
         { title: "Setup with help", text: "A step-by-step wizard, and help by email if you get stuck." },
@@ -218,7 +218,7 @@ export const en: MarketingText = {
       metaDescription: "LosAI suggests replies to guests, prices and listing copy, and keeps track of operations. You approve, or let LosAI answer simple questions itself.",
       eyebrow: "LosAI",
       title: "LosAI writes the replies. You decide what gets sent.",
-      lead: "LosAI is the assistant in Northyhost. It reads your house rules and guidebook, answers what it knows, and asks you about the rest. It also helps with prices and listing copy. You choose whether it should only suggest, or answer simple questions itself.",
+      lead: "LosAI is the assistant in Northguest. It reads your house rules and guidebook, answers what it knows, and asks you about the rest. It also helps with prices and listing copy. You choose whether it should only suggest, or answer simple questions itself.",
       seeDemo: "See demo",
       skillsEyebrow: "What LosAI can do",
       skillsTitle: "What LosAI helps with today",
@@ -339,9 +339,9 @@ export const en: MarketingText = {
       creditEnd: "Brand logos from Simple Icons (CC0). Trademarks belong to their respective owners.",
     },
     switch: {
-      metaTitle: "Switch to Northyhost",
+      metaTitle: "Switch to Northguest",
       metaDescription: "Move from another rental system or from spreadsheets. We help you with the move.",
-      eyebrow: "Switch to Northyhost",
+      eyebrow: "Switch to Northguest",
       title: "We help you move.",
       text: "Coming from another rental system, channel calendars only, or a spreadsheet? We help you add your units and bring in future bookings from your channels.",
       cta: "Plan the move",
@@ -366,7 +366,7 @@ export const en: MarketingText = {
     solution: {
       talk: "Talk to us",
       recognise: "Sound familiar?",
-      withProduct: "With Northyhost",
+      withProduct: "With Northguest",
       mostUsedEyebrow: "Most used",
       mostUsedTitle: "The features {name} use most.",
       others: "Other solutions",
@@ -403,7 +403,7 @@ export const en: MarketingText = {
     },
     help: {
       metaTitle: "Help centre",
-      metaDescription: "Answers to questions about Northyhost: getting started, channels, LosAI, payments and more.",
+      metaDescription: "Answers to questions about Northguest: getting started, channels, LosAI, payments and more.",
       eyebrow: "Help centre",
       title: "What would you like to know?",
       searchLabel: "Search the help centre",

@@ -36,7 +36,7 @@ const text: Record<string, HelpText> = {
   },
   "hvor-ofte-oppdateres-kalenderen": {
     title: "Kuinka usein kalenteri päivittyy?",
-    intro: "Varaukset, hinnat ja saatavuus siirtyvät jatkuvasti Northyhostin ja kanavien välillä.",
+    intro: "Varaukset, hinnat ja saatavuus siirtyvät jatkuvasti Northguestin ja kanavien välillä.",
     sections: [
       { h: "Mitä tapahtuu, kun varaus saapuu?", p: "Varaus lisätään kalenteriin, ja päivät suljetaan muissa kanavissa." },
       { h: "Entä tuplavaraukset?", p: "Jos kaksi varausta kuitenkin menee päällekkäin, saat heti ilmoituksen, jotta ehdit selvittää asian ennen vieraiden saapumista." },
@@ -63,7 +63,7 @@ const text: Record<string, HelpText> = {
   },
   "lag-en-velkomstmelding": {
     title: "Luo tervetuloviesti",
-    intro: "Hyvä tervetuloviesti säästää sinut monelta kysymykseltä. Northyhost lähettää sen automaattisesti ennen sisäänkirjautumista.",
+    intro: "Hyvä tervetuloviesti säästää sinut monelta kysymykseltä. Northguest lähettää sen automaattisesti ennen sisäänkirjautumista.",
     steps: [
       "Valitse ”Viestit” ja ”Viestipohjat”.",
       "Valitse ”Tervetuloa” ja kirjoita teksti. Käytä vieraan nimen ja sisäänkirjautumisajan kenttiä.",
@@ -87,19 +87,19 @@ const text: Record<string, HelpText> = {
       "Valitse ”Yhdistä Stripe” ja täytä Stripen palvelussa yrityksesi tiedot ja tilinumerosi.",
       "Kun Stripe on hyväksynyt tilin, ota korttimaksut käyttöön suoravaraussivullasi.",
     ],
-    tip: "Korttimaksun kulut tulevat lisäksi, ja ne veloittaa Stripe. Northyhost perii suoravarauksesta 1 % Start-tasolla, 0,5 % Proff-tasolla ja 0 % Byrå-tasolla.",
+    tip: "Korttimaksun kulut tulevat lisäksi, ja ne veloittaa Stripe. Northguest perii suoravarauksesta 1 % Start-tasolla, 0,5 % Proff-tasolla ja 0 % Byrå-tasolla.",
   },
   "nar-kommer-utbetalingen": {
     title: "Milloin tilitys tulee?",
     intro: "Se riippuu siitä, missä vieras on maksanut.",
     sections: [
-      { h: "Airbnb, Booking.com ja Vrbo", p: "Kanavat tilittävät maksut omien sääntöjensä mukaan, usein sisäänkirjautumisen aikoihin. Northyhost näyttää odotetun tilityksen varauskohtaisesti." },
+      { h: "Airbnb, Booking.com ja Vrbo", p: "Kanavat tilittävät maksut omien sääntöjensä mukaan, usein sisäänkirjautumisen aikoihin. Northguest näyttää odotetun tilityksen varauskohtaisesti." },
       { h: "Suoravaraukset", p: "Korttimaksut tilitetään Stripestä tilillesi, yleensä muutaman arkipäivän kuluessa." },
     ],
   },
   "automatisk-vask-etter-utsjekk": {
     title: "Automaattinen siivous uloskirjautumisen jälkeen",
-    intro: "Northyhost voi luoda siivoustehtävän aina, kun vieras kirjautuu ulos, ja antaa sen oikealle siivoojalle.",
+    intro: "Northguest voi luoda siivoustehtävän aina, kun vieras kirjautuu ulos, ja antaa sen oikealle siivoojalle.",
     steps: [
       "Valitse ”Siivous” ja ”Säännöt”.",
       "Valitse ”Uusi sääntö: siivous uloskirjautumisen yhteydessä” ja kohteet, joita se koskee.",
@@ -137,7 +137,7 @@ const text: Record<string, HelpText> = {
   },
   "last-ned-faktura": {
     title: "Lataa lasku",
-    intro: "Kaikki laskut ovat Northyhostissa, ja ne voi ladata PDF-tiedostoina.",
+    intro: "Kaikki laskut ovat Northguestissa, ja ne voi ladata PDF-tiedostoina.",
     steps: ["Valitse ”Asetukset” ja ”Tilaus”.", "Valitse ”Laskut” ja paina laskua, jonka haluat ladata."],
   },
   "slett-gjestedata": {

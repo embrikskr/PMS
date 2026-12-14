@@ -8,7 +8,7 @@ export function GuestShell({ children, badge, footer }: { children: React.ReactN
     <div className="min-h-screen bg-sand-50">
       <header className="border-b border-sand-200 bg-white/80 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
-          <Link href="/" aria-label="Northyhost">
+          <Link href="/" aria-label="Northguest">
             <Logo />
           </Link>
           <span className="inline-flex items-center gap-1.5 text-xs text-muted">

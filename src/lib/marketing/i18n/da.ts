@@ -3,7 +3,7 @@ import type { MarketingText } from "./nb";
 
 export const da: MarketingText = {
   meta: {
-    siteTitle: "Northyhost – udlejningssystem til korttidsudlejning i Norden",
+    siteTitle: "Northguest – udlejningssystem til korttidsudlejning i Norden",
     ogLocale: "da_DK",
   },
   notFound: {
@@ -28,7 +28,7 @@ export const da: MarketingText = {
       ],
       steps: ["Tilslut dine kanaler", "Eksisterende bookinger hentes ind", "Sæt regler for pris og minimumsnætter", "Kanalerne holdes opdateret"],
       faq: [
-        { q: "Hvor hurtigt opdateres kanalerne?", a: "Bookinger, priser og tilgængelighed sendes løbende mellem Northyhost og kanalerne." },
+        { q: "Hvor hurtigt opdateres kanalerne?", a: "Bookinger, priser og tilgængelighed sendes løbende mellem Northguest og kanalerne." },
         { q: "Kan jeg få dobbeltbookinger?", a: "Når en dato bookes på én kanal, lukkes den på de andre. Skulle to bookinger alligevel overlappe, får du besked med det samme." },
         { q: "Mister jeg mine anmeldelser på Airbnb?", a: "Nej. Dine annoncer bliver liggende som før. Vi kobler os kun på de eksisterende annoncer." },
       ],
@@ -127,7 +127,7 @@ export const da: MarketingText = {
   solutions: {
     leiligheter: {
       title: "Bylejligheder med hotelfølelse",
-      intro: "Gæster i byen forventer tydelig indtjekningsinfo, hurtige svar og et skinnende rent badeværelse. Northyhost hjælper dig med at levere det, uden at alt skal gå via dig.",
+      intro: "Gæster i byen forventer tydelig indtjekningsinfo, hurtige svar og et skinnende rent badeværelse. Northguest hjælper dig med at levere det, uden at alt skal gå via dig.",
       pains: ["Mange korte ophold og meget rengøring", "Spørgsmål midt om natten", "Regler for antal udlejningsdage i byen"],
       points: [
         { title: "Indtjekningsinfo til tiden", text: "Automatisk besked med adresse og indtjekningsinfo før ankomst." },
@@ -137,7 +137,7 @@ export const da: MarketingText = {
     },
     hytteutleie: {
       title: "Sommerhusudlejning uden weekendarbejde",
-      intro: "Sommerhuset skal være et sted at slappe af, også for dig. Northyhost holder styr på beskeder, kalender og rengøring, og LosAI foreslår svar, når gæsten spørger om brændeovnen en lørdag aften.",
+      intro: "Sommerhuset skal være et sted at slappe af, også for dig. Northguest holder styr på beskeder, kalender og rengøring, og LosAI foreslår svar, når gæsten spørger om brændeovnen en lørdag aften.",
       pains: ["Dobbeltbookinger i vinterferien", "Gæster, der spørger om det samme hver uge", "Rengøringsplan på sedler og sms"],
       points: [
         { title: "Tilkøb, der passer til sommerhuset", text: "Sengetøj, brændesæk, sen udtjekning og slutrengøring som tilkøb i bookingen." },
@@ -147,7 +147,7 @@ export const da: MarketingText = {
     },
     utleiebyraer: {
       title: "Skalér bureauet uden at ansætte lige så mange",
-      intro: "Når porteføljen vokser, er det afregninger, ejerkommunikation og koordinering af rengøring, der tager tiden. Northyhost er bygget til teams med flere roller og mange ejere.",
+      intro: "Når porteføljen vokser, er det afregninger, ejerkommunikation og koordinering af rengøring, der tager tiden. Northguest er bygget til teams med flere roller og mange ejere.",
       pains: ["Månedlige ejerafregninger i regneark", "Mange ansatte med forskellige behov", "Ejere, der vil have indsigt"],
       points: [
         { title: "Roller og adgang", text: "Gæstekontakt, rengøring, regnskab og ejere ser kun det, de har brug for." },
@@ -157,7 +157,7 @@ export const da: MarketingText = {
     },
     "nye-utleiere": {
       title: "Kom trygt i gang med udlejning",
-      intro: "Du behøver ikke vide alt om kanaler og priser fra dag ét. Northyhost guider dig gennem opsætningen.",
+      intro: "Du behøver ikke vide alt om kanaler og priser fra dag ét. Northguest guider dig gennem opsætningen.",
       pains: ["Usikker på, hvad du skal tage i pris", "Ved ikke, hvilke regler der gælder", "Bange for at lave fejl over for gæsterne"],
       points: [
         { title: "Opsætning med hjælp", text: "En trin for trin-guide og hjælp på e-mail, hvis du går i stå." },
@@ -218,7 +218,7 @@ export const da: MarketingText = {
       metaDescription: "LosAI foreslår svar til gæster, priser og annoncetekster og holder overblik over driften. Du godkender, eller lader LosAI selv svare på enkle spørgsmål.",
       eyebrow: "LosAI",
       title: "LosAI skriver svarene. Du bestemmer, hvad der sendes.",
-      lead: "LosAI er assistenten i Northyhost. Den læser dine husregler og din gæsteguide, svarer på det, den ved, og spørger dig om resten. Den hjælper også med priser og annoncetekster. Du vælger, om den kun skal foreslå, eller selv svare på enkle spørgsmål.",
+      lead: "LosAI er assistenten i Northguest. Den læser dine husregler og din gæsteguide, svarer på det, den ved, og spørger dig om resten. Den hjælper også med priser og annoncetekster. Du vælger, om den kun skal foreslå, eller selv svare på enkle spørgsmål.",
       seeDemo: "Se demo",
       skillsEyebrow: "Hvad LosAI kan",
       skillsTitle: "Det, LosAI hjælper med i dag",
@@ -339,9 +339,9 @@ export const da: MarketingText = {
       creditEnd: "Brandlogoer fra Simple Icons (CC0). Varemærker tilhører deres respektive ejere.",
     },
     switch: {
-      metaTitle: "Skift til Northyhost",
+      metaTitle: "Skift til Northguest",
       metaDescription: "Flyt fra et andet udlejningssystem eller fra regneark. Vi hjælper dig med flytningen.",
-      eyebrow: "Skift til Northyhost",
+      eyebrow: "Skift til Northguest",
       title: "Vi hjælper dig med at flytte.",
       text: "Kommer du fra et andet udlejningssystem, kun kanalernes kalendere eller et regneark? Vi hjælper dig med at lægge enhederne ind og hente kommende bookinger fra kanalerne.",
       cta: "Planlæg flytningen",
@@ -366,7 +366,7 @@ export const da: MarketingText = {
     solution: {
       talk: "Tal med os",
       recognise: "Kan du genkende det?",
-      withProduct: "Med Northyhost",
+      withProduct: "Med Northguest",
       mostUsedEyebrow: "Mest brugt",
       mostUsedTitle: "De funktioner, {name} bruger mest.",
       others: "Andre løsninger",
@@ -403,7 +403,7 @@ export const da: MarketingText = {
     },
     help: {
       metaTitle: "Hjælpecenter",
-      metaDescription: "Svar på spørgsmål om Northyhost: kom i gang, kanaler, LosAI, betaling og mere.",
+      metaDescription: "Svar på spørgsmål om Northguest: kom i gang, kanaler, LosAI, betaling og mere.",
       eyebrow: "Hjælpecenter",
       title: "Hvad er du i tvivl om?",
       searchLabel: "Søg i hjælpecentret",

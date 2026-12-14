@@ -11,7 +11,7 @@ function sign(secret: string, path: string, host: string, body: string, date = n
 
 describe("verifyVippsWebhook", () => {
   const body = JSON.stringify({ reference: "fj-abc-1", name: "AUTHORIZED" });
-  const base = { secret: "hemmelig", method: "POST", pathAndQuery: "/api/webhooks/vipps", host: "northyhost.com", body };
+  const base = { secret: "hemmelig", method: "POST", pathAndQuery: "/api/webhooks/vipps", host: "northguest.com", body };
 
   it("godtar gyldig signatur", () => {
     expect(verifyVippsWebhook({ ...base, headers: sign("hemmelig", base.pathAndQuery, base.host, body) })).toEqual({ ok: true });
@@ -81,14 +81,14 @@ describe("VippsClient", () => {
       subscriptionKey: "sub",
       defaultMsn: "123456",
       webhookSecret: "",
-      systemName: "northyhost",
+      systemName: "northguest",
       systemVersion: "0.1.0",
     };
     const res = await new VippsClient(cfg, fakeFetch).createPayment("123456", {
       reference: "fj-1-1",
       amount: 49900,
       currency: "NOK",
-      returnUrl: "https://northyhost.com/betal/1/kvittering",
+      returnUrl: "https://northguest.com/betal/1/kvittering",
       description: "Hytte",
       phoneNumber: "91234567",
     });

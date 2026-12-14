@@ -20,7 +20,7 @@ export interface ChatText {
 export const chatText: Record<Locale, ChatText> = {
   nb: {
     role: "AI-assistent",
-    greeting: "Hei! Jeg er LosAI, assistenten i Northyhost. Lurer du på noe om systemet, prisene eller hvordan du kommer i gang?",
+    greeting: "Hei! Jeg er LosAI, assistenten i Northguest. Lurer du på noe om systemet, prisene eller hvordan du kommer i gang?",
     contact: "Kontakt oss",
     placeholder: "Spør LosAI om noe",
     send: "Send",
@@ -35,7 +35,7 @@ export const chatText: Record<Locale, ChatText> = {
   },
   sv: {
     role: "AI-assistent",
-    greeting: "Hej! Jag är LosAI, assistenten i Northyhost. Undrar du något om systemet, priserna eller hur du kommer igång?",
+    greeting: "Hej! Jag är LosAI, assistenten i Northguest. Undrar du något om systemet, priserna eller hur du kommer igång?",
     contact: "Kontakta oss",
     placeholder: "Fråga LosAI något",
     send: "Skicka",
@@ -50,7 +50,7 @@ export const chatText: Record<Locale, ChatText> = {
   },
   da: {
     role: "AI-assistent",
-    greeting: "Hej! Jeg er LosAI, assistenten i Northyhost. Er du i tvivl om noget ved systemet, priserne eller hvordan du kommer i gang?",
+    greeting: "Hej! Jeg er LosAI, assistenten i Northguest. Er du i tvivl om noget ved systemet, priserne eller hvordan du kommer i gang?",
     contact: "Kontakt os",
     placeholder: "Spørg LosAI om noget",
     send: "Send",
@@ -65,7 +65,7 @@ export const chatText: Record<Locale, ChatText> = {
   },
   fi: {
     role: "Tekoälyavustaja",
-    greeting: "Hei! Olen LosAI, Northyhostin avustaja. Onko sinulla kysyttävää järjestelmästä, hinnoista tai käyttöönotosta?",
+    greeting: "Hei! Olen LosAI, Northguestin avustaja. Onko sinulla kysyttävää järjestelmästä, hinnoista tai käyttöönotosta?",
     contact: "Ota yhteyttä",
     placeholder: "Kysy LosAI:lta",
     send: "Lähetä",
@@ -80,7 +80,7 @@ export const chatText: Record<Locale, ChatText> = {
   },
   en: {
     role: "AI assistant",
-    greeting: "Hi! I'm LosAI, the assistant in Northyhost. Anything you'd like to know about the system, pricing or getting started?",
+    greeting: "Hi! I'm LosAI, the assistant in Northguest. Anything you'd like to know about the system, pricing or getting started?",
     contact: "Contact us",
     placeholder: "Ask LosAI a question",
     send: "Send",

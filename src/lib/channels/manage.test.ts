@@ -436,7 +436,7 @@ describe("eksport, oversikt og reservesynk", () => {
     const token = await ensureExportToken(t.store, "org", "u1");
     expect(token).toMatch(/^[a-f0-9]{64}$/);
     expect(await ensureExportToken(t.store, "org", "u1")).toBe(token);
-    const svc = { config: { channex: { enabled: false, apiKey: null, baseUrl: "", webhookSecret: null }, cronSecret: null, icalUidDomain: "northyhost.com" }, store: t.store, registry: new ProviderRegistry([]) };
+    const svc = { config: { channex: { enabled: false, apiKey: null, baseUrl: "", webhookSecret: null }, cronSecret: null, icalUidDomain: "northguest.com" }, store: t.store, registry: new ProviderRegistry([]) };
     const ics = await exportCalendar(svc, token, NOW);
     expect(ics).toContain("DTSTART;VALUE=DATE:20270202");
     expect(ics).not.toContain("Kari");
@@ -449,7 +449,7 @@ describe("eksport, oversikt og reservesynk", () => {
 
   it("manuelt sperrede dager eksporteres som opptatt, slått sammen, uten å doble bookinger eller gi kanalen egne sperringer i retur", async () => {
     const t = setup();
-    const svc = { config: { channex: { enabled: false, apiKey: null, baseUrl: "", webhookSecret: null }, cronSecret: null, icalUidDomain: "northyhost.com" }, store: t.store, registry: new ProviderRegistry([]) };
+    const svc = { config: { channex: { enabled: false, apiKey: null, baseUrl: "", webhookSecret: null }, cronSecret: null, icalUidDomain: "northguest.com" }, store: t.store, registry: new ProviderRegistry([]) };
     t.store.addBooking({ organizationId: "org", propertyId: "p1", unitId: "u1", channel: "direct", source: "website" as never, externalRef: null as never, checkIn: "2027-02-02", checkOut: "2027-02-06", kind: "reservation", guestName: "Kari Nordmann" });
     // Sperring importert fra Airbnb ligger som opphold med kanalen på.
     t.store.addBooking({ organizationId: "org", propertyId: "p1", unitId: "u1", channel: "airbnb", source: "ical" as never, externalRef: "air-1" as never, checkIn: "2027-03-01", checkOut: "2027-03-04", kind: "block", guestName: null as never });
@@ -475,8 +475,8 @@ describe("eksport, oversikt og reservesynk", () => {
     ]);
     expect(ics).not.toContain("20270225");
     // Stabil UID for sperringen, så kanalen ikke ser en ny hendelse ved hver henting.
-    expect(ics).toContain("UID:sperret-u1-2027-02-10@northyhost.com");
-    expect(await exportCalendar(svc, token, NOW)).toContain("UID:sperret-u1-2027-02-10@northyhost.com");
+    expect(ics).toContain("UID:sperret-u1-2027-02-10@northguest.com");
+    expect(await exportCalendar(svc, token, NOW)).toContain("UID:sperret-u1-2027-02-10@northguest.com");
 
     // Airbnb sin egen lenke: verken Airbnbs sperring eller en «sperret dag» oppå den kommer i retur.
     t.store.exportTokens.set("airbnb-token", { connectionId: "c-air" });

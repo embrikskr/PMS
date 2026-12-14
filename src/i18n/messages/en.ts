@@ -4,7 +4,7 @@ import { appEn } from "./app/en";
 export const en: Messages = {
   common: {
     skipToContent: "Skip to content",
-    homeLabel: "Northyhost home",
+    homeLabel: "Northguest home",
     mainMenu: "Main menu",
     openMenu: "Open menu",
     closeMenu: "Close menu",
@@ -31,7 +31,7 @@ export const en: Messages = {
     blogText: "Guides and news for hosts",
     help: "Help centre",
     helpText: "Answers to most questions",
-    switch: "Switch to Northyhost",
+    switch: "Switch to Northguest",
     switchText: "Help moving from other systems",
     partners: "Partners",
     partnersText: "For cleaning, accounting and agencies",
@@ -114,9 +114,9 @@ export const en: Messages = {
     orDemo: "or book a demo",
     channels: "Connected to all the major platforms",
     channelsMore: "+ more",
-    whyEyebrow: "Why Northyhost",
+    whyEyebrow: "Why Northguest",
     whyTitle: "Less work. Better overview.",
-    whyText: "Northyhost handles the things that eat your time.",
+    whyText: "Northguest handles the things that eat your time.",
     why: [
       { t: "No double bookings", d: "All your platforms in one calendar." },
       { t: "Fast replies", d: "LosAI suggests replies in the guest's language." },
@@ -173,7 +173,7 @@ export const en: Messages = {
     send: "Send",
     groups: ["Operations", "Portfolio", "Revenue", "Distribution"],
     more: "Learn more",
-    previewNote: "This is part of Northyhost. See how it works:",
+    previewNote: "This is part of Northguest. See how it works:",
     extra: {
       bookings: { name: "Bookings", text: "Every booking from every channel in one list, with search and filters." },
       locks: { name: "Smart locks", text: "A door code per guest. Coming soon." },
@@ -187,7 +187,7 @@ export const en: Messages = {
       direct: { name: "Direct booking", text: "Your own booking site with card payments." },
       automations: { name: "Automations", text: "If–then rules for messages, tasks and alerts." },
       guidebook: { name: "Guidebook", text: "A digital guide with everything guests ask about." },
-      ai: { name: "Northyhost AI", text: "Ask LosAI anything about your business." },
+      ai: { name: "Northguest AI", text: "Ask LosAI anything about your business." },
       settings: { name: "Settings", text: "Team, roles, notifications and subscription." },
     },
     guide: ["Key numbers and today's arrivals", "Click a booking for details", "Send the reply LosAI wrote", "Accept price suggestions for the weekend", "Tick off finished cleaning", "Revenue month by month"],

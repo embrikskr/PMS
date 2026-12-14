@@ -3,7 +3,7 @@ import type { MarketingText } from "./nb";
 
 export const sv: MarketingText = {
   meta: {
-    siteTitle: "Northyhost – uthyrningssystem för korttidsuthyrning i Norden",
+    siteTitle: "Northguest – uthyrningssystem för korttidsuthyrning i Norden",
     ogLocale: "sv_SE",
   },
   notFound: {
@@ -28,7 +28,7 @@ export const sv: MarketingText = {
       ],
       steps: ["Koppla dina kanaler", "Befintliga bokningar hämtas in", "Sätt regler för pris och minsta antal nätter", "Kanalerna hålls uppdaterade"],
       faq: [
-        { q: "Hur snabbt uppdateras kanalerna?", a: "Bokningar, priser och tillgänglighet skickas löpande mellan Northyhost och kanalerna." },
+        { q: "Hur snabbt uppdateras kanalerna?", a: "Bokningar, priser och tillgänglighet skickas löpande mellan Northguest och kanalerna." },
         { q: "Kan jag få dubbelbokningar?", a: "När ett datum bokas på en kanal stängs det på de andra. Skulle två bokningar ändå överlappa får du en avisering direkt." },
         { q: "Förlorar jag mina omdömen på Airbnb?", a: "Nej. Dina annonser ligger kvar som förut. Vi kopplar oss bara till de befintliga annonserna." },
       ],
@@ -127,7 +127,7 @@ export const sv: MarketingText = {
   solutions: {
     leiligheter: {
       title: "Stadslägenheter med hotellkänsla",
-      intro: "Gäster i stan förväntar sig tydlig incheckningsinfo, snabba svar och ett skinande rent badrum. Northyhost hjälper dig att leverera det utan att allt går via dig.",
+      intro: "Gäster i stan förväntar sig tydlig incheckningsinfo, snabba svar och ett skinande rent badrum. Northguest hjälper dig att leverera det utan att allt går via dig.",
       pains: ["Många korta vistelser och mycket städning", "Frågor mitt i natten", "Regler för antal uthyrningsdagar i stan"],
       points: [
         { title: "Incheckningsinfo i rätt tid", text: "Automatiskt meddelande med adress och incheckningsinfo före ankomst." },
@@ -137,7 +137,7 @@ export const sv: MarketingText = {
     },
     hytteutleie: {
       title: "Stuguthyrning utan helgjobb",
-      intro: "Stugan ska vara en plats att koppla av på, även för dig. Northyhost håller ordning på meddelanden, kalender och städning, och LosAI föreslår svar när gästen frågar om vedkaminen en lördagskväll.",
+      intro: "Stugan ska vara en plats att koppla av på, även för dig. Northguest håller ordning på meddelanden, kalender och städning, och LosAI föreslår svar när gästen frågar om vedkaminen en lördagskväll.",
       pains: ["Dubbelbokningar under sportlovet", "Gäster som frågar samma sak varje vecka", "Städschema på lappar och sms"],
       points: [
         { title: "Tillval som passar stugan", text: "Sängkläder, vedsäck, sen utcheckning och slutstädning som tillval i bokningen." },
@@ -147,7 +147,7 @@ export const sv: MarketingText = {
     },
     utleiebyraer: {
       title: "Väx med byrån utan att anställa lika mycket",
-      intro: "När portföljen växer är det avräkningar, ägarkommunikation och samordning av städning som tar tid. Northyhost är byggt för team med flera roller och många ägare.",
+      intro: "När portföljen växer är det avräkningar, ägarkommunikation och samordning av städning som tar tid. Northguest är byggt för team med flera roller och många ägare.",
       pains: ["Månatliga ägaravräkningar i kalkylark", "Många anställda med olika behov", "Ägare som vill ha insyn"],
       points: [
         { title: "Roller och behörighet", text: "Gästkontakt, städning, redovisning och ägare ser bara det de behöver." },
@@ -157,7 +157,7 @@ export const sv: MarketingText = {
     },
     "nye-utleiere": {
       title: "Kom igång med uthyrning, tryggt",
-      intro: "Du behöver inte kunna allt om kanaler och priser från dag ett. Northyhost guidar dig genom uppsättningen.",
+      intro: "Du behöver inte kunna allt om kanaler och priser från dag ett. Northguest guidar dig genom uppsättningen.",
       pains: ["Osäker på vilket pris du ska ta", "Vet inte vilka regler som gäller", "Rädd för att göra fel med gästerna"],
       points: [
         { title: "Uppsättning med hjälp", text: "En guide steg för steg, och hjälp via e-post om du kör fast." },
@@ -218,7 +218,7 @@ export const sv: MarketingText = {
       metaDescription: "LosAI föreslår svar till gäster, priser och annonstexter och håller koll på driften. Du godkänner, eller låter LosAI svara själv på enkla frågor.",
       eyebrow: "LosAI",
       title: "LosAI skriver svaren. Du bestämmer vad som skickas.",
-      lead: "LosAI är assistenten i Northyhost. Den läser dina husregler och din gästguide, svarar på det den vet och frågar dig om resten. Den hjälper också till med priser och annonstexter. Du väljer om den bara ska föreslå, eller svara själv på enkla frågor.",
+      lead: "LosAI är assistenten i Northguest. Den läser dina husregler och din gästguide, svarar på det den vet och frågar dig om resten. Den hjälper också till med priser och annonstexter. Du väljer om den bara ska föreslå, eller svara själv på enkla frågor.",
       seeDemo: "Se demo",
       skillsEyebrow: "Vad LosAI kan",
       skillsTitle: "Det LosAI hjälper till med i dag",
@@ -339,9 +339,9 @@ export const sv: MarketingText = {
       creditEnd: "Varumärkeslogotyper från Simple Icons (CC0). Varumärken tillhör sina respektive ägare.",
     },
     switch: {
-      metaTitle: "Byt till Northyhost",
+      metaTitle: "Byt till Northguest",
       metaDescription: "Flytta från ett annat uthyrningssystem eller från kalkylark. Vi hjälper dig med flytten.",
-      eyebrow: "Byt till Northyhost",
+      eyebrow: "Byt till Northguest",
       title: "Vi hjälper dig att flytta.",
       text: "Kommer du från ett annat uthyrningssystem, enbart kanalernas kalendrar eller ett kalkylark? Vi hjälper dig att lägga in enheterna och hämta kommande bokningar från kanalerna.",
       cta: "Planera flytten",
@@ -366,7 +366,7 @@ export const sv: MarketingText = {
     solution: {
       talk: "Prata med oss",
       recognise: "Känner du igen dig?",
-      withProduct: "Med Northyhost",
+      withProduct: "Med Northguest",
       mostUsedEyebrow: "Mest använt",
       mostUsedTitle: "Funktionerna som {name} använder mest.",
       others: "Andra lösningar",
@@ -403,7 +403,7 @@ export const sv: MarketingText = {
     },
     help: {
       metaTitle: "Hjälpcenter",
-      metaDescription: "Svar på frågor om Northyhost: kom igång, kanaler, LosAI, betalning och mer.",
+      metaDescription: "Svar på frågor om Northguest: kom igång, kanaler, LosAI, betalning och mer.",
       eyebrow: "Hjälpcenter",
       title: "Vad undrar du över?",
       searchLabel: "Sök i hjälpcentret",

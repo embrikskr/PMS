@@ -9,7 +9,7 @@ export function getStripe(): Stripe {
   if (!cfg.enabled) throw new Error("STRIPE_SECRET_KEY er ikke satt");
   if (!client) {
     client = new Stripe(cfg.secretKey, {
-      appInfo: { name: "Northyhost PMS", version: "0.1.0" },
+      appInfo: { name: "Northguest PMS", version: "0.1.0" },
       maxNetworkRetries: 2,
     });
   }

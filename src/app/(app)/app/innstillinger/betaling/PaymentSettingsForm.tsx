@@ -104,7 +104,7 @@ export function PaymentSettingsForm({
         </div>
         <p className="mt-2 text-sm text-muted">
           Gjester i Norge, Danmark og Finland betaler i appen de allerede bruker. Bestill Vipps MobilePay for nettbetaling, og lim inn
-          salgsenhetsnummeret (MSN) her. Northyhost kobler seg til med partnernøkler, så du trenger ikke dele egne API-nøkler.
+          salgsenhetsnummeret (MSN) her. Northguest kobler seg til med partnernøkler, så du trenger ikke dele egne API-nøkler.
         </p>
         <div className="mt-4 max-w-xs">
           <Field label="Salgsenhetsnummer (MSN)">

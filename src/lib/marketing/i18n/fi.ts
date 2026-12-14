@@ -3,7 +3,7 @@ import type { MarketingText } from "./nb";
 
 export const fi: MarketingText = {
   meta: {
-    siteTitle: "Northyhost – vuokrausjärjestelmä lyhytaikaiseen vuokraukseen Pohjoismaissa",
+    siteTitle: "Northguest – vuokrausjärjestelmä lyhytaikaiseen vuokraukseen Pohjoismaissa",
     ogLocale: "fi_FI",
   },
   notFound: {
@@ -28,7 +28,7 @@ export const fi: MarketingText = {
       ],
       steps: ["Yhdistä kanavasi", "Olemassa olevat varaukset tuodaan", "Aseta säännöt hinnalle ja vähimmäisöille", "Kanavat pysyvät ajan tasalla"],
       faq: [
-        { q: "Kuinka nopeasti kanavat päivittyvät?", a: "Varaukset, hinnat ja saatavuus välittyvät jatkuvasti Northyhostin ja kanavien välillä." },
+        { q: "Kuinka nopeasti kanavat päivittyvät?", a: "Varaukset, hinnat ja saatavuus välittyvät jatkuvasti Northguestin ja kanavien välillä." },
         { q: "Voiko tulla tuplavarauksia?", a: "Kun päivä varataan yhdessä kanavassa, se suljetaan muissa. Jos kaksi varausta silti menisi päällekkäin, saat heti ilmoituksen." },
         { q: "Menetänkö Airbnb-arvosteluni?", a: "Et. Ilmoituksesi pysyvät ennallaan. Yhdistämme vain olemassa oleviin ilmoituksiin." },
       ],
@@ -127,7 +127,7 @@ export const fi: MarketingText = {
   solutions: {
     leiligheter: {
       title: "Kaupunkiasunnot hotellin tuntumalla",
-      intro: "Kaupungissa vieraat odottavat selkeitä sisäänkirjautumisohjeita, nopeita vastauksia ja kiiltävän puhdasta kylpyhuonetta. Northyhost auttaa tarjoamaan sen ilman, että kaikki kulkee sinun kauttasi.",
+      intro: "Kaupungissa vieraat odottavat selkeitä sisäänkirjautumisohjeita, nopeita vastauksia ja kiiltävän puhdasta kylpyhuonetta. Northguest auttaa tarjoamaan sen ilman, että kaikki kulkee sinun kauttasi.",
       pains: ["Paljon lyhyitä oleskeluja ja paljon siivousta", "Kysymyksiä keskellä yötä", "Kaupungin säännöt vuokrauspäivistä"],
       points: [
         { title: "Sisäänkirjautumisohjeet oikeaan aikaan", text: "Automaattinen viesti, jossa on osoite ja sisäänkirjautumisohjeet ennen saapumista." },
@@ -137,7 +137,7 @@ export const fi: MarketingText = {
     },
     hytteutleie: {
       title: "Mökkivuokrausta ilman viikonlopputöitä",
-      intro: "Mökin pitää olla paikka, jossa voi rentoutua, myös sinulle. Northyhost pitää viestit, kalenterin ja siivouksen järjestyksessä, ja LosAI ehdottaa vastausta, kun vieras kysyy kamiinasta lauantai-iltana.",
+      intro: "Mökin pitää olla paikka, jossa voi rentoutua, myös sinulle. Northguest pitää viestit, kalenterin ja siivouksen järjestyksessä, ja LosAI ehdottaa vastausta, kun vieras kysyy kamiinasta lauantai-iltana.",
       pains: ["Tuplavaraukset hiihtolomalla", "Vieraat kysyvät samaa joka viikko", "Siivousaikataulu lapuilla ja tekstiviesteillä"],
       points: [
         { title: "Mökille sopivat lisäpalvelut", text: "Liinavaatteet, polttopuusäkki, myöhäinen uloskirjautuminen ja loppusiivous lisäpalveluina varauksessa." },
@@ -147,7 +147,7 @@ export const fi: MarketingText = {
     },
     utleiebyraer: {
       title: "Kasvata toimistoa palkkaamatta samassa tahdissa",
-      intro: "Kun kohteita tulee lisää, aikaa vievät tilitykset, yhteydenpito omistajiin ja siivouksen koordinointi. Northyhost on rakennettu tiimeille, joissa on useita rooleja ja monta omistajaa.",
+      intro: "Kun kohteita tulee lisää, aikaa vievät tilitykset, yhteydenpito omistajiin ja siivouksen koordinointi. Northguest on rakennettu tiimeille, joissa on useita rooleja ja monta omistajaa.",
       pains: ["Kuukausittaiset omistajatilitykset taulukoissa", "Monta työntekijää, joilla on eri tarpeet", "Omistajat, jotka haluavat nähdä tilanteen"],
       points: [
         { title: "Roolit ja käyttöoikeudet", text: "Vierasyhteydet, siivous, kirjanpito ja omistajat näkevät vain sen, mitä tarvitsevat." },
@@ -157,7 +157,7 @@ export const fi: MarketingText = {
     },
     "nye-utleiere": {
       title: "Aloita vuokraus turvallisesti",
-      intro: "Sinun ei tarvitse tietää kaikkea kanavista ja hinnoista ensimmäisestä päivästä alkaen. Northyhost opastaa sinut käyttöönoton läpi.",
+      intro: "Sinun ei tarvitse tietää kaikkea kanavista ja hinnoista ensimmäisestä päivästä alkaen. Northguest opastaa sinut käyttöönoton läpi.",
       pains: ["Et ole varma, mitä hintaa pyytää", "Et tiedä, mitkä säännöt pätevät", "Pelkäät tekeväsi virheitä vieraiden kanssa"],
       points: [
         { title: "Käyttöönotto avustettuna", text: "Vaiheittainen opastus ja apua sähköpostitse, jos jäät jumiin." },
@@ -218,7 +218,7 @@ export const fi: MarketingText = {
       metaDescription: "LosAI ehdottaa vastauksia vieraille, hintoja ja ilmoitustekstejä ja pitää toiminnan hallinnassa. Sinä hyväksyt tai annat LosAI:n vastata itse yksinkertaisiin kysymyksiin.",
       eyebrow: "LosAI",
       title: "LosAI kirjoittaa vastaukset. Sinä päätät, mitä lähetetään.",
-      lead: "LosAI on Northyhostin avustaja. Se lukee talon sääntösi ja vierasoppaasi, vastaa siihen, minkä tietää, ja kysyy sinulta loput. Se auttaa myös hinnoissa ja ilmoitusteksteissä. Sinä valitset, ehdottaako se vain vai vastaako se itse yksinkertaisiin kysymyksiin.",
+      lead: "LosAI on Northguestin avustaja. Se lukee talon sääntösi ja vierasoppaasi, vastaa siihen, minkä tietää, ja kysyy sinulta loput. Se auttaa myös hinnoissa ja ilmoitusteksteissä. Sinä valitset, ehdottaako se vain vai vastaako se itse yksinkertaisiin kysymyksiin.",
       seeDemo: "Katso demo",
       skillsEyebrow: "Mitä LosAI osaa",
       skillsTitle: "Missä LosAI auttaa tänään",
@@ -339,9 +339,9 @@ export const fi: MarketingText = {
       creditEnd: "Brändilogot: Simple Icons (CC0). Tavaramerkit kuuluvat omistajilleen.",
     },
     switch: {
-      metaTitle: "Vaihda Northyhostiin",
+      metaTitle: "Vaihda Northguestiin",
       metaDescription: "Siirry toisesta vuokrausjärjestelmästä tai taulukoista. Autamme siirtymisessä.",
-      eyebrow: "Vaihda Northyhostiin",
+      eyebrow: "Vaihda Northguestiin",
       title: "Autamme sinua siirtymään.",
       text: "Tuletko toisesta vuokrausjärjestelmästä, pelkistä kanavien kalentereista vai taulukosta? Autamme lisäämään kohteet ja tuomaan tulevat varaukset kanavista.",
       cta: "Suunnittele siirtyminen",
@@ -366,7 +366,7 @@ export const fi: MarketingText = {
     solution: {
       talk: "Jutellaan",
       recognise: "Kuulostaako tutulta?",
-      withProduct: "Northyhostin kanssa",
+      withProduct: "Northguestin kanssa",
       mostUsedEyebrow: "Eniten käytetyt",
       mostUsedTitle: "Eniten käytetyt toiminnot: {name}.",
       others: "Muut ratkaisut",
@@ -403,7 +403,7 @@ export const fi: MarketingText = {
     },
     help: {
       metaTitle: "Ohjekeskus",
-      metaDescription: "Vastauksia kysymyksiin Northyhostista: alkuun pääsy, kanavat, LosAI, maksut ja muuta.",
+      metaDescription: "Vastauksia kysymyksiin Northguestista: alkuun pääsy, kanavat, LosAI, maksut ja muuta.",
       eyebrow: "Ohjekeskus",
       title: "Mitä haluaisit tietää?",
       searchLabel: "Hae ohjekeskuksesta",

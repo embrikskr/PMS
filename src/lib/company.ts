@@ -4,7 +4,7 @@
  */
 export const company = {
   /** Produktnavn (arbeidsnavn til endelig navn er valgt). */
-  product: process.env.NEXT_PUBLIC_PRODUCT_NAME || "Northyhost",
+  product: process.env.NEXT_PUBLIC_PRODUCT_NAME || "Northguest",
   /** Selskapet som står bak tjenesten og er avtalepart. */
   legalName: process.env.NEXT_PUBLIC_COMPANY_NAME || "EM Solutions AS",
   orgNumber: process.env.NEXT_PUBLIC_COMPANY_ORGNR || "938 768 536",

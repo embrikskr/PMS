@@ -1,4 +1,4 @@
--- Northyhost: kjerne for flerleietaker (organisasjoner, brukere, roller) og felles hjelpere.
+-- Northguest: kjerne for flerleietaker (organisasjoner, brukere, roller) og felles hjelpere.
 -- Alle forretningstabeller har organization_id og beskyttes med RLS via is_org_member/has_org_role.
 
 create extension if not exists pgcrypto with schema extensions;

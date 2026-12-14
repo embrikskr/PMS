@@ -36,7 +36,7 @@ const text: Record<string, HelpText> = {
   },
   "hvor-ofte-oppdateres-kalenderen": {
     title: "How often is the calendar updated?",
-    intro: "Bookings, prices and availability are sent continuously between Northyhost and the channels.",
+    intro: "Bookings, prices and availability are sent continuously between Northguest and the channels.",
     sections: [
       { h: "What happens when a booking comes in?", p: "The booking is added to the calendar, and the dates are closed on the other channels." },
       { h: "What about double bookings?", p: "If two bookings should overlap anyway, you are notified straight away, so you can sort it out before the guests arrive." },
@@ -63,7 +63,7 @@ const text: Record<string, HelpText> = {
   },
   "lag-en-velkomstmelding": {
     title: "Create a welcome message",
-    intro: "A good welcome message saves you a lot of questions. Northyhost sends it automatically before check-in.",
+    intro: "A good welcome message saves you a lot of questions. Northguest sends it automatically before check-in.",
     steps: [
       'Go to "Messages" and "Templates".',
       'Choose "Welcome" and write the text. Use the fields for the guest\'s name and the check-in time.',
@@ -87,19 +87,19 @@ const text: Record<string, HelpText> = {
       'Choose "Connect Stripe" and enter the details about your company and your bank account number at Stripe.',
       "Once Stripe has approved the account, you switch on card payment for your direct booking page.",
     ],
-    tip: "The card fee is added and is deducted by Stripe. Northyhost takes 1% per direct booking on Start, 0.5% on Proff and 0% on Byrå.",
+    tip: "The card fee is added and is deducted by Stripe. Northguest takes 1% per direct booking on Start, 0.5% on Proff and 0% on Byrå.",
   },
   "nar-kommer-utbetalingen": {
     title: "When does the payout arrive?",
     intro: "It depends on where the guest has paid.",
     sections: [
-      { h: "Airbnb, Booking.com and Vrbo", p: "The channels pay out according to their own rules, often around check-in. Northyhost shows the expected payout per booking." },
+      { h: "Airbnb, Booking.com and Vrbo", p: "The channels pay out according to their own rules, often around check-in. Northguest shows the expected payout per booking." },
       { h: "Direct bookings", p: "Card payments are paid out from Stripe to your account, usually within a few business days." },
     ],
   },
   "automatisk-vask-etter-utsjekk": {
     title: "Automatic cleaning after check-out",
-    intro: "Northyhost can create a cleaning task every time a guest checks out, and assign it to the right cleaner.",
+    intro: "Northguest can create a cleaning task every time a guest checks out, and assign it to the right cleaner.",
     steps: [
       'Go to "Cleaning" and "Rules".',
       'Choose "New rule: clean at check-out" and which units it applies to.',
@@ -137,7 +137,7 @@ const text: Record<string, HelpText> = {
   },
   "last-ned-faktura": {
     title: "Download an invoice",
-    intro: "All invoices are kept in Northyhost and can be downloaded as PDF.",
+    intro: "All invoices are kept in Northguest and can be downloaded as PDF.",
     steps: ['Go to "Settings" and "Subscription".', 'Choose "Invoices" and press the invoice you want to download.'],
   },
   "slett-gjestedata": {

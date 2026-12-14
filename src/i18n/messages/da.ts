@@ -4,7 +4,7 @@ import { appDa } from "./app/da";
 export const da: Messages = {
   common: {
     skipToContent: "Spring til indhold",
-    homeLabel: "Northyhost forside",
+    homeLabel: "Northguest forside",
     mainMenu: "Hovedmenu",
     openMenu: "Åbn menu",
     closeMenu: "Luk menu",
@@ -31,7 +31,7 @@ export const da: Messages = {
     blogText: "Guides og nyheder til udlejere",
     help: "Hjælpecenter",
     helpText: "Svar på det meste",
-    switch: "Skift til Northyhost",
+    switch: "Skift til Northguest",
     switchText: "Hjælp med flytning fra andre systemer",
     partners: "Partnere",
     partnersText: "Til rengøring, regnskab og bureauer",
@@ -114,9 +114,9 @@ export const da: Messages = {
     orDemo: "eller book en demo",
     channels: "Forbundet til alle de store platforme",
     channelsMore: "+ flere",
-    whyEyebrow: "Hvorfor Northyhost",
+    whyEyebrow: "Hvorfor Northguest",
     whyTitle: "Mindre arbejde. Bedre overblik.",
-    whyText: "Northyhost tager sig af det, der stjæler din tid.",
+    whyText: "Northguest tager sig af det, der stjæler din tid.",
     why: [
       { t: "Ingen dobbeltbookinger", d: "Alle dine platforme i én kalender." },
       { t: "Hurtige svar", d: "LosAI foreslår svar på gæstens sprog." },
@@ -173,7 +173,7 @@ export const da: Messages = {
     send: "Send",
     groups: ["Drift", "Portefølje", "Indtægter", "Distribution"],
     more: "Læs mere",
-    previewNote: "Dette er en del af Northyhost. Se hvordan det virker:",
+    previewNote: "Dette er en del af Northguest. Se hvordan det virker:",
     extra: {
       bookings: { name: "Bookinger", text: "Alle bookinger fra alle kanaler i én liste, med søgning og filtre." },
       locks: { name: "Smartlås", text: "Egen dørkode pr. gæst. Kommer snart." },
@@ -187,7 +187,7 @@ export const da: Messages = {
       direct: { name: "Direkte booking", text: "Din egen bookingside med kortbetaling." },
       automations: { name: "Automatisering", text: "Hvis–så-regler for beskeder, opgaver og notifikationer." },
       guidebook: { name: "Gæsteguide", text: "Digital guide med alt, gæsten spørger om." },
-      ai: { name: "Northyhost AI", text: "Spørg LosAI om alt i din forretning." },
+      ai: { name: "Northguest AI", text: "Spørg LosAI om alt i din forretning." },
       settings: { name: "Indstillinger", text: "Team, roller, notifikationer og abonnement." },
     },
     guide: ["Nøgletal og dagens ankomster", "Klik på en booking for detaljer", "Send svaret, LosAI har skrevet", "Godkend prisforslag til weekenden", "Afkryds rengøringen, der er klaret", "Omsætning måned for måned"],

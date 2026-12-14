@@ -85,7 +85,7 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
 ];
 
 export const bottomNav: NavItem[] = [
-  { href: "/app/ai", label: "Northyhost AI", icon: Sparkles },
+  { href: "/app/ai", label: "Northguest AI", icon: Sparkles },
   { href: "/app/innstillinger", label: "Innstillinger", icon: Settings },
 ];
 

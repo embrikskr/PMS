@@ -33,7 +33,7 @@ export const appNb = {
     "/app/automatisering": "Automatisering",
     "/app/guidebok": "Gjesteguide",
     "/app/integrasjoner": "Integrasjoner",
-    "/app/ai": "Northyhost AI",
+    "/app/ai": "Northguest AI",
     "/app/innstillinger": "Innstillinger",
   } as Record<string, string>,
   shell: {
@@ -97,7 +97,7 @@ export const appNb = {
   overview: {
     greeting: { morning: "God morgen", day: "God dag", evening: "God kveld" },
     customize: "Tilpass",
-    brief: "Dagens brief fra Northyhost AI",
+    brief: "Dagens brief fra Northguest AI",
     refresh: "Oppdater",
     replyTo: (n: number) => `Svar på ${n} meldinger`,
     seePricing: "Se prisforslag",
@@ -231,7 +231,7 @@ export const appNb = {
     },
     onboarding: {
       welcome: "Velkommen",
-      intro: "Fire steg, så er du i gang med Northyhost.",
+      intro: "Fire steg, så er du i gang med Northguest.",
       steps: [
         ["Legg til eiendommen din", "Navn, sted, pris og vask. Tar ett minutt.", "Legg til eiendom"],
         ["Koble Airbnb og Booking.com", "Importer kalenderen så dobbeltbookinger stoppes.", "Koble kanaler"],
