@@ -75,10 +75,11 @@ async function sendReceipt(lead: LeadInput): Promise<boolean> {
           : lead.kind === "tilgang"
             ? "Vi har fått forespørselen din om å bli kunde. Vi tar kontakt og hjelper deg i gang."
           : "Vi har fått henvendelsen din og tar kontakt.";
-  const body = `Hei!\n\n${text}\n\nDu kan svare på denne e-posten hvis du vil legge til noe.\n\nHilsen ${company.product}`;
+  const body = `Hei!\n\n${text}${company.email ? "\n\nDu kan svare på denne e-posten hvis du vil legge til noe." : ""}\n\nHilsen ${company.product}`;
   const res = await sendEmail({
     to: lead.email,
-    replyTo: internalInbox() ?? undefined,
+    // Ikke internadressen: den skal ikke vises for kunder. Offentlig adresse bare når den er satt.
+    replyTo: company.email || undefined,
     subject: `Vi har fått henvendelsen din`,
     text: body,
     html: emailLayout(body.split("\n\n").map((p) => `<p style="margin:0 0 12px">${escapeHtml(p)}</p>`).join(""), { footer: company.product }),
