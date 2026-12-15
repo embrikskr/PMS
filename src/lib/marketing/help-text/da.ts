@@ -131,7 +131,7 @@ const text: Record<string, HelpText> = {
     intro: "Du kan skifte plan eller ændre antallet af enheder, når du vil.",
     steps: [
       "Gå til »Indstillinger« og »Abonnement«.",
-      "Har du 1–3 enheder (Start), kan du ændre antallet direkte. Prisen er 99 DKK pr. enhed pr. måned og justeres fra næste faktura.",
+      "Har du 1–3 enheder (Start), kan du ændre antallet direkte. Prisen er 199 DKK pr. enhed pr. måned og justeres fra næste faktura.",
       "Får du flere end tre enheder, beder du om et tilbud på Proff eller Byrå.",
     ],
   },

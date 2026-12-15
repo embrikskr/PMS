@@ -53,7 +53,7 @@ export default function Doc() {
             <>
               <UL
                 items={[
-                  <><strong>Start</strong> (1–3 enheter): 149 SEK per enhet och månad. Avgift på direktbokning: 1 %.</>,
+                  <><strong>Start</strong> (1–3 enheter): 299 SEK per enhet och månad. Avgift på direktbokning: 1 %.</>,
                   <><strong>Proff</strong> (3–100 enheter): pris enligt överenskommelse. Avgift på direktbokning: 0,5 %.</>,
                   <><strong>Byrå</strong> (3–500 enheter eller fler): pris enligt överenskommelse. Avgift på direktbokning: 0 %.</>,
                 ]}

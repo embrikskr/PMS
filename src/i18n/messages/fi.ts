@@ -100,7 +100,7 @@ export const fi: Messages = {
     items: [
       { q: "Kuinka kauan käyttöönotto kestää?", a: "Useimmat pääsevät alkuun nopeasti. Teemme käyttöönoton yhdessä kanssasi." },
       { q: "Onko sitoutumisaikaa?", a: "Ei. Maksat kuukausittain ja voit irtisanoa milloin tahansa." },
-      { q: "Mitä se maksaa?", a: "Start maksaa 13 € kohteelta kuukaudessa 1–3 kohteelle. Jos kohteita on enemmän, saat tarjouksen." },
+      { q: "Mitä se maksaa?", a: "Start maksaa 26 € kohteelta kuukaudessa 1–3 kohteelle. Jos kohteita on enemmän, saat tarjouksen." },
       { q: "Kuka käsittelee tiedot?", a: "Noudatamme GDPR:ää. Vierastietoja ei koskaan käytetä tekoälyn koulutukseen." },
       { q: "Toimiiko se vain yhdelle kohteelle?", a: "Kyllä. 1–3 kohteen hinta näkyy hinnastosivulla." },
       { q: "Mitä kieliä tuetaan?", a: "Norja, ruotsi, tanska, suomi ja englanti. Polaris AI kirjoittaa vieraille monilla muillakin kielillä." },
@@ -250,7 +250,7 @@ export const fi: Messages = {
   },
   pricing: {
     metaTitle: "Hinnat",
-    metaDescription: "Start: 13 € kohteelta kuukaudessa 1–3 kohteelle. Proff ja Byrå: hinta tarjouksella.",
+    metaDescription: "Start: 26 € kohteelta kuukaudessa 1–3 kohteelle. Proff ja Byrå: hinta tarjouksella.",
     eyebrow: "Hinnat",
     title: "Kiinteä hinta pienille. Tarjous muille.",
     text: "Jos vuokraat yhdestä kolmeen kohdetta, hinta näkyy tässä. Jos kohteita on enemmän, saat tarjouksen.",
@@ -322,14 +322,14 @@ export const fi: Messages = {
         ["Tuki", "Sähköposti", "Sähköposti", "Sähköposti"],
       ] },
       { name: "Hinta", rows: [
-        ["Hinta kuukaudessa", "13 € kohteelta", "Tarjouksella", "Tarjouksella"],
+        ["Hinta kuukaudessa", "26 € kohteelta", "Tarjouksella", "Tarjouksella"],
       ] },
     ],
     faqTitle: "Kysymyksiä hinnoista",
     faq: [
       { q: "Mikä lasketaan kohteeksi?", a: "Kohde on jotain, jonka voi varata erikseen: asunto, lomatalo, mökki tai huone. Jos vuokraat mökin ja sen piharakennuksen erikseen, kohteita on kaksi." },
       { q: "Miksi Proff- ja Byrå-tasoilla ei ole hintaa?", a: "Suuremmilla vuokraajilla on hyvin erilaiset tarpeet: kohteiden määrä, omistajat ja tiimit. Teemme mieluummin tarjouksen lyhyen keskustelun jälkeen kuin pakotamme kaikki samaan hinnastoon." },
-      { q: "Onko ilmaista tasoa tai kokeilujaksoa?", a: "Ei. Start maksaa 13 € kohteelta kuukaudessa ensimmäisestä kuukaudesta alkaen. Voit irtisanoa milloin tahansa." },
+      { q: "Onko ilmaista tasoa tai kokeilujaksoa?", a: "Ei. Start maksaa 26 € kohteelta kuukaudessa ensimmäisestä kuukaudesta alkaen. Voit irtisanoa milloin tahansa." },
       { q: "Perittekö provisiota varauksista?", a: "Emme Airbnb:n, Booking.comin ja muiden kanavien varauksista. Oman varaussivusi kautta tulevista varauksista perimme pienen maksun: 1 % Start-tasolla, 0,5 % Proff-tasolla ja 0 % Byrå-tasolla. Stripen korttimaksun kulut tulevat lisäksi." },
       { q: "Voinko irtisanoa milloin tahansa?", a: "Kyllä. Maksat kuukausittain ja voit irtisanoa milloin tahansa." },
       { q: "Mitä tapahtuu, jos saan yli kolme kohdetta?", a: "Silloin pyydät tarjouksen Proff- tai Byrå-tasosta. Start kattaa 1–3 kohdetta." },

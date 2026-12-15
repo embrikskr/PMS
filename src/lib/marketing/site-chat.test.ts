@@ -3,7 +3,7 @@ import { cleanTurns, faqAnswer, siteChatSystem } from "./site-chat";
 
 describe("site chat", () => {
   it("finner svar fra ofte stilte spørsmål", () => {
-    expect(faqAnswer("Hva koster det?", "nb")).toContain("149 kr");
+    expect(faqAnswer("Hva koster det?", "nb")).toContain("299 kr");
     expect(faqAnswer("Må jeg binde meg?", "nb")).toContain("Nei");
     expect(faqAnswer("Hva er hovedstaden i Peru?", "nb")).toBeNull();
     expect(faqAnswer("", "nb")).toBeNull();
@@ -24,8 +24,8 @@ describe("site chat", () => {
 
   it("gir Polaris AI fakta og grenser, uten ting vi ikke tilbyr", () => {
     const s = siteChatSystem("en");
-    expect(s).toContain("13 EUR");
-    expect(siteChatSystem("da")).toContain("99 DKK");
+    expect(s).toContain("26 EUR");
+    expect(siteChatSystem("da")).toContain("199 DKK");
     expect(s).toContain("/bli-kunde");
     expect(s).toContain("engelsk");
     expect(s).toMatch(/Finnes ikke:.*prøveperiode/);

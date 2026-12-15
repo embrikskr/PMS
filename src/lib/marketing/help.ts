@@ -180,7 +180,7 @@ export const helpArticles: HelpArticle[] = [
     intro: "Du kan bytte plan eller endre antall enheter når du vil.",
     steps: [
       "Gå til «Innstillinger» og «Abonnement».",
-      "Har du 1–3 enheter (Start), kan du endre antall direkte. Prisen er 149 kr per enhet per måned og justeres fra neste faktura.",
+      "Har du 1–3 enheter (Start), kan du endre antall direkte. Prisen er 299 kr per enhet per måned og justeres fra neste faktura.",
       "Får du flere enn tre enheter, ber du om tilbud på Proff eller Byrå.",
     ],
   },

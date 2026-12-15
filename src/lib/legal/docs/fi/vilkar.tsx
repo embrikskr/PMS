@@ -55,7 +55,7 @@ export default function Doc() {
             <>
               <UL
                 items={[
-                  <><strong>Start</strong> (1–3 kohdetta): 13 € kohteelta kuukaudessa. Maksu suoravarauksesta: 1 %.</>,
+                  <><strong>Start</strong> (1–3 kohdetta): 26 € kohteelta kuukaudessa. Maksu suoravarauksesta: 1 %.</>,
                   <><strong>Proff</strong> (3–100 kohdetta): hinta sopimuksen mukaan. Maksu suoravarauksesta: 0,5 %.</>,
                   <><strong>Byrå</strong> (3–500 kohdetta tai enemmän): hinta sopimuksen mukaan. Maksu suoravarauksesta: 0 %.</>,
                 ]}

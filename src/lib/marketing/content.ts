@@ -201,7 +201,7 @@ export const getPost = (slug: string) => posts.find((p) => p.slug === slug);
 export const faqs = [
   { q: "Hvor lang tid tar det å komme i gang?", a: "De fleste er i gang på kort tid. Vi setter opp alt sammen med deg." },
   { q: "Må jeg binde meg?", a: "Nei. Du betaler månedlig og kan si opp når du vil." },
-  { q: "Hva koster det?", a: "Start koster 149 kr per enhet i måneden for 1–3 enheter. Har du flere, får du et tilbud." },
+  { q: "Hva koster det?", a: "Start koster 299 kr per enhet i måneden for 1–3 enheter. Har du flere, får du et tilbud." },
   { q: "Hvem behandler dataene?", a: "Vi følger GDPR. Gjestedata brukes aldri til å trene AI." },
   { q: "Fungerer det for bare én enhet?", a: "Ja. For 1–3 enheter står prisen på prissiden." },
   { q: "Hvilke språk støttes?", a: "Norsk, svensk, dansk, finsk og engelsk. Polaris AI skriver til gjestene på mange flere." },

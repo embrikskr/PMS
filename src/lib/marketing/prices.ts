@@ -11,9 +11,9 @@ import type { Locale } from "@/i18n/config";
 export type Currency = "NOK" | "SEK" | "DKK" | "EUR";
 
 export const startPrice: Record<Locale, { amount: number; currency: Currency; /** Tallet som vises stort i priskortet. */ display: string; /** I løpende tekst. */ text: string }> = {
-  nb: { amount: 149, currency: "NOK", display: "149", text: "149 kr" },
-  sv: { amount: 149, currency: "SEK", display: "149", text: "149 kr" },
-  da: { amount: 99, currency: "DKK", display: "99", text: "99 kr." },
-  fi: { amount: 13, currency: "EUR", display: "13", text: "13 €" },
-  en: { amount: 13, currency: "EUR", display: "€13", text: "€13" },
+  nb: { amount: 299, currency: "NOK", display: "299", text: "299 kr" },
+  sv: { amount: 299, currency: "SEK", display: "299", text: "299 kr" },
+  da: { amount: 199, currency: "DKK", display: "199", text: "199 kr." },
+  fi: { amount: 26, currency: "EUR", display: "26", text: "26 €" },
+  en: { amount: 26, currency: "EUR", display: "€26", text: "€26" },
 };

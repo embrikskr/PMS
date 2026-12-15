@@ -100,7 +100,7 @@ export const en: Messages = {
     items: [
       { q: "How long does it take to get started?", a: "Most hosts are up and running quickly. We set everything up together with you." },
       { q: "Is there a lock-in period?", a: "No. You pay monthly and can cancel whenever you like." },
-      { q: "What does it cost?", a: "Start costs €13 per unit per month for 1–3 units. With more units you get a quote." },
+      { q: "What does it cost?", a: "Start costs €26 per unit per month for 1–3 units. With more units you get a quote." },
       { q: "Who processes the data?", a: "We follow GDPR. Guest data is never used to train AI." },
       { q: "Does it work for just one unit?", a: "Yes. For 1–3 units the price is on the pricing page." },
       { q: "Which languages are supported?", a: "Norwegian, Swedish, Danish, Finnish and English. Polaris AI writes to guests in many more." },
@@ -250,7 +250,7 @@ export const en: Messages = {
   },
   pricing: {
     metaTitle: "Pricing",
-    metaDescription: "Start: €13 per unit per month for 1–3 units. Proff and Byrå: price on request.",
+    metaDescription: "Start: €26 per unit per month for 1–3 units. Proff and Byrå: price on request.",
     eyebrow: "Pricing",
     title: "A fixed price for small hosts. A quote for everyone else.",
     text: "For one to three units, the price is right here. With more, you get a quote.",
@@ -322,14 +322,14 @@ export const en: Messages = {
         ["Support", "Email", "Email", "Email"],
       ] },
       { name: "Price", rows: [
-        ["Price per month", "€13 per unit", "On request", "On request"],
+        ["Price per month", "€26 per unit", "On request", "On request"],
       ] },
     ],
     faqTitle: "Pricing questions",
     faq: [
       { q: "What counts as a unit?", a: "A unit is anything that can be booked on its own: an apartment, a holiday home, a cabin or a room. If you rent out a cabin and its annex separately, that's two units." },
       { q: "Why is there no price for Proff and Byrå?", a: "Larger hosts have very different needs: number of units, owners and teams. We'd rather make a quote after a short chat than squeeze everyone into one price list." },
-      { q: "Is there a free plan or a trial period?", a: "No. Start costs €13 per unit per month from the first month. You can cancel whenever you like." },
+      { q: "Is there a free plan or a trial period?", a: "No. Start costs €26 per unit per month from the first month. You can cancel whenever you like." },
       { q: "Do you take commission on bookings?", a: "Not on bookings from Airbnb, Booking.com and other channels. On bookings through your own booking site we charge a small fee: 1% on Start, 0.5% on Proff and 0% on Byrå. Stripe's card fee comes on top." },
       { q: "Can I cancel whenever I like?", a: "Yes. You pay monthly and can cancel at any time." },
       { q: "What happens if I get more than three units?", a: "Then you request a quote for Proff or Byrå. Start covers 1–3 units." },

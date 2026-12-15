@@ -131,7 +131,7 @@ const text: Record<string, HelpText> = {
     intro: "You can switch plan or change the number of units whenever you like.",
     steps: [
       'Go to "Settings" and "Subscription".',
-      "If you have 1 to 3 units (Start), you can change the number directly. The price is €13 per unit per month and is adjusted from the next invoice.",
+      "If you have 1 to 3 units (Start), you can change the number directly. The price is €26 per unit per month and is adjusted from the next invoice.",
       "If you get more than three units, you request a quote for Proff or Byrå.",
     ],
   },

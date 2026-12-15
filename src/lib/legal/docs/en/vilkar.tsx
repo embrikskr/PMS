@@ -55,7 +55,7 @@ export default function Doc() {
             <>
               <UL
                 items={[
-                  <><strong>Start</strong> (1 to 3 units): €13 per unit per month. Fee on direct bookings: 1%.</>,
+                  <><strong>Start</strong> (1 to 3 units): €26 per unit per month. Fee on direct bookings: 1%.</>,
                   <><strong>Proff</strong> (3 to 100 units): price by agreement. Fee on direct bookings: 0.5%.</>,
                   <><strong>Byrå</strong> (3 to 500 units or more): price by agreement. Fee on direct bookings: 0%.</>,
                 ]}

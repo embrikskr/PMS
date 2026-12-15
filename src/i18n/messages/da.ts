@@ -100,7 +100,7 @@ export const da: Messages = {
     items: [
       { q: "Hvor lang tid tager det at komme i gang?", a: "De fleste er i gang på kort tid. Vi sætter det hele op sammen med dig." },
       { q: "Er der binding?", a: "Nej. Du betaler månedligt og kan opsige, når du vil." },
-      { q: "Hvad koster det?", a: "Start koster 99 kr. pr. enhed om måneden for 1–3 enheder. Har du flere, får du et tilbud." },
+      { q: "Hvad koster det?", a: "Start koster 199 kr. pr. enhed om måneden for 1–3 enheder. Har du flere, får du et tilbud." },
       { q: "Hvem behandler dataene?", a: "Vi følger GDPR. Gæstedata bruges aldrig til at træne AI." },
       { q: "Virker det til kun én enhed?", a: "Ja. For 1–3 enheder står prisen på prissiden." },
       { q: "Hvilke sprog understøttes?", a: "Norsk, svensk, dansk, finsk og engelsk. Polaris AI skriver til gæsterne på mange flere." },
@@ -250,7 +250,7 @@ export const da: Messages = {
   },
   pricing: {
     metaTitle: "Priser",
-    metaDescription: "Start: 99 kr. pr. enhed pr. måned for 1–3 enheder. Proff og Byrå: pris efter aftale.",
+    metaDescription: "Start: 199 kr. pr. enhed pr. måned for 1–3 enheder. Proff og Byrå: pris efter aftale.",
     eyebrow: "Priser",
     title: "Fast pris til de små. Tilbud til resten.",
     text: "Udlejer du en til tre enheder, står prisen her. Har du flere, får du et tilbud.",
@@ -322,14 +322,14 @@ export const da: Messages = {
         ["Support", "E-mail", "E-mail", "E-mail"],
       ] },
       { name: "Pris", rows: [
-        ["Pris pr. måned", "99 kr. pr. enhed", "Efter aftale", "Efter aftale"],
+        ["Pris pr. måned", "199 kr. pr. enhed", "Efter aftale", "Efter aftale"],
       ] },
     ],
     faqTitle: "Spørgsmål om pris",
     faq: [
       { q: "Hvad tæller som en enhed?", a: "En enhed er noget, der kan bookes for sig: en lejlighed, et feriehus, en hytte eller et værelse. Udlejer du en hytte og et anneks hver for sig, er det to enheder." },
       { q: "Hvorfor står der ikke pris på Proff og Byrå?", a: "Større udlejere har meget forskellige behov: antal enheder, ejere og team. Vi laver hellere et tilbud efter en kort snak end at presse alle ind i samme prisliste." },
-      { q: "Er der en gratisplan eller prøveperiode?", a: "Nej. Start koster 99 kr. pr. enhed pr. måned fra første måned. Du kan opsige, når du vil." },
+      { q: "Er der en gratisplan eller prøveperiode?", a: "Nej. Start koster 199 kr. pr. enhed pr. måned fra første måned. Du kan opsige, når du vil." },
       { q: "Tager I provision af bookinger?", a: "Ikke af bookinger fra Airbnb, Booking.com og andre kanaler. På bookinger via din egen bookingside tager vi et lille gebyr: 1 % på Start, 0,5 % på Proff og 0 % på Byrå. Stripes kortgebyr kommer oveni." },
       { q: "Kan jeg opsige, når jeg vil?", a: "Ja. Du betaler månedligt og kan opsige, når du vil." },
       { q: "Hvad sker der, hvis jeg får flere end tre enheder?", a: "Så beder du om et tilbud på Proff eller Byrå. Start gælder for 1–3 enheder." },

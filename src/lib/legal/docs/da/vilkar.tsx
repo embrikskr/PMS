@@ -53,7 +53,7 @@ export default function Doc() {
             <>
               <UL
                 items={[
-                  <><strong>Start</strong> (1–3 enheder): 99 DKK pr. enhed pr. måned. Gebyr på direkte booking: 1 %.</>,
+                  <><strong>Start</strong> (1–3 enheder): 199 DKK pr. enhed pr. måned. Gebyr på direkte booking: 1 %.</>,
                   <><strong>Proff</strong> (3–100 enheder): pris efter aftale. Gebyr på direkte booking: 0,5 %.</>,
                   <><strong>Byrå</strong> (3–500 enheder eller flere): pris efter aftale. Gebyr på direkte booking: 0 %.</>,
                 ]}

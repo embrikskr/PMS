@@ -131,7 +131,7 @@ const text: Record<string, HelpText> = {
     intro: "Voit vaihtaa tilaustasoa tai muuttaa kohteiden määrää milloin haluat.",
     steps: [
       "Valitse ”Asetukset” ja ”Tilaus”.",
-      "Jos sinulla on 1–3 kohdetta (Start), voit muuttaa määrää suoraan. Hinta on 13 € kohteelta kuukaudessa, ja se oikaistaan seuraavasta laskusta alkaen.",
+      "Jos sinulla on 1–3 kohdetta (Start), voit muuttaa määrää suoraan. Hinta on 26 € kohteelta kuukaudessa, ja se oikaistaan seuraavasta laskusta alkaen.",
       "Jos kohteita tulee enemmän kuin kolme, pyydä tarjous Proff- tai Byrå-tasosta.",
     ],
   },

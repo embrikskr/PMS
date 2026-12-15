@@ -147,12 +147,12 @@ describe("money", () => {
 });
 
 describe("plans", () => {
-  it("Start: 149 kr per enhet per måned, kan kjøpes selv", () => {
+  it("Start: 299 kr per enhet per måned, kan kjøpes selv", () => {
     const start = getPlan("starter")!;
     expect(start.name).toBe("Start");
     expect(start.selfServe).toBe(true);
-    expect(planPrice(start, 3, "month")).toBe(3 * 149_00);
-    expect(planPrice(start, 0, "month")).toBe(149_00);
+    expect(planPrice(start, 3, "month")).toBe(3 * 299_00);
+    expect(planPrice(start, 0, "month")).toBe(299_00);
     expect(planFromLookupKey("fjordly_start_unit_monthly")?.plan.id).toBe("starter");
   });
   it("Proff og Byrå har pris etter avtale og riktige navn", () => {

@@ -72,7 +72,7 @@ function periodFromNow(interval: BillingInterval): string {
 }
 
 /**
- * Start-planen: Stripe Checkout med 149 kr per enhet per måned, antall = antall enheter, ingen
+ * Start-planen: Stripe Checkout med 299 kr per enhet per måned, antall = antall enheter, ingen
  * prøveperiode. Proff og Byrå kjøpes ikke her, de går via tilbud (offers.ts).
  */
 export async function startSubscriptionCheckout(args: {

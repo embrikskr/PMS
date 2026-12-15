@@ -28,8 +28,8 @@ export function currencyUnit(currency: string): string {
 }
 
 /**
- * Abonnementsprisen er i norske kroner uansett språk (ikke omregnet). Norsk: «149 kr».
- * Andre språk: «149 NOK», så ingen tror beløpet er i egen valuta.
+ * Abonnementsprisen er i norske kroner uansett språk (ikke omregnet). Norsk: «299 kr».
+ * Andre språk: «299 NOK», så ingen tror beløpet er i egen valuta.
  */
 export function nokPrice(minor: number, locale: Locale): string {
   if (locale === "nb") return minorMoney(minor, "NOK", "nb");

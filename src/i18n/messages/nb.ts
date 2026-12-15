@@ -235,7 +235,7 @@ export const nb = {
   },
   pricing: {
     metaTitle: "Priser",
-    metaDescription: "Start: 149 kr per enhet per måned for 1–3 enheter. Proff og Byrå: pris etter avtale.",
+    metaDescription: "Start: 299 kr per enhet per måned for 1–3 enheter. Proff og Byrå: pris etter avtale.",
     eyebrow: "Priser",
     title: "Fast pris for de små. Tilbud til resten.",
     text: "Leier du ut én til tre enheter, står prisen her. Har du flere, får du et tilbud.",
@@ -307,14 +307,14 @@ export const nb = {
         ["Support", "E-post", "E-post", "E-post"],
       ] },
       { name: "Pris", rows: [
-        ["Pris per måned", "149 kr per enhet", "Etter avtale", "Etter avtale"],
+        ["Pris per måned", "299 kr per enhet", "Etter avtale", "Etter avtale"],
       ] },
     ] as { name: string; rows: [string, boolean | string, boolean | string, boolean | string][] }[],
     faqTitle: "Spørsmål om pris",
     faq: [
       { q: "Hva regnes som en enhet?", a: "En enhet er noe som kan bookes for seg: en leilighet, et feriehus, en hytte eller et rom. Leier du ut en hytte med anneks separat, er det to enheter." },
       { q: "Hvorfor står det ikke pris på Proff og Byrå?", a: "Større utleiere har svært ulike behov: antall enheter, eiere og team. Vi lager heller et tilbud etter en kort prat enn å presse alle inn i samme prisliste." },
-      { q: "Finnes det en gratis plan eller prøveperiode?", a: "Nei. Start koster 149 kr per enhet per måned fra første måned. Du kan si opp når du vil." },
+      { q: "Finnes det en gratis plan eller prøveperiode?", a: "Nei. Start koster 299 kr per enhet per måned fra første måned. Du kan si opp når du vil." },
       { q: "Tar dere provisjon på bookinger?", a: "Ikke på bookinger fra Airbnb, Booking.com og andre kanaler. På bookinger via din egen bookingside tar vi et lite gebyr: 1 % på Start, 0,5 % på Proff og 0 % på Byrå. Kortgebyret til Stripe kommer i tillegg." },
       { q: "Kan jeg si opp når jeg vil?", a: "Ja. Du betaler månedlig og kan si opp når du vil." },
       { q: "Hva skjer hvis jeg får flere enn tre enheter?", a: "Da ber du om tilbud på Proff eller Byrå. Start gjelder for 1–3 enheter." },
