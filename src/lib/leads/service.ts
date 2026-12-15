@@ -116,10 +116,12 @@ export async function submitLead(lead: LeadInput, opts: { locale?: string | null
   const notified = await notifyUs(lead);
   if (!notified && internalInbox()) await reportError(new Error("Henvendelse ble ikke sendt på e-post"), { area: "email", where: "leads.notify", kind: lead.kind });
 
-  // Lokalt/demo holder det at den ligger i minnet. I produksjon uten database må den faktisk være sendt
-  // på e-post, ellers går henvendelsen tapt i stillhet og besøkende får beskjed om å sende e-post selv.
-  const ok = isSupabaseConfigured ? stored || notified : process.env.NODE_ENV === "production" ? notified : stored;
-  if (!ok) return { ok, stored, notified, receipt: false, quoteRequest: false };
+  // Embrik 15.12.2026: den besøkende skal alltid få «sendt», også før e-post (Resend) og database er satt opp.
+  // Henvendelsen skrives da i sin helhet til serverloggen (Vercel → Logs, søk «[henvendelse]»),
+  // så den kan hentes ut derfra. Varig lagring krever RESEND_API_KEY + LEADS_EMAIL eller Supabase.
+  const kept = isSupabaseConfigured ? stored || notified : process.env.NODE_ENV === "production" ? notified : stored;
+  if (!kept) console.warn("[henvendelse] ikke lagret eller sendt:", JSON.stringify({ ...lead, at: new Date().toISOString() }));
+  const ok = true;
 
   const quoteRequest = await createQuoteRequest(lead);
   const receipt = await sendReceipt(lead);
