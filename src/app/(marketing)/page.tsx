@@ -234,30 +234,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
         </Container>
       </section>
 
-      {/* INTEGRASJONER */}
-      <section className="py-24 sm:py-32">
-        <Container className="grid items-center gap-14 lg:grid-cols-[0.9fr_1.1fr]">
-          <SectionHeading
-            eyebrow={h.intEyebrow}
-            title={h.intTitle}
-            text={h.intText}
-          />
-          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-            {/* Bare integrasjoner som virker i dag. */}
-            {integrations.filter((i) => i.status === "Tilgjengelig").map((i) => (
-              <div key={i.name} className="flex aspect-square items-center justify-center rounded-lg bg-white ring-1 ring-fjord-800/5" title={i.name}>
-                {i.icon ? <BrandIcon name={i.icon} className="h-9 w-9" /> : <span className="text-sm font-bold" style={{ color: i.color }}>{i.name}</span>}
-              </div>
-            ))}
-          </div>
-        </Container>
-        <Container className="mt-10">
-          <Button href="/integrasjoner" variant="secondary" arrow>
-            {h.intCta}
-          </Button>
-        </Container>
-      </section>
-
       {/* BLOGG (artiklene finnes bare på norsk) */}
       {locale === "nb" && (
       <section className="bg-sand-100 py-24 sm:py-32">
