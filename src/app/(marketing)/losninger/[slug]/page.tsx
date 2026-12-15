@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { X, Check } from "lucide-react";
 import type { PhotoKey } from "@/lib/marketing/images";
 import { Button, Container, Photo, SectionHeading, PageHero } from "@/components/marketing/ui";
-import { FeatureIcon } from "@/components/marketing/FeatureIcon";
 import { CtaBand } from "@/components/marketing/sections";
 import { LocalLink } from "@/components/marketing/LocalLink";
 import { solutions as allSolutions } from "@/lib/marketing/content";
@@ -82,8 +81,7 @@ export default async function SolutionPage({ params }: Props) {
                 <LocalLink key={slug} href={`/funksjoner/${slug}`} className="overflow-hidden rounded-lg bg-white ring-1 ring-fjord-800/5 hover:ring-fjord-800/20">
                   <Photo name={cardPhotos[i % cardPhotos.length]} rounded={false} className="aspect-[4/3]" sizes="25vw" />
                   <div className="p-6">
-                    <FeatureIcon name={f.icon} className="h-5 w-5 text-fjord-600" />
-                    <h3 className="mt-3 text-lg font-semibold text-fjord-900">{f.name}</h3>
+                    <h3 className="text-lg font-semibold text-fjord-900">{f.name}</h3>
                     <p className="mt-1 text-sm text-muted">{f.tagline}</p>
                   </div>
                 </LocalLink>

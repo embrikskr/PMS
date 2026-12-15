@@ -27,7 +27,6 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
   const c = quote ? p.quote : p.demo;
   return (
     <section className="relative overflow-hidden bg-sand-100">
-      <div className="topo-lines pointer-events-none absolute inset-0 opacity-60" aria-hidden />
       <Container className="relative grid gap-14 py-16 sm:py-24 lg:grid-cols-2">
         <div>
           <Eyebrow>{fill(c.eyebrow, { plan: plan ?? "" })}</Eyebrow>

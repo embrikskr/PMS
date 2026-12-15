@@ -11,7 +11,6 @@ import { photos } from "@/lib/marketing/images";
 import { Logo } from "@/components/brand/Logo";
 import { features, featureGroups } from "@/lib/marketing/features";
 import { mainSolutions as solutions } from "@/lib/marketing/content";
-import { FeatureIcon } from "./FeatureIcon";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { useI18n } from "@/i18n/client";
 
@@ -125,10 +124,7 @@ export function Header() {
                         .filter((f) => f.group === g)
                         .map((f) => (
                           <li key={f.slug}>
-                            <LocalLink href={`/funksjoner/${f.slug}`} className="flex gap-3 rounded-lg p-2.5 hover:bg-white">
-                              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-fjord-50 text-fjord-700">
-                                <FeatureIcon name={f.icon} className="h-4 w-4" />
-                              </span>
+                            <LocalLink href={`/funksjoner/${f.slug}`} className="block rounded-sm p-2.5 hover:bg-white">
                               <span>
                                 <span className="block text-sm font-semibold text-fjord-900">{fName(f.slug)}</span>
                                 <span className="block text-xs leading-snug text-muted">{t.features[f.slug]?.tagline ?? f.tagline}</span>

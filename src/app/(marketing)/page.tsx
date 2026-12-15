@@ -3,10 +3,9 @@ import clsx from "clsx";
 import { LocalLink } from "@/components/marketing/LocalLink";
 import { ArrowRight, Check } from "lucide-react";
 import { Button, Container, Eyebrow, Photo, SectionHeading } from "@/components/marketing/ui";
-import { ProductMock } from "@/components/marketing/ProductMock";
+import { ProductMock, ProductSnippet } from "@/components/marketing/ProductMock";
 import { AiDemo } from "@/components/marketing/AiDemo";
 import { BrandIcon, PlatformMarquee } from "@/components/marketing/ChannelLogos";
-import { FeatureIcon } from "@/components/marketing/FeatureIcon";
 import { CtaBand, Faq } from "@/components/marketing/sections";
 import { features } from "@/lib/marketing/features";
 import { mainSolutions as solutions, posts, integrations } from "@/lib/marketing/content";
@@ -21,10 +20,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Fargede ikonfliser i funksjonslisten.
-const iconTints = ["bg-fjord-100 text-fjord-700"];
 
-// Bilder å velge mellom i toppen. Test med /?bilde=2 eller /?bilde=3.
-const heroPhotos = ["heroKitchen", "heroLiving", "heroPlant"] as const;
+// Bilder å velge mellom i toppen. Test med /?bilde=2, 3 eller 4.
+const heroPhotos = ["heroNordic", "heroKitchen", "heroLiving", "heroPlant"] as const;
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ bilde?: string }> }) {
   const { bilde } = await searchParams;
@@ -128,17 +126,17 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
             </div>
           </div>
           <ul className="divide-y divide-fjord-800/10 border-y border-fjord-800/10">
-            {core.map((f, i) => (
+            {core.map((f) => (
               <li key={f.slug}>
-                <LocalLink href={`/funksjoner/${f.slug}`} className="group -mx-4 grid grid-cols-[auto_1fr_auto] items-start gap-5 rounded-xl px-4 py-7 transition-colors duration-200 hover:bg-white/70">
-                  <span className={clsx("mt-0.5 flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-110", iconTints[i % iconTints.length])}>
-                    <FeatureIcon name={f.icon} className="h-5 w-5" />
-                  </span>
+                <LocalLink href={`/funksjoner/${f.slug}`} className="group grid items-center gap-5 py-7 sm:grid-cols-[1fr_15rem] sm:gap-8">
                   <div>
-                    <h3 className="font-display text-2xl font-semibold text-fjord-900">{t.features[f.slug]?.name ?? f.name}</h3>
+                    <h3 className="flex items-center gap-2 font-display text-2xl font-semibold text-fjord-900">
+                      {t.features[f.slug]?.name ?? f.name}
+                      <ArrowRight className="h-5 w-5 text-fjord-300 transition group-hover:translate-x-1 group-hover:text-fjord-900" aria-hidden />
+                    </h3>
                     <p className="mt-1.5 max-w-xl leading-relaxed text-muted">{t.features[f.slug]?.summary ?? f.summary}</p>
                   </div>
-                  <ArrowRight className="mt-2 h-5 w-5 text-fjord-300 transition group-hover:translate-x-1 group-hover:text-fjord-700" aria-hidden />
+                  <ProductSnippet slug={f.slug} className="h-40 w-full rounded-sm transition group-hover:ring-fjord-900/30" scale={0.48} />
                 </LocalLink>
               </li>
             ))}

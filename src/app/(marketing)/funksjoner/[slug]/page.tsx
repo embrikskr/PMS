@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Check } from "lucide-react";
 import { Button, Container, Eyebrow, Photo, SectionHeading } from "@/components/marketing/ui";
-import { FeatureIcon } from "@/components/marketing/FeatureIcon";
 import { CtaBand, Faq } from "@/components/marketing/sections";
 import { LocalLink } from "@/components/marketing/LocalLink";
 import { features as allFeatures } from "@/lib/marketing/features";
@@ -32,14 +31,10 @@ export default async function FeaturePage({ params }: Props) {
   return (
     <>
       <section className="relative overflow-hidden bg-sand-100">
-        <div className="topo-lines pointer-events-none absolute inset-0 opacity-60" aria-hidden />
         <Container className="relative grid items-center gap-12 py-16 sm:py-24 lg:grid-cols-2">
           <div>
             <LocalLink href="/funksjoner" className="text-sm font-medium text-fjord-600 hover:underline">{p.back}</LocalLink>
-            <div className="mt-6 flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-fjord-800 text-sol-300">
-                <FeatureIcon name={f.icon} className="h-5 w-5" />
-              </span>
+            <div className="mt-6">
               <Eyebrow>{f.name}</Eyebrow>
             </div>
             <h1 className="mt-5 font-display text-4xl leading-[1.05] font-semibold tracking-tight text-balance text-fjord-900 sm:text-6xl">{f.tagline}</h1>
@@ -92,9 +87,6 @@ export default async function FeaturePage({ params }: Props) {
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {others.map((o) => (
               <LocalLink key={o.slug} href={`/funksjoner/${o.slug}`} className="flex items-center gap-4 rounded-lg bg-white p-5 ring-1 ring-fjord-800/5 hover:ring-fjord-800/20">
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-fjord-50 text-fjord-700">
-                  <FeatureIcon name={o.icon} className="h-5 w-5" />
-                </span>
                 <span>
                   <span className="block font-semibold text-fjord-900">{o.name}</span>
                   <span className="block text-sm text-muted">{o.tagline}</span>

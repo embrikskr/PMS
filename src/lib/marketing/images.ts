@@ -140,6 +140,12 @@ export const photos = {
     credit: "sophie peng",
     page: "https://unsplash.com/photos/a-living-room-filled-with-furniture-and-a-large-window-HaP28Y3ZGSg",
   },
+  heroNordic: {
+    src: u("photo-1722942723829-eb13e2cbc67b"),
+    alt: "Lys nordisk stue med plante og grå sofa",
+    credit: "Alex Tyson",
+    page: "https://unsplash.com/photos/z1orsBp9yfY",
+  },
   heroKitchen: {
     src: u("photo-1781249144562-e15ab4c9f63c"),
     alt: "Lys, moderne leilighet med kjøkken og stue",
