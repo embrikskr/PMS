@@ -11,7 +11,7 @@ import { accessTokenAllows } from "@/lib/signup-access";
 
 export type FormState = { error?: string; message?: string; fields?: Record<string, string> } | undefined;
 
-const NOT_CONFIGURED = "Innlogging er ikke satt opp ennå (mangler Supabase-nøkler i .env.local).";
+const NOT_CONFIGURED = "Innloggingen er ikke åpnet ennå. Ta kontakt med oss, så hjelper vi deg.";
 
 /** Gyldig invitasjonstoken (hex fra databasen), ellers tom streng. */
 function inviteToken(value: FormDataEntryValue | null) {
