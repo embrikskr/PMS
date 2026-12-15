@@ -6,10 +6,10 @@ import { Button, Container, Eyebrow, Photo, SectionHeading } from "@/components/
 import { ProductMock } from "@/components/marketing/ProductMock";
 import { FeatureShowcase } from "@/components/marketing/FeatureShowcase";
 import { AiDemo } from "@/components/marketing/AiDemo";
-import { BrandIcon, PlatformMarquee } from "@/components/marketing/ChannelLogos";
+import { PlatformMarquee } from "@/components/marketing/ChannelLogos";
 import { CtaBand, Faq } from "@/components/marketing/sections";
 import { features } from "@/lib/marketing/features";
-import { mainSolutions as solutions, posts, integrations } from "@/lib/marketing/content";
+import { mainSolutions as solutions, posts } from "@/lib/marketing/content";
 import type { Metadata } from "next";
 import { getI18n } from "@/i18n/server";
 import { getMarketingText } from "@/lib/marketing/i18n";
