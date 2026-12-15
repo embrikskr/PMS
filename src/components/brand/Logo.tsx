@@ -10,7 +10,7 @@ const STAR = "M16 5 19.3 12.7 27 16 19.3 19.3 16 27 12.7 19.3 5 16 12.7 12.7Z";
 export function LogoMark({ className, tone = "dark" }: { className?: string; tone?: "dark" | "light" }) {
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" className={clsx("h-8 w-8", className)}>
-      <rect width="32" height="32" rx="8" fill={tone === "dark" ? "#22426d" : "#ffffff"} />
+      <rect width="32" height="32" rx="8" className={tone === "dark" ? "fill-fjord-800" : "fill-white"} />
       <path d={STAR} fill="#f5a23a" />
     </svg>
   );

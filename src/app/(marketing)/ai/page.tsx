@@ -73,7 +73,7 @@ export default async function AiPage() {
                 <div key={name} className={i === 1 ? "rounded-lg bg-fjord-800 p-8 text-white" : "rounded-lg bg-white p-8 ring-1 ring-fjord-800/5"}>
                   <div className="flex items-center justify-between">
                     <Icon className={i === 1 ? "h-7 w-7 text-sol-300" : "h-7 w-7 text-fjord-600"} aria-hidden />
-                    <span className={i === 1 ? "rounded bg-sol-400 px-2 py-0.5 text-xs font-semibold text-fjord-950" : "rounded bg-sand-100 px-2 py-0.5 text-xs font-semibold text-fjord-700"}>{tag}</span>
+                    <span className={i === 1 ? "rounded bg-fjord-950 px-2 py-0.5 text-xs font-semibold text-white" : "rounded bg-sand-100 px-2 py-0.5 text-xs font-semibold text-fjord-700"}>{tag}</span>
                   </div>
                   <h3 className="mt-8 font-display text-2xl font-semibold">{name}</h3>
                   <p className={i === 1 ? "mt-2 leading-relaxed text-fjord-100" : "mt-2 leading-relaxed text-muted"}>{text}</p>

@@ -114,6 +114,7 @@ export const fi: Messages = {
     orDemo: "tai varaa demo",
     channels: "Yhdistetty kaikkiin suuriin alustoihin",
     channelsMore: "+ muita",
+    heroStats: [{ v: "4+", l: "alustaa yhdessä kalenterissa" }, { v: "5", l: "kieltä sinulle ja vieraille" }, { v: "24/7", l: "Polaris AI vastaa vieraille" }, { v: "0", l: "päällekkäistä varausta" }],
     whyEyebrow: "Miksi Northguest",
     whyTitle: "Vähemmän työtä. Parempi yleiskuva.",
     whyText: "Northguest hoitaa sen, mikä vie aikaasi.",

@@ -118,7 +118,7 @@ export function SiteChat() {
 
   const actions = (
     <div className="mt-3 flex flex-col gap-2">
-      <LocalLink href={joinHref} className="rounded-lg bg-sol-400 px-4 py-2 text-center text-sm font-semibold text-fjord-950 hover:bg-sol-500">
+      <LocalLink href={joinHref} className="rounded-lg bg-fjord-950 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-fjord-800">
         {t.common.getStarted}
       </LocalLink>
       <LocalLink href="/kontakt" className="rounded-lg border border-fjord-800/25 px-4 py-2 text-center text-sm font-semibold text-fjord-800 hover:bg-tint">

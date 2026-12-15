@@ -57,6 +57,44 @@ export function ChannelStrip({ className, mono, tiles, more }: { className?: str
   );
 }
 
+/** Rullende rad med plattformene man kan koble til (forsiden). Bare kanaler, aldri leverandørene våre. */
+export function PlatformMarquee({ className }: { className?: string }) {
+  const items = (
+    <>
+      <li className="flex items-center gap-2.5 text-2xl font-semibold text-[#FF5A5F]">
+        <BrandIcon name="airbnb" className="h-8 w-8" />
+        airbnb
+      </li>
+      <li className="flex items-center gap-2.5 text-2xl font-bold text-[#003580]">
+        <BrandIcon name="booking" className="h-8 w-8" />
+        Booking.com
+      </li>
+      <li className="text-3xl">
+        <Wordmark name="Vrbo" color="#245ABC" />
+      </li>
+      <li className="flex items-center gap-2.5 text-lg leading-tight font-medium text-fjord-800">
+        <BrandIcon name="google" className="h-8 w-8" />
+        <span>
+          Google
+          <br />
+          Vacation Rentals
+        </span>
+      </li>
+    </>
+  );
+  return (
+    <div className={clsx("relative overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]", className)}>
+      <div className="animate-marquee flex w-max">
+        {[0, 1, 2, 3].map((k) => (
+          <ul key={k} aria-hidden={k > 0} className="flex shrink-0 items-center gap-20 pr-20">
+            {items}
+          </ul>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Liten rund kanalbrikke, brukt i produktillustrasjoner. */
 export function ChannelDot({ channel, className }: { channel: "airbnb" | "booking" | "vrbo" | "direct"; className?: string }) {
   const base = "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-black/5";

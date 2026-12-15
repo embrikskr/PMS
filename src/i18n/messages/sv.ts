@@ -114,6 +114,7 @@ export const sv: Messages = {
     orDemo: "eller boka en demo",
     channels: "Kopplat till alla de stora plattformarna",
     channelsMore: "+ fler",
+    heroStats: [{ v: "4+", l: "plattformar i en kalender" }, { v: "5", l: "språk för dig och gästerna" }, { v: "24/7", l: "Polaris AI svarar gästerna" }, { v: "0", l: "dubbelbokningar" }],
     whyEyebrow: "Varför Northguest",
     whyTitle: "Mindre jobb. Bättre överblick.",
     whyText: "Northguest tar hand om det som stjäl din tid.",

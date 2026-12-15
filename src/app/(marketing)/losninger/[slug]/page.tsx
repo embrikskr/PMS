@@ -60,7 +60,7 @@ export default async function SolutionPage({ params }: Props) {
             <ul className="mt-6 space-y-6">
               {s.points.map((p) => (
                 <li key={p.title} className="flex items-start gap-3">
-                  <Check className="mt-1 h-5 w-5 shrink-0 rounded-full bg-sol-400 p-0.5 text-fjord-950" aria-hidden />
+                  <Check className="mt-1 h-5 w-5 shrink-0 rounded-full bg-fjord-950 p-0.5 text-white" aria-hidden />
                   <div>
                     <p className="text-lg font-semibold">{p.title}</p>
                     <p className="mt-1 text-fjord-900/75">{p.text}</p>

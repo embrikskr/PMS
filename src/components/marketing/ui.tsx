@@ -27,7 +27,7 @@ export function Button({ href, children, variant = "primary", size = "md", class
         variant === "primary" && "bg-fjord-800 text-white shadow-sm hover:bg-fjord-700",
         variant === "secondary" && "border border-fjord-800/15 bg-white text-fjord-800 hover:border-fjord-800/30 hover:bg-sand-100",
         variant === "ghost" && "text-fjord-800 hover:bg-fjord-50",
-        variant === "light" && "bg-sol-400 text-fjord-950 hover:bg-sol-300",
+        variant === "light" && "bg-white text-fjord-950 hover:bg-fjord-100",
         className,
       )}
     >
@@ -39,7 +39,8 @@ export function Button({ href, children, variant = "primary", size = "md", class
 
 export function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <p className={clsx("text-sm font-semibold text-sol-600", className)}>
+    <p className={clsx("flex items-center gap-2 text-sm font-medium text-fjord-900", className)}>
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" aria-hidden />
       {/* AI-assistenten får stjerneikonet foran navnet, så det er tydelig at det er AI. */}
       {typeof children === "string" && children.includes("Polaris AI") && <Sparkles className="mr-1.5 inline h-4 w-4 align-[-3px]" aria-hidden />}
       {children}

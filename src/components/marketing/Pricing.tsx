@@ -56,7 +56,7 @@ export function PricingCards() {
             href={p.href}
             className={clsx(
               "mt-8 rounded-lg px-5 py-3 text-center font-medium transition",
-              p.popular ? "bg-sol-400 text-fjord-950 hover:bg-sol-300" : "bg-fjord-800 text-white hover:bg-fjord-700",
+              p.popular ? "bg-fjord-950 text-white hover:bg-fjord-800" : "bg-fjord-800 text-white hover:bg-fjord-700",
             )}
           >
             {key === "start" ? t.common.getStarted : pt.requestQuote}

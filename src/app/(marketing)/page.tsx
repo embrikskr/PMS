@@ -5,7 +5,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { Button, Container, Eyebrow, Photo, SectionHeading } from "@/components/marketing/ui";
 import { ProductMock } from "@/components/marketing/ProductMock";
 import { AiDemo } from "@/components/marketing/AiDemo";
-import { ChannelStrip, BrandIcon } from "@/components/marketing/ChannelLogos";
+import { BrandIcon, PlatformMarquee } from "@/components/marketing/ChannelLogos";
 import { FeatureIcon } from "@/components/marketing/FeatureIcon";
 import { CtaBand, Faq } from "@/components/marketing/sections";
 import { features } from "@/lib/marketing/features";
@@ -36,46 +36,53 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
   );
   return (
     <>
-      {/* HERO */}
-      <section className="relative isolate overflow-hidden bg-fjord-50">
+      {/* HERO: stort interiørbilde med mørk toning, hvit tekst og nøkkeltall */}
+      <section className="relative isolate flex min-h-[min(92vh,880px)] flex-col justify-end overflow-hidden bg-fjord-900 text-white">
         <div className="absolute inset-0 -z-20">
-          <Photo name={heroPhoto} rounded={false} priority sizes="100vw" className="h-full w-full !bg-fjord-50" />
+          <Photo name={heroPhoto} rounded={false} priority sizes="100vw" className="h-full w-full !bg-fjord-800" />
         </div>
-        {/* Lyst slør: nesten hvitt bak teksten, bildet synlig mot høyre. */}
         <div
-          className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(255,255,255,0.96)_0%,rgba(255,255,255,0.9)_38%,rgba(255,255,255,0.35)_68%,rgba(255,255,255,0.08)_100%)] max-lg:bg-white/85"
+          className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(14,14,13,0.72)_0%,rgba(14,14,13,0.45)_55%,rgba(14,14,13,0.2)_100%),linear-gradient(0deg,rgba(14,14,13,0.55)_0%,rgba(14,14,13,0)_45%)]"
           aria-hidden
         />
-        <Container className="pt-12 pb-32 sm:pt-16 sm:pb-36">
-          <div className="max-w-3xl">
-            <h1 className="font-display text-4xl leading-[1.04] font-semibold tracking-tight text-balance break-words hyphens-auto text-fjord-950 sm:text-6xl">
-              {h.title}
-            </h1>
-            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-pretty text-ink/75">{h.lead}</p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <LocalLink
-                href={joinHref}
-                className="inline-flex items-center gap-2 rounded-lg bg-sol-400 px-6 py-3.5 text-base font-semibold text-fjord-950 transition-colors hover:bg-sol-300"
-              >
-                {t.common.getStarted} <ArrowRight className="h-4 w-4" aria-hidden />
-              </LocalLink>
-              <LocalLink
-                href="/demo"
-                className="inline-flex items-center rounded-lg px-6 py-3.5 text-base font-medium text-fjord-900 bg-white ring-1 ring-fjord-900/15 transition-colors hover:ring-fjord-900/30"
-              >
-                {h.orDemo}
-              </LocalLink>
-            </div>
+        <Container className="pt-32 pb-10 sm:pb-14">
+          <h1 className="font-display max-w-4xl text-5xl leading-[0.98] font-semibold text-balance break-words hyphens-auto sm:text-7xl lg:text-[5.5rem]">
+            {h.title}
+          </h1>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-pretty text-white/80">{h.lead}</p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <LocalLink
+              href={joinHref}
+              className="group inline-flex items-center gap-3 rounded-sm bg-white px-6 py-3.5 text-base font-semibold text-fjord-950 transition-colors hover:bg-fjord-100"
+            >
+              {t.common.getStarted} <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden />
+            </LocalLink>
+            <LocalLink
+              href="/demo"
+              className="inline-flex items-center rounded-sm px-6 py-3.5 text-base font-medium text-white ring-1 ring-white/50 transition-colors hover:bg-white/10"
+            >
+              {h.orDemo}
+            </LocalLink>
           </div>
-          <div className="mt-10 pt-6">
-            <p className="text-sm font-medium text-ink/80">{h.channels}</p>
-            <ChannelStrip tiles more={h.channelsMore} className="mt-4 !justify-start" />
-          </div>
+          <dl className="mt-14 grid max-w-3xl grid-cols-2 border border-white/20 bg-fjord-950/35 backdrop-blur-sm sm:grid-cols-4">
+            {h.heroStats.map((st, i) => (
+              <div key={st.l} className={clsx("px-5 py-4", i > 0 && "sm:border-l sm:border-white/20", i % 2 === 1 && "max-sm:border-l max-sm:border-white/20", i > 1 && "max-sm:border-t max-sm:border-white/20")}>
+                <dt className="font-display text-3xl font-semibold">{st.v}</dt>
+                <dd className="mt-1 text-sm leading-snug text-white/75">{st.l}</dd>
+              </div>
+            ))}
+          </dl>
         </Container>
       </section>
 
+      {/* PLATTFORMER: rullende logorekke */}
+      <section className="border-b border-fjord-900/10 bg-white py-12" aria-label={h.channels}>
+        <p className="text-center text-sm font-medium text-muted">{h.channels}</p>
+        <PlatformMarquee className="mt-8" />
+      </section>
+
       {/* KLIKKBAR DEMO */}
-      <section className="relative -mt-24 pb-8 sm:-mt-28">
+      <section className="bg-sand-100 py-16 sm:py-20">
         <Container>
           <ProductMock withGuide />
         </Container>

@@ -12,6 +12,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
   const preferred = await getCookieLocale();
   return (
     <I18nProvider locale={locale}>
+      <div className="site">
       <a href="#innhold" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:bg-white focus:px-4 focus:py-2">
         {t.common.skipToContent}
       </a>
@@ -21,6 +22,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
       <Footer />
       <SiteChat />
       <ScrollReveal />
+      </div>
     </I18nProvider>
   );
 }

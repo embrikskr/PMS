@@ -99,3 +99,49 @@ body {
   .animate-marquee, .animate-rise-in, .animate-bar-in { animation: none; }
   .reveal { opacity: 1; transform: none; transition: none; }
 }
+
+/*
+  Nettsiden (alt under .site): rolig, nøytralt uttrykk. Hvit, nesten svart og grått,
+  skarpere hjørner og en stram grotesk i overskriftene. Dashboardet beholder sine farger.
+  Fjord-skalaen blir gråskala her, så eksisterende klasser følger med.
+*/
+.site {
+  --color-fjord-50: #f5f5f3;
+  --color-fjord-100: #eaeae7;
+  --color-fjord-200: #d6d5d1;
+  --color-fjord-300: #b5b4ae;
+  --color-fjord-400: #8c8b85;
+  --color-fjord-500: #6d6c67;
+  --color-fjord-600: #53524e;
+  --color-fjord-700: #3b3a37;
+  --color-fjord-800: #22211f;
+  --color-fjord-900: #181816;
+  --color-fjord-950: #0e0e0d;
+  --color-tint: #f3f2ef;
+  --color-sand-50: #ffffff;
+  --color-sand-100: #f5f4f1;
+  --color-sand-200: #e7e5e0;
+  --color-sand-300: #d3d0c9;
+  --color-ink: #141413;
+  --color-muted: #63625d;
+  /* Oransje bare som liten aksent (logoen). Resten av sol-skalaen blir nøytral. */
+  --color-sol-50: #f5f4f1;
+  --color-sol-100: #eceae5;
+  --color-sol-200: #dcd9d2;
+  --color-sol-300: #cfcbc2;
+  --color-sol-500: #3b3a37;
+  --color-sol-600: #53524e;
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 5px;
+  --radius-2xl: 6px;
+  --radius-3xl: 8px;
+  --font-fraunces: var(--font-tight), ui-sans-serif, system-ui, sans-serif;
+  background: #fff;
+  color: var(--color-ink);
+}
+.site .font-display {
+  letter-spacing: -0.035em;
+}
