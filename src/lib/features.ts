@@ -12,6 +12,11 @@ export const features = {
    * Slå på åpen registrering igjen med NEXT_PUBLIC_FEATURE_OPEN_SIGNUP=1.
    */
   openSignup: process.env.NEXT_PUBLIC_FEATURE_OPEN_SIGNUP === "1",
+  /**
+   * Embrik 15.12.2026: chatten med Polaris AI på nettsiden er skjult til den er koblet opp.
+   * Slå på igjen med NEXT_PUBLIC_FEATURE_SITE_CHAT=1.
+   */
+  siteChat: process.env.NEXT_PUBLIC_FEATURE_SITE_CHAT === "1",
 };
 
 /** Hvor «Bli kunde»-knappene på nettsiden peker. */

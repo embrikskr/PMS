@@ -99,7 +99,7 @@ export const nb = {
     orDemo: "eller book en demo",
     channels: "Koblet til alle de store plattformene",
     channelsMore: "+ flere",
-    heroStats: [{ v: "4+", l: "plattformer i én kalender" }, { v: "5", l: "språk for deg og gjestene" }, { v: "24/7", l: "Polaris AI svarer gjestene" }, { v: "0", l: "dobbeltbookinger" }],
+    heroStats: [{ v: "4+", l: "plattformer i én kalender" }, { v: "5", l: "språk for deg og gjestene" }, { v: "1", l: "innboks for alle gjestemeldinger" }, { v: "0", l: "dobbeltbookinger" }],
     whyEyebrow: "Hvorfor Northguest",
     whyTitle: "Mindre jobb. Bedre oversikt.",
     whyText: "Northguest tar seg av det som stjeler tiden din.",
