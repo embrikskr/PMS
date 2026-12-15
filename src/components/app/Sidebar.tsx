@@ -53,7 +53,7 @@ export function Sidebar({ open, onClose, allowedHrefs, homeHref = "/app" }: { op
         <div className="flex items-center justify-between px-4 pt-4 pb-3">
           <Link href={homeHref} className="flex items-center gap-2">
             <LogoMark className="h-7 w-7" />
-            <span className="font-display text-lg font-semibold tracking-tight">{company.product}</span>
+            <span className="font-[family-name:var(--font-tight)] text-xl font-semibold tracking-[-0.045em] lowercase">{company.product}</span>
           </Link>
           <button className="lg:hidden text-ink/60" onClick={onClose} aria-label={a.shell.closeMenu}>
             <X className="h-5 w-5" />

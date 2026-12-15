@@ -3,7 +3,8 @@ import clsx from "clsx";
 import { LocalLink } from "@/components/marketing/LocalLink";
 import { ArrowRight, Check } from "lucide-react";
 import { Button, Container, Eyebrow, Photo, SectionHeading } from "@/components/marketing/ui";
-import { ProductMock, ProductSnippet } from "@/components/marketing/ProductMock";
+import { ProductMock } from "@/components/marketing/ProductMock";
+import { FeatureShowcase } from "@/components/marketing/FeatureShowcase";
 import { AiDemo } from "@/components/marketing/AiDemo";
 import { BrandIcon, PlatformMarquee } from "@/components/marketing/ChannelLogos";
 import { CtaBand, Faq } from "@/components/marketing/sections";
@@ -116,31 +117,19 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ b
 
       {/* FUNKSJONER */}
       <section className="bg-sand-100 py-24 sm:py-32">
-        <Container className="grid gap-14 lg:grid-cols-[0.8fr_1.2fr]">
-          <div className="lg:sticky lg:top-28 lg:self-start">
+        <Container>
+          <div className="flex flex-wrap items-end justify-between gap-6">
             <SectionHeading eyebrow={h.platformEyebrow} title={h.platformTitle} text={h.platformText} />
-            <div className="mt-8">
-              <Button href="/funksjoner" variant="secondary" arrow>
-                {t.common.allFeatures}
-              </Button>
-            </div>
+            <Button href="/funksjoner" variant="secondary" arrow>
+              {t.common.allFeatures}
+            </Button>
           </div>
-          <ul className="divide-y divide-fjord-800/10 border-y border-fjord-800/10">
-            {core.map((f) => (
-              <li key={f.slug}>
-                <LocalLink href={`/funksjoner/${f.slug}`} className="group grid items-center gap-5 py-7 sm:grid-cols-[1fr_15rem] sm:gap-8">
-                  <div>
-                    <h3 className="flex items-center gap-2 font-display text-2xl font-semibold text-fjord-900">
-                      {t.features[f.slug]?.name ?? f.name}
-                      <ArrowRight className="h-5 w-5 text-fjord-300 transition group-hover:translate-x-1 group-hover:text-fjord-900" aria-hidden />
-                    </h3>
-                    <p className="mt-1.5 max-w-xl leading-relaxed text-muted">{t.features[f.slug]?.summary ?? f.summary}</p>
-                  </div>
-                  <ProductSnippet slug={f.slug} className="h-40 w-full rounded-sm transition group-hover:ring-fjord-900/30" scale={0.48} />
-                </LocalLink>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-12">
+            <FeatureShowcase
+              readMore={getMarketingText(locale).pages.features.readMore}
+              items={core.map((f) => ({ slug: f.slug, name: t.features[f.slug]?.name ?? f.name, summary: t.features[f.slug]?.summary ?? f.summary }))}
+            />
+          </div>
         </Container>
       </section>
 

@@ -69,6 +69,23 @@ export function PlatformMarquee({ className }: { className?: string }) {
         <BrandIcon name="booking" className="h-8 w-8" />
         Booking.com
       </li>
+      <li className="text-3xl">
+        <Wordmark name="Vrbo" color="#245ABC" />
+      </li>
+      <li className="flex items-center gap-2.5 text-2xl font-bold text-[#191E3B]">
+        <BrandIcon name="expedia" className="h-8 w-8" />
+        Expedia
+      </li>
+      <li className="flex items-center gap-2.5 text-2xl font-bold text-[#EF3346]">
+        <BrandIcon name="hotels" className="h-8 w-8" />
+        Hotels.com
+      </li>
+      <li className="text-2xl">
+        <Wordmark name="agoda" color="#2A2A2E" />
+      </li>
+      <li className="text-2xl">
+        <Wordmark name="Trip.com" color="#287DFA" />
+      </li>
       <li className="flex items-center gap-2.5 text-xl leading-tight font-medium text-[#3c4043]">
         <GoogleG className="h-8 w-8" />
         <span>Google Vacation Rentals</span>
@@ -108,7 +125,7 @@ export function ChannelDot({ channel, className }: { channel: "airbnb" | "bookin
   );
 }
 
-/** Googles firefargede «G». Vrbo er utelatt til vi har den offisielle logofilen. */
+/** Googles firefargede «G». */
 function GoogleG({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 48 48" aria-label="Google" role="img" className={className}>

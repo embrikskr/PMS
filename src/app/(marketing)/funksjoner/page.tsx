@@ -2,7 +2,7 @@ import { joinHref } from "@/lib/features";
 import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import { Container, PageHero, Button, SectionHeading } from "@/components/marketing/ui";
-import { ProductSnippet } from "@/components/marketing/ProductMock";
+import { ProductShot } from "@/components/marketing/ProductShot";
 import { LocalLink } from "@/components/marketing/LocalLink";
 import { CtaBand } from "@/components/marketing/sections";
 import { featureGroups } from "@/lib/marketing/features";
@@ -41,7 +41,7 @@ export default async function FeaturesPage() {
                     href={`/funksjoner/${f.slug}`}
                     className="group flex flex-col gap-6 rounded-lg bg-white p-7 ring-1 ring-fjord-800/5 transition hover:ring-fjord-800/20"
                   >
-                    <ProductSnippet slug={f.slug} className="h-40 w-full rounded-sm" scale={0.45} />
+                    <ProductShot slug={f.slug} crop className="aspect-[16/9] w-full rounded-sm" sizes="(min-width: 640px) 45vw, 100vw" />
                     <div>
                       <h3 className="font-display text-2xl font-semibold text-fjord-900">{f.name}</h3>
                       <p className="mt-1 font-medium text-fjord-600">{f.tagline}</p>
