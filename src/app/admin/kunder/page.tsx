@@ -12,19 +12,37 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Kunder" };
 
 /** Alle kundene (bedriftene) med plan, enheter, betaling og sist innlogget. */
-export default async function CustomersPage() {
+export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   await requireAdminPage();
+  const q = ((await searchParams).q ?? "").trim();
   let failed: string | null = null;
-  const customers = await listCustomers().catch(async (err): Promise<CustomerRow[]> => {
+  const all = await listCustomers().catch(async (err): Promise<CustomerRow[]> => {
     failed = err instanceof Error ? err.message : "Ukjent feil";
     await reportError(err, { area: "other", where: "admin.kunder" });
     return [];
   });
-  const demo = customers.some((c) => c.demo);
+  const needle = q.toLowerCase();
+  const customers = needle
+    ? all.filter((c) => [c.name, c.slug, c.orgNumber, c.email, ...c.members.map((m) => m.email)].some((v) => v?.toLowerCase().includes(needle)))
+    : all;
+  const demo = all.some((c) => c.demo);
 
   return (
     <div>
-      <PageTitle title="Kunder" />
+      <PageTitle
+        title="Kunder"
+        actions={
+          <form method="get" action="/admin/kunder">
+            <input
+              type="search"
+              name="q"
+              defaultValue={q}
+              placeholder="Søk navn, e-post, org.nr."
+              className="h-9 w-64 rounded-md border border-sand-300 bg-white px-3 text-sm"
+            />
+          </form>
+        }
+      />
       {demo && <p className="mb-4 rounded-md bg-sand-100 p-3 text-sm text-muted">Eksempelkunder: databasen er ikke koblet til her.</p>}
       {failed && <p className="mb-4 rounded-md bg-rose-50 p-3 text-sm text-rose-800">Kunne ikke hente kundene: {failed}</p>}
       <Panel className="overflow-x-auto">
@@ -62,7 +80,12 @@ export default async function CustomersPage() {
                 <td className="px-5 py-3 text-muted">{dateShort(c.createdAt)}</td>
               </tr>
             ))}
-            {customers.length === 0 && !failed && (
+            {customers.length === 0 && q && (
+              <tr>
+                <td colSpan={6} className="px-5 py-10 text-center text-muted">Ingen kunder passer «{q}».</td>
+              </tr>
+            )}
+            {all.length === 0 && !failed && (
               <tr>
                 <td colSpan={6} className="px-5 py-10 text-center text-muted">
                   Ingen kunder ennå. <Link href="/admin/tilgang" className="text-fjord-700 hover:underline">Gi noen tilgang</Link>

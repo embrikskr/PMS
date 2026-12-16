@@ -10,6 +10,7 @@ import type { ChannelId } from "@/lib/channels/types";
 import { requireAdminPage } from "../../guard";
 import { ago, COUNTRY, dateShort } from "../../labels";
 import { SubPill } from "../../SubPill";
+import { emailCustomer } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Kunde" };
@@ -27,9 +28,10 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 }
 
 /** Én kunde: bedrift, brukere, eiendommer, kanaler, bookinger og abonnement. */
-export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ epost?: string }> }) {
   await requireAdminPage();
   const { id } = await params;
+  const { epost } = await searchParams;
   const c = await getCustomer(id);
   if (!c) notFound();
   const sub = c.subscription;
@@ -165,6 +167,26 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
               )}
               {c.phone && <Fact label="Telefon">{c.phone}</Fact>}
             </dl>
+          </Panel>
+
+          <Panel>
+            <form id="epost" action={emailCustomer} className="scroll-mt-6 space-y-3 p-5">
+              <h2 className="text-[15px] font-semibold">Send e-post</h2>
+              <input type="hidden" name="id" value={c.id} />
+              <select name="to" required className="block w-full rounded-md border border-sand-300 bg-white px-2.5 py-1.5 text-sm">
+                {c.members.filter((m) => m.email).map((m) => (
+                  <option key={m.userId} value={m.email!}>{m.email}</option>
+                ))}
+              </select>
+              <input name="subject" required placeholder="Emne" className="block w-full rounded-md border border-sand-300 bg-white px-2.5 py-1.5 text-sm" />
+              <textarea name="body" required rows={5} placeholder="Melding" className="block w-full rounded-md border border-sand-300 bg-white px-2.5 py-1.5 text-sm" />
+              <div className="flex items-center gap-3">
+                <button className="h-8 rounded-md bg-fjord-800 px-3 text-sm font-medium text-white hover:bg-fjord-700">Send</button>
+                {epost === "sendt" && <span className="text-xs text-emerald-700">Sendt. Svar kommer til din innboks.</span>}
+                {epost === "demo" && <span className="text-xs text-amber-800">E-post er ikke satt opp, så ingenting ble sendt.</span>}
+                {epost === "feil" && <span className="text-xs text-rose-700">Kunne ikke sende.</span>}
+              </div>
+            </form>
           </Panel>
 
           <Panel>

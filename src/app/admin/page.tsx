@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PageTitle, Panel, Pill } from "@/components/payments/ui";
 import { listCustomers, type CustomerRow } from "@/lib/admin/customers";
+import { systemChecks, type SystemCheck } from "@/lib/admin/system";
 import { formatMoney } from "@/lib/billing/money";
 import { listLeads, type Lead } from "@/lib/leads/store";
 import { reportError } from "@/lib/observability";
@@ -25,7 +26,7 @@ function Stat({ label, value, sub, href }: { label: string; value: string | numb
 /** Startsiden i admin: tall, nyeste forespørsler og kunder. */
 export default async function AdminHome() {
   await requireAdminPage();
-  const [leads, customers] = await Promise.all([
+  const [leads, customers, checks] = await Promise.all([
     listLeads({ limit: 500 }).catch(async (err): Promise<Lead[]> => {
       await reportError(err, { area: "other", where: "admin.oversikt.leads" });
       return [];
@@ -34,7 +35,9 @@ export default async function AdminHome() {
       await reportError(err, { area: "other", where: "admin.oversikt.kunder" });
       return [];
     }),
+    systemChecks().catch((): SystemCheck[] => []),
   ]);
+  const missing = checks.filter((c) => !c.ok && c.level === "required");
   const fresh = leads.filter((l) => l.status === "new");
   const weekAgo = Date.now() - 7 * 864e5;
   const thisWeek = leads.filter((l) => new Date(l.createdAt).getTime() >= weekAgo).length;
@@ -54,6 +57,26 @@ export default async function AdminHome() {
         <Stat label="Enheter" value={units} sub="hos alle kunder" />
         <Stat label="Inntekt per måned" value={formatMoney(mrr, "NOK")} sub="ekskl. mva" />
       </div>
+
+      {missing.length > 0 && (
+        <Panel className="mt-6">
+          <div className="flex items-center justify-between px-5 pt-4 pb-2">
+            <h2 className="text-[15px] font-semibold">Før første kunde: {missing.length} ting mangler</h2>
+            <Link href="/admin/system" className="text-xs font-medium text-fjord-700 hover:underline">Systemstatus</Link>
+          </div>
+          <ul className="divide-y divide-sand-200 text-sm">
+            {missing.map((c) => (
+              <li key={c.id} className="flex gap-3 px-5 py-2.5">
+                <span className="mt-1.5 size-2 shrink-0 rounded-full bg-rose-600" />
+                <div>
+                  <span className="font-medium">{c.label}</span>
+                  <span className="text-muted"> · {c.hint}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
 
       {problems.length > 0 && (
         <Panel className="mt-6 border-rose-200">
