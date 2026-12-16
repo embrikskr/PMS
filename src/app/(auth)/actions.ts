@@ -156,10 +156,14 @@ export async function updatePassword(_: FormState, formData: FormData): Promise<
 export async function createOrganization(_: FormState, formData: FormData): Promise<FormState> {
   if (!isSupabaseConfigured) return { error: NOT_CONFIGURED };
   // Uten åpen registrering lages organisasjonen bare ved registrering via personlig lenke (databasetriggeren).
-  if (!features.openSignup) return { error: "Vi tar inn nye kunder etter avtale. Ta kontakt for å bli kunde." };
   const name = String(formData.get("company_name") ?? "").trim();
   if (!name) return { error: "Gi bedriften eller utleien din et navn." };
   const supabase = await createClient();
+  if (!features.openSignup) {
+    // Eieren (e-poster i OWNER_EMAILS i Vercel) kan alltid lage en bedrift, selv når registreringen er stengt.
+    const { data: u } = await supabase.auth.getUser();
+    if (!isOwnerEmail(u.user?.email)) return { error: "Vi tar inn nye kunder etter avtale. Ta kontakt for å bli kunde." };
+  }
   const { data, error } = await supabase.rpc("create_organization", { org_name: name });
   if (error || !data) return { error: "Kunne ikke opprette organisasjonen. Prøv igjen.", fields: { company_name: name } };
   (await cookies()).set("fj_org", data.id, { path: "/", httpOnly: true, sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
@@ -195,4 +199,11 @@ export async function signOut() {
   (await cookies()).delete("fj_org");
   revalidatePath("/", "layout");
   redirect("/logg-inn");
+}
+
+/** E-poster som alltid kan lage en bedrift (kommaseparert i OWNER_EMAILS). Ligger bare i miljøet, aldri i koden. */
+function isOwnerEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  const list = (process.env.OWNER_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+  return list.includes(email.trim().toLowerCase());
 }
