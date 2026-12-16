@@ -7,7 +7,7 @@ import { Divider, Field, FormAlert, GoogleIcon, SubmitButton } from "./fields";
 import { googleLoginEnabled } from "./google";
 
 /** `invite`: token fra en teaminvitasjon. Da lages ingen egen organisasjon. */
-export function SignupForm({ plan, invite, access }: { plan?: string; invite?: string; /** Personlig lenke fra /admin/kunder: e-posten er låst. */ access?: { token: string; email: string } }) {
+export function SignupForm({ plan, invite, access }: { plan?: string; invite?: string; /** Personlig lenke fra /admin/tilgang: e-posten er låst. */ access?: { token: string; email: string } }) {
   const [state, action] = useActionState(signUp, undefined);
 
   if (state?.message) {

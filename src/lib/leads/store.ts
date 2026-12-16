@@ -11,9 +11,15 @@ import type { LeadInput, LeadKind } from "./validate";
 export interface Lead extends LeadInput {
   id: string;
   locale: string | null;
-  status: "new" | "handled" | "spam";
+  status: LeadStatus;
+  /** Eget notat fra admin (vises aldri for kunden). */
+  note: string | null;
   createdAt: string;
 }
+
+/** handled er gammel verdi (før admin fikk egne steg) og vises som «Kontaktet». */
+export const LEAD_STATUSES = ["new", "contacted", "won", "lost", "spam"] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number] | "handled";
 
 interface LeadRow {
   id: string;
@@ -28,6 +34,7 @@ interface LeadRow {
   meta: Record<string, string> | null;
   locale: string | null;
   status: Lead["status"];
+  note?: string | null;
   created_at: string;
 }
 
@@ -59,6 +66,7 @@ const fromRow = (r: LeadRow): Lead => ({
   meta: r.meta ?? {},
   locale: r.locale,
   status: r.status,
+  note: r.note ?? null,
   createdAt: r.created_at,
 });
 
@@ -82,23 +90,56 @@ export async function saveLead(input: LeadInput, locale: string | null = null): 
     if (error) throw new Error(`Kunne ikke lagre henvendelsen: ${error.message}`);
     return fromRow(data as LeadRow);
   }
-  const lead: Lead = { ...input, id: crypto.randomUUID(), locale, status: "new", createdAt: new Date().toISOString() };
+  const lead: Lead = { ...input, id: crypto.randomUUID(), locale, status: "new", note: null, createdAt: new Date().toISOString() };
   memory.push(lead);
   if (memory.length > 500) memory.shift();
   return lead;
 }
 
 /** Nyeste først. Til en adminvisning (f.eks. /admin/tilbud). */
-export async function listLeads(opts: { kind?: LeadKind; limit?: number } = {}): Promise<Lead[]> {
+export async function listLeads(opts: { kind?: LeadKind; status?: LeadStatus; limit?: number } = {}): Promise<Lead[]> {
   const limit = opts.limit ?? 100;
   if (leadsPersistent()) {
     let q = table().select("*").order("created_at", { ascending: false }).limit(limit);
     if (opts.kind) q = q.eq("kind", opts.kind);
+    if (opts.status) q = q.eq("status", opts.status);
     const { data, error } = await q;
     if (error) throw new Error(`Kunne ikke hente henvendelser: ${error.message}`);
     return (data as LeadRow[]).map(fromRow);
   }
-  return [...memory].reverse().filter((l) => !opts.kind || l.kind === opts.kind).slice(0, limit);
+  return [...memory]
+    .reverse()
+    .filter((l) => (!opts.kind || l.kind === opts.kind) && (!opts.status || l.status === opts.status))
+    .slice(0, limit);
+}
+
+/** Admin: endre status og/eller notat. Kaster en forklarende feil hvis databasen mangler kolonnene. */
+export async function updateLead(id: string, patch: { status?: LeadStatus; note?: string | null }): Promise<void> {
+  if (patch.note !== undefined && patch.note !== null) patch.note = patch.note.trim().slice(0, 5000) || null;
+  if (leadsPersistent()) {
+    const { error } = await table()
+      .update({ ...patch, updated_at: new Date().toISOString() })
+      .eq("id", id);
+    if (error) {
+      if (/note|updated_at|leads_status_check/.test(error.message)) {
+        throw new Error("Databasen mangler siste oppdatering for henvendelser (admin_leads). Kjør SQL-en derfra i Supabase.");
+      }
+      throw new Error(`Kunne ikke lagre: ${error.message}`);
+    }
+    return;
+  }
+  const lead = memory.find((l) => l.id === id);
+  if (lead) Object.assign(lead, patch);
+}
+
+/** Antall henvendelser som ikke er fulgt opp. */
+export async function countNewLeads(): Promise<number> {
+  if (leadsPersistent()) {
+    const { count, error } = await table().select("id", { count: "exact", head: true }).eq("status", "new");
+    if (error) throw new Error(`Kunne ikke telle henvendelser: ${error.message}`);
+    return count ?? 0;
+  }
+  return memory.filter((l) => l.status === "new").length;
 }
 
 export function clearMemoryLeads() {

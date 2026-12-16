@@ -12,7 +12,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   const { pakke, invitasjon, tilgang } = await searchParams;
   const invite = invitasjon && /^[a-f0-9]{16,128}$/i.test(invitasjon) ? invitasjon : undefined;
   const loginHref = invite ? `/logg-inn?neste=${encodeURIComponent(`/invitasjon/${invite}`)}` : "/logg-inn";
-  // Åpen registrering er skrudd av: bare teaminvitasjoner og personlige lenker fra /admin/kunder slipper inn.
+  // Åpen registrering er skrudd av: bare teaminvitasjoner og personlige lenker fra /admin/tilgang slipper inn.
   const access = !features.openSignup && !invite ? readAccessToken(tilgang) : null;
   if (!features.openSignup && !invite && !access) {
     return (

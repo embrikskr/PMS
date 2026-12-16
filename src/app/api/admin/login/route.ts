@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   if (limited) return limited;
   const form = await req.formData().catch(() => null);
   const token = String(form?.get("token") ?? "");
-  const url = new URL("/admin/tilbud", req.url);
+  const url = new URL("/admin", req.url);
   if (!adminTokenMatches(token)) {
     url.pathname = "/admin/logg-inn";
     url.searchParams.set("feil", "1");

@@ -12,7 +12,7 @@ export async function sendAccessLink(formData: FormData) {
   await requirePlatformAdmin();
   const email = String(formData.get("epost") ?? "").trim().toLowerCase();
   const token = createAccessToken(email);
-  const back = (status: string) => redirect(`/admin/kunder?epost=${encodeURIComponent(email)}&sendt=${status}`);
+  const back = (status: string) => redirect(`/admin/tilgang?epost=${encodeURIComponent(email)}&sendt=${status}`);
   if (!token) return back("feil");
   const link = `${siteUrl()}/registrer?tilgang=${token}`;
   const text = `Hei!\n\nVelkommen til ${company.product}. Du kan nå opprette kontoen din her:\n\n${link}\n\nLenken gjelder for ${email} i ${ACCESS_LINK_DAYS} dager. Svar på denne e-posten hvis du lurer på noe.\n\nHilsen ${company.product}`;

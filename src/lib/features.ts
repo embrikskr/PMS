@@ -8,7 +8,7 @@ export const features = {
   vipps: process.env.NEXT_PUBLIC_FEATURE_VIPPS === "1",
   /**
    * Embrik 13.12.2026: nye kunder kan ikke opprette konto selv ennå. De sender en forespørsel på
-   * /bli-kunde, og vi sender en personlig registreringslenke fra /admin/kunder.
+   * /bli-kunde, og vi sender en personlig registreringslenke fra /admin/tilgang.
    * Slå på åpen registrering igjen med NEXT_PUBLIC_FEATURE_OPEN_SIGNUP=1.
    */
   openSignup: process.env.NEXT_PUBLIC_FEATURE_OPEN_SIGNUP === "1",

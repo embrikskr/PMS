@@ -2,6 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { isOwnerEmail } from "@/lib/admin/owner";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured, siteUrl } from "@/lib/supabase/env";
@@ -199,11 +200,4 @@ export async function signOut() {
   (await cookies()).delete("fj_org");
   revalidatePath("/", "layout");
   redirect("/logg-inn");
-}
-
-/** E-poster som alltid kan lage en bedrift (kommaseparert i OWNER_EMAILS). Ligger bare i miljøet, aldri i koden. */
-function isOwnerEmail(email: string | null | undefined): boolean {
-  if (!email) return false;
-  const list = (process.env.OWNER_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
-  return list.includes(email.trim().toLowerCase());
 }

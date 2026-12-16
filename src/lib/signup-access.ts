@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
  * Personlige registreringslenker for kunder vi har sagt ja til (åpen registrering er skrudd av,
- * se features.openSignup). Lenken lages på /admin/kunder og gjelder én e-postadresse i 14 dager.
+ * se features.openSignup). Lenken lages på /admin/tilgang og gjelder én e-postadresse i 14 dager.
  * Signert med SIGNUP_LINK_SECRET, eller FJORDLY_ADMIN_TOKEN hvis den ikke er satt. Ingenting lagres.
  */
 const DAY = 24 * 60 * 60 * 1000;
