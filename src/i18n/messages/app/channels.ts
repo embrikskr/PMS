@@ -58,7 +58,7 @@ const nb = {
   syncAll: "Synk alle nå",
   connect: "Koble til kalender",
   intro:
-    "Kalenderkobling (iCal) synker bare hvilke datoer som er opptatt. Pris, gjestenavn og meldinger følger ikke med, og kanalene henter kalenderen din med forsinkelse (ofte en til tre timer), så en dobbeltbooking kan fortsatt skje hvis to gjester bestiller tett på hverandre.",
+    "Kalenderkoblingen synker bare hvilke datoer som er opptatt. Pris, gjestenavn og meldinger følger ikke med, og kanalene henter kalenderen din med forsinkelse (ofte en til tre timer), så en dobbeltbooking kan fortsatt skje hvis to gjester bestiller tett på hverandre.",
   demoNotice:
     "Demo: kalendere merket «Eksempel» er ikke ekte og hentes ikke fra Airbnb eller Booking.com. Du kan lime inn en ekte, offentlig iCal-adresse for å prøve. Alt nullstilles når serveren startes på nytt.",
   staleTitle: "Kalenderne er ikke synket på over 30 minutter",
@@ -96,12 +96,12 @@ const nb = {
   logTitle: "Synklogg",
   logEmpty: "Ingen endringer er registrert ennå. Loggen viser synker som ga endringer eller feil.",
   logFirst: "Første synk, ingen opphold",
-  channexTitle: "Direkte kanalkobling (Channex)",
+  channexTitle: "Direkte kanalkobling",
   channexOn: "Slått på",
   channexEnabled: "Direkte kobling er slått på for denne installasjonen.",
   channexNone: "Ingen eiendommer er koblet ennå. Koblingen settes opp av oss sammen med deg.",
   channexCount: (n: number) =>
-    `${n} ${n === 1 ? "eiendom er" : "eiendommer er"} koblet. Bookinger, priser og tilgjengelighet går da direkte, uten forsinkelsen i iCal.`,
+    `${n} ${n === 1 ? "eiendom er" : "eiendommer er"} koblet. Bookinger, priser og tilgjengelighet går da direkte, uten forsinkelsen i kalenderkoblingen.`,
   channexOff:
     "Direkte kobling mot Airbnb, Booking.com og Expedia med priser, gjestedata og oppdatering i løpet av sekunder er ikke tilgjengelig ennå. Inntil videre brukes kalenderkobling (iCal) som beskrevet over.",
   removeTitle: (channel: string) => `Fjerne kalenderen fra ${channel}?`,
@@ -152,8 +152,8 @@ const nb = {
     property: "Eiendom",
     channel: "Kanal",
     howTo: (channel: string | null) => `Slik finner du adressen${channel ? ` hos ${channel}` : ""}`,
-    menusChange: (channel: string) => `Menyene hos ${channel} endrer seg av og til. Let etter «eksporter kalender» eller «iCal».`,
-    urlLabel: "iCal-adresse fra kanalen",
+    menusChange: (channel: string) => `Menyene hos ${channel} endrer seg av og til. Let etter «Eksporter kalender».`,
+    urlLabel: "Kalenderlenke fra kanalen",
     cancel: "Avbryt",
     fetching: "Henter kalenderen …",
     submit: "Koble til og hent",
@@ -283,7 +283,7 @@ const sv: ChannelsText = {
   syncAll: "Synka alla nu",
   connect: "Anslut kalender",
   intro:
-    "Kalenderkoppling (iCal) synkar bara vilka datum som är upptagna. Pris, gästnamn och meddelanden följer inte med, och kanalerna hämtar din kalender med fördröjning (ofta en till tre timmar), så en dubbelbokning kan fortfarande ske om två gäster bokar tätt inpå varandra.",
+    "Kalenderkopplingen synkar bara vilka datum som är upptagna. Pris, gästnamn och meddelanden följer inte med, och kanalerna hämtar din kalender med fördröjning (ofta en till tre timmar), så en dubbelbokning kan fortfarande ske om två gäster bokar tätt inpå varandra.",
   demoNotice:
     "Demo: kalendrar märkta ”Exempel” är inte riktiga och hämtas inte från Airbnb eller Booking.com. Du kan klistra in en riktig, offentlig iCal-adress för att prova. Allt nollställs när servern startas om.",
   staleTitle: "Kalendrarna har inte synkats på över 30 minuter",
@@ -321,7 +321,7 @@ const sv: ChannelsText = {
   logTitle: "Synklogg",
   logEmpty: "Inga ändringar har registrerats ännu. Loggen visar synkar som gav ändringar eller fel.",
   logFirst: "Första synken, inga vistelser",
-  channexTitle: "Direkt kanalkoppling (Channex)",
+  channexTitle: "Direkt kanalkoppling",
   channexOn: "Påslagen",
   channexEnabled: "Direktkoppling är påslagen för den här installationen.",
   channexNone: "Inga boenden är anslutna ännu. Vi sätter upp kopplingen tillsammans med dig.",
@@ -503,7 +503,7 @@ const da: ChannelsText = {
   syncAll: "Synkroniser alle nu",
   connect: "Tilslut kalender",
   intro:
-    "Kalenderkobling (iCal) synkroniserer kun, hvilke datoer der er optaget. Pris, gæstenavn og beskeder følger ikke med, og kanalerne henter din kalender med forsinkelse (ofte en til tre timer), så en dobbeltbooking kan stadig ske, hvis to gæster bestiller tæt på hinanden.",
+    "Kalenderkoblingen synkroniserer kun, hvilke datoer der er optaget. Pris, gæstenavn og beskeder følger ikke med, og kanalerne henter din kalender med forsinkelse (ofte en til tre timer), så en dobbeltbooking kan stadig ske, hvis to gæster bestiller tæt på hinanden.",
   demoNotice:
     "Demo: kalendere mærket »Eksempel« er ikke ægte og hentes ikke fra Airbnb eller Booking.com. Du kan indsætte en ægte, offentlig iCal-adresse for at prøve. Alt nulstilles, når serveren genstartes.",
   staleTitle: "Kalenderne er ikke synkroniseret i over 30 minutter",
@@ -541,7 +541,7 @@ const da: ChannelsText = {
   logTitle: "Synkroniseringslog",
   logEmpty: "Der er ikke registreret ændringer endnu. Loggen viser synkroniseringer, der gav ændringer eller fejl.",
   logFirst: "Første synkronisering, ingen ophold",
-  channexTitle: "Direkte kanalkobling (Channex)",
+  channexTitle: "Direkte kanalkobling",
   channexOn: "Slået til",
   channexEnabled: "Direkte kobling er slået til for denne installation.",
   channexNone: "Ingen ejendomme er tilsluttet endnu. Vi sætter koblingen op sammen med dig.",
@@ -598,7 +598,7 @@ const da: ChannelsText = {
     channel: "Kanal",
     howTo: (channel) => `Sådan finder du adressen${channel ? ` hos ${channel}` : ""}`,
     menusChange: (channel) => `Menuerne hos ${channel} ændrer sig af og til. Kig efter »eksportér kalender« eller »iCal«.`,
-    urlLabel: "iCal-adresse fra kanalen",
+    urlLabel: "Kalenderlenke fra kanalen",
     cancel: "Annuller",
     fetching: "Henter kalenderen …",
     submit: "Tilslut og hent",
@@ -723,7 +723,7 @@ const fi: ChannelsText = {
   syncAll: "Synkronoi kaikki nyt",
   connect: "Yhdistä kalenteri",
   intro:
-    "Kalenteriyhteys (iCal) synkronoi vain sen, mitkä päivät ovat varattuja. Hinta, vieraan nimi ja viestit eivät siirry, ja kanavat hakevat kalenterisi viiveellä (usein yhdestä kolmeen tuntia), joten kaksoisvaraus on yhä mahdollinen, jos kaksi vierasta varaa lähes samaan aikaan.",
+    "Kalenteriyhteys synkronoi vain sen, mitkä päivät ovat varattuja. Hinta, vieraan nimi ja viestit eivät siirry, ja kanavat hakevat kalenterisi viiveellä (usein yhdestä kolmeen tuntia), joten kaksoisvaraus on yhä mahdollinen, jos kaksi vierasta varaa lähes samaan aikaan.",
   demoNotice:
     "Demo: ”Esimerkki”-merkityt kalenterit eivät ole aitoja, eikä niitä haeta Airbnb:stä tai Booking.comista. Voit kokeilla liittämällä aidon, julkisen iCal-osoitteen. Kaikki nollautuu, kun palvelin käynnistetään uudelleen.",
   staleTitle: "Kalentereita ei ole synkronoitu yli 30 minuuttiin",
@@ -761,7 +761,7 @@ const fi: ChannelsText = {
   logTitle: "Synkronointiloki",
   logEmpty: "Muutoksia ei ole vielä kirjattu. Lokissa näkyvät synkronoinnit, joissa oli muutoksia tai virheitä.",
   logFirst: "Ensimmäinen synkronointi, ei varauksia",
-  channexTitle: "Suora kanavayhteys (Channex)",
+  channexTitle: "Suora kanavayhteys",
   channexOn: "Käytössä",
   channexEnabled: "Suora yhteys on käytössä tässä asennuksessa.",
   channexNone: "Yhtään kohdetta ei ole vielä yhdistetty. Teemme yhdistämisen yhdessä kanssasi.",
@@ -943,7 +943,7 @@ const en: ChannelsText = {
   syncAll: "Sync all now",
   connect: "Connect calendar",
   intro:
-    "Calendar sync (iCal) only syncs which dates are taken. Prices, guest names and messages don't come along, and the channels fetch your calendar with a delay (often one to three hours), so a double booking can still happen if two guests book close together.",
+    "Calendar sync only syncs which dates are taken. Prices, guest names and messages don't come along, and the channels fetch your calendar with a delay (often one to three hours), so a double booking can still happen if two guests book close together.",
   demoNotice:
     "Demo: calendars marked “Example” aren't real and aren't fetched from Airbnb or Booking.com. You can paste in a real, public iCal address to try it out. Everything resets when the server restarts.",
   staleTitle: "The calendars haven't synced for over 30 minutes",
@@ -981,7 +981,7 @@ const en: ChannelsText = {
   logTitle: "Sync log",
   logEmpty: "No changes recorded yet. The log shows syncs that led to changes or errors.",
   logFirst: "First sync, no stays",
-  channexTitle: "Direct channel connection (Channex)",
+  channexTitle: "Direct channel connection",
   channexOn: "Turned on",
   channexEnabled: "Direct connection is turned on for this installation.",
   channexNone: "No properties are connected yet. We set up the connection together with you.",

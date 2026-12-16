@@ -141,7 +141,7 @@ async function applySnapshot(
       checkIn: ev.checkIn,
       checkOut: ev.checkOut,
       kind: ev.kind,
-      internalNote: ev.summary ? `iCal: ${ev.summary}` : null,
+      internalNote: calendarNote(ev.description),
     });
     const record: StoredExternalEvent = { ...ev, connectionId: connection.id, bookingId };
     await store.upsertExternalEvent(record);
@@ -168,6 +168,18 @@ async function applySnapshot(
     await store.deleteExternalEvent(connection.id, ev.uid);
     result.cancelled++;
   }
+}
+
+/**
+ * Det nyttige fra kalenderens beskrivelse: lenken til bookingen hos kanalen og de fire siste
+ * sifrene i gjestens telefonnummer (Airbnb). SUMMARY («Reserved», «Not available») sier ingenting.
+ */
+export function calendarNote(description: string | null): string | null {
+  const d = description ?? "";
+  const url = /https:\/\/[^\s]+\/(?:hosting\/)?reservations?\/[^\s]+/i.exec(d)?.[0];
+  const phone = /phone number \(last 4 digits\):\s*(\d{4})/i.exec(d)?.[1];
+  const parts = [url, phone ? `Telefon slutter på ${phone}` : null].filter(Boolean);
+  return parts.length ? parts.join("\n") : null;
 }
 
 /** iCal-UID er bare unik per kalender, så vi prefikser med koblingen. */

@@ -57,7 +57,7 @@ const nb = {
   send: "Send",
   demoNote: "Demo: meldingen lagres her, men sendes ikke til noen.",
   sentVia: (channel: string) => `Sendes til gjesten via ${channel}.`,
-  sendNoneIcal: (channel: string) => `Meldinger til ${channel}-gjester kan ikke sendes herfra ennå, fordi kalenderen er koblet til med iCal. Svar gjesten i ${channel}.`,
+  sendNoneIcal: (channel: string) => `Meldinger til ${channel}-gjester kan ikke sendes herfra ennå, fordi bare kalenderen er koblet til. Svar gjesten i ${channel}.`,
   sendNoneNoEmail: "Gjesten har ingen e-postadresse, så meldingen kan ikke sendes herfra.",
   replyIn: (channel: string) => `Svar i ${channel}`,
   sendEmail: (replyTo: string | null) =>

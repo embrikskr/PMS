@@ -85,18 +85,33 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
 ];
 
 export const bottomNav: NavItem[] = [
-  { href: "/app/ai", label: "Northguest AI", icon: Sparkles },
+  { href: "/app/ai", label: "Polaris AI", icon: Sparkles },
   { href: "/app/innstillinger", label: "Innstillinger", icon: Settings },
 ];
 
 export const allNav = [...navGroups.flatMap((g) => g.items), ...bottomNav];
+
+/** Ute av menyen for pilotkundene (se features.fullMenu). Sidene virker fortsatt via lenker og adresse. */
+export const PILOT_HIDDEN: readonly string[] = [
+  "/app/hytte",
+  "/app/smartlas",
+  "/app/avtaler",
+  "/app/anmeldelser",
+  "/app/eiere",
+  "/app/betalinger",
+  "/app/rapporter",
+  "/app/regler",
+  "/app/direktebooking",
+  "/app/integrasjoner",
+];
 
 /**
  * Menyen filtrert på hvilke lenker brukeren får se. allowedHrefs udefinert = alt vises.
  * Layouten sender inn resultatet av visibleNav(role, hrefs) fra src/lib/permissions.ts.
  */
 export function filterNav(allowedHrefs?: readonly string[]) {
-  const ok = (i: NavItem) => !allowedHrefs || allowedHrefs.includes(i.href);
+  const ok = (i: NavItem) =>
+    (!allowedHrefs || allowedHrefs.includes(i.href)) && (features.fullMenu || !PILOT_HIDDEN.includes(i.href));
   return {
     groups: navGroups.map((g) => ({ ...g, items: g.items.filter(ok) })).filter((g) => g.items.length > 0),
     bottom: bottomNav.filter(ok),

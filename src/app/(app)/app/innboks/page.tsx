@@ -138,7 +138,7 @@ function Inbox() {
   }
 
   return (
-    <div className="-mx-4 -my-6 lg:-mx-8 lg:-my-8">
+    <div className="-mx-4 -my-6 lg:-mx-8 lg:-my-8 [p[role=status]+&]:mt-0 lg:[p[role=status]+&]:mt-0">
       <div className="grid h-[calc(100vh-3.5rem)] grid-cols-1 md:grid-cols-[320px_1fr] xl:grid-cols-[340px_1fr_320px]">
         {/* Liste */}
         <aside className={clsx("flex min-h-0 flex-col border-r border-sand-200 bg-white", mobileThread && "hidden md:flex")}>
