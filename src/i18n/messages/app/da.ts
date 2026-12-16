@@ -31,7 +31,7 @@ export const appDa: AppMessages = {
     "/app/automatisering": "Automatisering",
     "/app/guidebok": "Gæsteguide",
     "/app/integrasjoner": "Integrationer",
-    "/app/ai": "Northguest AI",
+    "/app/ai": "Polaris AI",
     "/app/innstillinger": "Indstillinger",
   },
   shell: {
@@ -137,7 +137,7 @@ export const appDa: AppMessages = {
   overview: {
     greeting: { morning: "Godmorgen", day: "Goddag", evening: "Godaften" },
     customize: "Tilpas",
-    brief: "Dagens overblik fra Northguest AI",
+    brief: "Dagens overblik fra Polaris AI",
     refresh: "Opdater",
     replyTo: (n) => `Svar på ${n} beskeder`,
     seePricing: "Se prisforslag",

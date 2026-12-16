@@ -17,6 +17,12 @@ export const features = {
    * Slå på igjen med NEXT_PUBLIC_FEATURE_SITE_CHAT=1.
    */
   siteChat: process.env.NEXT_PUBLIC_FEATURE_SITE_CHAT === "1",
+  /**
+   * Embrik 16.12.2026: kortere meny for pilotkundene. Sider som ikke er ferdige eller ikke er satt opp
+   * (hyttedrift, smartlås, depositum, anmeldelser, eiere, betalinger, rapporter, regler, direktebooking,
+   * integrasjoner) er tatt ut av menyen, men sidene finnes. Vis alt med NEXT_PUBLIC_FEATURE_FULL_MENU=1.
+   */
+  fullMenu: process.env.NEXT_PUBLIC_FEATURE_FULL_MENU === "1",
 };
 
 /** Hvor «Bli kunde»-knappene på nettsiden peker. */

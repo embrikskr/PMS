@@ -38,6 +38,8 @@ function BookingsInner() {
 
   const list = useMemo(() => {
     return (showAbandoned ? bookings : withoutAbandonedHolds(bookings))
+      // Sperringer (også de som kommer fra kanalkalenderne) hører til i kalenderen, ikke i bookinglisten.
+      .filter((b) => b.kind !== "block")
       .filter((b) => {
         if (view === "kommende") return b.checkIn > today && b.status !== "avbestilt";
         if (view === "inne") return b.status === "innsjekket";
@@ -134,14 +136,16 @@ function BookingsInner() {
                 const g = guestFor(b);
                 const p = getProperty(b.propertyId);
                 const inDays = differenceInCalendarDays(b.checkIn, today);
+                // Fra kalendersynk vet vi bare datoene: ingen gjest, antall eller beløp.
+                const datesOnly = b.source === "ical" && !b.guestId;
                 return (
                   <tr key={b.id} onClick={() => router.push(`/app/bookinger/${b.id}`)} className="cursor-pointer border-b border-sand-100 hover:bg-sand-50">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         <Avatar name={g.name} color={g.avatar} size={32} />
                         <div>
-                          <p className="font-medium">{g.flag} {g.name}</p>
-                          <p className="text-xs text-muted">{b.code} · {t.guestsCount(b.adults + b.children)}</p>
+                          <p className="font-medium">{datesOnly ? "" : `${g.flag} `}{g.name}</p>
+                          <p className="text-xs text-muted">{b.code}{datesOnly ? "" : ` · ${t.guestsCount(b.adults + b.children)}`}</p>
                         </div>
                       </div>
                     </td>
@@ -158,9 +162,9 @@ function BookingsInner() {
                     <td className="px-4 py-3"><span className="flex items-center gap-2"><ChannelIcon channel={b.channel} size={22} />{channelLabel(b.channel, locale)}</span></td>
                     <td className="px-4 py-3"><Badge tone={statusTone[b.status]}>{t.status[b.status]}</Badge></td>
                     <td className="px-4 py-3">
-                      {b.paid >= b.total ? <Badge tone="green">{t.paid}</Badge> : b.paid > 0 ? <Badge tone="amber">{t.deposit}</Badge> : <Badge tone="red">{t.unpaid}</Badge>}
+                      {datesOnly && b.total === 0 ? <span className="text-xs text-muted">{t.atChannel(channelLabel(b.channel, locale))}</span> : b.paid >= b.total ? <Badge tone="green">{t.paid}</Badge> : b.paid > 0 ? <Badge tone="amber">{t.deposit}</Badge> : <Badge tone="red">{t.unpaid}</Badge>}
                     </td>
-                    <td className="px-4 py-3 text-right font-medium tabular-nums">{kr(b.total)}</td>
+                    <td className="px-4 py-3 text-right font-medium tabular-nums">{datesOnly && b.total === 0 ? <span className="text-muted">–</span> : kr(b.total)}</td>
                   </tr>
                 );
               })}

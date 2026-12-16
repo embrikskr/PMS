@@ -332,7 +332,7 @@ export function ChannelsClient({
         <p className="mt-3 text-xs text-muted">{t.missingUnits(missingUnits.join(", "))}</p>
       )}
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className={channexEnabled ? "mt-6 grid gap-6 xl:grid-cols-3" : "mt-6"}>
         <Card className="xl:col-span-2">
           <CardHeader title={t.logTitle} />
           {overview.log.length === 0 ? (
@@ -361,7 +361,8 @@ export function ChannelsClient({
           )}
         </Card>
 
-        <Card className="p-5">
+        {/* Direkte kanalkobling vises først når den er slått på (ingen «kommer snart» til kundene). */}
+        {channexEnabled && <Card className="p-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-semibold">{t.channexTitle}</p>
             {channexEnabled ? <Badge tone="green">{t.channexOn}</Badge> : <ComingSoon />}
@@ -373,7 +374,7 @@ export function ChannelsClient({
           ) : (
             <p className="mt-2 text-xs text-muted">{t.channexOff}</p>
           )}
-        </Card>
+        </Card>}
       </div>
 
       {connectFor !== undefined && (

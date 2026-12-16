@@ -31,7 +31,7 @@ export const appEn: AppMessages = {
     "/app/automatisering": "Automation",
     "/app/guidebok": "Guidebook",
     "/app/integrasjoner": "Integrations",
-    "/app/ai": "Northguest AI",
+    "/app/ai": "Polaris AI",
     "/app/innstillinger": "Settings",
   },
   shell: {
@@ -50,7 +50,7 @@ export const appEn: AppMessages = {
     "Gjesten bekrefter seg med BankID, MitID eller finsk bank-ID før innsjekk. Vi lagrer bare navn, fødselsdato og metode, aldri fødselsnummer.": "Guests verify with BankID, MitID or Finnish bank ID before check-in. We only store name, date of birth and method, never the national ID number.",
     Kanaler: "Channels",
     "Én kalender, alle kanaler. Priser, tilgjengelighet, bookinger og meldinger synkes automatisk.": "One calendar, every channel. Prices, availability, bookings and messages sync automatically.",
-    "Northguest AI": "Northguest AI",
+    "Polaris AI": "Polaris AI",
     "Din digitale driftsassistent. Den kjenner hver booking, hver gjest og hver krone i porteføljen din.": "Your digital operations assistant. It knows every booking, every guest and every krone in your portfolio.",
     Hyttedrift: "Cabin care",
     "Brøyting når det er meldt snø før ankomst, frostvakt når hytta står tom, ved, strøm og tillegg gjesten kan kjøpe.": "Snow clearing when snow is forecast before arrival, frost watch when the cabin is empty, firewood, power and extras guests can buy.",
@@ -138,7 +138,7 @@ export const appEn: AppMessages = {
   overview: {
     greeting: { morning: "Good morning", day: "Good afternoon", evening: "Good evening" },
     customize: "Customize",
-    brief: "Today's brief from Northguest AI",
+    brief: "Today's brief from Polaris AI",
     refresh: "Refresh",
     replyTo: (n) => `Reply to ${n} messages`,
     seePricing: "See price suggestions",

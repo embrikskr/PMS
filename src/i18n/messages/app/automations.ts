@@ -156,7 +156,7 @@ const nb = {
     namePh: "Navn på automatiseringen",
     active: "Aktiv",
     off: "Av",
-    fromText: (ai: boolean) => `Utkast laget ${ai ? "av Northguest AI" : "fra beskrivelsen din"}. Se over tidspunkt, betingelser og tekst, test med «Forhåndsvis», og slå den på når du er fornøyd.`,
+    fromText: (ai: boolean) => `Utkast laget ${ai ? "av Polaris AI" : "fra beskrivelsen din"}. Se over tidspunkt, betingelser og tekst, test med «Forhåndsvis», og slå den på når du er fornøyd.`,
     when: "Når",
     ifStep: "Hvis",
     doStep: "Gjør",

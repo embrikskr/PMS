@@ -54,8 +54,14 @@ export function BookingDetail({ id }: { id: string }) {
   const convo = conversations.find((c) => c.bookingId === b.id);
   const related = tasks.filter((t) => t.bookingId === b.id);
   const summary = useAi("summary");
+  // Fra kalendersynk: bare datoer, ingen gjest, pris eller meldinger. Vis det som finnes og si hvor resten er.
+  const fromCalendar = b.source === "ical" && !b.guestId;
+  const chName = channelLabel(b.channel, locale);
+  const calendarUrl = fromCalendar ? /https:\/\/\S+/.exec(b.notes ?? "")?.[0] : undefined;
+  const phoneEnds = fromCalendar ? /slutter på (\d{4})/.exec(b.notes ?? "")?.[1] : undefined;
 
   useEffect(() => {
+    if (fromCalendar) return;
     void summary.run({
       booking: { ...b, channelName: channelName(b.channel), checkIn: b.checkIn.toISOString(), checkOut: b.checkOut.toISOString() },
       guest: g,
@@ -69,7 +75,7 @@ export function BookingDetail({ id }: { id: string }) {
   const timeline = [
     { label: t.timeline.received, at: b.createdAt, done: true, demoOnly: false },
     { label: t.timeline.confirmationSent, at: b.createdAt, done: true, demoOnly: true },
-    { label: t.timeline.paymentReceived, at: addDays(b.createdAt, 0), done: b.paid > 0, demoOnly: false },
+    ...(fromCalendar ? [] : [{ label: t.timeline.paymentReceived, at: addDays(b.createdAt, 0), done: b.paid > 0, demoOnly: false }]),
     { label: t.timeline.codeSent, at: addDays(b.checkIn, -1), done: b.status === "innsjekket" || b.status === "fullført", demoOnly: true },
     { label: t.timeline.checkIn, at: b.checkIn, done: b.status === "innsjekket" || b.status === "fullført", demoOnly: false },
     { label: t.timeline.checkOut, at: b.checkOut, done: b.status === "fullført", demoOnly: false },
@@ -97,7 +103,7 @@ export function BookingDetail({ id }: { id: string }) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={convo ? `/app/innboks?c=${convo.id}` : "/app/innboks"}><Button><MessageSquare className="h-4 w-4" />{t.message}</Button></Link>
+          {!fromCalendar && <Link href={convo ? `/app/innboks?c=${convo.id}` : "/app/innboks"}><Button><MessageSquare className="h-4 w-4" />{t.message}</Button></Link>}
           <BookingActions id={b.id} />
         </div>
       </div>
@@ -133,6 +139,16 @@ export function BookingDetail({ id }: { id: string }) {
             </div>
           </Card>
 
+          {fromCalendar ? (
+            <Card>
+              <CardHeader title={t.calendarTitle(chName)} icon={<ChannelIcon channel={b.channel} size={18} />} />
+              <div className="space-y-2 px-5 pb-5 text-sm text-ink/85">
+                <p>{t.calendarBody(chName)}</p>
+                {phoneEnds && <p className="flex items-center gap-2 text-muted"><Phone className="h-4 w-4" />{t.phoneEnds(phoneEnds)}</p>}
+                {calendarUrl && <a href={calendarUrl} target="_blank" rel="noopener noreferrer" className="inline-block font-medium text-fjord-600 hover:underline">{t.openAtChannel(chName)}</a>}
+              </div>
+            </Card>
+          ) : (
           <Card>
             <CardHeader title={t.summaryTitle} icon={<Sparkles className="h-4 w-4 text-fjord-500" />} />
             <div className="px-5 pb-5 text-sm leading-relaxed text-ink/85">
@@ -149,6 +165,7 @@ export function BookingDetail({ id }: { id: string }) {
               {b.notes && <p className="mt-3 rounded-xl bg-sol-50 p-3 text-sol-600">{t.guestNote(b.notes)}</p>}
             </div>
           </Card>
+          )}
 
           <Card>
             <CardHeader title={t.journey} />
@@ -187,6 +204,9 @@ export function BookingDetail({ id }: { id: string }) {
         <div className="space-y-6">
           <Card>
             <CardHeader title={t.payment} icon={<Receipt className="h-4 w-4 text-fjord-500" />} />
+            {fromCalendar && b.total === 0 ? (
+              <p className="px-5 pb-5 text-sm text-muted">{t.amountAtChannel(chName)}</p>
+            ) : (<>
             <dl className="space-y-2 px-5 text-sm">
               <div className="flex justify-between"><dt className="text-muted">{t.accommodation(b.nights)}</dt><dd className="tabular-nums">{kr(b.accommodation)}</dd></div>
               <div className="flex justify-between"><dt className="text-muted">{t.cleaning}</dt><dd className="tabular-nums">{kr(b.cleaningFee)}</dd></div>
@@ -200,11 +220,12 @@ export function BookingDetail({ id }: { id: string }) {
                 <span className="text-muted">{t.paidIn}</span>
                 <span className="font-medium">{t.paidOf(kr(b.paid), kr(b.total))}</span>
               </div>
-              <div className="mt-1.5 h-2 rounded-full bg-sand-200"><div className="h-2 rounded-full bg-emerald-500" style={{ width: `${(b.paid / b.total) * 100}%` }} /></div>
+              <div className="mt-1.5 h-2 rounded-full bg-sand-200"><div className="h-2 rounded-full bg-emerald-500" style={{ width: `${b.total > 0 ? (b.paid / b.total) * 100 : 0}%` }} /></div>
             </div>
+            </>)}
           </Card>
 
-          <Card>
+          {b.guestId && <Card>
             <CardHeader title={t.guest} icon={<Users className="h-4 w-4 text-fjord-500" />} action={<Link href={`/app/gjester?g=${g.id}`} className="text-xs font-medium text-fjord-600 hover:underline">{t.profile}</Link>} />
             <ul className="space-y-2.5 px-5 pb-5 text-sm">
               <li className="flex items-center gap-2"><Mail className="h-4 w-4 text-muted" />{g.email}</li>
@@ -212,7 +233,7 @@ export function BookingDetail({ id }: { id: string }) {
               <li className="flex items-center gap-2"><span className="w-4 text-center">{g.flag}</span>{t.speaks(g.country, g.language.toUpperCase())}</li>
               <li className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-muted" />{t.staysTotal(g.stays, kr(g.totalSpent))}</li>
             </ul>
-          </Card>
+          </Card>}
 
           {convo && (
             <Card>

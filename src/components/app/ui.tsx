@@ -111,7 +111,8 @@ export function Photo({ src, alt, className }: { src: string; alt: string; class
     const el = ref.current;
     if (el && el.complete && el.naturalWidth === 0) setFailed(true);
   }, [src]);
-  if (failed)
+  // Tom adresse (eiendom uten bilder): vis plassholderen med en gang, ikke et <img src="">.
+  if (failed || !src)
     return (
       <div className={clsx("flex items-center justify-center bg-[linear-gradient(135deg,#c1d3eb,#22426d)] text-white/70", className)}>
         <ImageOff className="h-5 w-5" />

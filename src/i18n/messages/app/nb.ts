@@ -33,7 +33,7 @@ export const appNb = {
     "/app/automatisering": "Automatisering",
     "/app/guidebok": "Gjesteguide",
     "/app/integrasjoner": "Integrasjoner",
-    "/app/ai": "Northguest AI",
+    "/app/ai": "Polaris AI",
     "/app/innstillinger": "Innstillinger",
   } as Record<string, string>,
   shell: {
@@ -97,7 +97,7 @@ export const appNb = {
   overview: {
     greeting: { morning: "God morgen", day: "God dag", evening: "God kveld" },
     customize: "Tilpass",
-    brief: "Dagens brief fra Northguest AI",
+    brief: "Dagens brief fra Polaris AI",
     refresh: "Oppdater",
     replyTo: (n: number) => `Svar på ${n} meldinger`,
     seePricing: "Se prisforslag",

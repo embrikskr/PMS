@@ -31,7 +31,7 @@ export const appFi: AppMessages = {
     "/app/automatisering": "Automaatio",
     "/app/guidebok": "Vierasopas",
     "/app/integrasjoner": "Integraatiot",
-    "/app/ai": "Northguest AI",
+    "/app/ai": "Polaris AI",
     "/app/innstillinger": "Asetukset",
   },
   shell: {
@@ -137,7 +137,7 @@ export const appFi: AppMessages = {
   overview: {
     greeting: { morning: "Hyvää huomenta", day: "Hyvää päivää", evening: "Hyvää iltaa" },
     customize: "Muokkaa",
-    brief: "Northguest AI:n päivän katsaus",
+    brief: "Polaris AI:n päivän katsaus",
     refresh: "Päivitä",
     replyTo: (n) => `Vastaa ${n} viestiin`,
     seePricing: "Katso hintaehdotukset",

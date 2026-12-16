@@ -54,7 +54,7 @@ export function describeSend(opts: {
       mode: "none",
       code: "ical",
       label,
-      reason: `Meldinger til ${label}-gjester kan ikke sendes herfra ennå, fordi kalenderen er koblet til med iCal. Svar gjesten i ${label}.`,
+      reason: `Meldinger til ${label}-gjester kan ikke sendes herfra ennå, fordi bare kalenderen er koblet til. Svar gjesten i ${label}.`,
       externalUrl: CHANNEL_HOST_URL[opts.channel],
       externalLabel: `Svar i ${label}`,
     };

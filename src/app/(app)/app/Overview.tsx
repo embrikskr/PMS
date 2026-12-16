@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { features } from "@/lib/features";
 import { useEffect, useMemo, useState } from "react";
 import { addDays, differenceInCalendarDays } from "date-fns";
 import {
@@ -713,7 +714,8 @@ function Opportunities() {
       href: "/app/direktebooking",
       cta: o.opp.directCta,
     },
-    {
+    // Tillegg gjesten kan kjøpe er ikke ferdig ennå (krever kortbetaling): vis bare med full meny.
+    features.fullMenu && {
       id: "upsell",
       title: o.opp.upsellTitle,
       text: o.opp.upsellText,
