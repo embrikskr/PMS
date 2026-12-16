@@ -46,6 +46,18 @@ export default async function AdminHome() {
   const units = customers.reduce((s, c) => s + c.units, 0);
   const problems = customers.filter((c) => c.subscription && ["past_due", "unpaid", "incomplete"].includes(c.subscription.status));
   const demo = customers.some((c) => c.demo);
+  // Forespørsler per dag siste 30 dager (norsk tid).
+  const dayKey = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Oslo" });
+  const perDay = Array.from({ length: 30 }, (_, i) => {
+    const d = new Date(Date.now() - (29 - i) * 864e5);
+    return { key: dayKey(d), label: d.toLocaleDateString("nb-NO", { day: "numeric", month: "short", timeZone: "Europe/Oslo" }), n: 0 };
+  });
+  for (const l of leads) {
+    const row = perDay.find((x) => x.key === dayKey(new Date(l.createdAt)));
+    if (row) row.n++;
+  }
+  const maxDay = Math.max(1, ...perDay.map((d) => d.n));
+  const total30 = perDay.reduce((s, d) => s + d.n, 0);
 
   return (
     <div>
@@ -57,6 +69,24 @@ export default async function AdminHome() {
         <Stat label="Enheter" value={units} sub="hos alle kunder" />
         <Stat label="Inntekt per måned" value={formatMoney(mrr, "NOK")} sub="ekskl. mva" />
       </div>
+
+      <Panel className="mt-6 p-5">
+        <div className="flex items-baseline justify-between">
+          <h2 className="text-[15px] font-semibold">Forespørsler siste 30 dager</h2>
+          <span className="text-sm text-muted tabular-nums">{total30} totalt</span>
+        </div>
+        <div className="mt-4 flex h-28 items-end gap-1">
+          {perDay.map((d) => (
+            <div key={d.key} className="group relative flex h-full flex-1 items-end" title={`${d.label}: ${d.n}`}>
+              <div className={d.n ? "w-full bg-fjord-800" : "w-full bg-sand-200"} style={{ height: d.n ? `${(d.n / maxDay) * 100}%` : "2px" }} />
+            </div>
+          ))}
+        </div>
+        <div className="mt-2 flex justify-between text-[11px] text-muted">
+          <span>{perDay[0].label}</span>
+          <span>I dag</span>
+        </div>
+      </Panel>
 
       {missing.length > 0 && (
         <Panel className="mt-6">
