@@ -38,6 +38,7 @@ export const VARIABLES: VariableDef[] = [
   { key: "property.parking", label: "Parkering", group: "Eiendom", example: "Gratis parkering ved hytta." },
   { key: "property.guidebook_url", label: "Lenke til gjesteguide", group: "Eiendom", example: "https://northguest.com/guide/abc123" },
   { key: "booking.addon_url", label: "Lenke til tilleggsbutikk", group: "Booking", example: "https://northguest.com/tillegg/abc123" },
+  { key: "guest.checkin_url", label: "Lenke til innsjekk (ID og leiekontrakt)", group: "Gjest", example: "https://northguest.com/innsjekk/abc123" },
   ...(features.idCheck ? ([{ key: "guest.verification_url", label: "Lenke til ID-sjekk (BankID)", group: "Gjest", example: "https://northguest.com/id/abc123" }] as VariableDef[]) : []),
   { key: "host.name", label: "Vertens navn", group: "Vert", example: "Embrik" },
   { key: "host.company", label: "Firmanavn", group: "Vert", example: "Northguest Utleie" },
@@ -123,13 +124,14 @@ export interface RenderResult {
 }
 
 /** Variabler som hentes ved sending (låser, ID-sjekk, tilleggsbutikk), ikke fra konteksten. */
-export const DYNAMIC_VARIABLES = new Set(["property.door_code", "booking.addon_url", "guest.verification_url"]);
+export const DYNAMIC_VARIABLES = new Set(["property.door_code", "booking.addon_url", "guest.verification_url", "guest.checkin_url", "property.guidebook_url"]);
 
 /**
  * Variabler der linjen utelates når verdien uttrykkelig er tom (""), i stedet for at meldingen stoppes.
  * Brukes for dørkoden: har eiendommen ingen smartlås, finnes det ingen kode, og da skal det ikke stå noe om den.
+ * Innsjekklenken: krever ikke eiendommen ID-sjekk eller kontrakt, utelates linjen.
  */
-export const OPTIONAL_LINE_VARIABLES = new Set(["property.door_code"]);
+export const OPTIONAL_LINE_VARIABLES = new Set(["property.door_code", "guest.checkin_url"]);
 
 /** Fjerner linjer som bare gir mening med en valgfri variabel, og en ren etikettlinje rett over («Dørkode:»). */
 function dropOptionalLines(template: string, empty: Set<string>): string {
@@ -149,7 +151,7 @@ function dropOptionalLines(template: string, empty: Set<string>): string {
 }
 
 export function renderTemplate(template: string, ctx: RenderContext, extra: Record<string, string | undefined> = {}): RenderResult {
-  const values: Record<string, string | undefined> = { ...variableValues(ctx), "booking.addon_url": undefined, "guest.verification_url": undefined };
+  const values: Record<string, string | undefined> = { ...variableValues(ctx), "booking.addon_url": undefined, "guest.verification_url": undefined, "guest.checkin_url": undefined };
   for (const [k, v] of Object.entries(extra)) if (v !== undefined) values[k] = v;
   const omit = new Set(Object.entries(extra).filter(([k, v]) => v === "" && OPTIONAL_LINE_VARIABLES.has(k)).map(([k]) => k));
   const missing = new Set<string>();

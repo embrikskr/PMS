@@ -1,6 +1,7 @@
 import { syncAllUnitCounts } from "@/lib/billing/subscriptions";
 import { reportError } from "@/lib/observability";
 import { stripeConfig } from "@/lib/payments/config";
+import { redactFinishedIdChecks } from "@/lib/checkin/service";
 import { processDepositHolds } from "@/lib/payments/deposits";
 import { json } from "@/lib/payments/http";
 import { expireAllStaleHolds } from "@/lib/payments/service";
@@ -13,6 +14,7 @@ export const dynamic = "force-dynamic";
  * Daglig (gjerne hver time) jobb for betaling: Authorization: Bearer $CRON_SECRET.
  *  - frigir datoer for bookinger der betalingen ikke ble fullført i tide
  *  - legger, fornyer og frigir depositum-reservasjoner
+ *  - sletter dokumentbilder fra ID-sjekken hos Stripe etter oppholdet
  *  - holder antall enheter på Start-abonnementet likt antall enheter i PMS-et
  * Hvert steg feiler for seg selv og varsles, så ett problem ikke stopper resten.
  */
@@ -30,6 +32,12 @@ async function run(req: Request) {
   } catch (err) {
     await reportError(err, { area: "cron", step: "payments.deposits" });
     out.deposits = "feilet";
+  }
+  try {
+    out.idRedacted = await redactFinishedIdChecks();
+  } catch (err) {
+    await reportError(err, { area: "cron", step: "checkin.redact" });
+    out.idRedacted = "feilet";
   }
   if (stripeConfig().enabled) {
     try {
