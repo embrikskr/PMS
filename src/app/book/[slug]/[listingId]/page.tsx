@@ -1,3 +1,4 @@
+import { ct } from "@/lib/checkin/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BookShell } from "@/components/booking/BookShell";
@@ -66,6 +67,23 @@ export default async function ListingBookingPage({ params, searchParams }: Props
                   <li key={line}>{line}</li>
                 ))}
               </ul>
+            )}
+            {terms.checkin.lines.length > 0 && (
+              <>
+                <h2 className="mt-8 font-display text-lg font-semibold">{ct(lang).beforeTitle}</h2>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink/80">
+                  {terms.checkin.lines.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+                {terms.checkin.contractUrl && (
+                  <p className="mt-2 text-sm">
+                    <a href={terms.checkin.contractUrl} className="font-medium underline">
+                      {ct(lang).readContract}
+                    </a>
+                  </p>
+                )}
+              </>
             )}
             {l.registrationNumber && (
               <p className="mt-6 text-sm text-muted">

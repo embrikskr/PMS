@@ -120,6 +120,15 @@ async function routeStripeEvent(event: Stripe.Event): Promise<{ handled: boolean
       }
       return { handled: true };
     }
+    case "identity.verification_session.verified":
+    case "identity.verification_session.requires_input":
+    case "identity.verification_session.processing":
+    case "identity.verification_session.canceled": {
+      // ID-sjekk før innsjekk (src/lib/checkin). Status hentes på nytt fra Stripe.
+      const { syncIdSession } = await import("@/lib/checkin/service");
+      const found = await syncIdSession((event.data.object as Stripe.Identity.VerificationSession).id);
+      return found ? { handled: true } : { handled: false, note: "ukjent ID-sjekk" };
+    }
     case "account.updated": {
       await syncConnectAccount(event.data.object as Stripe.Account);
       return { handled: true };

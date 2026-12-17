@@ -1,8 +1,10 @@
 /**
  * Variabler som hentes ved sending, fra lås-, ID- og tilleggsmodulene:
- * {{property.door_code}}, {{guest.verification_url}}, {{booking.addon_url}}.
+ * {{property.door_code}}, {{guest.verification_url}}, {{guest.checkin_url}}, {{booking.addon_url}}.
  */
+import { checkinLink, checkinLinkIfRequired, checkinState, ensureCheckin } from "@/lib/checkin/service";
 import { features } from "@/lib/features";
+import { isGuestLang } from "@/lib/guest-lang";
 import { addonShopLink } from "@/lib/cabin/service";
 import { requestVerification, verificationLink } from "@/lib/identity/service";
 import { doorCodeText } from "@/lib/locks/message";
@@ -35,6 +37,17 @@ export async function resolveDynamicVariables(orgId: string, keys: string[], run
         // ID-sjekk er slått av: lenken blir tom i stedet for å stoppe meldingen.
         if (!features.idCheck) out[key] = "";
         else out[key] = opts.dryRun ? "[lenke til ID-sjekk]" : verificationLink(await requestVerification(orgId, b.id));
+      } else if (key === "guest.checkin_url") {
+        // Krever ikke eiendommen noe, blir verdien "" og linjen utelates.
+        const lang = run.guest?.language;
+        out[key] = opts.dryRun ? "[lenke til innsjekk]" : ((await checkinLinkIfRequired(orgId, b.id, isGuestLang(lang) ? lang : undefined)) ?? "");
+      } else if (key === "property.guidebook_url") {
+        // Gjesteguiden låses opp når innsjekken er fullført. Før det får gjesten innsjekklenken i stedet.
+        // undefined = bruk vanlig guidelenke fra konteksten.
+        if (!opts.dryRun && !(await checkinState(orgId, b.id)).complete) {
+          const lang = run.guest?.language;
+          out[key] = checkinLink(await ensureCheckin(orgId, b.id), isGuestLang(lang) ? lang : undefined);
+        }
       } else if (key === "booking.addon_url") {
         out[key] = addonShopLink(orgId, b.id, new Date(`${b.checkOut}T12:00:00Z`));
       }

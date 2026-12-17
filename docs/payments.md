@@ -98,7 +98,7 @@ Beregningen ligger i `src/lib/billing/tax.ts` og er dekket av tester.
 7. Produkt og pris for Start (149 kr per enhet per måned, lookup_key `fjordly_start_unit_monthly`) opprettes automatisk første gang noen kjøper. Tilbudspriser opprettes når kunden godtar.
 8. Planlegg `/api/payments/cron` minst daglig med `Authorization: Bearer $CRON_SECRET`.
 
-Hendelser på webhook 1: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled`, `charge.refunded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`, `invoice.paid`, `invoice.payment_failed`.
+Hendelser på webhook 1: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `payment_intent.succeeded`, `payment_intent.payment_failed`, `payment_intent.canceled`, `charge.refunded`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`, `invoice.paid`, `invoice.payment_failed`, `identity.verification_session.verified`, `identity.verification_session.requires_input`, `identity.verification_session.processing`, `identity.verification_session.canceled` (ID-sjekk før innsjekk, se docs/checkin.md).
 
 Lokalt: `stripe listen --forward-to localhost:3000/api/webhooks/stripe`. `npm test` kjører enhetstestene.
 

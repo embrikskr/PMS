@@ -1,4 +1,5 @@
 "use client";
+import { ct } from "@/lib/checkin/i18n";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import clsx from "clsx";
@@ -16,7 +17,14 @@ type Props = {
   lang?: GuestLang;
 };
 
-type Terms = { policy: { id: string; lines: string[] }; houseRules: string[]; protection?: string[]; termsUrl: string; holdMinutes: number };
+type Terms = {
+  policy: { id: string; lines: string[] };
+  houseRules: string[];
+  protection?: string[];
+  termsUrl: string;
+  checkin?: { lines: string[]; contractUrl: string | null };
+  holdMinutes: number;
+};
 type QuoteState = { available: boolean; reason: string | null; quote: StayQuote | null; terms?: Terms };
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
@@ -247,6 +255,19 @@ export function BookingWidget({ slug, listing, accent, defaults, lang: langProp 
                   <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[13px] text-ink/80">
                     {terms.houseRules.map((l) => <li key={l}>{l}</li>)}
                   </ul>
+                </>
+              )}
+              {terms.checkin && terms.checkin.lines.length > 0 && (
+                <>
+                  <h3 className="mt-3 font-semibold">{ct(lang).beforeTitle}</h3>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[13px] text-ink/80">
+                    {terms.checkin.lines.map((l) => <li key={l}>{l}</li>)}
+                  </ul>
+                  {terms.checkin.contractUrl && (
+                    <a href={terms.checkin.contractUrl} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[13px] font-medium underline">
+                      {ct(lang).readContract}
+                    </a>
+                  )}
                 </>
               )}
             </section>
