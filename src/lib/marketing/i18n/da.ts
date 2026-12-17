@@ -267,7 +267,7 @@ export const da: MarketingText = {
         eyebrow: "Tilbud på {plan}",
         title: "Bed om et tilbud.",
         text: "Fortæl os, hvor mange enheder I har, og hvad I har brug for, så sender vi et tilbud på e-mail.",
-        points: ["Pris ud fra antal enheder og jeres behov", "Gebyr på direkte booking: 0,5 % på Proff, 0 % på Byrå", "Kortgebyr kommer oveni"],
+        points: ["Pris ud fra antal enheder og jeres behov", "Gebyr på direkte booking: 1 % på Proff, 0,5 % på Byrå", "Kortgebyr kommer oveni"],
         submit: "Bed om tilbud",
         success: "Vi har modtaget din forespørgsel og sender dig et tilbud på e-mail.",
       },

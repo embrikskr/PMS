@@ -53,9 +53,9 @@ export default function Doc() {
             <>
               <UL
                 items={[
-                  <><strong>Start</strong> (1–3 enheter): 299 SEK per enhet och månad. Avgift på direktbokning: 1 %.</>,
-                  <><strong>Proff</strong> (3–100 enheter): pris enligt överenskommelse. Avgift på direktbokning: 0,5 %.</>,
-                  <><strong>Byrå</strong> (3–500 enheter eller fler): pris enligt överenskommelse. Avgift på direktbokning: 0 %.</>,
+                  <><strong>Start</strong> (1–3 enheter): 299 SEK per enhet och månad. Avgift på direktbokning: 2 %.</>,
+                  <><strong>Proff</strong> (3–100 enheter): pris enligt överenskommelse. Avgift på direktbokning: 1 %.</>,
+                  <><strong>Byrå</strong> (3–500 enheter eller fler): pris enligt överenskommelse. Avgift på direktbokning: 0,5 %.</>,
                 ]}
               />
               <p>
@@ -90,7 +90,7 @@ export default function Doc() {
             <>
               <p>
                 När en gäst bokar och betalar på din bokningssida går betalningen via Stripe till ditt eget Stripe-konto. Vi
-                drar avgiften för din plan (1 %, 0,5 % eller 0 %) från det gästen betalar. Stripes kortavgift
+                drar avgiften för din plan (2 %, 1 % eller 0,5 %) från det gästen betalar. Stripes kortavgift
                 tillkommer och går till Stripe. För att ta emot betalningar måste du godkänna Stripes egna villkor.
               </p>
               <p>

@@ -87,7 +87,7 @@ const text: Record<string, HelpText> = {
       'Choose "Connect Stripe" and enter the details about your company and your bank account number at Stripe.',
       "Once Stripe has approved the account, you switch on card payment for your direct booking page.",
     ],
-    tip: "The card fee is added and is deducted by Stripe. Northguest takes 1% per direct booking on Start, 0.5% on Proff and 0% on Byrå.",
+    tip: "The card fee is added and is deducted by Stripe. Northguest takes 2% per direct booking on Start, 1% on Proff and 0.5% on Byrå.",
   },
   "nar-kommer-utbetalingen": {
     title: "When does the payout arrive?",

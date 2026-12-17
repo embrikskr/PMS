@@ -267,7 +267,7 @@ export const sv: MarketingText = {
         eyebrow: "Offert på {plan}",
         title: "Begär offert.",
         text: "Berätta hur många enheter ni har och vad ni behöver, så skickar vi en offert via e-post.",
-        points: ["Pris utifrån antal enheter och vad ni behöver", "Avgift på direktbokning: 0,5 % på Proff, 0 % på Byrå", "Kortavgift tillkommer"],
+        points: ["Pris utifrån antal enheter och vad ni behöver", "Avgift på direktbokning: 1 % på Proff, 0,5 % på Byrå", "Kortavgift tillkommer"],
         submit: "Begär offert",
         success: "Vi har fått din förfrågan och skickar en offert via e-post.",
       },

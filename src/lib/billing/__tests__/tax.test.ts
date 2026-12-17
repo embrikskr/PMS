@@ -160,12 +160,12 @@ describe("plans", () => {
     expect(getPlan("business")).toMatchObject({ name: "Byrå", selfServe: false });
     expect(PLANS.map((p) => p.name)).toEqual(["Start", "Proff", "Byrå"]);
   });
-  it("gebyr på direktebooking: Start 1 %, Proff 0,5 %, Byrå 0 %", () => {
-    expect(directBookingFeeBps("starter", null)).toBe(100);
-    expect(directBookingFeeBps("pro", null)).toBe(50);
-    expect(directBookingFeeBps("business", null)).toBe(0);
+  it("gebyr på direktebooking: Start 2 %, Proff 1 %, Byrå 0,5 %", () => {
+    expect(directBookingFeeBps("starter", null)).toBe(200);
+    expect(directBookingFeeBps("pro", null)).toBe(100);
+    expect(directBookingFeeBps("business", null)).toBe(50);
     // Uten plan brukes Start-satsen. Tilbud kan overstyre, også til 0.
-    expect(directBookingFeeBps("trial", null)).toBe(100);
+    expect(directBookingFeeBps("trial", null)).toBe(200);
     expect(directBookingFeeBps("pro", 0)).toBe(0);
     expect(directBookingFeeBps("business", 25)).toBe(25);
     expect(applicationFeeFor(10_000_00, 100)).toBe(100_00);

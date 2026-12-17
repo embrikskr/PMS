@@ -126,7 +126,7 @@ export const helpArticles: HelpArticle[] = [
       "Velg «Koble til Stripe» og fyll inn opplysningene om selskapet og kontonummeret ditt hos Stripe.",
       "Når Stripe har godkjent kontoen, slår du på kortbetaling for direktebookingsiden din.",
     ],
-    tip: "Kortgebyret kommer i tillegg og trekkes av Stripe. Northguest tar 1 % per direktebooking på Start, 0,5 % på Proff og 0 % på Byrå.",
+    tip: "Kortgebyret kommer i tillegg og trekkes av Stripe. Northguest tar 2 % per direktebooking på Start, 1 % på Proff og 0,5 % på Byrå.",
   },
   {
     slug: "nar-kommer-utbetalingen",

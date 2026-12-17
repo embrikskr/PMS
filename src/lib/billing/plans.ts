@@ -30,7 +30,7 @@ export interface Plan {
   /** Maks enheter, null = ubegrenset. */
   maxUnits: number | null;
   /** Plattformgebyr på direktebookinger i basispunkter (100 = 1 %). Tilbud kan overstyre.
-   *  Start 1 %, Proff 0,5 %, Byrå 0 %. Kortgebyret til Stripe kommer i tillegg. */
+   *  Start 2 %, Proff 1 %, Byrå 0,5 %. Kortgebyret til Stripe kommer i tillegg. */
   directBookingFeeBps: number;
   channels: "ical" | "api";
   features: string[];
@@ -54,9 +54,9 @@ export const PLANS: Plan[] = [
     pricePerUnitYearlyMonthly: 299_00,
     minUnits: 1,
     maxUnits: SELF_SERVE_MAX_UNITS,
-    directBookingFeeBps: 100,
+    directBookingFeeBps: 200,
     channels: "api",
-    features: ["1–3 enheter", "Egen bookingside med kortbetaling", "1 % gebyr på direktebookinger, kortgebyr kommer i tillegg", "Ingen provisjon på bookinger fra kanalene"],
+    features: ["1–3 enheter", "Egen bookingside med kortbetaling", "2 % gebyr på direktebookinger, kortgebyr kommer i tillegg", "Ingen provisjon på bookinger fra kanalene"],
     highlighted: true,
     lookupKeys: { month: "fjordly_start_unit_monthly" },
   },
@@ -69,9 +69,9 @@ export const PLANS: Plan[] = [
     pricePerUnitYearlyMonthly: 0,
     minUnits: SELF_SERVE_MAX_UNITS,
     maxUnits: 100,
-    directBookingFeeBps: 50,
+    directBookingFeeBps: 100,
     channels: "api",
-    features: ["3–100 enheter", "Egen bookingside med kortbetaling", "0,5 % gebyr på direktebookinger, kortgebyr kommer i tillegg", "Pris tilpasset bedriften"],
+    features: ["3–100 enheter", "Egen bookingside med kortbetaling", "1 % gebyr på direktebookinger, kortgebyr kommer i tillegg", "Pris tilpasset bedriften"],
     lookupKeys: {},
   },
   {
@@ -83,9 +83,9 @@ export const PLANS: Plan[] = [
     pricePerUnitYearlyMonthly: 0,
     minUnits: SELF_SERVE_MAX_UNITS,
     maxUnits: null,
-    directBookingFeeBps: 0,
+    directBookingFeeBps: 50,
     channels: "api",
-    features: ["3–500+ enheter", "Egen bookingside med kortbetaling", "Ingen gebyr på direktebookinger (0 %), kortgebyr kommer i tillegg", "Pris tilpasset bedriften"],
+    features: ["3–500+ enheter", "Egen bookingside med kortbetaling", "0,5 % gebyr på direktebookinger, kortgebyr kommer i tillegg", "Pris tilpasset bedriften"],
     lookupKeys: {},
   },
 ];

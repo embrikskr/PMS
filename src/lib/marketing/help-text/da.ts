@@ -87,7 +87,7 @@ const text: Record<string, HelpText> = {
       "Vælg »Tilslut Stripe«, og udfyld oplysningerne om virksomheden og dit kontonummer hos Stripe.",
       "Når Stripe har godkendt kontoen, slår du kortbetaling til for din side til direkte booking.",
     ],
-    tip: "Kortgebyret kommer oveni og trækkes af Stripe. Northguest tager 1 % pr. direkte booking på Start, 0,5 % på Proff og 0 % på Byrå.",
+    tip: "Kortgebyret kommer oveni og trækkes af Stripe. Northguest tager 2 % pr. direkte booking på Start, 1 % på Proff og 0,5 % på Byrå.",
   },
   "nar-kommer-utbetalingen": {
     title: "Hvornår kommer udbetalingen?",

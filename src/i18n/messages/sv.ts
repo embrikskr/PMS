@@ -254,7 +254,7 @@ export const sv: Messages = {
     eyebrow: "Priser",
     title: "Fast pris för de små. Offert för resten.",
     text: "Hyr du ut en till tre enheter står priset här. Har du fler får du en offert.",
-    note: "Priset är exkl. moms. Det finns ingen gratisplan eller provperiod. Vi tar ingen provision på bokningar från Airbnb och andra kanaler. På direktbokningar tar vi 1 % på Start, 0,5 % på Proff och 0 % på Byrå. Kortavgiften tillkommer och dras av Stripe.",
+    note: "Priset är exkl. moms. Det finns ingen gratisplan eller provperiod. Vi tar ingen provision på bokningar från Airbnb och andra kanaler. På direktbokningar tar vi 2 % på Start, 1 % på Proff och 0,5 % på Byrå. Kortavgiften tillkommer och dras av Stripe.",
     perUnit: "kr per enhet och månad",
     onRequest: "Pris enligt offert",
     onRequestText: "Vi sätter priset utifrån antal enheter och vad ni behöver.",
@@ -263,17 +263,17 @@ export const sv: Messages = {
       start: {
         who: "1–3 enheter",
         text: "För dig som hyr ut en till tre enheter, oavsett om det är lägenheter, fritidshus eller stugor.",
-        features: ["Kalendersynk med Airbnb, Booking.com, Vrbo med flera", "Multikalender", "Inkorg och automatiska meddelanden", "Digital gästguide", "Polaris AI föreslår svar till gästerna", "Egen bokningssida (1 % avgift + kortavgift)", "Support via e-post"],
+        features: ["Kalendersynk med Airbnb, Booking.com, Vrbo med flera", "Multikalender", "Inkorg och automatiska meddelanden", "Digital gästguide", "Polaris AI föreslår svar till gästerna", "Egen bokningssida (2 % avgift + kortavgift)", "Support via e-post"],
       },
       proff: {
         who: "3–100 enheter",
         text: "För dig som driver uthyrning som ett företag, med eget team eller inhyrd städning.",
-        features: ["Allt i Start", "Full kanalanslutning med priser och tillgänglighet", "Polaris AI kan svara själv på enkla frågor (”Halvautomatisk”)", "Dynamisk prissättning", "Bokningssida med lägre avgift (0,5 % + kortavgift)", "Städning och uppgifter med egen sida för städare", "Export som CSV-fil till Fiken och Tripletex"],
+        features: ["Allt i Start", "Full kanalanslutning med priser och tillgänglighet", "Polaris AI kan svara själv på enkla frågor (”Halvautomatisk”)", "Dynamisk prissättning", "Bokningssida med lägre avgift (1 % + kortavgift)", "Städning och uppgifter med egen sida för städare", "Export som CSV-fil till Fiken och Tripletex"],
       },
       byra: {
         who: "3–500+ enheter",
         text: "För uthyrningsbyråer som förvaltar åt många ägare.",
-        features: ["Allt i Proff", "Ingen avgift på direktbokning (0 % + kortavgift)", "Ägarportal och ägaravräkning", "Roller och behörigheter för teamet", "Hjälp med uppsättning och flytt"],
+        features: ["Allt i Proff", "Lägst avgift på direktbokning (0,5 % + kortavgift)", "Ägarportal och ägaravräkning", "Roller och behörigheter för teamet", "Hjälp med uppsättning och flytt"],
       },
     },
     planNames: { start: "Start", proff: "Proff", byra: "Byrå" },
@@ -300,7 +300,7 @@ export const sv: Messages = {
       { name: "Bokning och betalning", rows: [
         ["Egen bokningssida", true, true, true],
         ["Kortbetalning (Stripe)", true, true, true],
-        ["Avgift per direktbokning (kortavgift tillkommer)", "1 %", "0,5 %", "0 %"],
+        ["Avgift per direktbokning (kortavgift tillkommer)", "2 %", "1 %", "0,5 %"],
         ["Dynamisk prissättning", false, true, true],
       ] },
       { name: "Drift", rows: [
@@ -330,7 +330,7 @@ export const sv: Messages = {
       { q: "Vad räknas som en enhet?", a: "En enhet är något som kan bokas för sig: en lägenhet, ett fritidshus, en stuga eller ett rum. Hyr du ut en stuga och ett gästhus separat är det två enheter." },
       { q: "Varför står det inget pris på Proff och Byrå?", a: "Större uthyrare har mycket olika behov: antal enheter, ägare och team. Vi tar hellre fram en offert efter ett kort samtal än pressar in alla i samma prislista." },
       { q: "Finns det en gratisplan eller provperiod?", a: "Nej. Start kostar 299 kr per enhet och månad från första månaden. Du kan säga upp när du vill." },
-      { q: "Tar ni provision på bokningar?", a: "Inte på bokningar från Airbnb, Booking.com och andra kanaler. På bokningar via din egen bokningssida tar vi en liten avgift: 1 % på Start, 0,5 % på Proff och 0 % på Byrå. Stripes kortavgift tillkommer." },
+      { q: "Tar ni provision på bokningar?", a: "Inte på bokningar från Airbnb, Booking.com och andra kanaler. På bokningar via din egen bokningssida tar vi en liten avgift: 2 % på Start, 1 % på Proff och 0,5 % på Byrå. Stripes kortavgift tillkommer." },
       { q: "Kan jag säga upp när jag vill?", a: "Ja. Du betalar månadsvis och kan säga upp när du vill." },
       { q: "Vad händer om jag får fler än tre enheter?", a: "Då begär du offert på Proff eller Byrå. Start gäller för 1–3 enheter." },
     ],

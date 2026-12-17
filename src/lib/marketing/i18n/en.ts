@@ -267,7 +267,7 @@ export const en: MarketingText = {
         eyebrow: "Quote for {plan}",
         title: "Request a quote.",
         text: "Tell us how many units you have and what you need, and we'll send you a quote by email.",
-        points: ["Price based on the number of units and what you need", "Fee on direct bookings: 0.5% on Proff, 0% on Byrå", "Card fees come on top"],
+        points: ["Price based on the number of units and what you need", "Fee on direct bookings: 1% on Proff, 0.5% on Byrå", "Card fees come on top"],
         submit: "Request a quote",
         success: "We have received your request and will send you a quote by email.",
       },

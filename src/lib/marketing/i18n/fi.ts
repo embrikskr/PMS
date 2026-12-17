@@ -267,7 +267,7 @@ export const fi: MarketingText = {
         eyebrow: "Tarjous: {plan}",
         title: "Pyydä tarjous.",
         text: "Kerro, kuinka monta kohdetta teillä on ja mitä tarvitsette, niin lähetämme tarjouksen sähköpostitse.",
-        points: ["Hinta kohteiden määrän ja tarpeidenne mukaan", "Maksu suoravarauksista: 0,5 % Proff-tasolla, 0 % Byrå-tasolla", "Korttimaksun kulut tulevat lisäksi"],
+        points: ["Hinta kohteiden määrän ja tarpeidenne mukaan", "Maksu suoravarauksista: 1 % Proff-tasolla, 0,5 % Byrå-tasolla", "Korttimaksun kulut tulevat lisäksi"],
         submit: "Pyydä tarjous",
         success: "Olemme saaneet pyyntösi ja lähetämme sinulle tarjouksen sähköpostitse.",
       },

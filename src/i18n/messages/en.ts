@@ -254,7 +254,7 @@ export const en: Messages = {
     eyebrow: "Pricing",
     title: "A fixed price for small hosts. A quote for everyone else.",
     text: "For one to three units, the price is right here. With more, you get a quote.",
-    note: "Prices exclude VAT. There is no free plan or trial period. We take no commission on bookings from Airbnb and other channels. On direct bookings we charge 1% on Start, 0.5% on Proff and 0% on Byrå. The card fee comes on top and is charged by Stripe.",
+    note: "Prices exclude VAT. There is no free plan or trial period. We take no commission on bookings from Airbnb and other channels. On direct bookings we charge 2% on Start, 1% on Proff and 0.5% on Byrå. The card fee comes on top and is charged by Stripe.",
     perUnit: "per unit per month",
     onRequest: "Price on request",
     onRequestText: "We set the price based on the number of units and what you need.",
@@ -263,17 +263,17 @@ export const en: Messages = {
       start: {
         who: "1–3 units",
         text: "For hosts with one to three units, whether apartments, holiday homes or cabins.",
-        features: ["Calendar sync with Airbnb, Booking.com, Vrbo and more", "Multi-calendar", "Inbox and automated messages", "Digital guidebook", "Polaris AI suggests replies to guests", "Your own booking site (1% fee + card fee)", "Email support"],
+        features: ["Calendar sync with Airbnb, Booking.com, Vrbo and more", "Multi-calendar", "Inbox and automated messages", "Digital guidebook", "Polaris AI suggests replies to guests", "Your own booking site (2% fee + card fee)", "Email support"],
       },
       proff: {
         who: "3–100 units",
         text: "For hosts who run rentals as a business, with their own team or outsourced cleaning.",
-        features: ["Everything in Start", "Full channel connection with rates and availability", "Polaris AI can answer simple questions itself (“Semi-automatic”)", "Dynamic pricing", "Booking site with a lower fee (0.5% + card fee)", "Cleaning and tasks with a page for cleaners", "CSV export for Fiken and Tripletex"],
+        features: ["Everything in Start", "Full channel connection with rates and availability", "Polaris AI can answer simple questions itself (“Semi-automatic”)", "Dynamic pricing", "Booking site with a lower fee (1% + card fee)", "Cleaning and tasks with a page for cleaners", "CSV export for Fiken and Tripletex"],
       },
       byra: {
         who: "3–500+ units",
         text: "For rental agencies managing properties for many owners.",
-        features: ["Everything in Proff", "No fee on direct bookings (0% + card fee)", "Owner portal and owner statements", "Team roles and permissions", "Help with setup and migration"],
+        features: ["Everything in Proff", "Lowest fee on direct bookings (0.5% + card fee)", "Owner portal and owner statements", "Team roles and permissions", "Help with setup and migration"],
       },
     },
     planNames: { start: "Start", proff: "Proff", byra: "Byrå" },
@@ -300,7 +300,7 @@ export const en: Messages = {
       { name: "Booking and payments", rows: [
         ["Your own booking site", true, true, true],
         ["Card payments (Stripe)", true, true, true],
-        ["Fee per direct booking (card fee on top)", "1%", "0.5%", "0%"],
+        ["Fee per direct booking (card fee on top)", "2%", "1%", "0.5%"],
         ["Dynamic pricing", false, true, true],
       ] },
       { name: "Operations", rows: [
@@ -330,7 +330,7 @@ export const en: Messages = {
       { q: "What counts as a unit?", a: "A unit is anything that can be booked on its own: an apartment, a holiday home, a cabin or a room. If you rent out a cabin and its annex separately, that's two units." },
       { q: "Why is there no price for Proff and Byrå?", a: "Larger hosts have very different needs: number of units, owners and teams. We'd rather make a quote after a short chat than squeeze everyone into one price list." },
       { q: "Is there a free plan or a trial period?", a: "No. Start costs €26 per unit per month from the first month. You can cancel whenever you like." },
-      { q: "Do you take commission on bookings?", a: "Not on bookings from Airbnb, Booking.com and other channels. On bookings through your own booking site we charge a small fee: 1% on Start, 0.5% on Proff and 0% on Byrå. Stripe's card fee comes on top." },
+      { q: "Do you take commission on bookings?", a: "Not on bookings from Airbnb, Booking.com and other channels. On bookings through your own booking site we charge a small fee: 2% on Start, 1% on Proff and 0.5% on Byrå. Stripe's card fee comes on top." },
       { q: "Can I cancel whenever I like?", a: "Yes. You pay monthly and can cancel at any time." },
       { q: "What happens if I get more than three units?", a: "Then you request a quote for Proff or Byrå. Start covers 1–3 units." },
     ],
