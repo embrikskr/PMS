@@ -254,7 +254,7 @@ export const fi: Messages = {
     eyebrow: "Hinnat",
     title: "Kiinteä hinta pienille. Tarjous muille.",
     text: "Jos vuokraat yhdestä kolmeen kohdetta, hinta näkyy tässä. Jos kohteita on enemmän, saat tarjouksen.",
-    note: "Hinnat ilman arvonlisäveroa. Ilmaista tasoa tai kokeilujaksoa ei ole. Emme peri provisiota Airbnb:n ja muiden kanavien varauksista. Suoravarauksista perimme 1 % Start-tasolla, 0,5 % Proff-tasolla ja 0 % Byrå-tasolla. Korttimaksun kulut tulevat lisäksi, ja ne veloittaa Stripe.",
+    note: "Hinnat ilman arvonlisäveroa. Ilmaista tasoa tai kokeilujaksoa ei ole. Emme peri provisiota Airbnb:n ja muiden kanavien varauksista. Suoravarauksista perimme 2 % Start-tasolla, 1 % Proff-tasolla ja 0,5 % Byrå-tasolla. Korttimaksun kulut tulevat lisäksi, ja ne veloittaa Stripe.",
     perUnit: "€ kohteelta kuukaudessa",
     onRequest: "Hinta tarjouksella",
     onRequestText: "Hinta määräytyy kohteiden määrän ja tarpeidenne mukaan.",
@@ -263,17 +263,17 @@ export const fi: Messages = {
       start: {
         who: "1–3 kohdetta",
         text: "Sinulle, joka vuokraat yhdestä kolmeen kohdetta, olipa kyse asunnoista, lomataloista tai mökeistä.",
-        features: ["Kalenterisynkronointi: Airbnb, Booking.com, Vrbo ja muita", "Monikalenteri", "Saapuneet ja automaattiset viestit", "Digitaalinen vierasopas", "Polaris AI ehdottaa vastauksia vieraille", "Oma varaussivu (1 % maksu + korttimaksun kulut)", "Tuki sähköpostitse"],
+        features: ["Kalenterisynkronointi: Airbnb, Booking.com, Vrbo ja muita", "Monikalenteri", "Saapuneet ja automaattiset viestit", "Digitaalinen vierasopas", "Polaris AI ehdottaa vastauksia vieraille", "Oma varaussivu (2 % maksu + korttimaksun kulut)", "Tuki sähköpostitse"],
       },
       proff: {
         who: "3–100 kohdetta",
         text: "Sinulle, joka pyörität vuokrausta yrityksenä, omalla tiimillä tai ulkoistetulla siivouksella.",
-        features: ["Kaikki Start-tason ominaisuudet", "Täysi kanavayhteys hintoineen ja saatavuuksineen", "Polaris AI voi vastata itse yksinkertaisiin kysymyksiin (”Puoliautomaattinen”)", "Dynaaminen hinnoittelu", "Varaussivu pienemmällä maksulla (0,5 % + korttimaksun kulut)", "Siivous ja tehtävät sekä oma sivu siivoojille", "Vienti CSV-tiedostona Fikeniin ja Tripletexiin"],
+        features: ["Kaikki Start-tason ominaisuudet", "Täysi kanavayhteys hintoineen ja saatavuuksineen", "Polaris AI voi vastata itse yksinkertaisiin kysymyksiin (”Puoliautomaattinen”)", "Dynaaminen hinnoittelu", "Varaussivu pienemmällä maksulla (1 % + korttimaksun kulut)", "Siivous ja tehtävät sekä oma sivu siivoojille", "Vienti CSV-tiedostona Fikeniin ja Tripletexiin"],
       },
       byra: {
         who: "3–500+ kohdetta",
         text: "Vuokraustoimistoille, jotka hoitavat kohteita monille omistajille.",
-        features: ["Kaikki Proff-tason ominaisuudet", "Ei maksua suoravarauksista (0 % + korttimaksun kulut)", "Omistajaportaali ja omistajatilitykset", "Roolit ja käyttöoikeudet tiimille", "Apua käyttöönottoon ja siirtymiseen"],
+        features: ["Kaikki Proff-tason ominaisuudet", "Pienin maksu suoravarauksista (0,5 % + korttimaksun kulut)", "Omistajaportaali ja omistajatilitykset", "Roolit ja käyttöoikeudet tiimille", "Apua käyttöönottoon ja siirtymiseen"],
       },
     },
     planNames: { start: "Start", proff: "Proff", byra: "Byrå" },
@@ -300,7 +300,7 @@ export const fi: Messages = {
       { name: "Varaus ja maksut", rows: [
         ["Oma varaussivu", true, true, true],
         ["Korttimaksut (Stripe)", true, true, true],
-        ["Maksu suoravarauksesta (korttimaksun kulut lisäksi)", "1 %", "0,5 %", "0 %"],
+        ["Maksu suoravarauksesta (korttimaksun kulut lisäksi)", "2 %", "1 %", "0,5 %"],
         ["Dynaaminen hinnoittelu", false, true, true],
       ] },
       { name: "Operatiivinen toiminta", rows: [
@@ -330,7 +330,7 @@ export const fi: Messages = {
       { q: "Mikä lasketaan kohteeksi?", a: "Kohde on jotain, jonka voi varata erikseen: asunto, lomatalo, mökki tai huone. Jos vuokraat mökin ja sen piharakennuksen erikseen, kohteita on kaksi." },
       { q: "Miksi Proff- ja Byrå-tasoilla ei ole hintaa?", a: "Suuremmilla vuokraajilla on hyvin erilaiset tarpeet: kohteiden määrä, omistajat ja tiimit. Teemme mieluummin tarjouksen lyhyen keskustelun jälkeen kuin pakotamme kaikki samaan hinnastoon." },
       { q: "Onko ilmaista tasoa tai kokeilujaksoa?", a: "Ei. Start maksaa 26 € kohteelta kuukaudessa ensimmäisestä kuukaudesta alkaen. Voit irtisanoa milloin tahansa." },
-      { q: "Perittekö provisiota varauksista?", a: "Emme Airbnb:n, Booking.comin ja muiden kanavien varauksista. Oman varaussivusi kautta tulevista varauksista perimme pienen maksun: 1 % Start-tasolla, 0,5 % Proff-tasolla ja 0 % Byrå-tasolla. Stripen korttimaksun kulut tulevat lisäksi." },
+      { q: "Perittekö provisiota varauksista?", a: "Emme Airbnb:n, Booking.comin ja muiden kanavien varauksista. Oman varaussivusi kautta tulevista varauksista perimme pienen maksun: 2 % Start-tasolla, 1 % Proff-tasolla ja 0,5 % Byrå-tasolla. Stripen korttimaksun kulut tulevat lisäksi." },
       { q: "Voinko irtisanoa milloin tahansa?", a: "Kyllä. Maksat kuukausittain ja voit irtisanoa milloin tahansa." },
       { q: "Mitä tapahtuu, jos saan yli kolme kohdetta?", a: "Silloin pyydät tarjouksen Proff- tai Byrå-tasosta. Start kattaa 1–3 kohdetta." },
     ],

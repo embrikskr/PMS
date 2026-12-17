@@ -55,9 +55,9 @@ export default function Doc() {
             <>
               <UL
                 items={[
-                  <><strong>Start</strong> (1 to 3 units): €26 per unit per month. Fee on direct bookings: 1%.</>,
-                  <><strong>Proff</strong> (3 to 100 units): price by agreement. Fee on direct bookings: 0.5%.</>,
-                  <><strong>Byrå</strong> (3 to 500 units or more): price by agreement. Fee on direct bookings: 0%.</>,
+                  <><strong>Start</strong> (1 to 3 units): €26 per unit per month. Fee on direct bookings: 2%.</>,
+                  <><strong>Proff</strong> (3 to 100 units): price by agreement. Fee on direct bookings: 1%.</>,
+                  <><strong>Byrå</strong> (3 to 500 units or more): price by agreement. Fee on direct bookings: 0.5%.</>,
                 ]}
               />
               <p>
@@ -93,7 +93,7 @@ export default function Doc() {
             <>
               <p>
                 When a guest books and pays on your booking page, the payment goes through Stripe to your own Stripe account.
-                We deduct the fee for your plan (1%, 0.5% or 0%) from what the guest pays. Stripe&apos;s card fee is added and
+                We deduct the fee for your plan (2%, 1% or 0.5%) from what the guest pays. Stripe&apos;s card fee is added and
                 goes to Stripe. To receive payments you must accept Stripe&apos;s own terms.
               </p>
               <p>

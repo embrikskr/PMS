@@ -87,7 +87,7 @@ const text: Record<string, HelpText> = {
       "Valitse ”Yhdistä Stripe” ja täytä Stripen palvelussa yrityksesi tiedot ja tilinumerosi.",
       "Kun Stripe on hyväksynyt tilin, ota korttimaksut käyttöön suoravaraussivullasi.",
     ],
-    tip: "Korttimaksun kulut tulevat lisäksi, ja ne veloittaa Stripe. Northguest perii suoravarauksesta 1 % Start-tasolla, 0,5 % Proff-tasolla ja 0 % Byrå-tasolla.",
+    tip: "Korttimaksun kulut tulevat lisäksi, ja ne veloittaa Stripe. Northguest perii suoravarauksesta 2 % Start-tasolla, 1 % Proff-tasolla ja 0,5 % Byrå-tasolla.",
   },
   "nar-kommer-utbetalingen": {
     title: "Milloin tilitys tulee?",

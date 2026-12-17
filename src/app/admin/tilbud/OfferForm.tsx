@@ -79,7 +79,7 @@ export function OfferForm({ defaults }: { defaults: { organizationId: string; cu
           </select>
         </Field>
         <Field label="Enheter"><input required inputMode="numeric" className={inputClass} value={f.units} onChange={set("units")} /></Field>
-        <Field label="Gebyr direktebooking %" hint="Tom = planens (Proff 0,5 %, Byrå 0 %)"><input inputMode="decimal" className={inputClass} value={f.fee} onChange={set("fee")} /></Field>
+        <Field label="Gebyr direktebooking %" hint="Tom = planens (Proff 1 %, Byrå 0,5 %)"><input inputMode="decimal" className={inputClass} value={f.fee} onChange={set("fee")} /></Field>
         <Field label="Gyldig til"><input type="date" className={inputClass} value={f.validUntil} onChange={set("validUntil")} /></Field>
         <div className="col-span-2">
           <Field label="Melding til kunden"><textarea rows={3} className={inputClass} value={f.note} onChange={set("note")} /></Field>

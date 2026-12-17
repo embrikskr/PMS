@@ -120,7 +120,7 @@ export const nb = {
         eyebrow: "Tilbud på {plan}",
         title: "Be om tilbud.",
         text: "Fortell oss hvor mange enheter dere har og hva dere trenger, så sender vi et tilbud på e-post.",
-        points: ["Pris ut fra antall enheter og hva dere trenger", "Gebyr på direktebooking: 0,5 % på Proff, 0 % på Byrå", "Kortgebyr kommer i tillegg"],
+        points: ["Pris ut fra antall enheter og hva dere trenger", "Gebyr på direktebooking: 1 % på Proff, 0,5 % på Byrå", "Kortgebyr kommer i tillegg"],
         submit: "Be om tilbud",
         success: "Vi har fått forespørselen og sender deg et tilbud på e-post.",
       },

@@ -55,9 +55,9 @@ export default function Doc() {
             <>
               <UL
                 items={[
-                  <><strong>Start</strong> (1–3 kohdetta): 26 € kohteelta kuukaudessa. Maksu suoravarauksesta: 1 %.</>,
-                  <><strong>Proff</strong> (3–100 kohdetta): hinta sopimuksen mukaan. Maksu suoravarauksesta: 0,5 %.</>,
-                  <><strong>Byrå</strong> (3–500 kohdetta tai enemmän): hinta sopimuksen mukaan. Maksu suoravarauksesta: 0 %.</>,
+                  <><strong>Start</strong> (1–3 kohdetta): 26 € kohteelta kuukaudessa. Maksu suoravarauksesta: 2 %.</>,
+                  <><strong>Proff</strong> (3–100 kohdetta): hinta sopimuksen mukaan. Maksu suoravarauksesta: 1 %.</>,
+                  <><strong>Byrå</strong> (3–500 kohdetta tai enemmän): hinta sopimuksen mukaan. Maksu suoravarauksesta: 0,5 %.</>,
                 ]}
               />
               <p>
@@ -94,7 +94,7 @@ export default function Doc() {
             <>
               <p>
                 Kun vieras varaa ja maksaa varaussivullasi, maksu kulkee Stripen kautta omalle Stripe-tilillesi. Vähennämme
-                tilaustasosi mukaisen maksun (1 %, 0,5 % tai 0 %) vieraan maksamasta summasta. Stripen korttimaksun kulut
+                tilaustasosi mukaisen maksun (2 %, 1 % tai 0,5 %) vieraan maksamasta summasta. Stripen korttimaksun kulut
                 tulevat lisäksi, ja ne menevät Stripelle. Jotta voit ottaa vastaan maksuja, sinun on hyväksyttävä Stripen
                 omat ehdot.
               </p>

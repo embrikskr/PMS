@@ -84,7 +84,7 @@ Beregningen ligger i `src/lib/billing/tax.ts` og er dekket av tester.
 
 ## Pengeflyt
 
-- **Stripe**: Checkout Session med «destination charge» til vertens Stripe Connect Express-konto. Gebyret på direktebooking (Start 1 %, Proff 0,5 %, Byrå 0 %, eller tilbudets sats) tas som `application_fee_amount`. Refusjon reverserer overføringen og gebyret forholdsmessig. Har verten ikke koblet til Stripe ennå, går betalingen til plattformkontoen (kun aktuelt i test).
+- **Stripe**: Checkout Session med «destination charge» til vertens Stripe Connect Express-konto. Gebyret på direktebooking (Start 2 %, Proff 1 %, Byrå 0,5 %, eller tilbudets sats) tas som `application_fee_amount`. Refusjon reverserer overføringen og gebyret forholdsmessig. Har verten ikke koblet til Stripe ennå, går betalingen til plattformkontoen (kun aktuelt i test).
 - **Webhooks**: signaturen verifiseres mot `STRIPE_WEBHOOK_SECRET` eller `STRIPE_CONNECT_WEBHOOK_SECRET`. Hver hendelse «tas» i `payment_events` (unik per leverandør + id) før behandling og merkes ferdig etterpå. Feiler behandlingen, slippes hendelsen og ruten svarer 500, så Stripes neste forsøk behandles. Status hentes alltid fra Stripe før noe endres, og et eldre forsøk kan aldri åpne en betaling som er betalt.
 
 ## Oppsett i Stripe

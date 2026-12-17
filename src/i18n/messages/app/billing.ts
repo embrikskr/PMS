@@ -57,15 +57,15 @@ const nb = {
   plans: {
     starter: {
       tagline: "For deg med 1–3 enheter",
-      features: ["1–3 enheter", "Egen bookingside med kortbetaling", "1 % gebyr på direktebookinger, kortgebyr kommer i tillegg", "Ingen provisjon på bookinger fra kanalene"],
+      features: ["1–3 enheter", "Egen bookingside med kortbetaling", "2 % gebyr på direktebookinger, kortgebyr kommer i tillegg", "Ingen provisjon på bookinger fra kanalene"],
     },
     pro: {
       tagline: "For 3–100 enheter, pris etter avtale",
-      features: ["3–100 enheter", "Egen bookingside med kortbetaling", "0,5 % gebyr på direktebookinger, kortgebyr kommer i tillegg", "Pris tilpasset bedriften"],
+      features: ["3–100 enheter", "Egen bookingside med kortbetaling", "1 % gebyr på direktebookinger, kortgebyr kommer i tillegg", "Pris tilpasset bedriften"],
     },
     business: {
       tagline: "For forvaltere med mange enheter, pris etter avtale",
-      features: ["3–500+ enheter", "Egen bookingside med kortbetaling", "Ingen gebyr på direktebookinger (0 %), kortgebyr kommer i tillegg", "Pris tilpasset bedriften"],
+      features: ["3–500+ enheter", "Egen bookingside med kortbetaling", "0,5 % gebyr på direktebookinger, kortgebyr kommer i tillegg", "Pris tilpasset bedriften"],
     },
   },
 
@@ -152,15 +152,15 @@ const sv: BillingText = {
   plans: {
     starter: {
       tagline: "För dig med 1–3 enheter",
-      features: ["1–3 enheter", "Egen bokningssida med kortbetalning", "1 % avgift på direktbokningar, kortavgift tillkommer", "Ingen provision på bokningar från kanalerna"],
+      features: ["1–3 enheter", "Egen bokningssida med kortbetalning", "2 % avgift på direktbokningar, kortavgift tillkommer", "Ingen provision på bokningar från kanalerna"],
     },
     pro: {
       tagline: "För 3–100 enheter, pris enligt offert",
-      features: ["3–100 enheter", "Egen bokningssida med kortbetalning", "0,5 % avgift på direktbokningar, kortavgift tillkommer", "Pris anpassat efter företaget"],
+      features: ["3–100 enheter", "Egen bokningssida med kortbetalning", "1 % avgift på direktbokningar, kortavgift tillkommer", "Pris anpassat efter företaget"],
     },
     business: {
       tagline: "För förvaltare med många enheter, pris enligt offert",
-      features: ["3–500+ enheter", "Egen bokningssida med kortbetalning", "Ingen avgift på direktbokningar (0 %), kortavgift tillkommer", "Pris anpassat efter företaget"],
+      features: ["3–500+ enheter", "Egen bokningssida med kortbetalning", "0,5 % avgift på direktbokningar, kortavgift tillkommer", "Pris anpassat efter företaget"],
     },
   },
 
@@ -245,15 +245,15 @@ const da: BillingText = {
   plans: {
     starter: {
       tagline: "Til dig med 1–3 enheder",
-      features: ["1–3 enheder", "Egen bookingside med kortbetaling", "1 % gebyr på direkte bookinger, kortgebyr kommer oveni", "Ingen provision på bookinger fra kanalerne"],
+      features: ["1–3 enheder", "Egen bookingside med kortbetaling", "2 % gebyr på direkte bookinger, kortgebyr kommer oveni", "Ingen provision på bookinger fra kanalerne"],
     },
     pro: {
       tagline: "Til 3–100 enheder, pris efter aftale",
-      features: ["3–100 enheder", "Egen bookingside med kortbetaling", "0,5 % gebyr på direkte bookinger, kortgebyr kommer oveni", "Pris tilpasset virksomheden"],
+      features: ["3–100 enheder", "Egen bookingside med kortbetaling", "1 % gebyr på direkte bookinger, kortgebyr kommer oveni", "Pris tilpasset virksomheden"],
     },
     business: {
       tagline: "Til administratorer med mange enheder, pris efter aftale",
-      features: ["3–500+ enheder", "Egen bookingside med kortbetaling", "Intet gebyr på direkte bookinger (0 %), kortgebyr kommer oveni", "Pris tilpasset virksomheden"],
+      features: ["3–500+ enheder", "Egen bookingside med kortbetaling", "0,5 % gebyr på direkte bookinger, kortgebyr kommer oveni", "Pris tilpasset virksomheden"],
     },
   },
 
@@ -338,15 +338,15 @@ const fi: BillingText = {
   plans: {
     starter: {
       tagline: "Sinulle, jolla on 1–3 kohdetta",
-      features: ["1–3 kohdetta", "Oma varaussivu korttimaksulla", "1 % maksu suoravarauksista, korttimaksun kulut tulevat lisäksi", "Ei provisiota kanavien kautta tulevista varauksista"],
+      features: ["1–3 kohdetta", "Oma varaussivu korttimaksulla", "2 % maksu suoravarauksista, korttimaksun kulut tulevat lisäksi", "Ei provisiota kanavien kautta tulevista varauksista"],
     },
     pro: {
       tagline: "3–100 kohteelle, hinta sopimuksen mukaan",
-      features: ["3–100 kohdetta", "Oma varaussivu korttimaksulla", "0,5 % maksu suoravarauksista, korttimaksun kulut tulevat lisäksi", "Yritykselle räätälöity hinta"],
+      features: ["3–100 kohdetta", "Oma varaussivu korttimaksulla", "1 % maksu suoravarauksista, korttimaksun kulut tulevat lisäksi", "Yritykselle räätälöity hinta"],
     },
     business: {
       tagline: "Hallinnoijille, joilla on paljon kohteita, hinta sopimuksen mukaan",
-      features: ["3–500+ kohdetta", "Oma varaussivu korttimaksulla", "Ei maksua suoravarauksista (0 %), korttimaksun kulut tulevat lisäksi", "Yritykselle räätälöity hinta"],
+      features: ["3–500+ kohdetta", "Oma varaussivu korttimaksulla", "0,5 % maksu suoravarauksista, korttimaksun kulut tulevat lisäksi", "Yritykselle räätälöity hinta"],
     },
   },
 
@@ -431,15 +431,15 @@ const en: BillingText = {
   plans: {
     starter: {
       tagline: "For you with 1–3 units",
-      features: ["1–3 units", "Your own booking page with card payments", "1% fee on direct bookings, card fees come on top", "No commission on bookings from the channels"],
+      features: ["1–3 units", "Your own booking page with card payments", "2% fee on direct bookings, card fees come on top", "No commission on bookings from the channels"],
     },
     pro: {
       tagline: "For 3–100 units, price on request",
-      features: ["3–100 units", "Your own booking page with card payments", "0.5% fee on direct bookings, card fees come on top", "Pricing tailored to your business"],
+      features: ["3–100 units", "Your own booking page with card payments", "1% fee on direct bookings, card fees come on top", "Pricing tailored to your business"],
     },
     business: {
       tagline: "For managers with many units, price on request",
-      features: ["3–500+ units", "Your own booking page with card payments", "No fee on direct bookings (0%), card fees come on top", "Pricing tailored to your business"],
+      features: ["3–500+ units", "Your own booking page with card payments", "0.5% fee on direct bookings, card fees come on top", "Pricing tailored to your business"],
     },
   },
 

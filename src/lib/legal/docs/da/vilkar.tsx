@@ -53,9 +53,9 @@ export default function Doc() {
             <>
               <UL
                 items={[
-                  <><strong>Start</strong> (1–3 enheder): 199 DKK pr. enhed pr. måned. Gebyr på direkte booking: 1 %.</>,
-                  <><strong>Proff</strong> (3–100 enheder): pris efter aftale. Gebyr på direkte booking: 0,5 %.</>,
-                  <><strong>Byrå</strong> (3–500 enheder eller flere): pris efter aftale. Gebyr på direkte booking: 0 %.</>,
+                  <><strong>Start</strong> (1–3 enheder): 199 DKK pr. enhed pr. måned. Gebyr på direkte booking: 2 %.</>,
+                  <><strong>Proff</strong> (3–100 enheder): pris efter aftale. Gebyr på direkte booking: 1 %.</>,
+                  <><strong>Byrå</strong> (3–500 enheder eller flere): pris efter aftale. Gebyr på direkte booking: 0,5 %.</>,
                 ]}
               />
               <p>
@@ -90,7 +90,7 @@ export default function Doc() {
             <>
               <p>
                 Når en gæst booker og betaler på din bookingside, går betalingen gennem Stripe til din egen Stripe-konto. Vi
-                trækker gebyret for din plan (1 %, 0,5 % eller 0 %) af det, gæsten betaler. Stripes kortgebyr kommer oveni
+                trækker gebyret for din plan (2 %, 1 % eller 0,5 %) af det, gæsten betaler. Stripes kortgebyr kommer oveni
                 og går til Stripe. For at modtage betaling skal du acceptere Stripes egne vilkår.
               </p>
               <p>

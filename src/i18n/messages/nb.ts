@@ -239,7 +239,7 @@ export const nb = {
     eyebrow: "Priser",
     title: "Fast pris for de små. Tilbud til resten.",
     text: "Leier du ut én til tre enheter, står prisen her. Har du flere, får du et tilbud.",
-    note: "Prisen er eks. mva. Det er ingen gratisplan eller prøveperiode. Vi tar ikke provisjon på bookinger fra Airbnb og andre kanaler. På direktebookinger tar vi 1 % på Start, 0,5 % på Proff og 0 % på Byrå. Kortgebyret kommer i tillegg og trekkes av Stripe.",
+    note: "Prisen er eks. mva. Det er ingen gratisplan eller prøveperiode. Vi tar ikke provisjon på bookinger fra Airbnb og andre kanaler. På direktebookinger tar vi 2 % på Start, 1 % på Proff og 0,5 % på Byrå. Kortgebyret kommer i tillegg og trekkes av Stripe.",
     perUnit: "kr per enhet i måneden",
     onRequest: "Pris etter avtale",
     onRequestText: "Vi setter prisen ut fra antall enheter og hva dere trenger.",
@@ -248,17 +248,17 @@ export const nb = {
       start: {
         who: "1–3 enheter",
         text: "For deg som leier ut én til tre enheter, enten det er leiligheter, feriehus eller hytter.",
-        features: ["Kalendersynk med Airbnb, Booking.com, Vrbo og flere", "Multikalender", "Innboks og automatiske meldinger", "Digital gjesteguide", "Polaris AI foreslår svar til gjestene", "Egen bookingside (1 % gebyr + kortgebyr)", "Support på e-post"],
+        features: ["Kalendersynk med Airbnb, Booking.com, Vrbo og flere", "Multikalender", "Innboks og automatiske meldinger", "Digital gjesteguide", "Polaris AI foreslår svar til gjestene", "Egen bookingside (2 % gebyr + kortgebyr)", "Support på e-post"],
       },
       proff: {
         who: "3–100 enheter",
         text: "For deg som driver utleie som en bedrift, med eget team eller innleid renhold.",
-        features: ["Alt i Start", "Full kanaltilkobling med priser og tilgjengelighet", "Polaris AI kan svare selv på enkle spørsmål («Halvautomatisk»)", "Dynamisk prising", "Bookingside med lavere gebyr (0,5 % + kortgebyr)", "Renhold og oppgaver med egen side for renholdere", "Eksport som CSV-fil til Fiken og Tripletex"],
+        features: ["Alt i Start", "Full kanaltilkobling med priser og tilgjengelighet", "Polaris AI kan svare selv på enkle spørsmål («Halvautomatisk»)", "Dynamisk prising", "Bookingside med lavere gebyr (1 % + kortgebyr)", "Renhold og oppgaver med egen side for renholdere", "Eksport som CSV-fil til Fiken og Tripletex"],
       },
       byra: {
         who: "3–500+ enheter",
         text: "For utleiebyråer som drifter for mange eiere.",
-        features: ["Alt i Proff", "Ingen gebyr på direktebooking (0 % + kortgebyr)", "Eierportal og eieroppgjør", "Roller og tilganger for teamet", "Hjelp med oppsett og flytting"],
+        features: ["Alt i Proff", "Lavest gebyr på direktebooking (0,5 % + kortgebyr)", "Eierportal og eieroppgjør", "Roller og tilganger for teamet", "Hjelp med oppsett og flytting"],
       },
     },
     planNames: { start: "Start", proff: "Proff", byra: "Byrå" },
@@ -285,7 +285,7 @@ export const nb = {
       { name: "Booking og betaling", rows: [
         ["Egen bookingside", true, true, true],
         ["Kortbetaling (Stripe)", true, true, true],
-        ["Gebyr per direktebooking (kortgebyr i tillegg)", "1 %", "0,5 %", "0 %"],
+        ["Gebyr per direktebooking (kortgebyr i tillegg)", "2 %", "1 %", "0,5 %"],
         ["Dynamisk prising", false, true, true],
       ] },
       { name: "Drift", rows: [
@@ -315,7 +315,7 @@ export const nb = {
       { q: "Hva regnes som en enhet?", a: "En enhet er noe som kan bookes for seg: en leilighet, et feriehus, en hytte eller et rom. Leier du ut en hytte med anneks separat, er det to enheter." },
       { q: "Hvorfor står det ikke pris på Proff og Byrå?", a: "Større utleiere har svært ulike behov: antall enheter, eiere og team. Vi lager heller et tilbud etter en kort prat enn å presse alle inn i samme prisliste." },
       { q: "Finnes det en gratis plan eller prøveperiode?", a: "Nei. Start koster 299 kr per enhet per måned fra første måned. Du kan si opp når du vil." },
-      { q: "Tar dere provisjon på bookinger?", a: "Ikke på bookinger fra Airbnb, Booking.com og andre kanaler. På bookinger via din egen bookingside tar vi et lite gebyr: 1 % på Start, 0,5 % på Proff og 0 % på Byrå. Kortgebyret til Stripe kommer i tillegg." },
+      { q: "Tar dere provisjon på bookinger?", a: "Ikke på bookinger fra Airbnb, Booking.com og andre kanaler. På bookinger via din egen bookingside tar vi et lite gebyr: 2 % på Start, 1 % på Proff og 0,5 % på Byrå. Kortgebyret til Stripe kommer i tillegg." },
       { q: "Kan jeg si opp når jeg vil?", a: "Ja. Du betaler månedlig og kan si opp når du vil." },
       { q: "Hva skjer hvis jeg får flere enn tre enheter?", a: "Da ber du om tilbud på Proff eller Byrå. Start gjelder for 1–3 enheter." },
     ],
