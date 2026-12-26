@@ -34,7 +34,16 @@ export interface DepositProvider {
   release(hold: DepositHold): Promise<void>;
   /** Trekker `amount` øre av reservasjonen; resten frigis. */
   capture(hold: DepositHold, amount: number): Promise<void>;
+  /** Siste frist for å trekke reservasjonen (forlenget autorisasjon), eller null hvis ukjent / vanlig 7 dager. */
+  captureBefore?(hold: DepositHold): Promise<Date | null>;
 }
+
+/**
+ * Forlenget kortreservasjon (opptil 30 dager for overnatting) hos Stripe. Krever at Stripe-kontoen
+ * har det tilgjengelig (IC+-prising), så det er av til det er bekreftet: STRIPE_EXTENDED_AUTH=1.
+ * Uten det fornyes reservasjonen hver 6. dag for lange opphold (se processDepositHolds).
+ */
+export const extendedAuthEnabled = () => process.env.STRIPE_EXTENDED_AUTH === "1";
 
 export const stripeDepositProvider: DepositProvider = {
   async place(hold, account, attempt) {
@@ -49,6 +58,7 @@ export const stripeDepositProvider: DepositProvider = {
         off_session: true,
         confirm: true,
         capture_method: "manual",
+        ...(extendedAuthEnabled() ? { payment_method_options: { card: { request_extended_authorization: "if_available" as const } } } : {}),
         description: `Depositum ${hold.propertyName}`,
         metadata: { fjordly_deposit_hold_id: hold.id, organization_id: hold.organizationId },
         // Trekkes depositumet, går pengene til verten som ved vanlig betaling. Ingen plattformgebyr.
@@ -69,6 +79,13 @@ export const stripeDepositProvider: DepositProvider = {
   async capture(hold, amount) {
     if (!hold.stripePaymentIntentId) throw new DepositError("Reservasjonen mangler hos Stripe", 409);
     await getStripe().paymentIntents.capture(hold.stripePaymentIntentId, { amount_to_capture: amount }, { idempotencyKey: `deposit-capture-${hold.id}` });
+  },
+  async captureBefore(hold) {
+    if (!hold.stripePaymentIntentId) return null;
+    const pi = await getStripe().paymentIntents.retrieve(hold.stripePaymentIntentId, { expand: ["latest_charge"] });
+    const card = typeof pi.latest_charge === "object" ? pi.latest_charge?.payment_method_details?.card : null;
+    if (card?.extended_authorization?.status !== "enabled" || !card.capture_before) return null;
+    return new Date(card.capture_before * 1000);
   },
 };
 
@@ -210,6 +227,11 @@ export async function processDepositHolds(day: string = today()): Promise<{ plac
           await releaseDepositHold(hold.id);
           out.released++;
         } else if (hold.heldAt && Date.parse(`${day}T12:00:00Z`) - Date.parse(hold.heldAt) >= HOLD_REFRESH_AFTER_DAYS * 86_400_000) {
+          // Forlenget reservasjon som varer til etter frigivelsesdatoen: ingen fornyelse nødvendig.
+          if (extendedAuthEnabled() && provider().captureBefore) {
+            const until = await provider().captureBefore!(hold).catch(() => null);
+            if (until && until.getTime() > Date.parse(`${hold.releaseOn}T23:59:59Z`)) continue;
+          }
           // Ny reservasjon først, så slippes den gamle: kortet står aldri uten dekning.
           const account = await store.getAccount(hold.organizationId);
           const { paymentIntentId } = await provider().place(hold, account, `refresh-${day}`);

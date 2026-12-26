@@ -5,6 +5,7 @@ import { LangSwitcher } from "@/components/booking/LangSwitcher";
 import { bt, fmtDate, fmtMoney } from "@/lib/booking/i18n";
 import { company } from "@/lib/company";
 import type { GuestLang } from "@/lib/guest-lang";
+import { ct } from "@/lib/checkin/i18n";
 import type { GuestStay } from "@/lib/guidebook/stay";
 import type { PublicGuidebook, SectionKind } from "@/lib/guidebook/types";
 
@@ -226,6 +227,14 @@ function StayCard({ stay, lang, checkInTime, arrivalId }: { stay: GuestStay; lan
         <a href={stay.payUrl} className="mt-3 inline-flex h-10 items-center rounded-xl bg-fjord-700 px-4 text-sm font-semibold text-white hover:bg-fjord-800">
           {t.stayPayNow}
         </a>
+      )}
+      {stay.checkinUrl && (
+        <div className="mt-3 rounded-xl bg-sol-50 p-3 text-sm text-sol-600">
+          <p>{ct(lang).beforeUnlock}</p>
+          <a href={stay.checkinUrl} className="mt-2 inline-flex h-10 items-center rounded-xl bg-fjord-700 px-4 text-sm font-semibold text-white hover:bg-fjord-800">
+            {ct(lang).pageTitle}
+          </a>
+        </div>
       )}
       {stay.status === "confirmed" && checkInTime && stay.daysUntilCheckIn >= 0 && <p className="mt-3 text-sm">{t.stayCheckInFrom(checkInTime)}</p>}
       {stay.status === "confirmed" && arrivalId && stay.daysUntilCheckIn >= 0 && stay.daysUntilCheckIn <= 3 && (

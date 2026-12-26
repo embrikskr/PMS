@@ -19,6 +19,18 @@ export interface GuestStay {
   payUrl: string | null;
   daysUntilCheckIn: number;
   lang: GuestLang;
+  /** Satt når verten krever ID-sjekk/leiekontrakt og gjesten ikke er ferdig. */
+  checkinUrl: string | null;
+}
+
+async function pendingCheckinUrl(orgId: string, bookingId: string, lang: GuestLang): Promise<string | null> {
+  try {
+    const { checkinLink, checkinState, ensureCheckin } = await import("@/lib/checkin/service");
+    if ((await checkinState(orgId, bookingId)).complete) return null;
+    return checkinLink(await ensureCheckin(orgId, bookingId), lang);
+  } catch {
+    return null;
+  }
 }
 
 /** Null hvis nøkkelen er ukjent eller hører til en annen eiendom enn guiden. */
@@ -42,6 +54,7 @@ export async function getGuestStay(shareToken: string, portalToken: string | und
       payUrl: status === "awaiting_payment" && h.paymentId ? `/betal/${h.paymentId}?lang=${h.lang}` : null,
       daysUntilCheckIn: nightsBetween(todayIso(), h.checkIn),
       lang: h.lang,
+      checkinUrl: status === "confirmed" ? await pendingCheckinUrl(h.organizationId, h.bookingId, h.lang) : null,
     };
   } catch {
     return null;

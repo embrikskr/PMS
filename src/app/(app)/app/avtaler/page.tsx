@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { Ban, FilePen, ShieldCheck, Wallet } from "lucide-react";
+import { CheckinTab } from "./CheckinTab";
 import { Badge, Button, Card, CardHeader, PageHeader, Tabs } from "@/components/app/ui";
 import { useAppT } from "@/components/app/AppI18n";
 import { currencyUnit, isoDate, minorMoney } from "@/components/payments/format";
@@ -152,6 +153,7 @@ export default function AgreementsPage() {
                     <b>{t.protection.depositLabel}</b> {t.protection.depositText}
                   </p>
                   <p>{t.protection.amountsVat(terms.pricesIncludeVat)}</p>
+                  <p className="rounded-lg bg-sand-50 px-2 py-1.5 ring-1 ring-sand-200">{t.protection.directOnly}</p>
                   {!terms.stripeReady && !demo && <p className="text-sol-600">{t.protection.stripeMissing}</p>}
                 </div>
               </div>
@@ -201,15 +203,7 @@ export default function AgreementsPage() {
         </div>
       )}
 
-      {tab === "contract" && (
-        <Card className="max-w-xl p-6">
-          <div className="flex items-center gap-2">
-            <p className="font-semibold">{t.contract.title}</p>
-            <Badge tone="neutral">{t.contract.comingSoon}</Badge>
-          </div>
-          <p className="mt-2 text-sm text-muted">{t.contract.text}</p>
-        </Card>
-      )}
+      {tab === "contract" && <CheckinTab properties={properties} />}
     </div>
   );
 }

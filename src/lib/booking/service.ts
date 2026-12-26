@@ -4,6 +4,8 @@
  */
 import { randomBytes } from "node:crypto";
 import type { StayLineInput, StayQuote } from "@/lib/billing/tax";
+import { ct } from "@/lib/checkin/i18n";
+import { getRequirements } from "@/lib/checkin/service";
 import type { GuestLang } from "@/lib/guest-lang";
 import { reportError } from "@/lib/observability";
 import { describePolicy, type CancellationPolicyId } from "@/lib/payments/policies";
@@ -131,23 +133,37 @@ export interface CheckoutTerms {
   protection: string[];
   /** Vertens vilkår, på gjestens språk. */
   termsUrl: string;
+  /** Det gjesten må gjøre før innsjekk (ID-sjekk, leiekontrakt). Tom når verten ikke krever noe. */
+  checkin: { lines: string[]; contractUrl: string | null };
   holdMinutes: number;
 }
 
 /** Det gjesten må se før betaling: avbestillingsregel, husregler og lenke til vilkårene. */
-export async function checkoutTerms(site: Pick<BookingSite, "organizationId" | "slug">, listing: Pick<Listing, "propertyId" | "houseRules" | "currency">, lang: GuestLang): Promise<CheckoutTerms> {
-  const [policy, prot] = await Promise.all([
+export async function checkoutTerms(site: Pick<BookingSite, "organizationId" | "slug">, listing: Pick<Listing, "id" | "propertyId" | "houseRules" | "currency">, lang: GuestLang): Promise<CheckoutTerms> {
+  const [policy, prot, checkin] = await Promise.all([
     getCancellationPolicy(site.organizationId, listing.propertyId),
     getDamageProtection(site.organizationId, listing.propertyId, lang).catch(async (err) => {
       await reportError(err, { area: "booking", step: "damage-protection" });
       return null;
     }),
+    getRequirements(site.organizationId, listing.propertyId).catch(async (err) => {
+      await reportError(err, { area: "booking", step: "checkin-requirements" });
+      return null;
+    }),
   ]);
+  const ct_ = ct(lang);
+  const checkinLines = checkin && (checkin.requireId || checkin.requireContract)
+    ? [...(checkin.requireId ? [ct_.beforeId] : []), ...(checkin.requireContract ? [ct_.beforeContract] : []), ct_.beforeUnlock]
+    : [];
   return {
     policy: { id: policy.id, lines: describePolicy(policy, lang) },
     protection: prot ? describeProtection(prot, lang, listing.currency) : [],
     houseRules: (listing.houseRules ?? "").split(/\r?\n/).map((l) => l.replace(/^[-•*]\s*/, "").trim()).filter(Boolean),
     termsUrl: `/book/${encodeURIComponent(site.slug)}/vilkar?lang=${lang}`,
+    checkin: {
+      lines: checkinLines,
+      contractUrl: checkin?.requireContract ? `/book/${encodeURIComponent(site.slug)}/${encodeURIComponent(listing.id)}/kontrakt?lang=${lang}` : null,
+    },
     holdMinutes: HOLD_MINUTES,
   };
 }

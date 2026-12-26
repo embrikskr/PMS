@@ -6,6 +6,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { company } from "@/lib/company";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
+import { ct } from "@/lib/checkin/i18n";
+import { checkinLinkIfRequired } from "@/lib/checkin/service";
 import { guideUrl, publishedGuideToken } from "@/lib/guidebook/public";
 import { reportError } from "@/lib/observability";
 import { CANCELLATION_POLICIES, describePolicy, isPolicyId } from "@/lib/payments/policies";
@@ -55,6 +57,14 @@ export async function orgContactEmail(organizationId: string): Promise<string | 
   }
 }
 
+/** «Du må bekrefte identiteten …» osv. for eiendommen. */
+async function checkinLines(h: HoldRecord): Promise<string[]> {
+  const { getRequirements } = await import("@/lib/checkin/service");
+  const req = await getRequirements(h.organizationId, (await context(h))?.listing.propertyId ?? h.listingId);
+  const tc = ct(h.lang);
+  return [...(req.requireId ? [tc.beforeId] : []), ...(req.requireContract ? [tc.beforeContract] : []), tc.beforeUnlock];
+}
+
 async function policyLines(h: HoldRecord) {
   const policy = isPolicyId(h.policyId) ? CANCELLATION_POLICIES[h.policyId] : await getCancellationPolicy(h.organizationId, h.listingId);
   return describePolicy(policy, h.lang);
@@ -89,7 +99,11 @@ export async function buildConfirmation(h: HoldRecord, ctx: Ctx) {
   const nights = nightsBetween(h.checkIn, h.checkOut);
   const money = (n: number) => fmtMoney(n, h.currency, h.lang, { decimals: n % 100 !== 0 });
   const token = await publishedGuideToken(listing.propertyId);
-  const guide = token ? guideUrl(token, h.portalToken) : null;
+  // Krever eiendommen ID-sjekk eller leiekontrakt, får gjesten innsjekklenken i stedet for guiden.
+  const checkin = await checkinLinkIfRequired(h.organizationId, h.bookingId, h.lang).catch(() => null);
+  const guide = checkin ? null : token ? guideUrl(token, h.portalToken) : null;
+  const tc = ct(h.lang);
+  const checkinText = checkin ? [tc.beforeTitle, ...(await checkinLines(h))] : [];
   const policy = await policyLines(h);
   const protection = await protectionLines(h);
   const place = [listing.address, [listing.city, listing.region].filter(Boolean).join(", ")].filter(Boolean).join(", ");
@@ -120,6 +134,7 @@ export async function buildConfirmation(h: HoldRecord, ctx: Ctx) {
     ...policy.map((l) => `  ${l}`),
     ...protection.map((l) => `  ${l}`),
     ...(guide ? ["", `${t.mailGuide}: ${guide}`] : []),
+    ...(checkin ? ["", `${checkinText[0]}:`, ...checkinText.slice(1).map((l) => `  ${l}`), `  ${checkin}`] : []),
     "",
     `${t.mailContact}: ${contact.join(" · ")}`,
     "",
@@ -139,6 +154,9 @@ export async function buildConfirmation(h: HoldRecord, ctx: Ctx) {
       `<tr><td ${td}>${e(t.mailPaid)}</td><td style="text-align:right">${e(money(h.paid))}</td></tr></table>`,
       `<h2 style="font-size:16px;margin:20px 0 6px">${e(t.cancellationTitle)}</h2><ul style="margin:0;padding-left:18px">${[...policy, ...protection].map((l) => `<li>${e(l)}</li>`).join("")}</ul>`,
       guide ? `<p style="margin-top:20px"><a href="${e(guide)}" style="color:#22426d;font-weight:600">${e(t.mailGuide)}</a></p>` : "",
+      checkin
+        ? `<h2 style="font-size:16px;margin:20px 0 6px">${e(checkinText[0])}</h2><ul style="margin:0;padding-left:18px">${checkinText.slice(1).map((l) => `<li>${e(l)}</li>`).join("")}</ul><p style="margin-top:12px"><a href="${e(checkin)}" style="display:inline-block;background:#22426d;color:#fff;padding:10px 16px;border-radius:8px;font-weight:600;text-decoration:none">${e(tc.pageTitle)}</a></p>`
+        : "",
       `<p style="margin-top:20px">${e(t.mailContact)}: ${contact.map(e).join(" · ")}</p><p>${e(t.mailRegards)}<br>${e(site.name)}</p>`,
     ].join(""),
     { title: t.mailSubject(listing.name), footer: t.poweredBy(company.product) },
