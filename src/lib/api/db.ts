@@ -7,7 +7,7 @@ import { ApiError, conflict, notFound } from "./errors";
 import { decodeCursor, encodeCursor } from "./cursor";
 import type { Row } from "./serialize";
 
-// Kolonnene fra 20261231120000_public_api.sql er ikke i de genererte typene.
+// Kolonnene fra 20261231130000_public_api.sql er ikke i de genererte typene.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type LooseDb = SupabaseClient<any, any, any>;
 export const apiDb = () => createAdminClient() as unknown as LooseDb;

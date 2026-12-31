@@ -4,7 +4,7 @@ Kunden kobler eget system til Northguest med en nøkkel. Dokumentasjonen til kun
 
 ## Ta i bruk
 
-1. Kjør migrasjonen `supabase/migrations/20261231120000_public_api.sql`.
+1. Kjør migrasjonen `supabase/migrations/20261231130000_public_api.sql`.
 2. Sett opp cron for `/api/cron/webhooks` hvert minutt (se `docs/drift.md`). Uten den sendes ingen webhooks. Selve API-et virker uten.
 3. Kunden (eier eller administrator) lager nøkkel under Innstillinger → API.
 

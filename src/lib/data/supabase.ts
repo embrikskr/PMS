@@ -762,7 +762,7 @@ export class SupabaseRepo implements Repo {
         channel_commission: amounts.channelFee ?? 0,
         paid_amount: amounts.paid ?? 0,
         internal_note: input.notes ?? null,
-        // Kolonnen kom i 20261231120000_public_api.sql og står ikke i de genererte typene.
+        // Kolonnen kom i 20261231130000_public_api.sql og står ikke i de genererte typene.
         ...((input.externalId ? { external_id: input.externalId } : {}) as object),
         confirmed_at: status === "confirmed" ? new Date().toISOString() : null,
         created_by: this.user?.id ?? null,

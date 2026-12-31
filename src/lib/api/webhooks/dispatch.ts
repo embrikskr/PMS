@@ -1,6 +1,6 @@
 /**
  * Sender hendelsene som ligger i kø. Kalles av cron hvert minutt (/api/cron/webhooks).
- * Køen, ny-forsøk og avslåing ligger i databasen (20261231120000_public_api.sql).
+ * Køen, ny-forsøk og avslåing ligger i databasen (20261231130000_public_api.sql).
  */
 import "server-only";
 

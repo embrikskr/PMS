@@ -1,4 +1,4 @@
--- Åpent API (20261231120000_public_api.sql): nøkler, kvote, hendelser, webhook-kø og hvem som får lese.
+-- Åpent API (20261231130000_public_api.sql): nøkler, kvote, hendelser, webhook-kø og hvem som får lese.
 \set ON_ERROR_STOP 1
 create or replace function pg_temp.assert(cond boolean, msg text) returns void language plpgsql as $$
 begin if cond is not true then raise exception 'TEST FEILET: %', msg; end if; end $$;
