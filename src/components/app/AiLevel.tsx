@@ -1,27 +1,15 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import clsx from "clsx";
-import { updateOrgSettingsAction } from "@/app/(app)/app/actions";
+import { aiLevelsText } from "@/i18n/messages/app/ai-levels";
+import { AUTO_TOPICS, topicLevel, type GuestLevels, type Level } from "@/lib/autopilot/topics";
+import { can } from "@/lib/permissions";
 import { useData } from "@/lib/app/store";
 import { useAppT } from "./AppI18n";
 import { shellText } from "@/i18n/messages/app/shell";
 
-/**
- * AI-nivå. Det finnes bare to:
- * - «Forslag»: Polaris AI lager utkast. Ingenting sendes til gjesten før du trykker send.
- * - «Halvautomatisk»: Polaris AI sender selv svar på enkle, forhåndsgodkjente spørsmål
- *   (wifi, parkering, inn-/utsjekk, veibeskrivelse) når svaret står i dataene dine.
- *   Alt annet venter på deg.
- */
-/** Norsk forklaring. I komponenter: bruk useAiLevelText() som følger valgt språk. */
-export const AI_LEVEL_TEXT = { draft: shellText.nb.aiLevel.draftHint, semi: shellText.nb.aiLevel.semiHint };
-
-/** Forklaringen til de to nivåene på valgt språk. */
-export function useAiLevelText(): { draft: string; semi: string } {
-  const t = shellText[useAppT().locale].aiLevel;
-  return { draft: t.draftHint, semi: t.semiHint };
-}
-
+/** Bryter med to nivåer, forslag og halvautomatisk. Brukes av prissiden. */
 export function AiLevel({
   semi,
   onChange,
@@ -67,65 +55,89 @@ export function AiLevel({
 }
 
 /**
- * Leser og lagrer AI-nivået for gjestesvar. Med database ligger nivået i
- * autopilot_settings (mode "draft" = Forslag, "auto" = Halvautomatisk). I
- * demomodus ligger det i organisasjonens innstillinger.
+ * Hovedbryteren for gjestesvar: av, forslag eller halvautomatisk. Hvilke temaer AI svarer på
+ * selv velges på /app/ai/niva; bryteren her endrer dem ikke.
  */
 export function useAiLevel() {
-  const { org, mode } = useData();
-  const saveError = shellText[useAppT().locale].aiLevel.saveError;
-  const [semi, setSemiState] = useState(org.settings.ai_autopilot === true);
+  const { locale } = useAppT();
+  const saveError = shellText[locale].aiLevel.saveError;
+  const [settings, setSettings] = useState<GuestLevels | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const current = useRef<Record<string, unknown> | null>(null);
 
   useEffect(() => {
-    if (mode !== "live") return;
     let alive = true;
     fetch("/api/autopilot/settings")
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        if (!alive || !j?.org) return;
-        current.current = j.org;
-        setSemiState(j.org.mode === "auto");
-      })
+      .then((j) => alive && j?.org && setSettings(j.org))
       .catch(() => {});
     return () => {
       alive = false;
     };
-  }, [mode]);
+  }, []);
 
-  const setSemi = useCallback(
-    async (on: boolean) => {
-      const before = semi;
+  const setMode = useCallback(
+    async (mode: Level) => {
+      const before = settings;
       setError(null);
-      setSemiState(on);
+      setSettings((s) => ({ topics: {}, ...s, mode }));
       setSaving(true);
       try {
-        if (mode === "live") {
-          // Behold øvrige innstillinger (stille timer, forsinkelse …), bytt bare nivå.
-          const res = await fetch("/api/autopilot/settings", {
-            method: "PUT",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ ...(current.current ?? {}), mode: on ? "auto" : "draft" }),
-          });
-          if (!res.ok) {
-            const j = await res.json().catch(() => null);
-            throw new Error(j?.error ?? saveError);
-          }
-          current.current = (await res.json().catch(() => null))?.org ?? current.current;
-        }
-        const r = await updateOrgSettingsAction({ ai_autopilot: on });
-        if (mode !== "live" && !r.ok) throw new Error(r.error ?? saveError);
-      } catch (e) {
-        setSemiState(before);
-        setError((e as Error).message);
+        const res = await fetch("/api/autopilot/settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode }) });
+        const j = await res.json().catch(() => null);
+        if (!res.ok || !j?.org) throw new Error();
+        setSettings(j.org);
+      } catch {
+        setSettings(before);
+        setError(saveError);
       } finally {
         setSaving(false);
       }
     },
-    [mode, semi, saveError],
+    [settings, saveError],
   );
 
-  return { semi, setSemi, error, saving };
+  return { settings, setMode, error, saving };
+}
+
+/** Bryter, forklaring av hva AI svarer på selv, og lenke til alle valgene. */
+export function GuestAiLevel({ heading }: { heading: string }) {
+  const { settings, setMode, error, saving } = useAiLevel();
+  const { locale } = useAppT();
+  const { role } = useData().user;
+  const t = aiLevelsText[locale];
+  const names = shellText[locale].aiLevel;
+  const mode = settings?.mode;
+  const own = settings ? AUTO_TOPICS.filter((x) => topicLevel(settings, x) === "auto").map((x) => t.topics[x].label.toLocaleLowerCase()) : [];
+  const text = !settings ? "" : mode === "off" ? t.offHint : mode === "draft" ? names.draftHint : own.length ? t.answersSelf(own.join(", ")) : t.answersNone;
+  const options: { id: Level; label: string }[] = [
+    { id: "off", label: t.levels.off },
+    { id: "draft", label: names.draft },
+    { id: "auto", label: names.semi },
+  ];
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-medium text-muted">{heading}</span>
+        <div role="radiogroup" aria-label={names.label} className="inline-flex rounded-lg bg-sand-100 p-0.5 ring-1 ring-sand-200">
+          {options.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={mode === o.id}
+              disabled={!settings || saving || !can(role, "automations.manage")}
+              onClick={() => mode !== o.id && void setMode(o.id)}
+              className={clsx("cursor-pointer rounded-md px-2 py-1 text-[11px] font-medium transition disabled:cursor-not-allowed", mode === o.id ? "bg-white text-fjord-900 shadow-sm ring-1 ring-sand-200" : "text-muted hover:text-fjord-800")}
+            >
+              {o.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="text-[11px] leading-snug text-muted">{text}</p>
+      {error && <p className="text-[11px] text-rose-600" role="alert">{error}</p>}
+      <Link href="/app/ai/niva" className="block text-[11px] font-medium text-fjord-600 hover:underline">{t.link}</Link>
+    </div>
+  );
 }

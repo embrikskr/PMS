@@ -56,7 +56,7 @@ export interface CleanerEvent {
   from?: string;
 }
 
-function renderEmail(c: Cleaner, org: string, subject: string, intro: string | null, items: { label?: string; line: string; sub?: string }[]) {
+export function renderEmail(c: Cleaner, org: string, subject: string, intro: string | null, items: { label?: string; line: string; sub?: string }[]) {
   const lang = c.language;
   const url = `${appUrl()}/renhold`;
   const hello = st(lang, "mailHello", { name: c.name.split(" ")[0] });
@@ -71,9 +71,9 @@ function renderEmail(c: Cleaner, org: string, subject: string, intro: string | n
     st(lang, "mailFooter", { org }),
   ].join("\n");
   const html = emailLayout(
-    `<p>${escapeHtml(hello)}</p>${intro ? `<p>${escapeHtml(intro)}</p>` : ""}<ul style="padding-left:18px;margin:12px 0">${items
+    `<p>${escapeHtml(hello)}</p>${intro ? `<p>${escapeHtml(intro)}</p>` : ""}${items.length ? `<ul style="padding-left:18px;margin:12px 0">${items
       .map((i) => `<li style="margin:6px 0">${i.label ? `<strong>${escapeHtml(i.label)}:</strong> ` : ""}${escapeHtml(i.line)}${i.sub ? ` <span style="color:#6b7775">(${escapeHtml(i.sub)})</span>` : ""}</li>`)
-      .join("")}</ul><p><a href="${url}" style="display:inline-block;background:#1d3f6e;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px">${escapeHtml(st(lang, "mailOpen"))}</a></p>`,
+      .join("")}</ul>` : ""}<p><a href="${url}" style="display:inline-block;background:#1d3f6e;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px">${escapeHtml(st(lang, "mailOpen"))}</a></p>`,
     { title: subject, footer: st(lang, "mailFooter", { org }) },
   );
   return { text, html };
@@ -239,5 +239,8 @@ export async function runCleanerCron(orgId: string, now = new Date()) {
   const assigned = await ensureAssignments(orgId);
   const changes = await notifyCleaners(orgId, now);
   const digest = await sendDailyDigests(orgId, now);
-  return { assigned, changes, digest };
+  // Påminnelser og forsinkelser, på nivået kunden har valgt (importeres her for å unngå sirkel).
+  const { runCleaningFollowup } = await import("./coordination");
+  const followup = await runCleaningFollowup(orgId, now);
+  return { assigned, changes, digest, followup };
 }

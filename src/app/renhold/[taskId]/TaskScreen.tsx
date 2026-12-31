@@ -29,6 +29,7 @@ export function TaskScreen({ lang, detail }: { lang: StaffLang; detail: Detail }
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [issue, setIssue] = useState("");
+  const [question, setQuestion] = useState("");
   const [severity, setSeverity] = useState<Severity>("normal");
   const [issuePhotos, setIssuePhotos] = useState<string[]>([]);
   const [kwh, setKwh] = useState("");
@@ -261,6 +262,35 @@ export function TaskScreen({ lang, detail }: { lang: StaffLang; detail: Detail }
             )}
           </section>
         )}
+
+        <section className="rounded-2xl bg-white p-4 ring-1 ring-sand-200">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("askTitle")}</p>
+          {detail.questions.length > 0 && (
+            <ul className="mt-2 space-y-3 text-sm">
+              {detail.questions.map((q) => (
+                <li key={q.id}>
+                  <p className="text-ink">{q.text}</p>
+                  <div className="mt-1 rounded-xl bg-sand-100 px-3 py-2">
+                    <p className="text-xs text-muted">{t(q.reply ? (q.byAi ? "askAuto" : "askFromHost") : q.closed ? "askClosed" : "askWaiting")}</p>
+                    {q.reply && <p className="mt-0.5 whitespace-pre-wrap">{q.reply}</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <textarea value={question} onChange={(e) => setQuestion(e.target.value)} rows={2} maxLength={1000} aria-label={t("askTitle")} placeholder={t("askPlaceholder")} className="mt-2 w-full rounded-xl bg-white p-3 text-sm ring-1 ring-sand-300" />
+          <div className="mt-2 flex justify-end">
+            <button
+              disabled={!question.trim() || busy !== null}
+              onClick={async () => {
+                if (await send("ask", { type: "ask", text: question }, t("askSent"))) setQuestion("");
+              }}
+              className="flex h-9 items-center gap-1.5 rounded-xl bg-fjord-800 px-4 text-sm font-medium text-white disabled:opacity-50"
+            >
+              {busy === "ask" && <Loader2 className="h-4 w-4 animate-spin" />} {t("send")}
+            </button>
+          </div>
+        </section>
 
         <section className="rounded-2xl bg-white p-4 ring-1 ring-sand-200">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("reportIssue")}</p>

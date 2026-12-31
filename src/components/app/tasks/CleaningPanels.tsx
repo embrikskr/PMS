@@ -14,6 +14,7 @@ import { taskError, tasksText } from "@/i18n/messages/app/tasks";
 import { useData } from "@/lib/app/store";
 import { STAFF_LANG_LABEL, STAFF_LANGS, formatMinutes, type StaffLang } from "@/lib/staff/i18n";
 import type { HostCleaner, HostIssue, HostPropertySetup, TaskProof } from "@/lib/staff/host";
+import type { HostCleaningMessage } from "@/lib/staff/coordination";
 import type { PayoutRow } from "@/lib/staff/payouts";
 import {
   bookingProofAction,
@@ -37,6 +38,7 @@ export interface CleaningData {
   properties: HostPropertySetup[];
   issues: HostIssue[];
   proofs: Proofs;
+  messages: HostCleaningMessage[];
 }
 
 /** Laster renholdsdata én gang og gir en `reload`. */

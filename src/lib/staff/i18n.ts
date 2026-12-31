@@ -139,6 +139,18 @@ const nb = {
   mailFooter: "Du får denne e-posten fordi {org} har lagt deg til som vasker.",
   mailLinkSubject: "Lenken din til vaskeappen",
   mailLinkBody: "Her er din personlige lenke til oppdragene dine. Ikke del den med andre.",
+  askTitle: "Spør utleier",
+  askPlaceholder: "F.eks. hvor finner jeg rene håndklær?",
+  askSent: "Spørsmålet er sendt",
+  askWaiting: "Venter på svar fra utleier",
+  askAuto: "Automatisk svar",
+  askFromHost: "Svar fra utleier",
+  askClosed: "Avsluttet av utleier",
+  errAskEmpty: "Skriv et spørsmål",
+  mailAnswerSubject: "Svar på spørsmålet ditt: {property}",
+  mailRemindSubject: "Påminnelse: {property}",
+  remindBody: "Oppdraget på {property} i dag er ikke startet ennå. Åpne det og trykk start når du begynner. Kommer du ikke i tide, skriv til utleier i appen.",
+  remindArrival: "Oppdraget på {property} i dag er ikke startet ennå, og nye gjester kommer kl. {time}. Åpne det og trykk start når du begynner. Kommer du ikke i tide, skriv til utleier i appen.",
 };
 
 export type StaffStrings = typeof nb;
@@ -240,6 +252,18 @@ const en: StaffStrings = {
   mailFooter: "You receive this email because {org} has added you as a cleaner.",
   mailLinkSubject: "Your link to the cleaning app",
   mailLinkBody: "Here is your personal link to your jobs. Do not share it with others.",
+  askTitle: "Ask the host",
+  askPlaceholder: "E.g. where do I find clean towels?",
+  askSent: "Your question has been sent",
+  askWaiting: "Waiting for the host to reply",
+  askAuto: "Automatic reply",
+  askFromHost: "Reply from the host",
+  askClosed: "Closed by the host",
+  errAskEmpty: "Write a question",
+  mailAnswerSubject: "Answer to your question: {property}",
+  mailRemindSubject: "Reminder: {property}",
+  remindBody: "Today's job at {property} hasn't been started yet. Open it and press start when you begin. If you can't make it in time, write to the host in the app.",
+  remindArrival: "Today's job at {property} hasn't been started yet, and new guests arrive at {time}. Open it and press start when you begin. If you can't make it in time, write to the host in the app.",
 };
 
 const pl: StaffStrings = {
@@ -338,6 +362,18 @@ const pl: StaffStrings = {
   mailFooter: "Otrzymujesz tę wiadomość, ponieważ {org} dodał Cię jako osobę sprzątającą.",
   mailLinkSubject: "Twój link do aplikacji sprzątania",
   mailLinkBody: "To jest Twój osobisty link do zleceń. Nie udostępniaj go innym.",
+  askTitle: "Zapytaj gospodarza",
+  askPlaceholder: "Np. gdzie są czyste ręczniki?",
+  askSent: "Pytanie zostało wysłane",
+  askWaiting: "Oczekiwanie na odpowiedź gospodarza",
+  askAuto: "Odpowiedź automatyczna",
+  askFromHost: "Odpowiedź gospodarza",
+  askClosed: "Zamknięte przez gospodarza",
+  errAskEmpty: "Wpisz pytanie",
+  mailAnswerSubject: "Odpowiedź na Twoje pytanie: {property}",
+  mailRemindSubject: "Przypomnienie: {property}",
+  remindBody: "Dzisiejsze zlecenie w {property} nie zostało jeszcze rozpoczęte. Otwórz je i naciśnij start, gdy zaczniesz. Jeśli nie zdążysz, napisz do gospodarza w aplikacji.",
+  remindArrival: "Dzisiejsze zlecenie w {property} nie zostało jeszcze rozpoczęte, a nowi goście przyjeżdżają o {time}. Otwórz je i naciśnij start, gdy zaczniesz. Jeśli nie zdążysz, napisz do gospodarza w aplikacji.",
 };
 
 const uk: StaffStrings = {
@@ -436,6 +472,18 @@ const uk: StaffStrings = {
   mailFooter: "Ви отримали цей лист, тому що {org} додав вас як прибиральника.",
   mailLinkSubject: "Ваше посилання на застосунок для прибирання",
   mailLinkBody: "Це ваше особисте посилання на завдання. Не передавайте його іншим.",
+  askTitle: "Запитати господаря",
+  askPlaceholder: "Напр. де чисті рушники?",
+  askSent: "Запитання надіслано",
+  askWaiting: "Очікуємо на відповідь господаря",
+  askAuto: "Автоматична відповідь",
+  askFromHost: "Відповідь господаря",
+  askClosed: "Закрито господарем",
+  errAskEmpty: "Напишіть запитання",
+  mailAnswerSubject: "Відповідь на ваше запитання: {property}",
+  mailRemindSubject: "Нагадування: {property}",
+  remindBody: "Сьогоднішнє завдання в {property} ще не розпочато. Відкрийте його та натисніть «старт», коли почнете. Якщо не встигаєте, напишіть господарю в застосунку.",
+  remindArrival: "Сьогоднішнє завдання в {property} ще не розпочато, а нові гості приїдуть о {time}. Відкрийте його та натисніть «старт», коли почнете. Якщо не встигаєте, напишіть господарю в застосунку.",
 };
 
 const lt: StaffStrings = {
@@ -534,6 +582,18 @@ const lt: StaffStrings = {
   mailFooter: "Šį laišką gaunate, nes {org} pridėjo jus kaip valytoją.",
   mailLinkSubject: "Jūsų nuoroda į valymo programėlę",
   mailLinkBody: "Tai jūsų asmeninė nuoroda į užduotis. Nesidalykite ja su kitais.",
+  askTitle: "Klausti šeimininko",
+  askPlaceholder: "Pvz., kur rasti švarių rankšluosčių?",
+  askSent: "Klausimas išsiųstas",
+  askWaiting: "Laukiama šeimininko atsakymo",
+  askAuto: "Automatinis atsakymas",
+  askFromHost: "Šeimininko atsakymas",
+  askClosed: "Šeimininkas uždarė",
+  errAskEmpty: "Parašykite klausimą",
+  mailAnswerSubject: "Atsakymas į jūsų klausimą: {property}",
+  mailRemindSubject: "Priminimas: {property}",
+  remindBody: "Šios dienos užduotis {property} dar nepradėta. Atidarykite ją ir paspauskite pradėti, kai pradėsite. Jei nespėjate, parašykite šeimininkui programėlėje.",
+  remindArrival: "Šios dienos užduotis {property} dar nepradėta, o nauji svečiai atvyksta {time}. Atidarykite ją ir paspauskite pradėti, kai pradėsite. Jei nespėjate, parašykite šeimininkui programėlėje.",
 };
 
 const ro: StaffStrings = {
@@ -632,6 +692,18 @@ const ro: StaffStrings = {
   mailFooter: "Primești acest e-mail deoarece {org} te-a adăugat ca persoană de curățenie.",
   mailLinkSubject: "Linkul tău către aplicația de curățenie",
   mailLinkBody: "Acesta este linkul tău personal către lucrări. Nu îl da altcuiva.",
+  askTitle: "Întreabă gazda",
+  askPlaceholder: "De ex. unde găsesc prosoape curate?",
+  askSent: "Întrebarea a fost trimisă",
+  askWaiting: "Se așteaptă răspunsul gazdei",
+  askAuto: "Răspuns automat",
+  askFromHost: "Răspuns de la gazdă",
+  askClosed: "Închis de gazdă",
+  errAskEmpty: "Scrie o întrebare",
+  mailAnswerSubject: "Răspuns la întrebarea ta: {property}",
+  mailRemindSubject: "Memento: {property}",
+  remindBody: "Sarcina de azi de la {property} nu a fost începută încă. Deschide-o și apasă start când începi. Dacă nu ajungi la timp, scrie-i gazdei în aplicație.",
+  remindArrival: "Sarcina de azi de la {property} nu a fost începută încă, iar oaspeții noi sosesc la {time}. Deschide-o și apasă start când începi. Dacă nu ajungi la timp, scrie-i gazdei în aplicație.",
 };
 
 const sv: StaffStrings = {
@@ -730,6 +802,18 @@ const sv: StaffStrings = {
   mailFooter: "Du får det här mejlet eftersom {org} har lagt till dig som städare.",
   mailLinkSubject: "Din länk till städappen",
   mailLinkBody: "Här är din personliga länk till dina uppdrag. Dela den inte med andra.",
+  askTitle: "Fråga värden",
+  askPlaceholder: "T.ex. var hittar jag rena handdukar?",
+  askSent: "Frågan är skickad",
+  askWaiting: "Väntar på svar från värden",
+  askAuto: "Automatiskt svar",
+  askFromHost: "Svar från värden",
+  askClosed: "Avslutad av värden",
+  errAskEmpty: "Skriv en fråga",
+  mailAnswerSubject: "Svar på din fråga: {property}",
+  mailRemindSubject: "Påminnelse: {property}",
+  remindBody: "Dagens uppdrag på {property} har inte startats än. Öppna det och tryck på start när du börjar. Hinner du inte i tid, skriv till värden i appen.",
+  remindArrival: "Dagens uppdrag på {property} har inte startats än, och nya gäster kommer kl. {time}. Öppna det och tryck på start när du börjar. Hinner du inte i tid, skriv till värden i appen.",
 };
 
 const da: StaffStrings = {
@@ -828,6 +912,18 @@ const da: StaffStrings = {
   mailFooter: "Du får denne e-mail, fordi {org} har tilføjet dig som rengøringshjælp.",
   mailLinkSubject: "Dit link til rengøringsappen",
   mailLinkBody: "Her er dit personlige link til dine opgaver. Del det ikke med andre.",
+  askTitle: "Spørg værten",
+  askPlaceholder: "F.eks. hvor finder jeg rene håndklæder?",
+  askSent: "Spørgsmålet er sendt",
+  askWaiting: "Venter på svar fra værten",
+  askAuto: "Automatisk svar til dig",
+  askFromHost: "Svar fra værten",
+  askClosed: "Afsluttet af værten",
+  errAskEmpty: "Skriv et spørgsmål",
+  mailAnswerSubject: "Svar på dit spørgsmål: {property}",
+  mailRemindSubject: "Påmindelse: {property}",
+  remindBody: "Dagens opgave på {property} er ikke startet endnu. Åbn den, og tryk start, når du går i gang. Kan du ikke nå det, så skriv til værten i appen.",
+  remindArrival: "Dagens opgave på {property} er ikke startet endnu, og nye gæster kommer kl. {time}. Åbn den, og tryk start, når du går i gang. Kan du ikke nå det, så skriv til værten i appen.",
 };
 
 const fi: StaffStrings = {
@@ -926,6 +1022,18 @@ const fi: StaffStrings = {
   mailFooter: "Saat tämän viestin, koska {org} on lisännyt sinut siivoojaksi.",
   mailLinkSubject: "Linkkisi siivoussovellukseen",
   mailLinkBody: "Tässä on henkilökohtainen linkkisi tehtäviisi. Älä jaa sitä muille.",
+  askTitle: "Kysy majoittajalta",
+  askPlaceholder: "Esim. mistä löydän puhtaat pyyhkeet?",
+  askSent: "Kysymys on lähetetty",
+  askWaiting: "Odotetaan majoittajan vastausta",
+  askAuto: "Automaattinen vastaus",
+  askFromHost: "Majoittajan vastaus",
+  askClosed: "Majoittaja sulki",
+  errAskEmpty: "Kirjoita kysymys",
+  mailAnswerSubject: "Vastaus kysymykseesi: {property}",
+  mailRemindSubject: "Muistutus: {property}",
+  remindBody: "Kohteen {property} tämän päivän tehtävää ei ole vielä aloitettu. Avaa se ja paina aloita, kun aloitat. Jos et ehdi ajoissa, kirjoita majoittajalle sovelluksessa.",
+  remindArrival: "Kohteen {property} tämän päivän tehtävää ei ole vielä aloitettu, ja uudet vieraat saapuvat klo {time}. Avaa se ja paina aloita, kun aloitat. Jos et ehdi ajoissa, kirjoita majoittajalle sovelluksessa.",
 };
 
 export const STAFF_STRINGS: Record<StaffLang, StaffStrings> = { nb, en, pl, uk, lt, ro, sv, da, fi };

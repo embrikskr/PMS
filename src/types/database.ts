@@ -529,6 +529,8 @@ export type Database = {
           updated_by: string | null
           created_at: string
           updated_at: string
+          topics: Json
+          cleaning: Json
         }
         Insert: {
           id?: string
@@ -545,6 +547,8 @@ export type Database = {
           updated_by?: string | null
           created_at?: string
           updated_at?: string
+          topics?: Json
+          cleaning?: Json
         }
         Update: {
           id?: string
@@ -561,6 +565,8 @@ export type Database = {
           updated_by?: string | null
           created_at?: string
           updated_at?: string
+          topics?: Json
+          cleaning?: Json
         }
         Relationships: [
           {
@@ -1446,6 +1452,101 @@ export type Database = {
           },
         ]
       }
+      cleaning_messages: {
+        Row: {
+          id: string
+          organization_id: string
+          task_id: string | null
+          property_id: string | null
+          cleaner_id: string | null
+          cleaner_name: string
+          kind: string
+          status: string
+          language: string
+          body: string
+          body_host: string | null
+          suggestion: string | null
+          suggestion_host: string | null
+          reply: string | null
+          reply_by: string | null
+          note: string | null
+          dedupe_key: string | null
+          created_at: string
+          handled_at: string | null
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          task_id?: string | null
+          property_id?: string | null
+          cleaner_id?: string | null
+          cleaner_name?: string
+          kind: string
+          status: string
+          language?: string
+          body?: string
+          body_host?: string | null
+          suggestion?: string | null
+          suggestion_host?: string | null
+          reply?: string | null
+          reply_by?: string | null
+          note?: string | null
+          dedupe_key?: string | null
+          created_at?: string
+          handled_at?: string | null
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          task_id?: string | null
+          property_id?: string | null
+          cleaner_id?: string | null
+          cleaner_name?: string
+          kind?: string
+          status?: string
+          language?: string
+          body?: string
+          body_host?: string | null
+          suggestion?: string | null
+          suggestion_host?: string | null
+          reply?: string | null
+          reply_by?: string | null
+          note?: string | null
+          dedupe_key?: string | null
+          created_at?: string
+          handled_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cleaning_messages_cleaner_id_fkey"
+            columns: ["cleaner_id"]
+            isOneToOne: false
+            referencedRelation: "cleaners"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cleaning_messages_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cleaning_messages_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cleaning_messages_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       conversation_summaries: {
         Row: {
           conversation_id: string
@@ -1509,6 +1610,7 @@ export type Database = {
           last_message_preview: string | null
           created_at: string
           updated_at: string
+          ai_skipped_message_id: string | null
         }
         Insert: {
           id?: string
@@ -1527,6 +1629,7 @@ export type Database = {
           last_message_preview?: string | null
           created_at?: string
           updated_at?: string
+          ai_skipped_message_id?: string | null
         }
         Update: {
           id?: string
@@ -1545,6 +1648,7 @@ export type Database = {
           last_message_preview?: string | null
           created_at?: string
           updated_at?: string
+          ai_skipped_message_id?: string | null
         }
         Relationships: [
           {
@@ -2385,6 +2489,8 @@ export type Database = {
           locale: string | null
           status: string
           created_at: string
+          note: string | null
+          updated_at: string | null
         }
         Insert: {
           id?: string
@@ -2400,6 +2506,8 @@ export type Database = {
           locale?: string | null
           status?: string
           created_at?: string
+          note?: string | null
+          updated_at?: string | null
         }
         Update: {
           id?: string
@@ -2415,6 +2523,8 @@ export type Database = {
           locale?: string | null
           status?: string
           created_at?: string
+          note?: string | null
+          updated_at?: string | null
         }
         Relationships: [
         ]
@@ -2684,6 +2794,7 @@ export type Database = {
           read_at: string | null
           error: string | null
           created_at: string
+          ai_topic: string | null
         }
         Insert: {
           id?: string
@@ -2707,6 +2818,7 @@ export type Database = {
           read_at?: string | null
           error?: string | null
           created_at?: string
+          ai_topic?: string | null
         }
         Update: {
           id?: string
@@ -2730,6 +2842,7 @@ export type Database = {
           read_at?: string | null
           error?: string | null
           created_at?: string
+          ai_topic?: string | null
         }
         Relationships: [
           {

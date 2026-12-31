@@ -1,37 +1,31 @@
 /**
  * Rene beslutningsregler for AI-svar (ingen database), så de kan testes.
  *
- * To nivåer. Helautomatikk finnes ikke.
- * - "Forslag" (mode off/draft): AI lager bare utkast. Ingenting sendes til
- *   gjesten uten at verten trykker send.
- * - "Halvautomatisk" (mode "auto" i databasen): AI sender selv bare svar på
- *   enkle, forhåndsgodkjente spørsmålstyper (SIMPLE_TOPICS), og bare når alle
- *   vilkårene i SEMI_AUTO_RULES er oppfylt. Alt annet blir utkast til verten.
+ * Kunden velger nivå per tema (src/lib/autopilot/topics.ts): av, forslag eller «sender selv».
+ * Et svar sendes bare selv når temaet står på «sender selv» og alle vilkårene i SEMI_AUTO_RULES
+ * er oppfylt. Klager, skader, refusjon og datoendringer kan aldri sendes uten et menneske.
  */
 import type { AutopilotSettings } from "./settings";
+import { topicLevel } from "./topics";
+
+export { isSimpleTopic, SIMPLE_TOPICS, type Topic } from "./topics";
 
 export type Confidence = "high" | "medium" | "low";
 
-export const SIMPLE_TOPICS = ["wifi", "parking", "checkin", "checkout", "directions"] as const;
-export type Topic = (typeof SIMPLE_TOPICS)[number] | "other";
-
-export function isSimpleTopic(topic: string | null | undefined): boolean {
-  return (SIMPLE_TOPICS as readonly string[]).includes(topic ?? "");
-}
-
-/** Vilkårene for at et svar sendes uten godkjenning på Halvautomatisk. Vises i UI. */
+/** Vilkårene for at et svar sendes uten godkjenning. Vises i UI. */
 export const SEMI_AUTO_RULES = [
-  "Gjesten spør bare om wifi, parkering, innsjekk, utsjekk eller veibeskrivelse.",
+  "Gjesten spør om et tema du har latt AI svare på selv.",
   "Svaret står i dataene dine. Mangler noe, blir det et forslag til deg.",
   "Bookingen er bekreftet.",
   "AI-en er sikker på svaret og mener ikke at du bør se på det.",
   "Maks antall automatiske svar per samtale per døgn er ikke nådd, og det er ikke stille timer.",
 ] as const;
 
-/** Det som alltid venter på verten, også på Halvautomatisk. */
-export const ALWAYS_HOST = "Klager, skader, refusjon, rabatt, endring av datoer, tidlig innsjekk, sen utsjekk og alt annet venter alltid på deg.";
+/** Det som alltid venter på verten, uansett nivå. */
+export const ALWAYS_HOST = "Klager, skader, refusjon, rabatt, endring av datoer, tidlig innsjekk og sen utsjekk venter alltid på deg.";
 
 export type Decision =
+  | { action: "skip"; reason: string }
   | { action: "draft"; reason: string }
   | { action: "send"; scheduledFor: Date; reason: string };
 
@@ -62,15 +56,19 @@ export function decide(opts: {
   /** Utdatert: bryteren per samtale kan ikke lenger overstyre organisasjonens nivå. Ignoreres. */
   conversationAutopilot?: boolean;
   ai: { needsHost: boolean; confidence: Confidence; topic?: string | null };
+  /** Meldingen inneholder ord som tyder på klage, skade, refusjon e.l. (isSensitive). */
+  sensitive?: boolean;
   bookingStatus: string | null;
   autoRepliesToday: number;
   now: Date;
   timeZone: string;
 }): Decision {
   const { settings, ai } = opts;
-  // Bare organisasjonens (eller eiendommens) nivå teller. På Forslag sendes aldri noe automatisk.
-  if (settings.mode !== "auto") return { action: "draft", reason: "Står på forslag" };
-  if (!isSimpleTopic(ai.topic)) return { action: "draft", reason: "Ikke et enkelt spørsmål, verten svarer" };
+  // Bare organisasjonens (eller eiendommens) nivå teller, aldri bryteren per samtale.
+  const level = topicLevel(settings, opts.sensitive ? "other" : ai.topic);
+  if (level === "off") return { action: "skip", reason: "AI er av for dette temaet" };
+  if (opts.sensitive) return { action: "draft", reason: "Klage, skade, refusjon eller endring: verten svarer" };
+  if (level !== "auto") return { action: "draft", reason: "Temaet står på forslag" };
   if (ai.needsHost) return { action: "draft", reason: "Trenger vertens vurdering" };
   if (RANK[ai.confidence] < RANK[settings.minConfidence]) return { action: "draft", reason: "For lav sikkerhet til å sende automatisk" };
   if (opts.bookingStatus === "cancelled" || opts.bookingStatus === "no_show") {

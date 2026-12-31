@@ -45,7 +45,7 @@ insert into sensitive (tbl, seeded) values
   ('organization_invitations', true),
   ('payment_accounts', false), ('payment_events', false), ('invoices', false), ('invoice_lines', false),
   ('refunds', false), ('billing_offers', false), ('quote_requests', false), ('accounting_exports', false),
-  ('unit_calendar', false), ('price_suggestions', false), ('autopilot_settings', false),
+  ('unit_calendar', false), ('price_suggestions', false), ('autopilot_settings', false), ('cleaning_messages', false),
   ('channel_external_events', false), ('ical_export_tokens', false), ('channel_sync_runs', false),
   ('booking_conflicts', false), ('inbox_routes', false), ('message_templates', false), ('reviews', false),
   ('api_keys', false), ('webhook_endpoints', false), ('ai_usage', false), ('automations', false),

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AUTO_TOPICS, LEVELS, type AutoTopic, type CleaningLevels } from "./topics";
 
 const time = z
   .string()
@@ -6,8 +7,25 @@ const time = z
   .nullable()
   .optional();
 
+const level = z.enum(LEVELS);
+
+/** Lagrede temanivåer. Ukjente nøkler fjernes, og «other» kan aldri bli auto. */
+export const TopicLevelsInput = z.object({
+  ...(Object.fromEntries(AUTO_TOPICS.map((t) => [t, level.optional()])) as Record<AutoTopic, z.ZodOptional<typeof level>>),
+  other: z.enum(["off", "draft"]).optional(),
+});
+
+export const CleaningLevelsInput = z.object({
+  remind: level.default("off"),
+  remindAfterMinutes: z.number().int().min(0).max(480).default(60),
+  questions: level.default("off"),
+  delay: z.enum(["off", "auto"]).default("off"),
+  delayBeforeMinutes: z.number().int().min(0).max(480).default(60),
+});
+export const DEFAULT_CLEANING: CleaningLevels = CleaningLevelsInput.parse({});
+
 export const AutopilotSettingsInput = z.object({
-  /** off/draft = «Forslag», auto = «Halvautomatisk» (bare enkle spørsmål sendes selv). */
+  /** Hovedbryter: av, bare forslag, eller auto (temaene i `topics` avgjør hva som sendes selv). */
   mode: z.enum(["off", "draft", "auto"]).default("off"),
   minConfidence: z.enum(["high", "medium"]).default("high"),
   replyDelayMinutes: z.number().int().min(0).max(240).default(2),
@@ -16,6 +34,8 @@ export const AutopilotSettingsInput = z.object({
   maxAutoRepliesPerDay: z.number().int().min(1).max(50).default(6),
   shareAccessInfoDaysBefore: z.number().int().min(0).max(30).default(2),
   signature: z.string().max(200).nullable().optional(),
+  topics: TopicLevelsInput.default({}),
+  cleaning: CleaningLevelsInput.default(DEFAULT_CLEANING),
 });
 export type AutopilotSettings = z.infer<typeof AutopilotSettingsInput>;
 
@@ -32,6 +52,8 @@ export function rowToSettings(r: any): AutopilotSettings {
     maxAutoRepliesPerDay: r.max_auto_replies_per_day,
     shareAccessInfoDaysBefore: r.share_access_info_days_before,
     signature: r.signature,
+    topics: TopicLevelsInput.catch({}).parse(r.topics ?? {}),
+    cleaning: CleaningLevelsInput.catch(DEFAULT_CLEANING).parse(r.cleaning ?? {}),
   };
 }
 
@@ -45,5 +67,7 @@ export function settingsToRow(s: AutopilotSettings) {
     max_auto_replies_per_day: s.maxAutoRepliesPerDay,
     share_access_info_days_before: s.shareAccessInfoDaysBefore,
     signature: s.signature ?? null,
+    topics: s.topics,
+    cleaning: s.cleaning,
   };
 }
