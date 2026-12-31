@@ -32,9 +32,10 @@ const AVAILABLE: Integration[] = [
   { id: "tripletex", category: "accounting", href: "/app/okonomi", color: "#00377b" },
   { id: "seam", category: "locks", statusKey: "seam", href: "/app/smartlas", color: "#111827" },
   { id: "nuki", category: "locks", statusKey: "nuki", href: "/app/smartlas", color: "#ff8800" },
+  { id: "api", category: "developers", href: "/app/innstillinger/api", color: "#0b2c2d" },
 ];
 
-/** `name` er merkenavn; de to siste får navn fra tekstfilen. */
+/** `name` er merkenavn; den siste får navn fra tekstfilen. */
 const SOON: { id: string; name?: string; category: Category; color: string }[] = [
   { id: "gvr", name: "Google Vacation Rentals", category: "channels", color: "#4285f4" },
   { id: "poweroffice", name: "PowerOffice Go", category: "accounting", color: "#e5007d" },
@@ -45,7 +46,6 @@ const SOON: { id: string; name?: string; category: Category; color: string }[] =
   { id: "pricelabs", name: "PriceLabs", category: "pricing", color: "#1e88e5" },
   { id: "wheelhouse", name: "Wheelhouse", category: "pricing", color: "#00b386" },
   { id: "zapier", category: "developers", color: "#ff4f00" },
-  { id: "api", category: "developers", color: "#0b2c2d" },
 ];
 
 const TONE: Record<IntegrationState, "green" | "amber" | "neutral"> = { connected: "green", action: "amber", off: "neutral", demo: "neutral" };
@@ -114,12 +114,12 @@ export function IntegrationsView({ status }: { status: IntegrationStatuses }) {
                   </div>
                   {s ? (
                     comingSoon ? <Badge>{t.comingSoon}</Badge> : <Badge tone={TONE[s.state]}>{s.state === "connected" && <Check className="h-3 w-3" />}{t.state[s.state]}</Badge>
-                  ) : (
+                  ) : i.id !== "api" && (
                     <Badge tone="blue">{t.csvExport}</Badge>
                   )}
                 </div>
                 <p className="mt-3 text-sm text-muted">{i.text}</p>
-                <p className={clsx("mt-2 flex-1 text-xs", s?.state === "action" ? "text-sol-600" : "text-muted")}>{s ? integrationDetailText(t, s.detail) : t.csvDetail}</p>
+                <p className={clsx("mt-2 flex-1 text-xs", s?.state === "action" ? "text-sol-600" : "text-muted")}>{s ? integrationDetailText(t, s.detail) : i.id !== "api" && t.csvDetail}</p>
                 {i.href && (
                   <div className="mt-4">
                     <Link href={i.href}>

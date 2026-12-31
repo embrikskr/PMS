@@ -731,7 +731,7 @@ export class SupabaseRepo implements Repo {
     const ctx = await this.stayContext(input.propertyId, checkIn, checkOut);
     const q = buildQuote({ ...ctx, checkIn, checkOut, guests: input.adults + (input.children ?? 0) });
     if (q.nights <= 0) throw new Error(q.reason ?? "Ugyldige datoer");
-    if (!q.available && (kind === "reservation" || q.reason === NOT_AVAILABLE)) throw new Error(q.reason ?? "Ikke tilgjengelig");
+    if (!q.available && ((kind === "reservation" && !input.ignoreRestrictions) || q.reason === NOT_AVAILABLE)) throw new Error(q.reason ?? "Ikke tilgjengelig");
     if (!ctx.property.unitId) throw new Error("Eiendommen mangler enhet");
 
     const guest = kind === "reservation" || input.guest.name ? await this.upsertGuest(input.guest) : null;
@@ -762,6 +762,8 @@ export class SupabaseRepo implements Repo {
         channel_commission: amounts.channelFee ?? 0,
         paid_amount: amounts.paid ?? 0,
         internal_note: input.notes ?? null,
+        // Kolonnen kom i 20261231130000_public_api.sql og står ikke i de genererte typene.
+        ...((input.externalId ? { external_id: input.externalId } : {}) as object),
         confirmed_at: status === "confirmed" ? new Date().toISOString() : null,
         created_by: this.user?.id ?? null,
       })
@@ -879,6 +881,7 @@ export class SupabaseRepo implements Repo {
       ...(input.language ? { language: input.language } : {}),
     };
     if (existing) {
+      if (Object.keys(row).length === 0) return mapGuest(existing);
       const { data, error } = await this.db.from("guests").update(row).eq("id", existing.id).select("*").single();
       fail(error, "Kunne ikke oppdatere gjest");
       return mapGuest(data);

@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import clsx from "clsx";
-import { Bell, Building2, ChevronRight, CreditCard, Globe, Languages, Receipt, UserRound, Users } from "lucide-react";
+import { Bell, Building2, ChevronRight, Code2, CreditCard, Globe, Languages, Receipt, UserRound, Users } from "lucide-react";
 import { Badge, Button, Card, CardHeader, PageHeader } from "@/components/app/ui";
 import { ActionError, ComingSoon, InlineError, InlineNotice, SaveButton, useSave } from "@/components/app/ActionFeedback";
 import { useData } from "@/lib/app/store";
@@ -31,6 +31,7 @@ const links = [
   { href: "/app/innstillinger/team", id: "team", icon: Users },
   { href: "/app/innstillinger/betaling", id: "payment", icon: CreditCard },
   { href: "/app/abonnement", id: "subscription", icon: Receipt },
+  { href: "/app/innstillinger/api", id: "api", icon: Code2 },
 ] as const;
 
 /** Tekstene for innstillinger på valgt språk. */

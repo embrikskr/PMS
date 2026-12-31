@@ -39,6 +39,7 @@ Alle rutene tar GET eller POST med `Authorization: Bearer $CRON_SECRET` og er tr
 
 | Rute | Intervall | Gjør |
 | --- | --- | --- |
+| `/api/cron/webhooks` | 1 min | Sender webhooks til kundenes egne systemer (se `docs/api.md`) |
 | `/api/book/cron` | 5 min | Frigir datoer fra direktebookinger som ikke ble betalt innen 30 minutter |
 | `/api/cron/autopilot` | 5 min | Polaris AI: lager svarutkast (Forslag) og sender køede enkle svar (Halvautomatisk) |
 | `/api/channels/sync` | 10 min | Henter iCal-kalendere og Channex-endringer, oppdager dobbeltbookinger |
@@ -67,6 +68,7 @@ language sql security definer set search_path = public, net as $$
 $$;
 revoke all on function public.call_app_cron(text) from public, anon, authenticated;
 
+select cron.schedule('app-webhooks',    '* * * * *',    $$select public.call_app_cron('/api/cron/webhooks')$$);
 select cron.schedule('app-book',        '*/5 * * * *',  $$select public.call_app_cron('/api/book/cron')$$);
 select cron.schedule('app-autopilot',   '*/5 * * * *',  $$select public.call_app_cron('/api/cron/autopilot')$$);
 select cron.schedule('app-channels',    '*/10 * * * *', $$select public.call_app_cron('/api/channels/sync')$$);
@@ -88,6 +90,7 @@ Legg `vercel.json` i roten bare hvis prosjektet er på Pro (på Hobby feiler dep
 ```json
 {
   "crons": [
+    { "path": "/api/cron/webhooks", "schedule": "* * * * *" },
     { "path": "/api/book/cron", "schedule": "*/5 * * * *" },
     { "path": "/api/cron/autopilot", "schedule": "*/5 * * * *" },
     { "path": "/api/channels/sync", "schedule": "*/10 * * * *" },

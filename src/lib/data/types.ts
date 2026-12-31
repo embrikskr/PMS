@@ -150,6 +150,10 @@ export interface CreateBookingInput {
   amounts?: Partial<Pick<Booking, "accommodation" | "cleaningFee" | "taxes" | "total" | "paid" | "channelFee">>;
   notes?: string;
   kind?: "reservation" | "block" | "owner_stay";
+  /** Kundens egen ID (åpent API). */
+  externalId?: string;
+  /** Hopp over minimum netter og maks gjester (import via API). Opptatte datoer stoppes alltid. */
+  ignoreRestrictions?: boolean;
 }
 
 export interface BookingPatch {

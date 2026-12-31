@@ -5,7 +5,7 @@ type RoleId = "owner" | "admin" | "manager" | "staff" | "cleaner";
 
 const nb = {
   sections: { bedrift: "Bedrift", region: "Språk og region", booking: "Direktebooking", profil: "Min profil", varsler: "Varsler" },
-  links: { team: "Team og roller", payment: "Betaling", subscription: "Abonnement" },
+  links: { team: "Team og roller", payment: "Betaling", subscription: "Abonnement", api: "API" },
   countries: { NO: "Norge", SE: "Sverige", DK: "Danmark", FI: "Finland" } as Record<string, string>,
   currencies: { NOK: "NOK – norske kroner", SEK: "SEK – svenske kroner", DKK: "DKK – danske kroner", EUR: "EUR – euro" } as Record<string, string>,
   timezones: { "Europe/Oslo": "Oslo", "Europe/Stockholm": "Stockholm", "Europe/Copenhagen": "København", "Europe/Helsinki": "Helsingfors" } as Record<string, string>,
@@ -118,7 +118,7 @@ export type SettingsText = typeof nb;
 
 const sv: SettingsText = {
   sections: { bedrift: "Företag", region: "Språk och region", booking: "Direktbokning", profil: "Min profil", varsler: "Aviseringar" },
-  links: { team: "Team och roller", payment: "Betalning", subscription: "Abonnemang" },
+  links: { team: "Team och roller", payment: "Betalning", subscription: "Abonnemang", api: "API" },
   countries: { NO: "Norge", SE: "Sverige", DK: "Danmark", FI: "Finland" },
   currencies: { NOK: "NOK – norska kronor", SEK: "SEK – svenska kronor", DKK: "DKK – danska kronor", EUR: "EUR – euro" },
   timezones: { "Europe/Oslo": "Oslo", "Europe/Stockholm": "Stockholm", "Europe/Copenhagen": "Köpenhamn", "Europe/Helsinki": "Helsingfors" },
@@ -228,7 +228,7 @@ const sv: SettingsText = {
 
 const da: SettingsText = {
   sections: { bedrift: "Virksomhed", region: "Sprog og region", booking: "Direkte booking", profil: "Min profil", varsler: "Notifikationer" },
-  links: { team: "Team og roller", payment: "Betaling", subscription: "Abonnement" },
+  links: { team: "Team og roller", payment: "Betaling", subscription: "Abonnement", api: "API" },
   countries: { NO: "Norge", SE: "Sverige", DK: "Danmark", FI: "Finland" },
   currencies: { NOK: "NOK – norske kroner", SEK: "SEK – svenske kroner", DKK: "DKK – danske kroner", EUR: "EUR – euro" },
   timezones: { "Europe/Oslo": "Oslo", "Europe/Stockholm": "Stockholm", "Europe/Copenhagen": "København", "Europe/Helsinki": "Helsinki" },
@@ -338,7 +338,7 @@ const da: SettingsText = {
 
 const fi: SettingsText = {
   sections: { bedrift: "Yritys", region: "Kieli ja alue", booking: "Suoravaraus", profil: "Oma profiili", varsler: "Ilmoitukset" },
-  links: { team: "Tiimi ja roolit", payment: "Maksut", subscription: "Tilaus" },
+  links: { team: "Tiimi ja roolit", payment: "Maksut", subscription: "Tilaus", api: "API" },
   countries: { NO: "Norja", SE: "Ruotsi", DK: "Tanska", FI: "Suomi" },
   currencies: { NOK: "NOK – Norjan kruunu", SEK: "SEK – Ruotsin kruunu", DKK: "DKK – Tanskan kruunu", EUR: "EUR – euro" },
   timezones: { "Europe/Oslo": "Oslo", "Europe/Stockholm": "Tukholma", "Europe/Copenhagen": "Kööpenhamina", "Europe/Helsinki": "Helsinki" },
@@ -448,7 +448,7 @@ const fi: SettingsText = {
 
 const en: SettingsText = {
   sections: { bedrift: "Business", region: "Language and region", booking: "Direct booking", profil: "My profile", varsler: "Notifications" },
-  links: { team: "Team and roles", payment: "Payments", subscription: "Subscription" },
+  links: { team: "Team and roles", payment: "Payments", subscription: "Subscription", api: "API" },
   countries: { NO: "Norway", SE: "Sweden", DK: "Denmark", FI: "Finland" },
   currencies: { NOK: "NOK – Norwegian krone", SEK: "SEK – Swedish krona", DKK: "DKK – Danish krone", EUR: "EUR – euro" },
   timezones: { "Europe/Oslo": "Oslo", "Europe/Stockholm": "Stockholm", "Europe/Copenhagen": "Copenhagen", "Europe/Helsinki": "Helsinki" },
