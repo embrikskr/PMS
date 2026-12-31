@@ -14,10 +14,12 @@ import { createTaskAction, updateTaskAction } from "../actions";
 import { useAppT } from "@/components/app/AppI18n";
 import { TaskSchedule, UNASSIGNED } from "@/components/app/tasks/TaskSchedule";
 import { CleanersPanel, IssuesPanel, PayoutsPanel, ProofDialog, ReportsPanel, useCleaningData } from "@/components/app/tasks/CleaningPanels";
+import { MessagesPanel, needsHost } from "@/components/app/tasks/MessagesPanel";
+import { aiLevelsText } from "@/i18n/messages/app/ai-levels";
 import { notifyCleanersNowAction } from "./actions";
 
-type View = "kalender" | "tavle" | "vaskeplan" | "rapporter" | "avvik" | "vaskere" | "utbetaling";
-const VIEWS: View[] = ["kalender", "tavle", "vaskeplan", "rapporter", "avvik", "vaskere", "utbetaling"];
+type View = "kalender" | "tavle" | "vaskeplan" | "rapporter" | "avvik" | "meldinger" | "vaskere" | "utbetaling";
+const VIEWS: View[] = ["kalender", "tavle", "vaskeplan", "rapporter", "avvik", "meldinger", "vaskere", "utbetaling"];
 
 const cols: { id: TaskStatus }[] = [{ id: "todo" }, { id: "doing" }, { id: "done" }];
 
@@ -95,6 +97,7 @@ export default function TasksPage() {
               { id: "vaskeplan", label: tx.views.plan },
               { id: "rapporter", label: t.tabs.reports },
               { id: "avvik", label: t.tabs.issues, count: cleaning.data?.issues.filter((i) => i.status === "open").length || undefined },
+              { id: "meldinger", label: aiLevelsText[locale].messages.tab, count: cleaning.data?.messages.filter(needsHost).length || undefined },
               { id: "vaskere", label: t.tabs.cleaners },
               { id: "utbetaling", label: t.tabs.payouts },
             ]} />
@@ -155,6 +158,8 @@ export default function TasksPage() {
         <ReportsPanel data={cleaning.data} onOpenProof={(taskId) => setProof({ taskId })} onOpenBooking={(bookingId) => setProof({ bookingId })} />
       ) : view === "avvik" ? (
         <IssuesPanel data={cleaning.data} reload={cleaning.reload} onOpenProof={(taskId) => setProof({ taskId })} />
+      ) : view === "meldinger" ? (
+        <MessagesPanel messages={cleaning.data.messages} reload={cleaning.reload} />
       ) : (
         <CleanersPanel data={cleaning.data} reload={cleaning.reload} />
       )}

@@ -6,9 +6,8 @@ import clsx from "clsx";
 import { ArrowLeft, CalendarDays, Check, ClipboardPlus, Copy, ExternalLink, FileText, Languages, MessagesSquare, Search, Send, Sparkles, Undo2 } from "lucide-react";
 import { Avatar, Badge, Button, Card, Empty, PageHeader, Photo, Tabs, Toggle } from "@/components/app/ui";
 import { ChannelIcon, useChannelName } from "@/components/app/ChannelIcon";
-import { AiLevel, useAiLevel } from "@/components/app/AiLevel";
+import { GuestAiLevel } from "@/components/app/AiLevel";
 import { useAppT } from "@/components/app/AppI18n";
-import { aiText } from "@/i18n/messages/app/ai";
 import { inboxApiError, inboxText } from "@/i18n/messages/app/inbox";
 import { ago, d, kr, range } from "@/lib/app/format";
 import { askAi, detectLanguage, useAi } from "@/lib/app/ai-client";
@@ -46,8 +45,6 @@ function Inbox() {
   const [filter, setFilter] = useState<"alle" | "ulest" | "haster">("alle");
   const [q, setQ] = useState("");
   const [mobileThread, setMobileThread] = useState(!!params.get("c"));
-  // To nivåer: Forslag (bare utkast) eller Halvautomatisk (enkle svar sendes selv). Helautomatikk finnes ikke.
-  const level = useAiLevel();
   const [autoTranslate, setAutoTranslateState] = useState(org.settings.inbox_auto_translate === true);
   const quick = useQuickReplies();
   const [manage, setManage] = useState(false);
@@ -144,12 +141,7 @@ function Inbox() {
         <aside className={clsx("flex min-h-0 flex-col border-r border-sand-200 bg-white", mobileThread && "hidden md:flex")}>
           <div className="space-y-3 border-b border-sand-200 p-4">
             <h1 className="font-display text-xl font-semibold text-fjord-900">{tx.title}</h1>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium text-muted">{tx.losReplies}</span>
-              <AiLevel semi={level.semi} onChange={level.setSemi} disabled={level.saving} label={tx.aiLevelLabel} hints={aiText[locale].level} />
-            </div>
-            <p className="-mt-1 text-[11px] leading-snug text-muted">{level.semi ? aiText[locale].level.semi : aiText[locale].level.draft}</p>
-            {level.error && <p className="text-[11px] text-rose-600" role="alert">{level.error}</p>}
+            <GuestAiLevel heading={tx.losReplies} />
             <div className="flex h-9 items-center gap-2 rounded-xl bg-sand-50 px-3 ring-1 ring-sand-200">
               <Search className="h-4 w-4 text-muted" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx.searchPh} className="w-full bg-transparent text-sm outline-none" />

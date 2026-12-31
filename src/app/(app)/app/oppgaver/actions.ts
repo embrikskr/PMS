@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { reportError } from "@/lib/observability";
 import { requireOpsOrg } from "@/lib/ops/auth";
 import * as host from "@/lib/staff/host";
+import * as coordination from "@/lib/staff/coordination";
 import { ensureAssignments, notifyCleaners } from "@/lib/staff/notify";
 import type { PropertyCleaning } from "@/lib/staff/store";
 import { StaffError } from "@/lib/staff/service";
@@ -32,9 +33,22 @@ async function run<T>(fn: (orgId: string) => Promise<T>, refresh = false): Promi
 /** Alt fanene Vaskere, Avvik og Rapporter trenger. */
 export async function loadCleaningAction() {
   return run(async (orgId) => {
-    const [admin, issues, proofs] = await Promise.all([host.cleanerAdmin(orgId), host.listIssues(orgId), host.recentProofs(orgId)]);
-    return { ...admin, issues, proofs };
+    const [admin, issues, proofs, messages] = await Promise.all([host.cleanerAdmin(orgId), host.listIssues(orgId), host.recentProofs(orgId), coordination.listCleaningMessages(orgId)]);
+    return { ...admin, issues, proofs, messages };
   });
+}
+
+/** Svar på spørsmål fra vaskeren. Uten tekst brukes forslaget fra AI. */
+export async function answerCleanerAction(id: string, text?: string) {
+  return run((orgId) => coordination.answerQuestion(orgId, id, typeof text === "string" ? text : undefined));
+}
+
+export async function dismissCleaningMessageAction(id: string) {
+  return run((orgId) => coordination.dismissCleaningMessage(orgId, id));
+}
+
+export async function approveReminderAction(id: string) {
+  return run((orgId) => coordination.approveReminder(orgId, id));
 }
 
 export async function saveCleanerAction(input: host.CleanerInput) {

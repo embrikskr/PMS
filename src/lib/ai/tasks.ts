@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { AiCaller } from "./auth";
 import { AiErasedMessageError, isErasedText } from "./client";
+import { TOPICS } from "@/lib/autopilot/topics";
 import { BRAND_VOICE, dataBlock, languageName } from "./prompts";
 import { generateStructured, generateText, streamText } from "./run";
 
@@ -50,8 +51,8 @@ const ReplyOutput = z.object({
     .describe("Sann hvis verten må sjekke noe før svaret sendes (manglende fakta, klage, refusjon, unntak, skade, sikkerhet)."),
   confidence: z.enum(["high", "medium", "low"]),
   topic: z
-    .enum(["wifi", "parking", "checkin", "checkout", "directions", "other"])
-    .describe("Hva gjesten spør om. Bruk 'other' hvis meldingen handler om noe annet eller flere ting."),
+    .enum(TOPICS)
+    .describe("Hva gjesten spør om. Bruk 'other' hvis meldingen handler om noe annet, eller om flere ting der minst én er 'other'."),
   reason: z.string().describe("Kort intern begrunnelse på norsk for verten, maks én setning."),
 });
 
@@ -90,7 +91,9 @@ Oppgave: skriv et svarforslag fra verten til gjesten.
 - Hvis svaret krever noe som ikke står i dataene, skriv et høflig svar som sier at verten kommer tilbake med svar, og sett needsHost=true.
 - Tilgang (dørkode, wifi, adkomst) står i <tilgang>. Verdien «${UNKNOWN}» betyr at vi ikke har den: skriv da aldri en kode eller et passord, heller ikke som eksempel. Si at verten sender det, og sett needsHost=true.
 - Klager, skader, sikkerhet, refusjon og unntak fra regler: sett alltid needsHost=true.
-- Sett topic til hva gjesten spør om (wifi, parkering, innsjekk, utsjekk, veibeskrivelse), ellers other.
+- Sett topic til hva gjesten spør om: wifi, parking, checkin (tid og hvordan man kommer inn), checkout, directions (veien dit), equipment (hvordan utstyr og fasiliteter brukes, f.eks. varme, badstue, TV, ved og søppel), rules (husregler, dyr, røyking, ro) eller area (tips om området). Alt annet er other.
+- Klage, skade, noe som ikke virker, refusjon, rabatt, avbestilling, datoendring, tidlig innsjekk og sen utsjekk er alltid other.
+- Er svaret ikke dekket av dataene, er confidence aldri high.
 - Maks ca. 120 ord.`,
       messages: [
         {

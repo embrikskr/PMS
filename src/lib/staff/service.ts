@@ -152,7 +152,7 @@ export async function taskDetail(s: StaffSession, taskId: string) {
   const prev = t.bookingId ? bookings.find((b) => b.id === t.bookingId) ?? null : null;
   // Neste ankomst: første innsjekk samme dag eller etter oppgavens frist.
   const next = bookings.filter((b) => isoDay(b.checkIn) >= isoDay(t.due) && b.id !== prev?.id).sort((a, b) => +a.checkIn - +b.checkIn)[0] ?? null;
-  const [cabin, setup, place, note, report, photos, issues] = await Promise.all([
+  const [cabin, setup, place, note, report, photos, issues, messages] = await Promise.all([
     getCabinStore().getSettings(s.orgId, p.id),
     store.listPropertyCleaning(s.orgId).then((l) => l.find((x) => x.propertyId === p.id) ?? null),
     propertyPlace(s.orgId, p.id),
@@ -160,7 +160,9 @@ export async function taskDetail(s: StaffSession, taskId: string) {
     store.getReport(s.orgId, t.id),
     store.listPhotos(s.orgId, t.id),
     store.listIssues(s.orgId, { taskId: t.id }),
+    store.listMessages(s.orgId, { taskId: t.id }),
   ]);
+  const { questionsForCleaner } = await import("./coordination");
   const orders = next ? (await getCabinStore().listOrders(s.orgId, next.id)).filter((o) => o.status === "betalt" || o.status === "levert") : [];
   // Dørkode: bare en kode verten selv har lagt inn, eller en ekte kode fra smartlåsen.
   const lockCodes = prev ? await cleanerCodeForBooking(s.orgId, prev.id).catch(() => []) : [];
@@ -196,6 +198,7 @@ export async function taskDetail(s: StaffSession, taskId: string) {
       : null,
     cabin: cabin.enabled ? { woodStock: cabin.woodStock, woodPerStay: cabin.woodPerStay, metered: cabin.powerBilling === "etter_forbruk" } : null,
     usage: prev && cabin.enabled && cabin.powerBilling === "etter_forbruk" ? await usageForBooking(s.orgId, prev.id).then((u) => (u ? { used: u.used } : null)) : null,
+    questions: questionsForCleaner(messages, s.cleanerId),
     report: {
       startedAt: report?.startedAt ?? null,
       finishedAt: report?.finishedAt ?? null,
@@ -211,6 +214,7 @@ export type StaffAction =
   | { type: "check"; index: number; done: boolean }
   | { type: "photo"; dataUrl: string }
   | { type: "issue"; text: string; severity?: IssueSeverity; photos?: string[] }
+  | { type: "ask"; text: string }
   | { type: "meter"; kwh: number; phase: "inn" | "ut" }
   | { type: "wood"; used: number }
   | { type: "done" }
@@ -276,6 +280,11 @@ export async function applyStaffAction(s: StaffSession, taskId: string, a: Staff
         await store.addPhoto({ id: newId(), organizationId: s.orgId, taskId: t.id, issueId: issue.id, byName: s.name, createdAt: now }, dataUrl);
       }
       if (severity === "høy") await alertManagers(s, t, text);
+      break;
+    }
+    case "ask": {
+      const { askQuestion } = await import("./coordination");
+      await askQuestion(s, t, a.text);
       break;
     }
     case "meter": {

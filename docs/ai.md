@@ -80,20 +80,31 @@ Regler per enhet (`pricing_settings.rules`): grunnpris, helgetillegg, egne seson
 | `POST /api/pricing/preview` | Regn ut uten å lagre (demomodus, "hva om") |
 | `GET/POST /api/cron/pricing` | Daglig: kjør og bruk priser for enheter med `mode = auto` |
 
-## AI-nivå for gjestesvar
+## Hva AI får gjøre (nivå per tema)
 
-Det finnes to nivåer. Helautomatikk finnes ikke.
+Kunden velger selv på `/app/ai/niva`, for alle eiendommer eller med egne valg per eiendom. Reglene ligger i `src/lib/autopilot/topics.ts` og `policy.ts`.
 
-- **Forslag** (`autopilot_settings.mode` `off` eller `draft`): Polaris AI lager utkast. Ingenting sendes til gjesten uten at verten trykker send.
-- **Halvautomatisk** (`mode = auto`): Polaris AI sender selv bare svar på enkle, forhåndsgodkjente spørsmålstyper (wifi, parkering, innsjekk, utsjekk, veibeskrivelse), og bare når svaret står i dataene, bookingen er bekreftet, sikkerheten er høy, svaret ikke trenger verten, dagsgrensen ikke er nådd og det ikke er stille timer. Alt annet blir utkast. Reglene ligger i `src/lib/autopilot/policy.ts` (`decide`, `SEMI_AUTO_RULES`) og vises på `/app/ai`.
+- `autopilot_settings.mode` er hovedbryteren (også i innboksen): `off` = AI lager ikke noe selv, `draft` = bare forslag, `auto` = temaene avgjør.
+- `autopilot_settings.topics` har nivå per tema: `off`, `draft` eller `auto`. Temaer: wifi, parking, checkin, checkout, directions, equipment, rules, area. Tomt = som før (de fem første sendes selv på `auto`, resten er forslag).
+- `other` (klager, skader, refusjon, rabatt, datoendring, tidlig innsjekk, sen utsjekk og alt ukjent) kan **aldri** bli `auto`. I tillegg stopper `isSensitive()` svar når meldingen har ord som tyder på dette, uansett hva AI-en mener temaet er.
+- Et svar sendes bare selv når svaret står i dataene, bookingen er bekreftet, sikkerheten er høy, svaret ikke trenger verten, dagsgrensen ikke er nådd og det ikke er stille timer.
+- Er temaet av, huskes meldingen i `conversations.ai_skipped_message_id`, så den ikke koster et AI-kall hver kjøring.
 
-Innstillinger i `autopilot_settings`: én rad for organisasjonen (`property_id` null) og valgfri overstyring per eiendom. Bryteren `conversations.ai_autopilot` kan ikke lenger overstyre nivået.
+Renhold (`autopilot_settings.cleaning`, `src/lib/staff/coordination.ts`):
 
-Svar lagres i `messages` med `sender_type = 'ai'`, `ai_generated = true` og status `draft`, `queued` eller `scheduled`. Cron-jobben sender køede svar (`deliverDueReplies`) via innboks-laget, og sjekker rett før sending at nivået fortsatt er Halvautomatisk og at ingen har skrevet i samtalen i mellomtiden. Ellers blir svaret et utkast.
+- `questions`: svar på spørsmål fra vaskeappen. Forslag, eller sendes selv når AI er sikker. Forsinkelse, sykdom, skade og alt usikkert går til utleier.
+- `remind`: påminnelse på e-post når oppdraget ikke er startet, én per oppdrag per dag.
+- `delay`: utleier varsles når vasken ikke er ferdig i tide.
+
+Alt ligger i `cleaning_messages` og vises på `/app/oppgaver?vis=meldinger`. Påminnelser og varsler kjøres av `/api/ops/cron`.
+
+**Før deploy:** kjør `supabase/migrations/20261231120000_ai_levels.sql`. Koden leser de nye kolonnene, så automatiske svar stopper hvis den mangler.
+
+Svar lagres i `messages` med `sender_type = 'ai'`, `ai_generated = true` og status `draft`, `queued` eller `scheduled`. Cron-jobben sender køede svar (`deliverDueReplies`) via innboks-laget, og sjekker rett før sending at temaet (`messages.ai_topic`) fortsatt står på «sender selv» og at ingen har skrevet i samtalen i mellomtiden. Ellers blir svaret et utkast.
 
 | Endepunkt | Hva |
 |---|---|
-| `GET/PUT /api/autopilot/settings[?propertyId]` | Les/lagre (`{propertyId, inherit: true}` fjerner overstyring) |
+| `GET/PUT /api/autopilot/settings[?propertyId]` | Les/lagre, for én (`propertyId`) eller flere (`propertyIds`). `inherit: true` fjerner egne valg. Felt som mangler, endres ikke |
 | `POST /api/autopilot/reply` `{conversationId, mode?: "draft"\|"auto"}` | AI-svar med fakta fra booking og eiendom |
 | `GET/POST /api/cron/autopilot` | Hvert 2.–5. min: lag svar på ubesvarte meldinger og send køede svar |
 

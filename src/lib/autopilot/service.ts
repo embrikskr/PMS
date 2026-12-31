@@ -8,6 +8,7 @@ import { readDoorCode } from "@/lib/inbox/door-code";
 import { hasUnfilled } from "@/lib/inbox/quick-replies";
 import { reportError } from "@/lib/observability";
 import { decide, mayShareAccessInfo, type Confidence } from "./policy";
+import { isSensitive, topicLevel } from "./topics";
 import { AutopilotSettingsInput, DEFAULT_AUTOPILOT, rowToSettings, settingsToRow, type AutopilotSettings } from "./settings";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -49,7 +50,9 @@ export async function saveAutopilotSettings(
   input: unknown,
   userId?: string | null,
 ): Promise<AutopilotSettings> {
-  const parsed = AutopilotSettingsInput.safeParse(input);
+  // Felt som ikke er med i forespørselen beholder verdien de har, så en enkel nivåbryter aldri nullstiller temaene.
+  const current = (await getAutopilotSettings(db, orgId, propertyId)).effective;
+  const parsed = AutopilotSettingsInput.safeParse({ ...current, ...(input && typeof input === "object" ? input : {}) });
   if (!parsed.success) throw new AutopilotError("Ugyldige innstillinger for AI-svar");
   const row = {
     organization_id: orgId,
@@ -67,6 +70,18 @@ export async function saveAutopilotSettings(
     : await db.from("autopilot_settings").insert(row);
   fail(res.error);
   return parsed.data;
+}
+
+/** Standarden og alle eiendommer med egne nivåer. */
+export async function listAutopilotSettings(db: Db, orgId: string): Promise<{ org: AutopilotSettings; properties: Record<string, AutopilotSettings> }> {
+  const { data, error } = await db.from("autopilot_settings").select("*").eq("organization_id", orgId).limit(5000);
+  fail(error);
+  const rows = data ?? [];
+  const org = rows.find((r) => r.property_id == null);
+  return {
+    org: org ? rowToSettings(org) : DEFAULT_AUTOPILOT,
+    properties: Object.fromEntries(rows.filter((r) => r.property_id != null).map((r) => [r.property_id as string, rowToSettings(r)])),
+  };
 }
 
 /** Fjern eiendomsoverstyring (da gjelder organisasjonens standard). */
@@ -98,9 +113,9 @@ function isoDay(d: Date, timeZone: string) {
 
 /**
  * Lager et AI-svar på siste gjestemelding i samtalen. trigger "manual" gir
- * alltid et utkast. "auto" følger nivået: på Forslag blir det alltid utkast,
- * på Halvautomatisk kan enkle svar planlegges for utsending (status
- * queued/scheduled, levert av deliverDueReplies).
+ * alltid et utkast. "auto" følger nivået kunden har valgt for temaet: av (ingen
+ * ting), forslag (utkast) eller sender selv (status queued/scheduled, levert
+ * av deliverDueReplies).
  */
 export async function replyToConversation(
   db: Db,
@@ -109,7 +124,7 @@ export async function replyToConversation(
   const now = opts.now ?? new Date();
   const conv = await db
     .from("conversations")
-    .select("id, booking_id, guest_id, property_id, channel, ai_autopilot, status")
+    .select("id, booking_id, guest_id, property_id, channel, ai_autopilot, ai_skipped_message_id, status")
     .eq("organization_id", opts.orgId)
     .eq("id", opts.conversationId)
     .maybeSingle();
@@ -135,6 +150,8 @@ export async function replyToConversation(
     if (after.some((m) => m.ai_generated && PENDING_AI_STATUSES.includes(m.status))) {
       return { action: "skipped", reason: "Et AI-svar venter allerede" };
     }
+    // AI er av for temaet i denne meldingen: ikke bruk et nytt AI-kall på den hver gang cron kjører.
+    if (c.ai_skipped_message_id === lastInbound.id) return { action: "skipped", reason: "AI er av for dette temaet" };
   }
 
   const [booking, guest, property, org] = await Promise.all([
@@ -271,12 +288,18 @@ export async function replyToConversation(
     const decision = decide({
       settings,
       ai: { needsHost: data.needsHost, confidence: data.confidence, topic: data.topic },
+      sensitive: isSensitive(lastInbound.body),
       bookingStatus: b?.status ?? null,
       autoRepliesToday: count.count ?? 0,
       now,
       timeZone,
     });
     reason = decision.reason;
+    if (decision.action === "skip") {
+      const upd = await db.from("conversations").update({ ai_skipped_message_id: lastInbound.id }).eq("organization_id", opts.orgId).eq("id", c.id);
+      fail(upd.error);
+      return { action: "skipped", reason };
+    }
     // Et svar med felt som ikke er fylt ut sendes aldri automatisk.
     if (decision.action === "send" && hasUnfilled(body)) {
       reason = "Svaret har felt som må fylles inn";
@@ -299,6 +322,7 @@ export async function replyToConversation(
       language: data.language,
       ai_generated: true,
       ai_confidence: CONFIDENCE_SCORE[data.confidence],
+      ai_topic: data.topic ?? "other",
       scheduled_for: scheduledFor?.toISOString() ?? null,
     })
     .select("id")
@@ -355,8 +379,7 @@ export async function purgeOldBriefs(admin: Db, opts: { now?: Date; force?: bool
 // ---------------------------------------------------------------------------
 
 /**
- * Finner samtaler der siste melding er fra gjesten og AI-svar er på (Forslag
- * eller Halvautomatisk), og lager svar. Kjøres hvert 2.–5. minutt med
+ * Finner samtaler der siste melding er fra gjesten og AI-svar er på, og lager svar. Kjøres hvert 2.–5. minutt med
  * admin-klient. Organisasjoner som har brukt opp månedens AI-kvote hoppes over.
  */
 export async function runAutopilotSweep(admin: Db, opts: { now?: Date; limit?: number } = {}) {
@@ -425,14 +448,14 @@ export type SendFn = (
 
 /**
  * Sender AI-svar som står i kø (queued/scheduled) og er klare. Sjekker på nytt
- * rett før sending at nivået fortsatt er Halvautomatisk og at ingen har skrevet
+ * rett før sending at temaet fortsatt står på «sender selv» og at ingen har skrevet
  * i samtalen i mellomtiden. Ellers blir svaret et utkast som venter på verten.
  */
 export async function deliverDueReplies(admin: Db, send: SendFn, opts: { now?: Date; limit?: number } = {}) {
   const now = opts.now ?? new Date();
   const due = await admin
     .from("messages")
-    .select("id, organization_id, conversation_id, body, created_at, scheduled_for")
+    .select("id, organization_id, conversation_id, body, ai_topic, created_at, scheduled_for")
     .eq("ai_generated", true)
     .eq("direction", "outbound")
     .in("status", ["queued", "scheduled"])
@@ -456,7 +479,7 @@ export async function deliverDueReplies(admin: Db, send: SendFn, opts: { now?: D
         .neq("id", m.id)
         .neq("status", "draft")
         .gt("created_at", m.created_at);
-      if (effective.mode !== "auto" || conv.data?.status === "closed" || (newer.count ?? 0) > 0 || hasUnfilled(m.body)) {
+      if (topicLevel(effective, m.ai_topic) !== "auto" || conv.data?.status === "closed" || (newer.count ?? 0) > 0 || hasUnfilled(m.body)) {
         await toDraft(m.id);
         out.heldBack++;
         continue;

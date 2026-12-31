@@ -93,6 +93,34 @@ export interface NotificationRow {
   sentAt: string | null;
 }
 
+export type CleaningMessageKind = "question" | "reminder" | "delay";
+/** waiting = venter på utleier, suggested = AI-forslag venter på utleier. */
+export type CleaningMessageStatus = "waiting" | "suggested" | "answered" | "sent" | "dismissed";
+
+/** Spørsmål fra vaskeren, påminnelse til vaskeren eller varsel om forsinkelse. */
+export interface CleaningMessage {
+  id: string;
+  organizationId: string;
+  taskId: string | null;
+  propertyId: string | null;
+  cleanerId: string | null;
+  cleanerName: string;
+  kind: CleaningMessageKind;
+  status: CleaningMessageStatus;
+  /** Vaskerens språk. */
+  language: StaffLang;
+  body: string;
+  bodyHost: string | null;
+  suggestion: string | null;
+  suggestionHost: string | null;
+  reply: string | null;
+  replyBy: "ai" | "host" | null;
+  note: string | null;
+  dedupeKey: string | null;
+  createdAt: string;
+  handledAt: string | null;
+}
+
 export const PHOTO_BUCKET = "task-photos";
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
@@ -123,6 +151,15 @@ export interface StaffStore {
   listNotifications(orgId: string): Promise<NotificationRow[]>;
   saveNotification(n: NotificationRow): Promise<void>;
   deleteNotification(orgId: string, cleanerId: string, key: string): Promise<void>;
+
+  /** Nyeste først. */
+  listMessages(orgId: string, filter?: { taskId?: string; limit?: number }): Promise<CleaningMessage[]>;
+  getMessage(orgId: string, id: string): Promise<CleaningMessage | null>;
+  /** Lagrer en ny melding. false når dedupeKey er brukt før (da er den alt sendt). */
+  addMessage(m: CleaningMessage): Promise<boolean>;
+  /** Oppdaterer bare hvis meldingen fortsatt har en av disse statusene. null = noen andre var raskere. */
+  updateMessage(orgId: string, id: string, from: CleaningMessageStatus[], patch: Partial<CleaningMessage>): Promise<CleaningMessage | null>;
+  deleteMessage(orgId: string, id: string): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
@@ -139,6 +176,7 @@ class MemoryStaffStore implements StaffStore {
   photos: TaskPhoto[] = [];
   issues = new Map<string, TaskIssue>();
   notifications = new Map<string, NotificationRow>();
+  messages: CleaningMessage[] = [];
 
   async listCleaners(orgId: string) {
     return [...this.cleaners.values()].filter((c) => c.organizationId === orgId).sort((a, b) => a.name.localeCompare(b.name, "nb"));
@@ -218,12 +256,78 @@ class MemoryStaffStore implements StaffStore {
   async deleteNotification(_orgId: string, cleanerId: string, key: string) {
     this.notifications.delete(`${cleanerId}|${key}`);
   }
+
+  async listMessages(orgId: string, f: { taskId?: string; limit?: number } = {}) {
+    return this.messages
+      .filter((m) => m.organizationId === orgId && (!f.taskId || m.taskId === f.taskId))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, f.limit ?? 200)
+      .map((m) => ({ ...m }));
+  }
+  async getMessage(orgId: string, id: string) {
+    const m = this.messages.find((x) => x.organizationId === orgId && x.id === id);
+    return m ? { ...m } : null;
+  }
+  async addMessage(m: CleaningMessage) {
+    if (m.dedupeKey && this.messages.some((x) => x.organizationId === m.organizationId && x.dedupeKey === m.dedupeKey)) return false;
+    this.messages.push({ ...m });
+    if (this.messages.length > 500) this.messages.shift();
+    return true;
+  }
+  async updateMessage(orgId: string, id: string, from: CleaningMessageStatus[], patch: Partial<CleaningMessage>) {
+    const m = this.messages.find((x) => x.organizationId === orgId && x.id === id && from.includes(x.status));
+    return m ? { ...Object.assign(m, patch) } : null;
+  }
+  async deleteMessage(orgId: string, id: string) {
+    this.messages = this.messages.filter((m) => m.organizationId !== orgId || m.id !== id);
+  }
 }
 
 /** Token for demo-vaskerne, så «Hvem er du?»-siden kan lenke rett inn. Finnes bare i demomodus. */
 export const demoCleanerToken = (cleanerId: string) => `demo-${cleanerId}`;
 
 const DEMO_LANG: Record<string, StaffLang> = { "Sparkle Cleaning": "pl", "CleanTeam AB": "sv" };
+
+/** Demo: eksempler på hva AI gjør for renholdet. Knyttet til dagens og gårsdagens demo-oppdrag. */
+function seedMessages(store: MemoryStaffStore) {
+  const jobs = demo.tasks.filter((t) => t.type === "Vask" && t.assignee && t.assignee !== "Ikke tildelt");
+  const add = (i: number, minutesAgo: number, m: Pick<CleaningMessage, "kind" | "status" | "body"> & Partial<CleaningMessage>) => {
+    const t = jobs[i];
+    const c = t && [...store.cleaners.values()].find((x) => x.name === t.assignee);
+    if (!t || !c) return;
+    const createdAt = new Date(Date.now() - minutesAgo * 60_000).toISOString();
+    store.messages.push({
+      id: `demo-message-${store.messages.length + 1}`,
+      organizationId: DEMO_ORG_ID,
+      taskId: t.id,
+      propertyId: t.propertyId,
+      cleanerId: c.id,
+      cleanerName: c.name,
+      language: "nb",
+      bodyHost: null,
+      suggestion: null,
+      suggestionHost: null,
+      reply: null,
+      replyBy: null,
+      note: null,
+      dedupeKey: null,
+      createdAt,
+      handledAt: null,
+      ...m,
+    });
+  };
+  add(0, 25, {
+    kind: "question",
+    status: "suggested",
+    language: "en",
+    body: "How many beds should I make for the next guests?",
+    bodyHost: "Hvor mange senger skal jeg re opp til neste gjester?",
+    suggestion: "Please make up beds for the number of guests shown under Next guests in the job.",
+    suggestionHost: "Re opp til det antallet gjester som står under Neste gjester i oppdraget.",
+  });
+  add(1, 70, { kind: "reminder", status: "sent", body: "Oppdraget i dag er ikke startet ennå. Åpne det og trykk start når du begynner.", handledAt: new Date(Date.now() - 70 * 60_000).toISOString() });
+  add(2, 180, { kind: "question", status: "answered", body: "Når må jeg være ferdig?", reply: "Neste gjester kan sjekke inn fra tidspunktet som står øverst i oppdraget, så vasken må være ferdig før det.", replyBy: "ai", handledAt: new Date(Date.now() - 180 * 60_000).toISOString() });
+}
 
 /** Demo: vaskerne og satsene som hører til demo-eiendommene. Aldri for ekte organisasjoner. */
 function seed(store: MemoryStaffStore) {
@@ -320,6 +424,51 @@ const toPhoto = (r: Row): TaskPhoto => ({
   byName: s(r.by_name),
   createdAt: s(r.created_at),
 });
+
+const toMessage = (r: Row): CleaningMessage => ({
+  id: s(r.id),
+  organizationId: s(r.organization_id),
+  taskId: sn(r.task_id),
+  propertyId: sn(r.property_id),
+  cleanerId: sn(r.cleaner_id),
+  cleanerName: s(r.cleaner_name),
+  kind: s(r.kind) as CleaningMessageKind,
+  status: s(r.status) as CleaningMessageStatus,
+  language: pickStaffLang(s(r.language)),
+  body: s(r.body),
+  bodyHost: sn(r.body_host),
+  suggestion: sn(r.suggestion),
+  suggestionHost: sn(r.suggestion_host),
+  reply: sn(r.reply),
+  replyBy: r.reply_by === "ai" || r.reply_by === "host" ? r.reply_by : null,
+  note: sn(r.note),
+  dedupeKey: sn(r.dedupe_key),
+  createdAt: s(r.created_at),
+  handledAt: sn(r.handled_at),
+});
+
+const MESSAGE_COLUMN: Partial<Record<keyof CleaningMessage, string>> = {
+  id: "id",
+  organizationId: "organization_id",
+  taskId: "task_id",
+  propertyId: "property_id",
+  cleanerId: "cleaner_id",
+  cleanerName: "cleaner_name",
+  kind: "kind",
+  status: "status",
+  language: "language",
+  body: "body",
+  bodyHost: "body_host",
+  suggestion: "suggestion",
+  suggestionHost: "suggestion_host",
+  reply: "reply",
+  replyBy: "reply_by",
+  note: "note",
+  dedupeKey: "dedupe_key",
+  createdAt: "created_at",
+  handledAt: "handled_at",
+};
+const messageRow = (m: Partial<CleaningMessage>): Row => Object.fromEntries(Object.entries(m).map(([k, v]) => [MESSAGE_COLUMN[k as keyof CleaningMessage]!, v]));
 
 const toReport = (r: Row): TaskReport => ({
   taskId: s(r.task_id),
@@ -552,6 +701,34 @@ class SupabaseStaffStore implements StaffStore {
     const db = await this.db();
     check(await db.from("cleaner_notifications").delete().eq("organization_id", orgId).eq("cleaner_id", cleanerId).eq("key", key), "Kunne ikke rydde varslingslogg");
   }
+
+  async listMessages(orgId: string, f: { taskId?: string; limit?: number } = {}) {
+    const db = await this.db();
+    let q = db.from("cleaning_messages").select("*").eq("organization_id", orgId);
+    if (f.taskId) q = q.eq("task_id", f.taskId);
+    return (check<Row[] | null>(await q.order("created_at", { ascending: false }).limit(f.limit ?? 200), "Kunne ikke hente meldinger om renhold") ?? []).map(toMessage);
+  }
+  async getMessage(orgId: string, id: string) {
+    const db = await this.db();
+    const r = check<Row | null>(await db.from("cleaning_messages").select("*").eq("organization_id", orgId).eq("id", id).maybeSingle(), "Kunne ikke hente meldingen");
+    return r ? toMessage(r) : null;
+  }
+  async addMessage(m: CleaningMessage) {
+    const db = await this.db();
+    const res = await db.from("cleaning_messages").insert(messageRow(m));
+    if (res.error?.code === "23505") return false;
+    check(res, "Kunne ikke lagre meldingen");
+    return true;
+  }
+  async updateMessage(orgId: string, id: string, from: CleaningMessageStatus[], patch: Partial<CleaningMessage>) {
+    const db = await this.db();
+    const r = check<Row | null>(await db.from("cleaning_messages").update(messageRow(patch)).eq("organization_id", orgId).eq("id", id).in("status", from).select("*").maybeSingle(), "Kunne ikke lagre meldingen");
+    return r ? toMessage(r) : null;
+  }
+  async deleteMessage(orgId: string, id: string) {
+    const db = await this.db();
+    check(await db.from("cleaning_messages").delete().eq("organization_id", orgId).eq("id", id), "Kunne ikke slette meldingen");
+  }
 }
 
 const g = globalThis as unknown as { __fjordlyStaffStore?: StaffStore };
@@ -562,6 +739,7 @@ export function getStaffStore(): StaffStore {
     else {
       const m = new MemoryStaffStore();
       seed(m);
+      if (process.env.NODE_ENV !== "test") seedMessages(m);
       g.__fjordlyStaffStore = m;
     }
   }

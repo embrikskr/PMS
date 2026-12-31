@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Card, PageHeader, Progress } from "@/components/app/ui";
 import { AiThread } from "@/components/app/AiDrawer";
-import { AiLevel, useAiLevel } from "@/components/app/AiLevel";
+import { GuestAiLevel } from "@/components/app/AiLevel";
 import { useAppT } from "@/components/app/AppI18n";
 import { aiText } from "@/i18n/messages/app/ai";
 import { getNumberLocale, num } from "@/lib/app/format";
@@ -74,17 +74,11 @@ function Usage() {
 }
 
 function Level() {
-  const { semi, setSemi, error, saving } = useAiLevel();
   const { locale } = useAppT();
   const t = aiText[locale];
   return (
     <Card className="space-y-3 p-5">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold">{t.guestReplies}</p>
-        <AiLevel semi={semi} onChange={setSemi} disabled={saving} label={t.aiLevelLabel} hints={t.level} />
-      </div>
-      <p className="text-sm text-muted">{semi ? t.level.semi : t.level.draft}</p>
-      {error && <p className="text-sm text-rose-600" role="alert">{error}</p>}
+      <GuestAiLevel heading={t.guestReplies} />
       <div className="border-t border-sand-200 pt-3">
         <p className="text-xs font-semibold uppercase tracking-wider text-muted">{t.semiHeading}</p>
         <ul className="mt-2 list-disc space-y-1 pl-4 text-sm text-ink/85">
