@@ -45,6 +45,7 @@ Alle rutene tar GET eller POST med `Authorization: Bearer $CRON_SECRET` og er tr
 | `/api/automations/cron` | 10 min | Kjører automasjoner som har forfalt (meldinger, oppgaver, varsler) |
 | `/api/ops/cron` | 15 min | Vaskervarsler, dørkoder; en gang i timen brøyting, frostvakt og vedlager |
 | `/api/payments/cron` | hver time | Utløpte betalinger, depositum-reservasjoner, antall enheter på Start-abonnementet |
+| `/api/cron/pricing-research` | daglig (03:15) | AI-en søker på nettet etter arrangementer (ukentlig per sted) og priser (annenhver uke) |
 | `/api/cron/pricing` | daglig (04:15) | Regner ut og bruker priser for enheter med prismodus «auto» |
 
 ### A. Supabase `pg_cron` + `pg_net` (virker på alle Vercel-planer)
@@ -73,6 +74,7 @@ select cron.schedule('app-channels',    '*/10 * * * *', $$select public.call_app
 select cron.schedule('app-automations', '*/10 * * * *', $$select public.call_app_cron('/api/automations/cron')$$);
 select cron.schedule('app-ops',         '*/15 * * * *', $$select public.call_app_cron('/api/ops/cron')$$);
 select cron.schedule('app-payments',    '7 * * * *',    $$select public.call_app_cron('/api/payments/cron')$$);
+select cron.schedule('app-research',    '15 2 * * *',   $$select public.call_app_cron('/api/cron/pricing-research')$$);
 select cron.schedule('app-pricing',     '15 3 * * *',   $$select public.call_app_cron('/api/cron/pricing')$$);
 
 -- Kontroll: kjører jobbene, og hva svarte appen? (200 = ok, 401 = CRON_SECRET stemmer ikke)
@@ -94,6 +96,7 @@ Legg `vercel.json` i roten bare hvis prosjektet er på Pro (på Hobby feiler dep
     { "path": "/api/automations/cron", "schedule": "*/10 * * * *" },
     { "path": "/api/ops/cron", "schedule": "*/15 * * * *" },
     { "path": "/api/payments/cron", "schedule": "7 * * * *" },
+    { "path": "/api/cron/pricing-research", "schedule": "15 2 * * *" },
     { "path": "/api/cron/pricing", "schedule": "15 3 * * *" }
   ]
 }

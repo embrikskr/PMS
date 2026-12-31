@@ -10,6 +10,14 @@ import { isLocale } from "@/i18n/config";
 import { localizeReasons, occupancy, priceNights } from "@/lib/pricing/engine";
 import { pricingErrorResponse } from "@/lib/pricing/http";
 import { PricingRules } from "@/lib/pricing/settings";
+import { addDaysISO } from "@/lib/pricing/dates";
+import { aiArea, areaDemandFrom } from "@/lib/pricing/market/area";
+import { getAreaData } from "@/lib/pricing/market";
+import { getComps } from "@/lib/pricing/market/airroi";
+import { aiComps, compGroupFor } from "@/lib/pricing/market/comps";
+import { aiWebPrices, eventsForAi, guestsFor, researchAreaFor } from "@/lib/pricing/market/research";
+import { getResearch } from "@/lib/pricing/market/research-run";
+import { skiDestinationFor, skiSeasonsBetween } from "@/lib/pricing/market/ski";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,12 +31,22 @@ const Input = z.object({
   maxPrice: z.number().positive().nullable().optional(),
   propertyType: z.string().max(30).nullable().optional(),
   propertyName: z.string().max(200).optional(),
+  bedrooms: z.number().int().min(0).max(50).nullable().optional(),
+  maxGuests: z.number().int().min(1).max(100).nullable().optional(),
   city: z.string().max(100).nullable().optional(),
+  country: z.string().max(40).nullable().optional(),
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
+  /** false = ikke hent arrangementer (sparer Ticketmaster-kall når bare prisene trengs). */
+  withEvents: z.boolean().default(true),
   currency: z.string().max(3).default("NOK"),
   days: z.number().int().min(7).max(365).default(90),
   rules: PricingRules.default(PricingRules.parse({})),
   currentPrices: z.record(isoDate, z.number().nullable()).default({}),
   bookedNights: z.array(isoDate).max(400).default([]),
+  /** Netter verten har satt pris på selv: prises ikke. */
+  lockedNights: z.array(isoDate).max(400).default([]),
+  currentMinStays: z.record(isoDate, z.number().int().min(1).max(60)).default({}),
   defaultMinStay: z.number().int().min(1).max(60).optional(),
   useAi: z.boolean().default(false),
   /** Vertens egne arrangementer. Eneste kilde til arrangementer i prismotoren. */
@@ -63,7 +81,19 @@ export async function POST(req: Request) {
   const locale = isLocale(lang) ? lang : "nb";
 
   try {
-    let nights = priceNights({ ...input, today, bookedNights: booked });
+    // Områdedata (SSB-belegg for regionen, arrangementer i nærheten). Feiler det, prises det uten.
+    const ski = skiDestinationFor({ city: input.city, country: input.country, override: input.rules.skiDestination });
+    const compsPromise =
+      input.rules.comps.enabled && input.currency === "NOK" ? getComps(compGroupFor(ski, { bedrooms: input.bedrooms, propertyType: input.propertyType })) : Promise.resolve(null);
+    const area = await getAreaData(
+      { city: input.city, country: input.country, regionOverride: input.rules.areaRegion, lat: input.latitude, lng: input.longitude },
+      { from: today, to: addDaysISO(today, Math.min(input.days, 120)) },
+      { signal: req.signal, events: input.withEvents || input.useAi },
+    ).catch(() => null);
+    const comps = await compsPromise;
+    const research = input.rules.webSearch.enabled ? await getResearch(researchAreaFor({ city: input.city, country: input.country, ski })) : null;
+    const engineInput = { ...input, today, bookedNights: booked, closedNights: new Set(input.lockedNights), area: areaDemandFrom(area), ski, comps };
+    let nights = priceNights(engineInput);
     const occPct = Math.round(occupancy(booked, today, input.rules.occupancy.windowDays) * 100);
     let summary: string | null = null;
     let aiUsed = false;
@@ -82,8 +112,12 @@ export async function POST(req: Request) {
           maxPrice: input.maxPrice,
           bookingPace: input.bookingPace ?? null,
           hostEvents: input.events,
+          area: aiArea(area),
+          ski: ski ? { destination: ski.name, seasons: skiSeasonsBetween(ski, today, addDaysISO(today, input.days)) } : null,
+          similarHomes: aiComps(comps),
+          webPrices: input.currency === "NOK" ? aiWebPrices(research, guestsFor(input)) : null,
         },
-        { caller, maxAdjustPct: input.rules.aiMaxAdjustPct, roundTo: input.rules.roundTo, signal: req.signal },
+        { caller, maxAdjustPct: input.rules.aiMaxAdjustPct, roundTo: input.rules.roundTo, signal: req.signal, areaEvents: eventsForAi(area?.events.items ?? [], research) },
       );
       nights = res.nights;
       summary = res.summary || null;
@@ -94,7 +128,10 @@ export async function POST(req: Request) {
       occupancyPct: occPct,
       summary,
       aiUsed,
-      suggestions: localizeReasons(nights, { ...input, today, bookedNights: booked }, locale).map((n) => ({ ...n, changed: n.price !== n.currentPrice || n.minStay != null })),
+      area,
+      comps,
+      research,
+      suggestions: localizeReasons(nights, engineInput, locale).map((n) => ({ ...n, changed: n.price !== n.currentPrice || n.minStay != null })),
     });
   } catch (err) {
     return pricingErrorResponse(err);

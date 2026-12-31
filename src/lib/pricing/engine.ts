@@ -4,14 +4,19 @@
  * (det er de som lagres og sendes til AI); `locale` gir dem på dashbordspråket for visning.
  *
  * Grunnlaget er bare det vi faktisk vet: eget belegg, hull mellom bookinger, ukedag,
- * vertens sesonger, norske helligdager og skoleferier (beregnet), tid til ankomst og
- * arrangementer verten selv har lagt inn. Ingen markedsdata eller konkurrentpriser.
+ * vertens sesonger, norske helligdager og skoleferier (beregnet), tid til ankomst,
+ * arrangementer verten selv har lagt inn, hotellbelegget i området per måned (SSB), skisesongen og
+ * medianprisen per måned for en gruppe sammenlignbare boliger når vi har den (market/comps.ts).
  */
 import { addDaysISO, diffDays, inMonthDayRange, weekday, type ISODate } from "./dates";
 import type { Locale } from "@/i18n/config";
 import { pricingText } from "@/i18n/messages/app/pricing";
 import { DEFAULT_HOLIDAY_PCT, HOLIDAY_KIND, holidaysOn, profileFor } from "./holidays";
 import type { PricingRules } from "./settings";
+import { demandIndexOn, type AreaDemand } from "./market/area";
+import type { CompData } from "./market/comps";
+import { skiSeasonOn, skiStatusOn, type SkiDestination } from "./market/ski";
+import { winterBreaksOn } from "./winter-breaks";
 
 export type EngineInput = {
   today: ISODate;
@@ -26,11 +31,19 @@ export type EngineInput = {
   currentPrices: Record<ISODate, number | null | undefined>;
   /** Netter som er opptatt (booket eller blokkert). */
   bookedNights: Set<ISODate>;
-  /** Netter som er manuelt stengt – prises ikke. */
+  /** Netter som er manuelt stengt, eller som verten har låst med egen pris – prises ikke. */
   closedNights?: Set<ISODate>;
   defaultMinStay?: number;
+  /** Minimum netter som står i kalenderen nå per dato. Mangler = defaultMinStay. */
+  currentMinStays?: Record<ISODate, number | null | undefined>;
   /** Arrangementer og datoer verten selv har lagt inn. Motoren kjenner ingen andre arrangementer. */
   events?: HostEvent[];
+  /** Etterspørsel i området per måned (SSB). Mangler = ingen områdejustering. */
+  area?: AreaDemand | null;
+  /** Skidestinasjonen eiendommen hører til. Mangler = ingen skisesong og ingen utenlandske vinterferier. */
+  ski?: SkiDestination | null;
+  /** Samletall for sammenlignbare boliger. Går foran hotellbelegget. */
+  comps?: CompData | null;
 };
 
 /** Vertens egne arrangementer (konsert, messe, lokal festival …) med prisjustering. */
@@ -102,6 +115,11 @@ export function priceNights(input: EngineInput, locale: Locale = "nb"): PricedNi
     }
   }
 
+  const areaRule = rules.area;
+  const compsRule = rules.comps;
+  const skiRule = rules.ski;
+  const foreign = rules.foreignBreaks;
+
   const lo = input.minPrice ?? input.basePrice * 0.4;
   const hi = input.maxPrice ?? input.basePrice * 4;
   const round = (n: number) => Math.max(rules.roundTo, Math.round(n / rules.roundTo) * rules.roundTo);
@@ -121,11 +139,14 @@ export function priceNights(input: EngineInput, locale: Locale = "nb"): PricedNi
 
     if (rules.weekendNights.includes(weekday(date))) apply(rules.weekendUpliftPct, t.weekend);
 
-    // Høytider: bruk den største, ikke stable flere.
-    const hol = holidaysOn(date)
-      .map((k) => ({ k, p: holidayPct[k] ?? 0 }))
-      .sort((a, b) => Math.abs(b.p) - Math.abs(a.p))[0];
-    if (hol) apply(hol.p, `${t.holidays[hol.k]} (${t.kind[HOLIDAY_KIND[hol.k]]})`);
+    // Høytider og vinterferier i nabolandene: bruk den største, ikke stable flere.
+    const candidates = holidaysOn(date).map((k) => ({ p: holidayPct[k] ?? 0, label: `${t.holidays[k]} (${t.kind[HOLIDAY_KIND[k]]})` }));
+    if (input.ski && foreign.enabled) {
+      const breaks = winterBreaksOn(date).map((b) => ({ country: b.country, p: Math.round(foreign[b.country] * b.weight) })).filter((b) => b.p);
+      if (breaks.length) candidates.push({ p: Math.max(...breaks.map((b) => b.p)), label: t.foreignBreak([...new Set(breaks.map((b) => t.countries[b.country]))].join(", ")) });
+    }
+    const hol = candidates.sort((a, b) => Math.abs(b.p) - Math.abs(a.p))[0];
+    if (hol) apply(hol.p, hol.label);
 
     // Vertens egne arrangementer: største justering gjelder hvis flere overlapper.
     const ev = (input.events ?? [])
@@ -133,8 +154,41 @@ export function priceNights(input: EngineInput, locale: Locale = "nb"): PricedNi
       .sort((a, b) => Math.abs(b.adjustPct) - Math.abs(a.adjustPct))[0];
     if (ev) apply(ev.adjustPct, `${ev.name} (${t.ownEvent})`);
 
+    let ownSeason = false;
+    let ownSeasonPct = 0;
     for (const s of rules.seasons) {
-      if (inMonthDayRange(date, s.from, s.to)) apply(s.adjustPct, s.name || t.season);
+      if (inMonthDayRange(date, s.from, s.to)) {
+        ownSeason = true;
+        ownSeasonPct = Math.max(ownSeasonPct, s.adjustPct);
+        apply(s.adjustPct, s.name || t.season);
+      }
+    }
+    let areaIdx: number | null = null;
+
+    // Sesongen i markedet, bare når verten ikke har lagt inn egen sesong for datoen.
+    // Prisene for sammenlignbare boliger brukes først, ellers hotellbelegget i området (SSB).
+    const skiStatus = input.ski && skiRule.enabled ? skiStatusOn(input.ski, date) : null;
+    if (!ownSeason) {
+      const month = Number(date.slice(5, 7)) - 1;
+      const comps = input.comps && compsRule.enabled ? input.comps : null;
+      const area = !comps && input.area && areaRule.enabled ? input.area : null;
+      const rule = comps ? compsRule : areaRule;
+      const idx = comps ? demandIndexOn(comps.months, date) : area ? demandIndexOn(area.months, date) : null;
+      if (idx != null) {
+        const adj = Math.round(Math.max(-rule.maxAdjustPct, Math.min(rule.maxAdjustPct, (idx - 1) * rule.strengthPct)));
+        if (skiStatus === "closed" && adj > 0) {
+          // Månedstallene skiller ikke mellom før og etter at heisene stenger.
+          reasons.push(t.skiClosed(input.ski!.name));
+        } else {
+          areaIdx = idx;
+          if (Math.abs(adj) >= 2) {
+            if (comps) apply(adj, t.comps(comps.group.destination, comps.months[month]?.medianRate ?? null, comps.annualRate, comps.source === "example"));
+            else if (area) apply(adj, t.area(area.regionName, area.months[month]?.occupancyPct ?? null, area.annualOccupancyPct));
+          }
+        }
+      } else if (skiStatus === "open") {
+        apply(skiRule.seasonPct, t.skiSeason(input.ski!.name, skiSeasonOn(input.ski!, date).close));
+      }
     }
 
     const lead = diffDays(date, today);
@@ -148,12 +202,34 @@ export function priceNights(input: EngineInput, locale: Locale = "nb"): PricedNi
       apply(occAdjust, t.occupancy(Math.round(occ * 100), rules.occupancy.targetPct));
     }
 
-    let minStay: number | undefined;
     const gapLen = orphan.get(date);
-    if (gapLen) {
-      apply(-rules.orphanGaps.discountPct, t.gap(gapLen));
-      if ((input.defaultMinStay ?? 1) > gapLen) minStay = gapLen;
+    if (gapLen) apply(-rules.orphanGaps.discountPct, t.gap(gapLen));
+
+    // Anbefalt minimum netter.
+    const def = input.defaultMinStay ?? 1;
+    let rec = def;
+    let why: keyof typeof t.minStayWhy | null = null;
+    const ms = rules.minStay;
+    if (ms?.enabled) {
+      const high = (hol && hol.p >= 15) || ownSeasonPct >= 15 || (!ownSeason && areaIdx != null && areaIdx >= ms.highSeasonIndex);
+      if (high && ms.highSeasonNights > rec) {
+        rec = ms.highSeasonNights;
+        why = "highSeason";
+      } else if (rules.weekendNights.includes(weekday(date)) && ms.weekendNights > rec) {
+        rec = ms.weekendNights;
+        why = "weekend";
+      }
+      if (lead < ms.lastMinuteDays && rec > ms.lastMinuteNights) {
+        rec = ms.lastMinuteNights;
+        why = "lastMinute";
+      }
     }
+    if (gapLen && rec > gapLen) {
+      rec = gapLen;
+      why = "gap";
+    }
+    const currentMin = input.currentMinStays?.[date] ?? def;
+    const minStay = rec !== currentMin && (why || rec === def) ? rec : undefined;
 
     const current = Number(input.currentPrices[date] ?? input.basePrice);
     let price = round(input.basePrice * multiplier);
@@ -171,6 +247,7 @@ export function priceNights(input: EngineInput, locale: Locale = "nb"): PricedNi
     }
 
     if (!reasons.length) reasons.push(t.base);
+    if (minStay != null) reasons.push(t.minStay(minStay, why ? t.minStayWhy[why] : t.minStayWhy.standard));
     out.push({ date, currentPrice: current, price, minStay, reasons });
   }
   return out;

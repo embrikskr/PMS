@@ -11,7 +11,7 @@ export type ModelTier = "fast" | "smart";
 export const DEFAULT_FAST_MODEL = "claude-haiku-5-5";
 export const DEFAULT_SMART_MODEL = "claude-opus-5-5";
 
-const SMART_TASKS = new Set(["chat", "pricing", "listing", "website"]);
+const SMART_TASKS = new Set(["chat", "pricing", "listing", "website", "research"]);
 
 type Env = Record<string, string | undefined>;
 
