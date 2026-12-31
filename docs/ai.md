@@ -86,6 +86,17 @@ Regler per enhet (`pricing_settings.rules`, i dashbordet også `org.settings.pri
   - Vilkår (airroi.com/tos, 31.12.2026): vi viser bare samletall, oppgir kilden og sier at det er anslag, lagrer i maks 30 dager og trener ingen modeller. Gratis bruk i egne produkter gjelder under 1 million dollar i årlig datarelatert omsetning. **Avklar skriftlig** at prisverktøyet ikke regnes som et konkurrerende produkt (5.4 ii), siden AirROI også selger dynamisk prising.
   - **Må bekreftes med nøkkel:** at `listing_type` heter «Entire cabin» for hytter, at `native` gir NOK, og hvor mange boliger hver gruppe har. Under 10 gir ingen tall.
 
+### AI-ens nettsøk (`market/research.ts`, `market/research-run.ts`)
+
+Claude søker på nettet (`web_search`) etter arrangementer det neste halvåret og priser på utleieboliger, per sted. Søket går i `/api/cron/pricing-research`; prisjobben og prissiden leser bare det som er lagret i `area_research` (migrasjon `20261231140000`). Alle boliger på samme sted deler søk. Bare stedsnavn og datoer sendes ut.
+
+- **Kontroll:** hvert funn må ha en kildehenvisning fra API-et. En pris må stå i sitatet fra kilden, ellers forkastes den. Et arrangement der datoen ikke står i sitatet vises, men brukes ikke.
+- **Sperrede sider:** Airbnb (vilkår 11.1), Booking.com (A15.2) og Finn.no (punkt 6) forbyr automatisk innhenting (lest 31.12.2026). De og andre annonse- og samlesider ligger i `BLOCKED_DOMAINS`, sperres i søket og siles bort igjen i koden. **Ikke fjern dem uten skriftlig avtale.** Vilkårene til hvert lokale nettsted er ikke lest; vi lagrer bare navn, pris og lenke.
+- **Bruk:** arrangementene går til AI-en sammen med Ticketmaster. Prisene går bare med når minst tre boliger av omtrent samme størrelse er funnet hos minst to utleiere. Endringer holdes innenfor `aiMaxAdjustPct` og minste- og makspris. `rules.webSearch` slår det av.
+- **Hva det gir:** en prøve for hånd for Trysil 31.12.2026 ga gode treff på arrangementer, men bare to utleiere med lesbare priser. Prisene er ofte «fra»-priser uten dato. Prisnivå for like boliger bør komme fra AirROI.
+- **Kostnad:** 0,01 dollar per søk, høyst fem søk per gang, pluss tokens. Virkelig kostnad lagres i `area_research.cost_usd`.
+- **Ikke prøvd mot ekte API ennå** (ingen nøkkel i byggemiljøet). Demoen viser funn for Trysil som er lest for hånd.
+
 **Nattjobben** (`runAutoPricing`) priser seks enheter om gangen, eldste kjøring først. Etter 170 sekunder får resten regelpriser uten AI, og etter 250 sekunder stopper den, så ingen kjøring brytes av grensen på 300 sekunder.
 
 **Minimum netter** (`rules.minStay`): høysesong (høytid/egen sesong ≥ +15 % eller områdeindeks ≥ `highSeasonIndex`) gir `highSeasonNights`, helgenetter `weekendNights`, nær ankomst (`lastMinuteDays`) slippes kravet til `lastMinuteNights`, og hull får minimum lik hullet. Foreslås bare når det avviker fra det som står i kalenderen.
@@ -114,6 +125,7 @@ Regler per enhet (`pricing_settings.rules`, i dashbordet også `org.settings.pri
 | `POST /api/pricing/apply` `{unitId\|propertyId, dates \| "all"}` | Skriv til `unit_calendar` og push til kanalene |
 | `POST /api/pricing/reject` | Avvis forslag |
 | `POST /api/pricing/preview` | Regn ut uten å lagre (demomodus, "hva om") |
+| `GET/POST /api/cron/pricing-research` | Daglig før prisjobben: AI-ens nettsøk per sted |
 | `GET/POST /api/cron/pricing` | Daglig: kjør og bruk priser for enheter med `mode = auto` |
 
 ## AI-nivå for gjestesvar

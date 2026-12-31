@@ -17,6 +17,7 @@ export type SeasonForm = {
   skiPct: string;
   skiDestination: string;
   breaksOn: boolean;
+  webOn: boolean;
   dk: string;
   se: string;
   nl: string;
@@ -34,6 +35,7 @@ export function toSeasonForm(r: PricingRules): SeasonForm {
     skiPct: String(r.ski.seasonPct),
     skiDestination: r.skiDestination ?? "",
     breaksOn: r.foreignBreaks.enabled,
+    webOn: r.webSearch.enabled,
     dk: String(r.foreignBreaks.dk),
     se: String(r.foreignBreaks.se),
     nl: String(r.foreignBreaks.nl),
@@ -47,6 +49,7 @@ export function fromSeasonForm(f: SeasonForm) {
     comps: { enabled: f.compsOn, strengthPct: n(f.compsStrength), maxAdjustPct: n(f.compsMax) },
     ski: { enabled: f.skiOn, seasonPct: n(f.skiPct) },
     skiDestination: f.skiDestination || undefined,
+    webSearch: { enabled: f.webOn },
     foreignBreaks: { enabled: f.breaksOn, dk: n(f.dk), se: n(f.se), nl: n(f.nl) },
   };
 }
@@ -78,7 +81,7 @@ export function SeasonRules({ form: f, onChange, city, country, exception }: { f
   const field = `mt-1 w-full ${base}`;
   const small = "min-w-0 flex-1 rounded-xl bg-white px-2 py-2 text-sm ring-1 ring-sand-300 outline-none focus:ring-fjord-400";
   const auto = skiDestinationFor({ city, country });
-  const check = (k: "compsOn" | "skiOn" | "breaksOn", text: string, rule: string) => (
+  const check = (k: "compsOn" | "skiOn" | "breaksOn" | "webOn", text: string, rule: string) => (
     <label className="col-span-2 flex items-center gap-2 text-sm font-medium sm:col-span-3">
       <input type="checkbox" checked={f[k]} onChange={(e) => set(k, e.target.checked)} className="h-4 w-4 accent-fjord-600" />{text}{exception(rule)}
     </label>
@@ -126,6 +129,7 @@ export function SeasonRules({ form: f, onChange, city, country, exception }: { f
         {pct("se", `${countries.se} %`, f.breaksOn)}
         {pct("nl", `${countries.nl} %`, f.breaksOn)}
         <p className="col-span-2 text-xs text-muted sm:col-span-3">{t.breaksNote}</p>
+        {check("webOn", t.webOn, "webSearch")}
       </div>
     </>
   );

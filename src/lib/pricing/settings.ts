@@ -87,6 +87,8 @@ export const PricingRules = z.object({
   foreignBreaks: z
     .object({ enabled: z.boolean(), dk: pct(0, 200), se: pct(0, 200), nl: pct(0, 200) })
     .default({ enabled: true, dk: 15, se: 10, nl: 10 }),
+  /** AI-ens nettsøk etter arrangementer og priser i nærheten. */
+  webSearch: z.object({ enabled: z.boolean() }).default({ enabled: true }),
   /** Skidestinasjon valgt av verten (f.eks. "trysil"), "none" = ingen. Tom = finnes ut fra stedet. */
   skiDestination: z.string().regex(/^[a-z]{1,30}$/).optional(),
   /** SSB-region valgt av verten (f.eks. "34105" Trysil). Tom = finnes ut fra stedet. */

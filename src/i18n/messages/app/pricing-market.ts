@@ -6,7 +6,7 @@ import type { Locale } from "@/i18n/config";
 
 const nb = {
   why: (hasComps: boolean) =>
-    `Forslagene bygger på eget belegg og bookingtakt, hull mellom bookinger, ukedag, helligdager, skoleferier i Norge og nabolandene, skisesongen, tid til ankomst, hotellbelegget i området (SSB) og arrangementer i nærheten. ${hasComps ? "Sesongen følger prisene for lignende boliger på samme sted." : "Vi har ikke priser fra andre utleiere på dette stedet ennå."}`,
+    `Forslagene bygger på eget belegg og bookingtakt, hull mellom bookinger, ukedag, helligdager, skoleferier i Norge og nabolandene, skisesongen, tid til ankomst, hotellbelegget i området (SSB), arrangementer i nærheten og det AI-en finner på nettet. ${hasComps ? "Sesongen følger prisene for lignende boliger på samme sted." : "Vi har ikke samlede markedstall for dette stedet ennå."}`,
   comps: {
     title: "Lignende boliger",
     group: (kind: "cabin" | "home", place: string, bedrooms: number) =>
@@ -32,7 +32,28 @@ const nb = {
     norwayWeeks: "de fleste uke 8, noen uke 7 eller 9",
     countries: { dk: "Danmark", se: "Sverige", nl: "Nederland" },
   },
+  web: {
+    title: "Funnet på nettet",
+    sub: (date: string) => `AI-en søkte ${date}`,
+    manual: "Lest for hånd",
+    manualNote: "I demoen er funnene hentet for hånd fra sidene det lenkes til. Hos kunder søker AI-en selv.",
+    none: (place: string) => `Ikke søkt etter arrangementer og priser i ${place} ennå. AI-en søker om natten.`,
+    off: "Nettsøket er slått av i prisreglene.",
+    events: "Arrangementer",
+    noEvents: "Fant ingen arrangementer med dato det neste halvåret.",
+    unsure: "Datoen er usikker og brukes ikke",
+    prices: "Priser andre oppgir",
+    noPrices: "Fant ingen priser som kunne kontrolleres mot kilden.",
+    guests: (n: number) => `${n} gjester`,
+    week: "ukespris delt på 7",
+    perNight: "per natt",
+    used: (n: number, median: string, base: string) => `${n} av prisene gjelder boliger på din størrelse, med ${median} i midten. Din grunnpris er ${base}. AI-en bruker dem som en pekepinn.`,
+    tooFew: (n: number) => `${n === 0 ? "Ingen av prisene" : n === 1 ? "Bare én av prisene" : `Bare ${n} av prisene`} gjelder boliger på din størrelse. Det er for lite, så de påvirker ikke prisen din.`,
+    note: "Fra utleiernes og arrangørenes egne sider. Vi bruker ikke Airbnb, Booking.com eller Finn, fordi de ikke tillater automatisk innhenting. Prisene er ofte «fra»-priser.",
+    more: (n: number) => `+ ${n} til`,
+  },
   rules: {
+    webOn: "La AI søke på nettet etter arrangementer og priser",
     seasons: "Egne sesonger",
     seasonsNote: "Egne sesonger går foran sesongen i området og lignende boliger.",
     noSeasons: "Ingen egne sesonger.",
@@ -64,7 +85,7 @@ export type PricingMarketText = typeof nb;
 
 const en: PricingMarketText = {
   why: (hasComps) =>
-    `Suggestions are based on your own occupancy and booking pace, gaps between bookings, weekday, public holidays, school holidays in Norway and neighbouring countries, the ski season, lead time, hotel occupancy in the area (Statistics Norway) and nearby events. ${hasComps ? "The season follows prices for similar homes in the same place." : "We have no prices from other hosts in this place yet."}`,
+    `Suggestions are based on your own occupancy and booking pace, gaps between bookings, weekday, public holidays, school holidays in Norway and neighbouring countries, the ski season, lead time, hotel occupancy in the area (Statistics Norway), nearby events and what the AI finds online. ${hasComps ? "The season follows prices for similar homes in the same place." : "We have no combined market figures for this place yet."}`,
   comps: {
     title: "Similar homes",
     group: (kind, place, bedrooms) => `${kind === "cabin" ? "Cabins" : "Homes"} in ${place} with ${bedrooms === 5 ? "5 or more bedrooms" : `${bedrooms} ${bedrooms === 1 ? "bedroom" : "bedrooms"}`}`,
@@ -89,7 +110,28 @@ const en: PricingMarketText = {
     norwayWeeks: "most in week 8, some in week 7 or 9",
     countries: { dk: "Denmark", se: "Sweden", nl: "Netherlands" },
   },
+  web: {
+    title: "Found online",
+    sub: (date) => `The AI searched on ${date}`,
+    manual: "Read by hand",
+    manualNote: "In the demo these were collected by hand from the linked pages. For customers the AI does the search.",
+    none: (place) => `No search for events and prices in ${place} yet. The AI searches at night.`,
+    off: "The web search is switched off in the pricing rules.",
+    events: "Events",
+    noEvents: "No dated events found for the next six months.",
+    unsure: "The date is uncertain, so it is not used",
+    prices: "Prices others list",
+    noPrices: "Found no prices that could be checked against the source.",
+    guests: (n) => `${n} guests`,
+    week: "weekly price divided by 7",
+    perNight: "per night",
+    used: (n, median, base) => `${n} of the prices are for homes of your size, with ${median} in the middle. Your base price is ${base}. The AI uses them as a rough guide.`,
+    tooFew: (n) => `${n === 0 ? "None of the prices are" : n === 1 ? "Only one of the prices is" : `Only ${n} of the prices are`} for homes of your size. That is too few, so they do not affect your price.`,
+    note: "From hosts' and organisers' own pages. We do not use Airbnb, Booking.com or Finn, because they do not allow automated collection. These are often “from” prices.",
+    more: (n) => `+ ${n} more`,
+  },
   rules: {
+    webOn: "Let AI search the web for events and prices",
     seasons: "Your own seasons",
     seasonsNote: "Your own seasons take priority over the area and similar homes.",
     noSeasons: "No seasons of your own.",

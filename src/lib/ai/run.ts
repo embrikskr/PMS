@@ -134,6 +134,52 @@ export async function generateStructured<S extends z.ZodType>(
   return message.parsed_output as z.infer<S>;
 }
 
+export type WebClaim = { text: string; url: string; title: string; cited: string };
+
+/**
+ * Lar Claude søke på nettet og gir tilbake det som er skrevet MED kildehenvisning. Tekst uten kilde er ikke med.
+ * Adressene kommer fra API-ets egne kildehenvisninger, så modellen kan ikke finne på en lenke.
+ * "direct" gir alle søkeresultatene rett til modellen, så hvert utsagn får en henvisning vi kan kontrollere.
+ */
+export async function searchWeb(input: RunOptions & { maxSearches: number; blockedDomains: string[] }): Promise<{ claims: WebClaim[]; searches: number }> {
+  const opts = await prepare(input);
+  const messages = [...opts.messages];
+  const claims: WebClaim[] = [];
+  let searches = 0;
+  // Et langt søk kan bli satt på pause av API-et. Da sendes svaret tilbake uendret, så fortsetter det.
+  for (let turn = 0; turn < 4; turn++) {
+    const startedAt = Date.now();
+    const message = await getClient().beta.messages.create(
+      {
+        ...baseParams({ ...opts, messages }),
+        output_config: { effort: opts.effort ?? "medium" },
+        tools: [{ type: "web_search_20260318", name: "web_search", max_uses: input.maxSearches, blocked_domains: input.blockedDomains, allowed_callers: ["direct"] }],
+      },
+      { signal: opts.signal, timeout: 140_000, maxRetries: 1 },
+    );
+    await track(opts, message, startedAt);
+    checkStop(message);
+    searches += message.usage.server_tool_use?.web_search_requests ?? 0;
+    for (const block of message.content) {
+      // Nektes selve søket (kvote, nedetid), er et tomt svar en feil og ikke «ingen funn».
+      if (block.type === "web_search_tool_result" && !Array.isArray(block.content) && block.content.error_code !== "max_uses_exceeded") {
+        throw new Error(`Nettsøket feilet: ${block.content.error_code}`);
+      }
+      if (block.type !== "text") continue;
+      for (const c of block.citations ?? []) {
+        if (c.type === "web_search_result_location") claims.push({ text: block.text, url: c.url, title: c.title ?? "", cited: c.cited_text });
+      }
+    }
+    if (message.stop_reason === "pause_turn") {
+      messages.push({ role: "assistant", content: message.content });
+      continue;
+    }
+    if (message.stop_reason !== "end_turn") throw new Error(`Nettsøket stoppet: ${message.stop_reason}`);
+    return { claims, searches };
+  }
+  throw new Error("Nettsøket ble ikke ferdig");
+}
+
 /** Strømmer tekst-deltaer som en ReadableStream (UTF-8). */
 export async function streamText(input: RunOptions): Promise<ReadableStream<Uint8Array>> {
   const opts = await prepare(input);

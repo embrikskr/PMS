@@ -15,6 +15,8 @@ import { aiArea, areaDemandFrom } from "@/lib/pricing/market/area";
 import { getAreaData } from "@/lib/pricing/market";
 import { getComps } from "@/lib/pricing/market/airroi";
 import { aiComps, compGroupFor } from "@/lib/pricing/market/comps";
+import { aiWebPrices, eventsForAi, guestsFor, researchAreaFor } from "@/lib/pricing/market/research";
+import { getResearch } from "@/lib/pricing/market/research-run";
 import { skiDestinationFor, skiSeasonsBetween } from "@/lib/pricing/market/ski";
 
 export const runtime = "nodejs";
@@ -30,6 +32,7 @@ const Input = z.object({
   propertyType: z.string().max(30).nullable().optional(),
   propertyName: z.string().max(200).optional(),
   bedrooms: z.number().int().min(0).max(50).nullable().optional(),
+  maxGuests: z.number().int().min(1).max(100).nullable().optional(),
   city: z.string().max(100).nullable().optional(),
   country: z.string().max(40).nullable().optional(),
   latitude: z.number().min(-90).max(90).nullable().optional(),
@@ -88,6 +91,7 @@ export async function POST(req: Request) {
       { signal: req.signal, events: input.withEvents || input.useAi },
     ).catch(() => null);
     const comps = await compsPromise;
+    const research = input.rules.webSearch.enabled ? await getResearch(researchAreaFor({ city: input.city, country: input.country, ski })) : null;
     const engineInput = { ...input, today, bookedNights: booked, closedNights: new Set(input.lockedNights), area: areaDemandFrom(area), ski, comps };
     let nights = priceNights(engineInput);
     const occPct = Math.round(occupancy(booked, today, input.rules.occupancy.windowDays) * 100);
@@ -111,8 +115,9 @@ export async function POST(req: Request) {
           area: aiArea(area),
           ski: ski ? { destination: ski.name, seasons: skiSeasonsBetween(ski, today, addDaysISO(today, input.days)) } : null,
           similarHomes: aiComps(comps),
+          webPrices: input.currency === "NOK" ? aiWebPrices(research, guestsFor(input)) : null,
         },
-        { caller, maxAdjustPct: input.rules.aiMaxAdjustPct, roundTo: input.rules.roundTo, signal: req.signal, areaEvents: area?.events.items },
+        { caller, maxAdjustPct: input.rules.aiMaxAdjustPct, roundTo: input.rules.roundTo, signal: req.signal, areaEvents: eventsForAi(area?.events.items ?? [], research) },
       );
       nights = res.nights;
       summary = res.summary || null;
@@ -125,6 +130,7 @@ export async function POST(req: Request) {
       aiUsed,
       area,
       comps,
+      research,
       suggestions: localizeReasons(nights, engineInput, locale).map((n) => ({ ...n, changed: n.price !== n.currentPrice || n.minStay != null })),
     });
   } catch (err) {

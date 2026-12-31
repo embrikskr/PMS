@@ -32,6 +32,8 @@ export type AreaEvent = {
   city: string | null;
   url: string | null;
   segment: string | null;
+  /** Siste dag når arrangementet varer flere dager. */
+  to?: string;
 };
 
 export type AreaData = {

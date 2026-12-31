@@ -202,7 +202,7 @@ describe("det som sendes til AI-en", () => {
     for (const word of ["konkurrent", "marked", "comps", "snitt"]) expect(table.toLowerCase()).not.toContain(word);
 
     // Oppdraget sier fra at konkurrentpriser ikke finnes, og at arrangementer bare kommer fra listen.
-    expect(AI_PRICING_TASK).toContain("Du har ikke priser eller belegg for andre korttidsutleiere utover similarHomes");
+    expect(AI_PRICING_TASK).toContain("Du har ikke priser eller belegg for andre korttidsutleiere utover similarHomes og webPrices");
     expect(AI_PRICING_TASK).toContain("arrangementer som ikke står i dataene");
 
     const ctx: AiPricingContext = { propertyName: "Hytta", currency: "NOK", occupancyPct: 40, bookingPace: { last30: 2, previous30: 1 }, hostEvents: [] };

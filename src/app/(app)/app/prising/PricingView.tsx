@@ -24,8 +24,10 @@ import { pricingAreaText } from "@/i18n/messages/app/pricing-area";
 import { savePricingRulesRemote } from "@/lib/app/pricing-client";
 import type { PropertyPricingRules } from "@/lib/pricing/settings";
 import type { AreaEvent } from "@/lib/pricing/market/area";
+import { guestsFor } from "@/lib/pricing/market/research";
 import { AreaCard } from "./AreaCard";
 import { MarketCard } from "./MarketCard";
+import { ResearchCard } from "./ResearchCard";
 import { pricingMarketText } from "@/i18n/messages/app/pricing-market";
 import { skiDestinationFor } from "@/lib/pricing/market/ski";
 import { RulesCard, initialRules } from "./RulesCard";
@@ -252,7 +254,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
   }
 
   async function addAreaEvent(e: AreaEvent): Promise<boolean> {
-    const res = await addPricingEventAction({ name: e.name.slice(0, 80), from: e.date, to: e.date, adjustPct: 15, propertyId: p.id });
+    const res = await addPricingEventAction({ name: e.name.slice(0, 80), from: e.date, to: e.to ?? e.date, adjustPct: 15, propertyId: p.id });
     if (!res.ok) {
       setNotice({ text: res.error, error: true });
       return false;
@@ -506,6 +508,16 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
             basePrice={effP.rules.basePrice ?? p.baseRate}
             today={todayIso}
             loading={engine.loading}
+          />
+
+          <ResearchCard
+            research={sel?.research}
+            on={effP.rules.webSearch.enabled}
+            place={p.city}
+            guests={guestsFor(p)}
+            basePrice={effP.rules.basePrice ?? p.baseRate}
+            loading={engine.loading}
+            onAddEvent={addAreaEvent}
           />
 
           <AreaCard area={sel?.area} city={p.city} country={p.country} rules={(savedRules[p.id] ?? initialRules(p, null)).rules} today={today} loading={engine.loading} onAddEvent={addAreaEvent} />

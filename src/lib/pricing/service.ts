@@ -12,6 +12,8 @@ import { aiArea, areaDemandFrom } from "./market/area";
 import { getAreaData, type AreaData } from "./market";
 import { getComps, purgeOldComps } from "./market/airroi";
 import { aiComps, compGroupFor, type CompData } from "./market/comps";
+import { aiWebPrices, eventsForAi, guestsFor, researchAreaFor } from "./market/research";
+import { getResearch } from "./market/research-run";
 import { skiDestinationFor, skiSeasonsBetween } from "./market/ski";
 import { DEFAULT_SETTINGS, PricingSettingsInput, parseRules, type PricingSettings } from "./settings";
 
@@ -256,6 +258,8 @@ export async function runPricing(
   });
 
   const comps = await compsPromise;
+  // Det AI-ens nettsøk har funnet for stedet. Søket går i en egen jobb; her leses bare funnene.
+  const research = settings.rules.webSearch.enabled ? await getResearch(researchAreaFor({ city: ctx.property.city, country: ctx.property.country, ski }), { now: opts.now }) : null;
 
   const basePrice = Number(
     settings.rules.basePrice ?? ctx.ratePlan?.base_price ?? ctx.property.base_price ?? 0,
@@ -308,13 +312,14 @@ export async function runPricing(
           area: aiArea(area),
           ski: ski ? { destination: ski.name, seasons: skiSeasonsBetween(ski, today, end) } : null,
           similarHomes: aiComps(comps),
+          webPrices: ctx.property.currency === "NOK" ? aiWebPrices(research, guestsFor({ maxGuests: ctx.property.max_guests, bedrooms: ctx.property.bedrooms })) : null,
         },
         {
           caller: opts.caller,
           maxAdjustPct: settings.rules.aiMaxAdjustPct,
           roundTo: settings.rules.roundTo,
           signal: opts.signal,
-          areaEvents: area?.events.items,
+          areaEvents: eventsForAi(area?.events.items ?? [], research),
         },
       );
       nights = res.nights;

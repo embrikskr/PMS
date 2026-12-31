@@ -10,6 +10,7 @@ import type { Locale } from "@/i18n/config";
 import { pricingText } from "@/i18n/messages/app/pricing";
 import type { AreaData } from "@/lib/pricing/market/area";
 import type { CompData } from "@/lib/pricing/market/comps";
+import type { Research } from "@/lib/pricing/market/research";
 import type { PropertyPricingRules } from "@/lib/pricing/settings";
 
 export type NightSuggestion = {
@@ -30,6 +31,8 @@ export type PropertySuggestions = {
   area: AreaData | null;
   /** Samletall for sammenlignbare boliger. Null uten markedstall for stedet. */
   comps: CompData | null;
+  /** Funn fra AI-ens nettsøk for stedet. */
+  research: Research | null;
 };
 
 export type HostEventInput = { name: string; from: string; to: string; adjustPct: number; propertyId?: string | null };
@@ -95,6 +98,7 @@ export function buildPreviewBody({ property: p, today, days, nightlyRate, isBook
     propertyType: CABIN_TYPES.has(p.type) ? "cabin" : "apartment",
     propertyName: p.name,
     bedrooms: p.bedrooms ?? null,
+    maxGuests: p.maxGuests || null,
     city: p.city,
     country: p.country,
     withEvents: withEvents ?? true,
@@ -125,7 +129,7 @@ export async function fetchPreview(input: PreviewInput): Promise<PropertySuggest
     body: JSON.stringify(buildPreviewBody(input)),
   });
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `HTTP ${res.status}`);
-  const data = (await res.json()) as { suggestions: NightSuggestion[]; occupancyPct: number; summary: string | null; aiUsed: boolean; area?: AreaData | null; comps?: CompData | null };
+  const data = (await res.json()) as { suggestions: NightSuggestion[]; occupancyPct: number; summary: string | null; aiUsed: boolean; area?: AreaData | null; comps?: CompData | null; research?: Research | null };
   return {
     byDate: Object.fromEntries(data.suggestions.map((s) => [s.date, s])),
     occupancyPct: data.occupancyPct,
@@ -133,6 +137,7 @@ export async function fetchPreview(input: PreviewInput): Promise<PropertySuggest
     aiUsed: data.aiUsed,
     area: data.area ?? null,
     comps: data.comps ?? null,
+    research: data.research ?? null,
   };
 }
 
