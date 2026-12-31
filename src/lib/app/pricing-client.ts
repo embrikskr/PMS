@@ -109,3 +109,25 @@ export async function savePricingMode(propertyId: string, auto: boolean) {
     body: JSON.stringify({ propertyId, ...settings, lastRunAt: undefined, mode: auto ? "auto" : "suggest" }),
   });
 }
+
+/**
+ * Lagre prisreglene for en eiendom også i pricing_settings (det den daglige prisjobben leser).
+ * Ignorerer demomodus (ingen database): der ligger reglene bare i org.settings.pricing_rules.
+ */
+export async function savePricingRulesRemote(propertyId: string, saved: { minPrice?: number | null; maxPrice?: number | null; useAi?: boolean; rules: unknown }) {
+  const current = await fetch(`/api/pricing/settings?propertyId=${encodeURIComponent(propertyId)}`);
+  if (!current.ok) return;
+  const { settings } = await current.json();
+  await fetch("/api/pricing/settings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      propertyId,
+      mode: settings?.mode ?? "suggest",
+      useAi: saved.useAi ?? settings?.useAi ?? true,
+      minPrice: saved.minPrice ?? null,
+      maxPrice: saved.maxPrice ?? null,
+      rules: saved.rules,
+    }),
+  });
+}

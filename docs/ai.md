@@ -68,7 +68,31 @@ Prisforslag holdes innenfor vertens min/maks og 0,5–2x nåpris.
 
 Regelmotor (`src/lib/pricing/engine.ts`) + valgfri AI-justering (`src/lib/pricing/ai.ts`).
 
-Regler per enhet (`pricing_settings.rules`): grunnpris, helgetillegg, egne sesonger, nordiske høytider (påske, vinterferie, fellesferie, 17. mai, jul/nyttår m.fl., med ulike standarder for hytte og by), siste-liten-rabatt, tillegg langt frem i tid, beleggsjustering mot mål, rabatt og lavere minimum netter for hull mellom bookinger, avrunding. Høytidene merkes som «helligdag» eller «skoleferie» (beregnet i `holidays.ts`). Arrangementer finnes bare når verten legger dem inn selv (`pricing_events`, skjema på prissiden). AI kan justere enkeltdatoer innenfor ±`aiMaxAdjustPct` og vertens min/maks, men får bare de samme dataene som regelmotoren (eget belegg, bookingtakt, hull, helligdager/skoleferier, vertens arrangementer): ingen markedsdata, konkurrentpriser eller arrangementskalender (`ai-context.ts`).
+Regler per enhet (`pricing_settings.rules`, i dashbordet også `org.settings.pricing_rules[eiendom]`): grunnpris, min/maks, helgetillegg, egne sesonger, nordiske høytider (påske, vinterferie, fellesferie, 17. mai, jul/nyttår m.fl., med ulike standarder for hytte og by), siste-liten-rabatt, tillegg langt frem i tid, beleggsjustering mot mål, rabatt og lavere minimum netter for hull mellom bookinger, maks endring per kjøring, områdets sesong (`area`), valgt SSB-region (`areaRegion`), avrunding. Arrangementer verten legger inn selv ligger i `pricing_events`.
+
+### Områdedata (`src/lib/pricing/market/`)
+
+- **SSB tabell 14176** (gratis, åpent API, ingen nøkkel): rombelegg og pris per rom på hoteller per reiselivsregion og måned. Stedet kobles til region i `regions.ts` (eller verten velger selv). Motoren regner en månedsindeks (belegg delt på årssnitt, glidende mellom månedene) og justerer prisen med `area.strengthPct` % av avviket, maks ±`area.maxAdjustPct` %. Vertens egne sesonger går foran. Svarer ikke SSB, brukes et lagret utdrag for noen regioner (`ssb-snapshot.ts`, merket «lagret utdrag» i dashbordet). Bare Norge; Sverige/Danmark/Finland får ingen områdejustering ennå.
+- **Ticketmaster Discovery API** (gratis nøkkel, 5000 kall per døgn): arrangementer innen 30 km (eller i byen når eiendommen mangler koordinater) de neste 120 dagene. Nøkkel i `TICKETMASTER_API_KEY`. Arrangementene går til AI-en per natt; verten kan også gjøre dem om til egne arrangementer (+15 %) med ett klikk. Lokale arrangementer som selges andre steder kommer ikke med.
+- Vi har ingen priser eller belegg fra andre korttidsutleiere. AI-en får beskjed om aldri å anta det (`ai-context.ts`).
+
+**Minimum netter** (`rules.minStay`): høysesong (høytid/egen sesong ≥ +15 % eller områdeindeks ≥ `highSeasonIndex`) gir `highSeasonNights`, helgenetter `weekendNights`, nær ankomst (`lastMinuteDays`) slippes kravet til `lastMinuteNights`, og hull får minimum lik hullet. Foreslås bare når det avviker fra det som står i kalenderen.
+
+**Felles regelsett** (`src/lib/pricing/rule-sets.ts`): `org.settings.pricing_rule_sets` deler prosentene og reglene; `pricing_rules[eiendom] = { setId, overrides }` holder unntakene. Kronebeløpene (grunnpris, minste- og makspris) er alltid per eiendom. Når et sett endres, skrives de gjeldende reglene til `pricing_settings` for alle eiendommene som følger det.
+
+**Prislogg** (`price_changes`, migrasjon `20261214100000_price_changes.sql`): én rad per natt som fikk ny pris eller nytt minimum, med begrunnelse og kilde (`manual`, `auto`, `cron`).
+
+**Hjelp med grunnpris** (`src/lib/pricing/base-price.ts`): snittpris per natt fra egne bookinger siste 12 måneder med områdets sesong trukket ut, justert for belegg mot målet (maks ±15 %). Krever minst 20 netter. SSB-hotellprisen vises bare som sammenligning.
+
+**Minimum netter** (`rules.minStay`): høysesong (høytid/egen sesong ≥ +15 % eller områdeindeks ≥ `highSeasonIndex`) gir `highSeasonNights`, helgenetter `weekendNights`, nær ankomst (`lastMinuteDays`) slippes kravet til `lastMinuteNights`, og hull får minimum lik hullet. Foreslås bare når det avviker fra det som står i kalenderen.
+
+**Felles regelsett** (`src/lib/pricing/rule-sets.ts`): `org.settings.pricing_rule_sets` deler prosentene og reglene; `pricing_rules[eiendom] = { setId, overrides }` holder unntakene. Kronebeløpene (grunnpris, minste- og makspris) er alltid per eiendom. Når et sett endres, skrives de gjeldende reglene til `pricing_settings` for alle eiendommene som følger det.
+
+**Prislogg** (`price_changes`, migrasjon `20261214100000_price_changes.sql`): én rad per natt som fikk ny pris eller nytt minimum, med begrunnelse og kilde (`manual`, `auto`, `cron`).
+
+**Hjelp med grunnpris** (`src/lib/pricing/base-price.ts`): snittpris per natt fra egne bookinger siste 12 måneder med områdets sesong trukket ut, justert for belegg mot målet (maks ±15 %). Krever minst 20 netter. SSB-hotellprisen vises bare som sammenligning.
+
+**Automatisk prising** (`pricing_settings.mode = auto`, standard): prisjobben endrer prisene selv hver natt, innenfor vertens minste- og makspris og maks endring per kjøring (`maxChangePct`). Verten blir fortalt etterpå («Jeg har endret prisen …») og kan beholde, angre eller sette egen pris. En pris verten setter selv låses (`org.settings.pricing_locks`) og røres ikke av automatikken. `suggest` = bare forslag. Prisene skrives til `unit_calendar` og gjelder straks på egen bookingside; Airbnb/Booking.com får dem først når Channex er på (iCal sender ikke priser).
 
 | Endepunkt | Hva |
 |---|---|

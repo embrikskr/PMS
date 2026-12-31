@@ -5,6 +5,7 @@ import { generateStructured } from "@/lib/ai/run";
 import { AI_PRICING_TASK, nightTable, type AiPricingContext } from "./ai-context";
 import type { ISODate } from "./dates";
 import type { PricedNight } from "./engine";
+import type { AreaEvent } from "./market/area";
 
 export type { AiPricingContext } from "./ai-context";
 
@@ -29,11 +30,11 @@ const AiAdjustments = z.object({
 export async function aiAdjustPrices(
   nights: PricedNight[],
   ctx: AiPricingContext,
-  opts: { caller: AiCaller | null; maxAdjustPct: number; roundTo: number; signal?: AbortSignal },
+  opts: { caller: AiCaller | null; maxAdjustPct: number; roundTo: number; signal?: AbortSignal; areaEvents?: AreaEvent[] },
 ): Promise<{ nights: PricedNight[]; summary: string }> {
   if (!nights.length) return { nights, summary: "" };
   const byDate = new Map(nights.map((n) => [n.date, n]));
-  const table = nightTable(nights);
+  const table = nightTable(nights, opts.areaEvents);
 
   const out = await generateStructured({
     task: "pricing",

@@ -1,13 +1,11 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, format } from "date-fns";
 import clsx from "clsx";
-import { CalendarDays, Check, Plus, Trash2 } from "lucide-react";
+import { CalendarDays, Check, Lock, Plus, Sparkles, Trash2 } from "lucide-react";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
 import { Badge, Button, Card, CardHeader, PageHeader, Photo } from "@/components/app/ui";
-import { AiLevel } from "@/components/app/AiLevel";
 import { knownPeriods } from "@/lib/pricing/holidays";
-import { SEMI_AUTO_MAX_CHANGE_PCT } from "@/lib/pricing/settings";
 import type { PricingEvent } from "@/lib/pricing/events";
 import { d, kr, num, pct as pctFmt } from "@/lib/app/format";
 import { useAppT } from "@/components/app/AppI18n";
@@ -15,10 +13,22 @@ import { pricingText } from "@/i18n/messages/app/pricing";
 import { dateFmt } from "../kalender/fmt";
 import { img } from "@/lib/app/data";
 import { useData } from "@/lib/app/store";
+import type { Property } from "@/lib/app/types";
 import { savePricingMode } from "@/lib/app/pricing-client";
 import { updateOrgSettingsAction } from "../actions";
-import { addPricingEventAction, applyPricesAction, removePricingEventAction } from "./actions";
-import { bookingPace, fetchPreview, usePricingSuggestions } from "./client";
+import { addPricingEventAction, applyPricesAction, listPriceChangesAction, removePricingEventAction } from "./actions";
+import { bookingPace, fetchPreview, pendingChanges, usePricingSuggestions, type NightSuggestion } from "./client";
+import { groupAutoChanges, updateLocks, type ChangeGroup } from "./auto-changes";
+import type { PriceChange } from "@/lib/pricing/changelog";
+import { pricingAreaText } from "@/i18n/messages/app/pricing-area";
+import { savePricingRulesRemote } from "@/lib/app/pricing-client";
+import type { PropertyPricingRules } from "@/lib/pricing/settings";
+import type { AreaEvent } from "@/lib/pricing/market/area";
+import { AreaCard } from "./AreaCard";
+import { RulesCard, initialRules } from "./RulesCard";
+import { PriceLogCard } from "./PriceLogCard";
+import { RuleSet, effectiveRules, isMember, parseEntry, type PricingEntry } from "@/lib/pricing/rule-sets";
+import { suggestBasePrice } from "@/lib/pricing/base-price";
 
 type Rec = { current: number; rec: number; minStay?: number; booked: boolean; reasons: string[] };
 
@@ -30,21 +40,94 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
   const data = useData();
   const { locale } = useAppT();
   const t = pricingText[locale];
+  const ta = pricingAreaText[locale];
   const df = dateFmt[locale];
   const { nightlyRate, properties, today, occupancy, org, gaps, staysOn, bookings } = data;
   const savedAuto = (org.settings.pricing_autopilot ?? {}) as Record<string, boolean>;
-  const [auto, setAutoState] = useState<Record<string, boolean>>(Object.fromEntries(properties.map((p) => [p.id, !!savedAuto[p.id]])));
+  // Automatisk prising er standard. Bare eiendommer verten har satt til «Forslag» står av.
+  const [auto, setAutoState] = useState<Record<string, boolean>>(Object.fromEntries(properties.map((p) => [p.id, savedAuto[p.id] !== false])));
+  const [locks, setLocks] = useState<Record<string, string[]>>(() => (org.settings.pricing_locks ?? {}) as Record<string, string[]>);
+  const [seenAt, setSeenAt] = useState<string | null>(() => (typeof org.settings.pricing_seen_at === "string" ? org.settings.pricing_seen_at : null));
+  const [log, setLog] = useState<PriceChange[] | null>(null);
+  const [dismissed, setDismissed] = useState<string[]>([]);
+  const autoRan = useRef(new Set<string>());
   const [applied, setApplied] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
   const [selected, setSelected] = useState(properties[0]?.id ?? "");
   const [events, setEvents] = useState<PricingEvent[]>(initialEvents);
+  /** Økes etter at priser er brukt, så forslagene regnes ut på nytt fra de nye prisene. */
+  const [refresh, setRefresh] = useState(0);
+  // Prisregler: per eiendom (egne eller { setId, overrides }) og felles regelsett.
+  const [entries, setEntries] = useState<Record<string, PricingEntry>>(() =>
+    Object.fromEntries(
+      Object.entries((org.settings.pricing_rules ?? {}) as Record<string, unknown>).flatMap(([id, raw]) => {
+        const e = parseEntry(raw);
+        return e ? [[id, e]] : [];
+      }),
+    ),
+  );
+  const [sets, setSets] = useState<RuleSet[]>(() =>
+    ((org.settings.pricing_rule_sets ?? []) as unknown[]).flatMap((raw) => {
+      const r = RuleSet.safeParse(raw);
+      return r.success ? [r.data] : [];
+    }),
+  );
+  /** Reglene som faktisk gjelder per eiendom (regelsett + unntak, eller egne). */
+  const savedRules = useMemo(
+    () => Object.fromEntries(properties.map((x) => [x.id, effectiveRules(entries[x.id], sets, initialRules(x, null))])) as Record<string, PropertyPricingRules>,
+    [properties, entries, sets],
+  );
+  const memberCount = (setId: string) => properties.filter((x) => { const e = entries[x.id]; return isMember(e) && e.setId === setId; }).length;
   const days = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(today, i)), [today]);
   const isBooked = (pid: string, day: Date) => staysOn(day).some((b) => b.propertyId === pid);
-  const engine = usePricingSuggestions({ properties, today, days: 60, nightlyRate, isBooked, events, bookings, locale });
+  const currentMinStay = (x: Property, day: Date) => data.calendarDay(x.id, day)?.minStay;
+  const engine = usePricingSuggestions({ properties, today, days: 60, nightlyRate, isBooked, currentMinStay, events, bookings, locale, savedRules, locks, refresh });
   const server = engine.data;
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNote, setAiNote] = useState<string | null>(null);
+  const todayIso = iso(today);
+
+  // Prisloggen: brukes til «Dette har jeg endret» og til å kjøre automatikken maks én gang per dag.
+  useEffect(() => {
+    let live = true;
+    void listPriceChangesAction(null).then((r) => live && setLog(r.ok ? r.data : []));
+    return () => {
+      live = false;
+    };
+  }, [refresh]);
+
+  const itemFor = (pp: Property, n: NightSuggestion) => ({
+    propertyId: pp.id,
+    date: n.date,
+    price: n.price,
+    minStay: n.minStay,
+    oldPrice: n.currentPrice,
+    oldMinStay: currentMinStay(pp, noon(n.date)) ?? pp.minNights ?? null,
+    reasons: n.reasons,
+  });
+
+  // Automatisk prising: endrer prisene selv (innenfor min/maks) og forteller det etterpå.
+  // På serveren gjør prisjobben det hver natt. Her kjøres det når siden åpnes, maks én gang per dag per eiendom.
+  useEffect(() => {
+    if (engine.loading || log === null) return;
+    const now = format(new Date(), "yyyy-MM-dd");
+    const ranToday = new Set(log.filter((c) => (c.source === "auto" || c.source === "cron") && format(new Date(c.changedAt), "yyyy-MM-dd") === now).map((c) => c.propertyId));
+    const todo = properties.filter((x) => auto[x.id] && engine.data[x.id] && !autoRan.current.has(x.id) && !ranToday.has(x.id));
+    if (!todo.length) return;
+    for (const x of todo) autoRan.current.add(x.id);
+    const items = todo.flatMap((x) =>
+      pendingChanges(engine.data[x.id].byDate)
+        .filter((n) => !isBooked(x.id, noon(n.date)) && !(locks[x.id] ?? []).includes(n.date))
+        .map((n) => itemFor(x, n)),
+    );
+    if (!items.length) return;
+    void applyPricesAction(items, "auto").then((res) => {
+      if (!res.ok) return setNotice({ text: t.noPricesChanged(res.error), error: true });
+      setRefresh((r) => r + 1);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine.loading, engine.data, log, auto]);
 
   /** Forslag fra prismotoren. Uten svar fra motoren vises bare dagens pris: ingen lokal gjetting. */
   function recommend(pid: string, day: Date): Rec {
@@ -71,7 +154,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
     setAiBusy(true);
     setAiNote(null);
     try {
-      const res = await fetchPreview({ property: p, today, days: 60, nightlyRate, isBooked, events, bookings, useAi: true, locale });
+      const res = await fetchPreview({ property: p, today, days: 60, nightlyRate, isBooked, currentMinStay, events, bookings, useAi: true, locale, saved: savedRules[p.id] ?? null });
       engine.setProperty(p.id, res);
       if (!res.aiUsed) setAiNote(t.aiNotSetUp);
       else if (!Object.values(res.byDate).some((n) => n.reasons.some((r) => r.startsWith("AI:")))) setAiNote(t.aiNoChanges);
@@ -93,7 +176,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
           setNotice({ text: t.notSaved(r.error), error: true });
           return;
         }
-        // Halvautomatisk kjøres av den daglige prisjobben på serveren. Finnes ikke i demomodus.
+        // Prisjobben på serveren leser pricing_settings.mode (auto = Automatisk).
         void savePricingMode(id, on).catch(() => {});
       })
       .catch(() => {
@@ -102,16 +185,90 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
       });
   }
 
+  /** Netter verten har satt pris på selv. Automatikken lar dem være til de låses opp. */
+  async function saveLocks(next: Record<string, string[]>): Promise<boolean> {
+    const r = await updateOrgSettingsAction({ pricing_locks: next }).catch(() => null);
+    if (!r?.ok) {
+      setNotice({ text: r ? t.notSaved(r.error) : t.noServer, error: true });
+      return false;
+    }
+    setLocks(next);
+    return true;
+  }
+
+  /** Angre eller sett egen pris for en automatisk endring. Nettene låses etterpå. */
+  async function overrideGroup(g: ChangeGroup, price: number | null): Promise<boolean> {
+    const items = g.items
+      .filter((c) => (price ?? c.oldPrice) != null && (price ?? c.oldPrice)! > 0)
+      .map((c) => ({
+        propertyId: c.propertyId,
+        date: c.night,
+        price: price ?? c.oldPrice!,
+        minStay: price == null ? (c.oldMinStay ?? undefined) : undefined,
+        oldPrice: c.newPrice,
+        oldMinStay: c.newMinStay,
+        reasons: [price == null ? ta.auto.undoReason : ta.auto.editReason],
+      }));
+    if (!items.length) return false;
+    const res = await applyPricesAction(items, "manual");
+    if (!res.ok) {
+      setNotice({ text: t.noPricesChanged(res.error), error: true });
+      return false;
+    }
+    await saveLocks(updateLocks(locks, g.propertyId, g.nights, [], todayIso));
+    setNotice({ text: price == null ? ta.auto.undone(items.length) : ta.auto.edited(kr(price)) });
+    setRefresh((r) => r + 1);
+    return true;
+  }
+
+  async function keepAll() {
+    const at = new Date().toISOString();
+    const r = await updateOrgSettingsAction({ pricing_seen_at: at }).catch(() => null);
+    if (!r?.ok) return setNotice({ text: r ? t.notSaved(r.error) : t.noServer, error: true });
+    setSeenAt(at);
+    setDismissed([]);
+  }
+
+  async function saveRules(id: string, next: PricingEntry, nextSets?: RuleSet[]): Promise<string | null> {
+    const allEntries = { ...entries, [id]: next };
+    const allSets = nextSets ?? sets;
+    const r = await updateOrgSettingsAction(nextSets ? { pricing_rules: allEntries, pricing_rule_sets: allSets } : { pricing_rules: allEntries }).catch(() => null);
+    if (!r) return t.noServer;
+    if (!r.ok) return r.error;
+    setEntries(allEntries);
+    if (nextSets) setSets(allSets);
+    // Samme regler i pricing_settings, som den daglige prisjobben leser (finnes ikke i demomodus).
+    // Endres et regelsett, gjelder det alle eiendommene som følger det.
+    const changedSet = nextSets ? new Set(allSets.filter((x) => !sets.some((o) => JSON.stringify(o) === JSON.stringify(x))).map((x) => x.id)) : new Set<string>();
+    for (const x of properties) {
+      const e = allEntries[x.id];
+      if (x.id !== id && !(isMember(e) && changedSet.has(e.setId))) continue;
+      void savePricingRulesRemote(x.id, effectiveRules(e, allSets, initialRules(x, null))).catch(() => {});
+    }
+    return null;
+  }
+
+  async function addAreaEvent(e: AreaEvent): Promise<boolean> {
+    const res = await addPricingEventAction({ name: e.name.slice(0, 80), from: e.date, to: e.date, adjustPct: 15, propertyId: p.id });
+    if (!res.ok) {
+      setNotice({ text: res.error, error: true });
+      return false;
+    }
+    setEvents((list) => [...list, res.data].sort((a, b) => a.from.localeCompare(b.from)));
+    return true;
+  }
+
   /** Skriver anbefalte priser for de neste 14 nettene til kalenderen (samme felt som kalenderen og bookingsiden leser). */
   async function apply(ids: string[]) {
     setBusy(ids.length > 1 ? "all" : ids[0]);
     setNotice(null);
-    const items: { propertyId: string; date: string; price: number; minStay?: number }[] = [];
+    const items: { propertyId: string; date: string; price: number; minStay?: number; oldPrice: number; oldMinStay: number | null; reasons: string[] }[] = [];
     for (const id of ids) {
+      const pp = properties.find((x) => x.id === id)!;
       for (const day of days) {
         const r = recommend(id, day);
         if (r.booked || (r.rec === r.current && !r.minStay)) continue;
-        items.push({ propertyId: id, date: iso(day), price: r.rec, minStay: r.minStay });
+        items.push({ propertyId: id, date: iso(day), price: r.rec, minStay: r.minStay, oldPrice: r.current, oldMinStay: currentMinStay(pp, day) ?? pp.minNights ?? null, reasons: r.reasons });
       }
     }
     if (!items.length) {
@@ -123,6 +280,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
     setBusy(null);
     if (!res.ok) return setNotice({ text: t.noPricesChanged(res.error), error: true });
     setApplied((s) => ({ ...s, ...Object.fromEntries(ids.map((id) => [id, true])) }));
+    setRefresh((x) => x + 1);
     setNotice({ text: t.nightsUpdated(res.data.nights) });
   }
 
@@ -138,6 +296,16 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
     .slice(0, 8);
   const periods = knownPeriods(iso(today), 180, locale);
   const sel = server[p.id];
+  const effP = savedRules[p.id];
+  const baseHelp = suggestBasePrice({
+    today: iso(today),
+    stays: bookings
+      .filter((b) => b.propertyId === p.id && b.status !== "avbestilt" && (b.kind ?? "reservation") === "reservation")
+      .map((b) => ({ checkIn: iso(b.checkIn), checkOut: iso(b.checkOut), accommodation: b.accommodation })),
+    targetOccupancyPct: effP.rules.occupancy.targetPct,
+    area: sel?.area?.months.length ? { months: sel.area.months, ...effP.rules.area } : null,
+  });
+  const groups = log ? groupAutoChanges(log, { since: seenAt, today: todayIso }).filter((g) => !dismissed.includes(g.key) && properties.some((x) => x.id === g.propertyId)) : [];
 
   return (
     <div>
@@ -150,11 +318,23 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
       {notice && <div role="status" className={clsx("mb-4 rounded-xl px-4 py-3 text-sm ring-1", notice.error ? "bg-rose-50 text-rose-700 ring-rose-100" : "bg-fjord-50 text-fjord-900 ring-fjord-100")}>{notice.text}</div>}
       {engine.error && <div className="mb-4 rounded-xl bg-sol-50 px-4 py-3 text-sm text-sol-600 ring-1 ring-sol-200">{t.engineError(engine.error)}</div>}
 
+      {groups.length > 0 && (
+        <AutoChangesCard
+          groups={groups}
+          properties={properties}
+          onKeep={(k) => (groups.length === 1 ? void keepAll() : setDismissed((x) => [...x, k]))}
+          onKeepAll={keepAll}
+          onOverride={overrideGroup}
+        />
+      )}
+
+      <p className="mb-4 rounded-xl bg-sand-50 px-4 py-3 text-xs leading-relaxed text-muted ring-1 ring-sand-200">{ta.channelsNote}</p>
+
       <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="p-4"><p className="text-xs text-muted">{t.kpiOccupancy}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{pctFmt(occupancy(today, 30))}</p></Card>
         <Card className="p-4"><p className="text-xs text-muted">{t.kpiFree}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{freeNights30}</p></Card>
         <Card className="p-4"><p className="text-xs text-muted">{t.kpiGaps}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{gaps(30).length}</p></Card>
-        <Card className="p-4"><p className="text-xs text-muted">{t.kpiSemi}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{Object.values(auto).filter(Boolean).length}/{properties.length}</p></Card>
+        <Card className="p-4"><p className="text-xs text-muted">{ta.auto.kpi}</p><p className="mt-1 text-2xl font-semibold tabular-nums">{Object.values(auto).filter(Boolean).length}/{properties.length}</p></Card>
       </div>
 
       <Card className="mb-6 overflow-hidden">
@@ -164,7 +344,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
             <thead>
               <tr className="border-y border-sand-200 bg-sand-50 text-muted">
                 <th className="px-4 py-2 text-left font-medium">{t.thProperty}</th>
-                <th className="px-2 py-2 font-medium" title={t.aiLevelTitle(SEMI_AUTO_MAX_CHANGE_PCT)}>{t.aiLevel}</th>
+                <th className="px-2 py-2 font-medium">{ta.auto.column}</th>
                 {days.map((day) => <th key={+day} className="px-1 py-2 font-medium"><div className="capitalize">{d(day, "EEE")}</div><div>{day.getDate()}</div></th>)}
                 <th className="px-3 py-2" />
               </tr>
@@ -179,39 +359,43 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
                     </button>
                   </td>
                   <td className="px-2 text-center">
-                    <AiLevel
-                      size="sm"
-                      semi={!!auto[x.id]}
-                      onChange={(v) => setAuto(x.id, v)}
-                      label={t.aiLevelFor(x.nickname)}
-                      hints={{
-                        draft: t.hintDraft,
-                        semi: t.hintSemi(SEMI_AUTO_MAX_CHANGE_PCT),
-                      }}
-                    />
+                    <AutoSwitch on={!!auto[x.id]} onChange={(v) => setAuto(x.id, v)} label={ta.auto.labelFor(x.nickname)} />
                   </td>
                   {days.map((day) => {
                     const r = recommend(x.id, day);
-                    const diff = r.current ? (r.rec - r.current) / r.current : 0;
+                    const locked = (locks[x.id] ?? []).includes(iso(day));
+                    const diff = r.current && !locked ? (r.rec - r.current) / r.current : 0;
                     return (
                       <td key={+day} className="px-0.5 py-1.5">
                         <div
                           className={clsx(
-                            "rounded-lg px-1 py-1.5 text-center tabular-nums",
+                            "relative rounded-lg px-1 py-1.5 text-center tabular-nums",
                             r.booked ? "bg-sand-100 text-muted line-through decoration-sand-300" : diff > 0.03 ? "bg-emerald-50 text-emerald-800" : diff < -0.03 ? "bg-rose-50 text-rose-700" : "bg-white ring-1 ring-sand-200",
                           )}
                           title={r.booked ? t.booked : [t.now(kr(r.current)), r.rec !== r.current ? t.suggestion(kr(r.rec)) : "", ...r.reasons].filter(Boolean).join("\n")}
                         >
+                          {locked && (
+                            <button
+                              type="button"
+                              title={ta.auto.locked}
+                              aria-label={`${ta.auto.unlock}: ${x.nickname} ${d(day, df.dm)}`}
+                              onClick={() => void saveLocks(updateLocks(locks, x.id, [], [iso(day)], todayIso))}
+                              className="absolute -top-1 -right-1 rounded-full bg-white p-0.5 text-fjord-700 shadow-sm ring-1 ring-sand-200 hover:text-rose-700 cursor-pointer"
+                            >
+                              <Lock className="h-2.5 w-2.5" />
+                            </button>
+                          )}
                           <div className="font-semibold">{num(Math.round(r.current))}</div>
                           {!r.booked && Math.abs(diff) > 0.03 && (
                             <div className="text-[9px]">{diff > 0 ? "▲" : "▼"} {Math.round(Math.abs(diff) * 100)} %</div>
                           )}
+                          {!r.booked && !locked && r.minStay != null && <div className="text-[9px] font-medium text-fjord-700">{ta.minNights(r.minStay)}</div>}
                         </div>
                       </td>
                     );
                   })}
                   <td className="px-3">
-                    {applied[x.id] ? <Badge tone="green"><Check className="h-3 w-3" />{t.saved}</Badge> : <Button size="sm" disabled={!!busy || engine.loading} onClick={() => apply([x.id])}>{busy === x.id ? "…" : t.apply}</Button>}
+                    {auto[x.id] ? null : applied[x.id] ? <Badge tone="green"><Check className="h-3 w-3" />{t.saved}</Badge> : <Button size="sm" disabled={!!busy || engine.loading} onClick={() => apply([x.id])}>{busy === x.id ? "…" : t.apply}</Button>}
                   </td>
                 </tr>
               ))}
@@ -238,6 +422,19 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
             </div>
           </Card>
 
+          <RulesCard
+            property={p}
+            entry={entries[p.id]}
+            sets={sets}
+            effective={savedRules[p.id]}
+            memberCount={memberCount}
+            baseHelp={baseHelp}
+            areaName={sel?.area?.region?.name ?? null}
+            onSave={(next, nextSets) => saveRules(p.id, next, nextSets)}
+          />
+
+          <PriceLogCard properties={properties} selected={p.id} refresh={refresh} />
+
           <EventsCard
             events={events}
             properties={properties.map((x) => ({ id: x.id, name: x.nickname || x.name }))}
@@ -252,7 +449,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
           <Card className="p-5">
             <p className="text-sm font-semibold text-ink">{t.whyTitle}</p>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              {t.whyText}
+              {ta.why}
             </p>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-xl bg-sand-50 p-3"><dt className="text-muted">{t.kpiOccupancy}</dt><dd className="mt-0.5 text-sm font-semibold tabular-nums">{pctFmt(sel ? sel.occupancyPct : occupancy(today, 30, p.id))}</dd></div>
@@ -285,6 +482,21 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
             </Button>
           </Card>
 
+          <Card className="p-5">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-ink">{ta.auto.title(p.nickname)}</p>
+              <AutoSwitch on={!!auto[p.id]} onChange={(v) => setAuto(p.id, v)} label={ta.auto.labelFor(p.nickname)} />
+            </div>
+            <p className="mt-2 text-sm text-muted">
+              {auto[p.id] ? ta.auto.statusOn(effP.minPrice ? kr(effP.minPrice) : null, effP.maxPrice ? kr(effP.maxPrice) : null, effP.rules.maxChangePct) : ta.auto.statusOff}
+            </p>
+            {(locks[p.id]?.length ?? 0) > 0 && (
+              <p className="mt-2 flex items-center gap-1.5 text-xs text-muted"><Lock className="h-3 w-3" />{ta.auto.lockedCount(locks[p.id].length)}</p>
+            )}
+          </Card>
+
+          <AreaCard area={sel?.area} city={p.city} country={p.country} rules={(savedRules[p.id] ?? initialRules(p, null)).rules} today={today} loading={engine.loading} onAddEvent={addAreaEvent} />
+
           <Card>
             <CardHeader title={t.periodsTitle} subtitle={t.periodsSub} icon={<CalendarDays className="h-4 w-4 text-fjord-500" />} />
             <ul className="space-y-2 px-5 pb-5">
@@ -299,6 +511,121 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
         </div>
       </div>
     </div>
+  );
+}
+
+/** Automatisk eller bare forslag, per eiendom. */
+function AutoSwitch({ on, onChange, label }: { on: boolean; onChange: (on: boolean) => void; label: string }) {
+  const ta = pricingAreaText[useAppT().locale].auto;
+  const opts = [
+    { on: true, text: ta.on, hint: ta.hintOn },
+    { on: false, text: ta.off, hint: ta.hintOff },
+  ];
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg bg-sand-100 p-0.5 ring-1 ring-sand-200">
+      {opts.map((o) => (
+        <button
+          key={o.text}
+          type="button"
+          role="radio"
+          aria-checked={on === o.on}
+          title={o.hint}
+          onClick={() => onChange(o.on)}
+          className={clsx(
+            "rounded-md px-2 py-0.5 text-[10px] font-medium transition cursor-pointer",
+            on === o.on ? "bg-white text-fjord-900 shadow-sm ring-1 ring-sand-200" : "text-muted hover:text-fjord-800",
+          )}
+        >
+          {o.text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** «Dette har jeg endret»: prisene er allerede endret. Verten kan beholde, angre eller sette egen pris. */
+function AutoChangesCard({
+  groups,
+  properties,
+  onKeep,
+  onKeepAll,
+  onOverride,
+}: {
+  groups: ChangeGroup[];
+  properties: Property[];
+  onKeep: (key: string) => void;
+  onKeepAll: () => void;
+  onOverride: (g: ChangeGroup, price: number | null) => Promise<boolean>;
+}) {
+  const { locale } = useAppT();
+  const ta = pricingAreaText[locale].auto;
+  const df = dateFmt[locale];
+  const [editing, setEditing] = useState<string | null>(null);
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const shown = groups.slice(0, 5);
+  const name = (id: string) => properties.find((x) => x.id === id)?.nickname ?? "";
+  const when = (g: ChangeGroup) => (g.from === g.to ? d(noon(g.from), df.wdm) : `${d(noon(g.from), df.wdm)} – ${d(noon(g.to), df.wdm)}`);
+  const before = (g: ChangeGroup) => (g.oldMin == null ? "–" : g.oldMin === g.oldMax ? kr(g.oldMin) : `${kr(g.oldMin)}–${kr(g.oldMax!)}`);
+
+  async function run(g: ChangeGroup, price: number | null) {
+    setBusy(g.key);
+    const ok = await onOverride(g, price);
+    setBusy(null);
+    if (ok) setEditing(null);
+  }
+
+  return (
+    <Card className="mb-6 overflow-hidden">
+      <div className="flex items-start justify-between gap-3 px-5 pt-4">
+        <div className="flex items-start gap-2.5">
+          <span className="mt-0.5 rounded-lg bg-fjord-50 p-1.5 text-fjord-700 ring-1 ring-fjord-100"><Sparkles className="h-4 w-4" /></span>
+          <div>
+            <p className="text-sm font-semibold text-ink">{ta.changesTitle}</p>
+            <p className="text-xs text-muted">{ta.changesSub}</p>
+          </div>
+        </div>
+        <Button size="sm" onClick={onKeepAll}>{ta.keepAll}</Button>
+      </div>
+      <ul className="mt-3 divide-y divide-sand-100 border-t border-sand-100">
+        {shown.map((g) => (
+          <li key={g.key} className="flex flex-wrap items-center gap-3 px-5 py-3">
+            <p className="min-w-0 flex-1 text-sm leading-relaxed text-ink">
+              {ta.message(name(g.propertyId), kr(g.newPrice), when(g), g.reasons.slice(0, 2).join(", "), before(g))}{" "}
+              <span className="text-muted">{ta.question}</span>
+            </p>
+            {editing === g.key ? (
+              <form
+                className="flex items-center gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const n = Number(value.replace(/\s/g, "").replace(",", "."));
+                  if (Number.isFinite(n) && n > 0) void run(g, Math.round(n));
+                }}
+              >
+                <input
+                  autoFocus
+                  inputMode="numeric"
+                  value={value}
+                  onChange={(e) => setValue(e.target.value.replace(/[^\d\s.,]/g, ""))}
+                  aria-label={ta.edit}
+                  className="w-24 rounded-lg bg-white px-2.5 py-1.5 text-sm tabular-nums ring-1 ring-sand-300 outline-none focus:ring-fjord-400"
+                />
+                <Button size="sm" variant="primary" type="submit" disabled={busy === g.key}>{ta.setPrice}</Button>
+                <Button size="sm" type="button" onClick={() => setEditing(null)}>{ta.cancel}</Button>
+              </form>
+            ) : (
+              <div className="flex shrink-0 items-center gap-2">
+                <Button size="sm" variant="primary" onClick={() => onKeep(g.key)}>{ta.keep}</Button>
+                <Button size="sm" disabled={busy === g.key || g.oldMin == null} onClick={() => void run(g, null)}>{ta.undo}</Button>
+                <Button size="sm" onClick={() => { setEditing(g.key); setValue(String(g.newPrice)); }}>{ta.edit}</Button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {groups.length > shown.length && <p className="border-t border-sand-100 px-5 py-2.5 text-xs text-muted">{ta.more(groups.length - shown.length)}</p>}
+    </Card>
   );
 }
 

@@ -53,15 +53,38 @@ export const PricingRules = z.object({
   maxChangePct: pct(5, 100).default(30),
   /** AI kan justere regelprisen med maks så mange prosent. */
   aiMaxAdjustPct: pct(0, 50).default(20),
+  /**
+   * Etterspørsel i området (SSB-hotellbelegg per måned i reiselivsregionen). strengthPct = hvor mye
+   * av forskjellen mot årssnittet som slår inn på prisen, maxAdjustPct = tak. Vertens egne sesonger vinner.
+   */
+  area: z
+    .object({ enabled: z.boolean(), strengthPct: pct(0, 100), maxAdjustPct: pct(0, 60) })
+    .default({ enabled: true, strengthPct: 50, maxAdjustPct: 25 }),
+  /**
+   * Anbefalt minimum netter. Høysesong (høytid/egen sesong på minst +15 % eller områdeindeks over
+   * highSeasonIndex) og helgenetter kan kreve flere netter; nær ankomst og i hull slippes kravet ned.
+   */
+  minStay: z
+    .object({
+      enabled: z.boolean(),
+      highSeasonNights: z.number().int().min(1).max(30),
+      highSeasonIndex: z.number().min(1.05).max(3),
+      weekendNights: z.number().int().min(1).max(14),
+      lastMinuteDays: z.number().int().min(0).max(30),
+      lastMinuteNights: z.number().int().min(1).max(14),
+    })
+    .default({ enabled: true, highSeasonNights: 3, highSeasonIndex: 1.25, weekendNights: 2, lastMinuteDays: 3, lastMinuteNights: 1 }),
+  /** SSB-region valgt av verten (f.eks. "34105" Trysil). Tom = finnes ut fra stedet. */
+  areaRegion: z.string().regex(/^\d{5}$/).optional(),
 });
 export type PricingRules = z.infer<typeof PricingRules>;
 
-/** suggest = «Forslag», auto = «Halvautomatisk» (bare små endringer brukes selv). */
+/** auto = «Automatisk» (standard): prisene endres selv innenfor grensene, verten får beskjed etterpå. suggest = bare forslag. */
 export const PricingMode = z.enum(["off", "suggest", "auto"]);
 export type PricingMode = z.infer<typeof PricingMode>;
 
 export const PricingSettingsInput = z.object({
-  mode: PricingMode.default("suggest"),
+  mode: PricingMode.default("auto"),
   useAi: z.boolean().default(true),
   minPrice: z.number().positive().nullable().optional(),
   maxPrice: z.number().positive().nullable().optional(),
@@ -69,18 +92,18 @@ export const PricingSettingsInput = z.object({
 });
 export type PricingSettings = z.infer<typeof PricingSettingsInput>;
 
+/** Prisregler per eiendom slik dashbordet lagrer dem (org.settings.pricing_rules[eiendoms-id]). */
+export const PropertyPricingRules = z.object({
+  minPrice: z.number().positive().max(1_000_000).nullable().optional(),
+  maxPrice: z.number().positive().max(1_000_000).nullable().optional(),
+  useAi: z.boolean().optional(),
+  rules: PricingRules,
+});
+export type PropertyPricingRules = z.infer<typeof PropertyPricingRules>;
+
 export function parseRules(raw: unknown): PricingRules {
   const parsed = PricingRules.safeParse(raw ?? {});
   return parsed.success ? parsed.data : PricingRules.parse({});
 }
 
 export const DEFAULT_SETTINGS: PricingSettings = PricingSettingsInput.parse({});
-
-/** Halvautomatisk prising: små endringer brukes selv, større venter på verten. */
-export const SEMI_AUTO_MAX_CHANGE_PCT = 10;
-
-export function isSmallChange(current: number | null, suggested: number, maxPct = SEMI_AUTO_MAX_CHANGE_PCT): boolean {
-  if (current == null || current <= 0) return false;
-  return (Math.abs(suggested - current) / current) * 100 <= maxPct;
-}
-

@@ -3,7 +3,7 @@ import { addDaysISO, easterSunday, isoWeek } from "./dates";
 import { findGaps, localizeReasons, priceNights } from "./engine";
 import { AI_PRICING_TASK, nightTable, type AiPricingContext } from "./ai-context";
 import { holidaysOn, knownPeriods, norwegianPublicHolidays, publicHolidayOn, schoolHolidayOn } from "./holidays";
-import { PricingRules, isSmallChange } from "./settings";
+import { PricingRules } from "./settings";
 
 const rules = (over: Record<string, unknown> = {}) => PricingRules.parse(over);
 
@@ -64,7 +64,7 @@ describe("prismotor", () => {
       ...base,
       bookedNights: booked,
       defaultMinStay: 3,
-      rules: rules({ lastMinute: { days: 0, discountPct: 0 }, occupancy: { targetPct: 50, maxAdjustPct: 0, windowDays: 30 } }),
+      rules: rules({ lastMinute: { days: 0, discountPct: 0 }, minStay: { enabled: false, highSeasonNights: 3, highSeasonIndex: 1.25, weekendNights: 2, lastMinuteDays: 0, lastMinuteNights: 1 }, occupancy: { targetPct: 50, maxAdjustPct: 0, windowDays: 30 } }),
     });
     const gap = out.find((n) => n.date === "2026-03-04")!;
     expect(gap.minStay).toBe(2);
@@ -101,15 +101,6 @@ describe("maks endring", () => {
     });
     expect(out[0].price).toBe(1400);
     expect(out[0].reasons.join()).toContain("±30 %");
-  });
-});
-
-describe("halvautomatisk prising", () => {
-  it("bruker bare små endringer selv", () => {
-    expect(isSmallChange(1000, 1080)).toBe(true);
-    expect(isSmallChange(1000, 900)).toBe(true);
-    expect(isSmallChange(1000, 1150)).toBe(false);
-    expect(isSmallChange(null, 1000)).toBe(false);
   });
 });
 
@@ -171,7 +162,7 @@ describe("vertens egne arrangementer", () => {
   };
 
   it("uten arrangementer fra verten finnes det ingen arrangementer i prisingen", () => {
-    const out = priceNights(input);
+    const out = priceNights({ ...input, rules: { ...input.rules, minStay: { ...input.rules.minStay, enabled: false } } });
     expect(out.every((n) => n.price === 1000)).toBe(true);
     expect(out.flatMap((n) => n.reasons)).toEqual(Array(7).fill("Grunnpris"));
   });
@@ -193,7 +184,7 @@ describe("vertens egne arrangementer", () => {
 });
 
 describe("det som sendes til AI-en", () => {
-  it("inneholder bare egne data og faste datoer, ingen markedstall", () => {
+  it("inneholder bare egne data, faste datoer og hentede områdedata, ingen konkurrenttall", () => {
     const nights = priceNights({
       today: "2026-12-23",
       days: 4,
@@ -210,12 +201,16 @@ describe("det som sendes til AI-en", () => {
     expect(table).toContain("Romjulskonsert (eget arrangement)");
     for (const word of ["konkurrent", "marked", "comps", "snitt"]) expect(table.toLowerCase()).not.toContain(word);
 
-    // Oppdraget ber aldri AI-en finne arrangementer selv, og sier fra at markedsdata ikke finnes.
-    expect(AI_PRICING_TASK).toContain("Du har ikke markedsdata, konkurrentpriser eller noen arrangementskalender");
-    expect(AI_PRICING_TASK).not.toMatch(/festivaler|messer|idrettsarrangementer/);
+    // Oppdraget sier fra at konkurrentpriser ikke finnes, og at arrangementer bare kommer fra listen.
+    expect(AI_PRICING_TASK).toContain("Du har ikke priser eller belegg for andre korttidsutleiere");
+    expect(AI_PRICING_TASK).toContain("arrangementer som ikke står i dataene");
 
     const ctx: AiPricingContext = { propertyName: "Hytta", currency: "NOK", occupancyPct: 40, bookingPace: { last30: 2, previous30: 1 }, hostEvents: [] };
-    expect(Object.keys(ctx).some((k) => /comp|market|competitor|event(?!s)/i.test(k) && k !== "hostEvents")).toBe(false);
+    expect(Object.keys(ctx).some((k) => /comp|market|competitor/i.test(k))).toBe(false);
+
+    // Arrangementer fra Ticketmaster står på riktig natt.
+    const withEvents = nightTable(nights, [{ date: "2026-12-26", name: "Stor konsert", venue: "Arena", city: null, url: null, segment: "Music" }]);
+    expect(withEvents).toMatch(/2026-12-26 .*arrangement: Stor konsert @ Arena/);
   });
 });
 

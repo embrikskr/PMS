@@ -7,7 +7,10 @@ import { aiAdjustPrices } from "./ai";
 import { addDaysISO, toISO, type ISODate } from "./dates";
 import { occupancy, priceNights, type PricedNight } from "./engine";
 import { eventsFor, supabaseEventStore } from "./events";
-import { DEFAULT_SETTINGS, PricingSettingsInput, isSmallChange, parseRules, type PricingSettings } from "./settings";
+import { supabaseChangeStore, type PriceChangeSource } from "./changelog";
+import { aiArea, areaDemandFrom } from "./market/area";
+import { getAreaData, type AreaData } from "./market";
+import { DEFAULT_SETTINGS, PricingSettingsInput, parseRules, type PricingSettings } from "./settings";
 
 /** Supabase-klient uten tabelltyper: nye tabeller (pricing_settings m.fl.) er ikke i de genererte typene ennå. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -36,6 +39,8 @@ type UnitContext = {
     max_guests: number | null;
     bedrooms: number | null;
     amenities: string[] | null;
+    latitude: number | null;
+    longitude: number | null;
   };
   ratePlan: { id: string; base_price: number | null; min_stay: number | null } | null;
 };
@@ -70,7 +75,7 @@ async function loadUnit(db: Db, orgId: string, unitId: string): Promise<UnitCont
   const [property, ratePlan] = await Promise.all([
     db
       .from("properties")
-      .select("id, name, type, city, region, country, currency, base_price, min_nights, max_guests, bedrooms, amenities")
+      .select("id, name, type, city, region, country, currency, base_price, min_nights, max_guests, bedrooms, amenities, latitude, longitude")
       .eq("organization_id", orgId)
       .eq("id", unit.property_id)
       .maybeSingle(),
@@ -140,6 +145,8 @@ export type PricingRun = {
   aiUsed: boolean;
   /** Hvorfor AI ikke ble brukt selv om det var ønsket (f.eks. månedskvoten er brukt opp). */
   aiNote?: string | null;
+  /** Områdedata som ble brukt (SSB-belegg og arrangementer i nærheten). */
+  area?: AreaData | null;
   suggestions: (PricedNight & { changed: boolean })[];
 };
 
@@ -202,16 +209,39 @@ export async function runPricing(
   if (cal.error) throw new PricingError(cal.error.message, 500);
   if (bookings.error) throw new PricingError(bookings.error.message, 500);
 
+  // Netter verten har satt pris på selv. Automatikken lar dem være (org.settings.pricing_locks).
+  const orgRow = await db.from("organizations").select("settings").eq("id", opts.orgId).maybeSingle();
+  const locks = ((orgRow.data?.settings as { pricing_locks?: Record<string, string[]> } | null)?.pricing_locks ?? {})[ctx.property.id] ?? [];
+
   const currentPrices: Record<ISODate, number | null> = {};
   const closed = new Set<ISODate>();
+  const currentMinStays: Record<ISODate, number | null> = {};
+  for (const d of locks) closed.add(d);
   for (const row of cal.data ?? []) {
     currentPrices[row.date] = row.price == null ? null : Number(row.price);
+    currentMinStays[row.date] = row.min_stay == null ? null : Number(row.min_stay);
     if (row.closed) closed.add(row.date);
   }
   const booked = new Set<ISODate>();
   for (const b of bookings.data ?? []) {
     for (let d = b.check_in as ISODate; d < b.check_out; d = addDaysISO(d, 1)) booked.add(d);
   }
+
+  // Områdedata: SSB-belegg for regionen og arrangementer i nærheten. Feiler det, prises det uten.
+  const area = await getAreaData(
+    {
+      city: ctx.property.city,
+      country: ctx.property.country,
+      regionOverride: settings.rules.areaRegion,
+      lat: ctx.property.latitude == null ? null : Number(ctx.property.latitude),
+      lng: ctx.property.longitude == null ? null : Number(ctx.property.longitude),
+    },
+    { from: today, to: addDaysISO(today, Math.min(days, 120)) },
+    { signal: opts.signal },
+  ).catch((err) => {
+    console.warn("[pricing] områdedata feilet", (err as Error).message);
+    return null;
+  });
 
   const basePrice = Number(
     settings.rules.basePrice ?? ctx.ratePlan?.base_price ?? ctx.property.base_price ?? 0,
@@ -230,7 +260,9 @@ export async function runPricing(
     bookedNights: booked,
     closedNights: closed,
     defaultMinStay: ctx.ratePlan?.min_stay ?? ctx.property.min_nights,
+    currentMinStays,
     events: hostEvents,
+    area: areaDemandFrom(area),
   });
 
   const occPct = Math.round(occupancy(booked, today, settings.rules.occupancy.windowDays) * 100);
@@ -257,12 +289,14 @@ export async function runPricing(
           maxPrice: settings.maxPrice,
           bookingPace,
           hostEvents,
+          area: aiArea(area),
         },
         {
           caller: opts.caller,
           maxAdjustPct: settings.rules.aiMaxAdjustPct,
           roundTo: settings.rules.roundTo,
           signal: opts.signal,
+          areaEvents: area?.events.items,
         },
       );
       nights = res.nights;
@@ -306,7 +340,7 @@ export async function runPricing(
     .from("pricing_settings")
     .upsert({ unit_id: opts.unitId, organization_id: opts.orgId, last_run_at: new Date().toISOString() }, { onConflict: "unit_id", ignoreDuplicates: false });
 
-  return { unitId: opts.unitId, currency: ctx.property.currency, occupancyPct: occPct, summary, aiUsed, aiNote, suggestions };
+  return { unitId: opts.unitId, currency: ctx.property.currency, occupancyPct: occPct, summary, aiUsed, aiNote, area, suggestions };
 }
 
 export async function listSuggestions(db: Db, orgId: string, unitId: string) {
@@ -336,11 +370,11 @@ export async function listSuggestions(db: Db, orgId: string, unitId: string) {
  */
 export async function applySuggestions(
   db: Db,
-  opts: { orgId: string; unitId: string; dates: ISODate[] | "all"; userId?: string | null },
+  opts: { orgId: string; unitId: string; dates: ISODate[] | "all"; userId?: string | null; source?: PriceChangeSource },
 ): Promise<{ applied: number; channels: { ok: boolean; warnings: string[] }[] }> {
   let q = db
     .from("price_suggestions")
-    .select("id, date, suggested_price, suggested_min_stay")
+    .select("id, date, current_price, suggested_price, suggested_min_stay, reasons")
     .eq("organization_id", opts.orgId)
     .eq("unit_id", opts.unitId)
     .eq("status", "pending");
@@ -385,6 +419,28 @@ export async function applySuggestions(
     .in("id", rows.map((r) => r.id));
   if (upd.error) throw new PricingError(upd.error.message, 500);
 
+  // Prisloggen. Feiler den (f.eks. migrasjonen er ikke kjørt), er prisene likevel brukt.
+  try {
+    const unit = await db.from("units").select("property_id").eq("organization_id", opts.orgId).eq("id", opts.unitId).maybeSingle();
+    const propertyId = unit.data?.property_id as string | undefined;
+    if (propertyId) {
+      await supabaseChangeStore(db, opts.orgId, opts.userId).add(
+        rows.map((r) => ({
+          propertyId,
+          night: r.date as string,
+          oldPrice: r.current_price == null ? null : Number(r.current_price),
+          newPrice: Number(r.suggested_price),
+          oldMinStay: null,
+          newMinStay: (r.suggested_min_stay as number | null) ?? null,
+          reasons: (r.reasons as string[] | null) ?? [],
+          source: opts.source ?? "manual",
+        })),
+      );
+    }
+  } catch (err) {
+    console.warn("[pricing] kunne ikke skrive prisloggen", (err as Error).message);
+  }
+
   return { applied: rows.length, channels: await pushToChannels(opts.unitId) };
 }
 
@@ -413,20 +469,27 @@ async function pushToChannels(unitId: string) {
 }
 
 /**
- * Cron: kjør prising for alle enheter med modus "auto" (vises som «Halvautomatisk»).
- * Bare forslag innenfor ±10 % av dagens pris brukes; resten blir stående som forslag.
- * Krever admin-klient.
+ * Cron: automatisk prising. Kjører for alle aktive enheter med modus "auto" (standard når verten
+ * ikke har valgt noe) og bruker alle forslag med en gang. Grensene er vertens minste- og makspris og
+ * maks endring per kjøring (rules.maxChangePct). Netter verten har satt pris på selv (pricing_locks)
+ * røres ikke. Verten får beskjed etterpå på prissiden. Krever admin-klient.
  */
 export async function runAutoPricing(admin: Db, now = new Date()) {
-  const { data, error } = await admin.from("pricing_settings").select("unit_id, organization_id").eq("mode", "auto");
-  if (error) throw new PricingError(error.message, 500);
+  const [units, settings] = await Promise.all([
+    admin.from("units").select("id, organization_id").eq("is_active", true),
+    admin.from("pricing_settings").select("unit_id, mode"),
+  ]);
+  if (units.error) throw new PricingError(units.error.message, 500);
+  if (settings.error) throw new PricingError(settings.error.message, 500);
+  const modeOf = new Map((settings.data ?? []).map((r) => [r.unit_id as string, r.mode as string]));
+  const rows = (units.data ?? []).filter((u) => (modeOf.get(u.id as string) ?? DEFAULT_SETTINGS.mode) === "auto");
   const results: { unitId: string; ok: boolean; applied?: number; error?: string }[] = [];
-  for (const row of data ?? []) {
+  for (const u of rows) {
+    const row = { unit_id: u.id as string, organization_id: u.organization_id as string };
     try {
       await runPricing(admin, { orgId: row.organization_id, unitId: row.unit_id, caller: systemCaller(admin, row.organization_id), now });
       const pending = await listSuggestions(admin, row.organization_id, row.unit_id);
-      const small = pending.filter((s) => isSmallChange(s.currentPrice, s.suggestedPrice)).map((s) => s.date);
-      const res = small.length ? await applySuggestions(admin, { orgId: row.organization_id, unitId: row.unit_id, dates: small }) : { applied: 0 };
+      const res = pending.length ? await applySuggestions(admin, { orgId: row.organization_id, unitId: row.unit_id, dates: "all", source: "cron" }) : { applied: 0 };
       results.push({ unitId: row.unit_id, ok: true, applied: res.applied });
     } catch (err) {
       results.push({ unitId: row.unit_id, ok: false, error: (err as Error).message });
@@ -434,3 +497,4 @@ export async function runAutoPricing(admin: Db, now = new Date()) {
   }
   return results;
 }
+

@@ -4,6 +4,7 @@
  */
 import type { OrgPatch, PropertyInput } from "./types";
 import { ORG_COUNTRIES, ORG_CURRENCIES } from "./types";
+import { RuleSet, isMember, parseEntry } from "@/lib/pricing/rule-sets";
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TYPES = ["Hytte", "Leilighet", "Rorbu", "Lodge", "Hus"];
@@ -194,6 +195,56 @@ export function cleanSettingsPatch(input: Record<string, unknown>): Record<strin
         const entries = Object.entries(v as Record<string, unknown>);
         if (entries.length > 1000 || entries.some(([id, on]) => id.length > 100 || typeof on !== "boolean")) throw new Error("Ugyldig verdi for innstillingen.");
         out[k] = Object.fromEntries(entries);
+        break;
+      }
+      case "pricing_rules": {
+        // eiendoms-id → egne regler { minPrice, maxPrice, useAi, rules } eller { setId, overrides } (src/lib/pricing/rule-sets.ts)
+        if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error("Ugyldig verdi for innstillingen.");
+        const entries = Object.entries(v as Record<string, unknown>);
+        if (entries.length > 1000 || entries.some(([id]) => id.length > 100)) throw new Error("Ugyldig verdi for innstillingen.");
+        out[k] = Object.fromEntries(
+          entries.map(([id, raw]) => {
+            const entry = parseEntry(raw);
+            if (!entry) throw new Error("Ugyldige prisregler.");
+            const lo = isMember(entry) ? entry.overrides.minPrice : entry.minPrice;
+            const hi = isMember(entry) ? entry.overrides.maxPrice : entry.maxPrice;
+            if (lo != null && hi != null && lo > hi) throw new Error("Minstepris kan ikke være høyere enn makspris.");
+            return [id, entry];
+          }),
+        );
+        break;
+      }
+      case "pricing_locks": {
+        // eiendoms-id → netter (YYYY-MM-DD) verten har satt pris på selv; automatisk prising lar dem være
+        if (!v || typeof v !== "object" || Array.isArray(v)) throw new Error("Ugyldig verdi for innstillingen.");
+        const entries = Object.entries(v as Record<string, unknown>);
+        if (entries.length > 1000) throw new Error("Ugyldig verdi for innstillingen.");
+        out[k] = Object.fromEntries(
+          entries.map(([id, dates]) => {
+            if (id.length > 100 || !Array.isArray(dates) || dates.length > 800 || dates.some((d) => typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d))) {
+              throw new Error("Ugyldig verdi for innstillingen.");
+            }
+            return [id, [...new Set(dates as string[])].sort()];
+          }),
+        );
+        break;
+      }
+      case "pricing_seen_at": {
+        const s = String(v ?? "");
+        if (s && (s.length > 40 || Number.isNaN(Date.parse(s)))) throw new Error("Ugyldig verdi for innstillingen.");
+        out[k] = s || null;
+        break;
+      }
+      case "pricing_rule_sets": {
+        if (!Array.isArray(v) || v.length > 50) throw new Error("Ugyldige regelsett.");
+        const sets = v.map((raw) => {
+          const r = RuleSet.safeParse(raw);
+          if (!r.success) throw new Error("Ugyldige regelsett.");
+          if (r.data.minPrice != null && r.data.maxPrice != null && r.data.minPrice > r.data.maxPrice) throw new Error("Minstepris kan ikke være høyere enn makspris.");
+          return r.data;
+        });
+        if (new Set(sets.map((x) => x.id)).size !== sets.length) throw new Error("Ugyldige regelsett.");
+        out[k] = sets;
         break;
       }
       case "booking_terms": {
