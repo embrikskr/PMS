@@ -32,8 +32,9 @@ const nb = {
     tripletex: { name: "Tripletex", text: "Last ned bilag som CSV fra Økonomi og importer dem i Tripletex.", cta: "Gå til Økonomi" },
     seam: { name: "Seam (igloohome, Yale, Glue)", text: "Egen dørkode per booking, laget fra bookingen.", cta: "Åpne Smartlås" },
     nuki: { name: "Nuki", text: "Koder for Nuki-låser.", cta: "Åpne Smartlås" },
+    api: { name: "API og webhooks", text: "Koble ditt eget system til bookinger, kalender, gjester og oppgaver.", cta: "Åpne API" },
   },
-  soon: { zapier: "Zapier og Make", api: "API og webhooks" },
+  soon: { zapier: "Zapier og Make" },
   /** Statuslinjene fra serveren (koder i status.ts). */
   detail: {
     channex_on: "API-nøkkel er satt opp. Koble eiendommer under Kanaler.",
@@ -87,8 +88,9 @@ const sv: IntegrationsText = {
     tripletex: { name: "Tripletex", text: "Ladda ner verifikat som CSV från Ekonomi och importera dem i Tripletex.", cta: "Gå till Ekonomi" },
     seam: { name: "Seam (igloohome, Yale, Glue)", text: "Egen dörrkod per bokning, skapad utifrån bokningen.", cta: "Öppna Smarta lås" },
     nuki: { name: "Nuki", text: "Koder för Nuki-lås.", cta: "Öppna Smarta lås" },
+    api: { name: "API och webhooks", text: "Anslut ditt eget system till bokningar, kalender, gäster och uppgifter.", cta: "Öppna API" },
   },
-  soon: { zapier: "Zapier och Make", api: "API och webhooks" },
+  soon: { zapier: "Zapier och Make" },
   detail: {
     channex_on: "API-nyckeln är konfigurerad. Anslut boenden under Kanaler.",
     channex_soon: "Kommer snart. Kalendersynk (iCal) används tills vidare.",
@@ -139,8 +141,9 @@ const da: IntegrationsText = {
     tripletex: { name: "Tripletex", text: "Download bilag som CSV fra Økonomi, og importér dem i Tripletex.", cta: "Gå til Økonomi" },
     seam: { name: "Seam (igloohome, Yale, Glue)", text: "Egen dørkode pr. booking, lavet ud fra bookingen.", cta: "Åbn Smartlås" },
     nuki: { name: "Nuki", text: "Koder til Nuki-låse.", cta: "Åbn Smartlås" },
+    api: { name: "API og webhooks", text: "Tilslut dit eget system til bookinger, kalender, gæster og opgaver.", cta: "Åbn API" },
   },
-  soon: { zapier: "Zapier og Make", api: "API og webhooks" },
+  soon: { zapier: "Zapier og Make" },
   detail: {
     channex_on: "API-nøglen er sat op. Tilslut ejendomme under Kanaler.",
     channex_soon: "Kommer snart. Kalendersynkronisering (iCal) bruges indtil videre.",
@@ -191,8 +194,9 @@ const fi: IntegrationsText = {
     tripletex: { name: "Tripletex", text: "Lataa tositteet CSV-tiedostona Talous-sivulta ja tuo ne Tripletexiin.", cta: "Siirry Talouteen" },
     seam: { name: "Seam (igloohome, Yale, Glue)", text: "Oma ovikoodi jokaiselle varaukselle, luodaan varauksen perusteella.", cta: "Avaa Älylukot" },
     nuki: { name: "Nuki", text: "Koodit Nuki-lukkoihin.", cta: "Avaa Älylukot" },
+    api: { name: "API ja webhookit", text: "Yhdistä oma järjestelmäsi varauksiin, kalenteriin, vieraisiin ja tehtäviin.", cta: "Avaa API" },
   },
-  soon: { zapier: "Zapier ja Make", api: "API ja webhookit" },
+  soon: { zapier: "Zapier ja Make" },
   detail: {
     channex_on: "API-avain on määritetty. Yhdistä kohteet Kanavat-sivulla.",
     channex_soon: "Tulossa pian. Toistaiseksi käytetään kalenterisynkronointia (iCal).",
@@ -243,8 +247,9 @@ const en: IntegrationsText = {
     tripletex: { name: "Tripletex", text: "Download vouchers as CSV from Finance and import them into Tripletex.", cta: "Go to Finance" },
     seam: { name: "Seam (igloohome, Yale, Glue)", text: "A separate door code per booking, created from the booking.", cta: "Open Smart locks" },
     nuki: { name: "Nuki", text: "Codes for Nuki locks.", cta: "Open Smart locks" },
+    api: { name: "API and webhooks", text: "Connect your own system to bookings, calendar, guests and tasks.", cta: "Open API" },
   },
-  soon: { zapier: "Zapier and Make", api: "API and webhooks" },
+  soon: { zapier: "Zapier and Make" },
   detail: {
     channex_on: "The API key is set up. Connect properties under Channels.",
     channex_soon: "Coming soon. Calendar sync (iCal) is used for now.",
