@@ -5,8 +5,8 @@
  *
  * Grunnlaget er bare det vi faktisk vet: eget belegg, hull mellom bookinger, ukedag,
  * vertens sesonger, norske helligdager og skoleferier (beregnet), tid til ankomst,
- * arrangementer verten selv har lagt inn og hotellbelegget i området per måned (SSB).
- * Ingen konkurrentpriser for korttidsutleie.
+ * arrangementer verten selv har lagt inn, hotellbelegget i området per måned (SSB), skisesongen og
+ * medianprisen per måned for en gruppe sammenlignbare boliger når vi har den (market/comps.ts).
  */
 import { addDaysISO, diffDays, inMonthDayRange, weekday, type ISODate } from "./dates";
 import type { Locale } from "@/i18n/config";
@@ -14,6 +14,9 @@ import { pricingText } from "@/i18n/messages/app/pricing";
 import { DEFAULT_HOLIDAY_PCT, HOLIDAY_KIND, holidaysOn, profileFor } from "./holidays";
 import type { PricingRules } from "./settings";
 import { demandIndexOn, type AreaDemand } from "./market/area";
+import type { CompData } from "./market/comps";
+import { skiSeasonOn, skiStatusOn, type SkiDestination } from "./market/ski";
+import { winterBreaksOn } from "./winter-breaks";
 
 export type EngineInput = {
   today: ISODate;
@@ -37,6 +40,10 @@ export type EngineInput = {
   events?: HostEvent[];
   /** Etterspørsel i området per måned (SSB). Mangler = ingen områdejustering. */
   area?: AreaDemand | null;
+  /** Skidestinasjonen eiendommen hører til. Mangler = ingen skisesong og ingen utenlandske vinterferier. */
+  ski?: SkiDestination | null;
+  /** Samletall for sammenlignbare boliger. Går foran hotellbelegget. */
+  comps?: CompData | null;
 };
 
 /** Vertens egne arrangementer (konsert, messe, lokal festival …) med prisjustering. */
@@ -108,6 +115,11 @@ export function priceNights(input: EngineInput, locale: Locale = "nb"): PricedNi
     }
   }
 
+  const areaRule = rules.area;
+  const compsRule = rules.comps;
+  const skiRule = rules.ski;
+  const foreign = rules.foreignBreaks;
+
   const lo = input.minPrice ?? input.basePrice * 0.4;
   const hi = input.maxPrice ?? input.basePrice * 4;
   const round = (n: number) => Math.max(rules.roundTo, Math.round(n / rules.roundTo) * rules.roundTo);
@@ -127,11 +139,14 @@ export function priceNights(input: EngineInput, locale: Locale = "nb"): PricedNi
 
     if (rules.weekendNights.includes(weekday(date))) apply(rules.weekendUpliftPct, t.weekend);
 
-    // Høytider: bruk den største, ikke stable flere.
-    const hol = holidaysOn(date)
-      .map((k) => ({ k, p: holidayPct[k] ?? 0 }))
-      .sort((a, b) => Math.abs(b.p) - Math.abs(a.p))[0];
-    if (hol) apply(hol.p, `${t.holidays[hol.k]} (${t.kind[HOLIDAY_KIND[hol.k]]})`);
+    // Høytider og vinterferier i nabolandene: bruk den største, ikke stable flere.
+    const candidates = holidaysOn(date).map((k) => ({ p: holidayPct[k] ?? 0, label: `${t.holidays[k]} (${t.kind[HOLIDAY_KIND[k]]})` }));
+    if (input.ski && foreign.enabled) {
+      const breaks = winterBreaksOn(date).map((b) => ({ country: b.country, p: Math.round(foreign[b.country] * b.weight) })).filter((b) => b.p);
+      if (breaks.length) candidates.push({ p: Math.max(...breaks.map((b) => b.p)), label: t.foreignBreak([...new Set(breaks.map((b) => t.countries[b.country]))].join(", ")) });
+    }
+    const hol = candidates.sort((a, b) => Math.abs(b.p) - Math.abs(a.p))[0];
+    if (hol) apply(hol.p, hol.label);
 
     // Vertens egne arrangementer: største justering gjelder hvis flere overlapper.
     const ev = (input.events ?? [])
@@ -150,18 +165,29 @@ export function priceNights(input: EngineInput, locale: Locale = "nb"): PricedNi
     }
     let areaIdx: number | null = null;
 
-    // Områdets sesong (SSB): bare når verten ikke har lagt inn egen sesong for datoen.
-    const areaRule = rules.area ?? { enabled: true, strengthPct: 50, maxAdjustPct: 25 };
-    if (input.area && areaRule.enabled && !ownSeason) {
-      const idx = demandIndexOn(input.area.months, date);
-      areaIdx = idx;
+    // Sesongen i markedet, bare når verten ikke har lagt inn egen sesong for datoen.
+    // Prisene for sammenlignbare boliger brukes først, ellers hotellbelegget i området (SSB).
+    const skiStatus = input.ski && skiRule.enabled ? skiStatusOn(input.ski, date) : null;
+    if (!ownSeason) {
+      const month = Number(date.slice(5, 7)) - 1;
+      const comps = input.comps && compsRule.enabled ? input.comps : null;
+      const area = !comps && input.area && areaRule.enabled ? input.area : null;
+      const rule = comps ? compsRule : areaRule;
+      const idx = comps ? demandIndexOn(comps.months, date) : area ? demandIndexOn(area.months, date) : null;
       if (idx != null) {
-        const raw = (idx - 1) * areaRule.strengthPct;
-        const adj = Math.round(Math.max(-areaRule.maxAdjustPct, Math.min(areaRule.maxAdjustPct, raw)));
-        if (Math.abs(adj) >= 2) {
-          const m = input.area.months[Number(date.slice(5, 7)) - 1];
-          apply(adj, t.area(input.area.regionName, m?.occupancyPct ?? null, input.area.annualOccupancyPct));
+        const adj = Math.round(Math.max(-rule.maxAdjustPct, Math.min(rule.maxAdjustPct, (idx - 1) * rule.strengthPct)));
+        if (skiStatus === "closed" && adj > 0) {
+          // Månedstallene skiller ikke mellom før og etter at heisene stenger.
+          reasons.push(t.skiClosed(input.ski!.name));
+        } else {
+          areaIdx = idx;
+          if (Math.abs(adj) >= 2) {
+            if (comps) apply(adj, t.comps(comps.group.destination, comps.months[month]?.medianRate ?? null, comps.annualRate, comps.source === "example"));
+            else if (area) apply(adj, t.area(area.regionName, area.months[month]?.occupancyPct ?? null, area.annualOccupancyPct));
+          }
         }
+      } else if (skiStatus === "open") {
+        apply(skiRule.seasonPct, t.skiSeason(input.ski!.name, skiSeasonOn(input.ski!, date).close));
       }
     }
 

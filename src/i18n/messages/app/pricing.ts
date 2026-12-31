@@ -4,6 +4,11 @@
  */
 import type { Locale } from "@/i18n/config";
 
+/** 3150 → "3 150" */
+const nok = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, "\u00a0");
+/** "2027-04-18" → "18.4." */
+const dm = (iso: string) => `${Number(String(iso).slice(8, 10))}.${Number(String(iso).slice(5, 7))}.`;
+
 const nb = {
   title: "Smart prising",
   empty: "Legg til en eiendom med grunnpris for å få prisforslag.",
@@ -100,6 +105,11 @@ const nb = {
     minPrice: "Begrenset av minstepris",
     maxPrice: "Begrenset av makspris",
     area: (region: string, occ: number | null, avg: number) => (occ == null ? `Området ${region} (SSB)` : `Området ${region}: hotellbelegg ${occ} % mot snitt ${avg} %`),
+    countries: { dk: "Danmark", se: "Sverige", nl: "Nederland" },
+    foreignBreak: (c: string) => `Vinterferie i ${c} (skoleferie)`,
+    skiSeason: (n: string, close: string) => `Skisesong i ${n} (til ${dm(close)})`,
+    skiClosed: (n: string) => `Heisene i ${n} er stengt, uten vinterpåslag`,
+    comps: (n: string, m: number | null, a: number, ex: boolean) => `Lignende boliger i ${n}: ${m == null ? "" : `median ${nok(m)} kr mot `}snitt ${nok(a)} kr${ex ? " (eksempeltall)" : ""}`,
     minStay: (n: number, why: string) => `Min. ${n} ${n === 1 ? "natt" : "netter"} (${why})`,
     minStayWhy: { highSeason: "høysesong", weekend: "helg", lastMinute: "siste liten", gap: "fyller hull", standard: "standard" },
     base: "Grunnpris",
@@ -224,6 +234,11 @@ const sv: PricingText = {
     minPrice: "Begränsat av lägsta pris",
     maxPrice: "Begränsat av högsta pris",
     area: (region: string, occ: number | null, avg: number) => (occ == null ? `Området ${region} (SSB)` : `Området ${region}: hotellbeläggning ${occ} % mot snitt ${avg} %`),
+    countries: { dk: "Danmark", se: "Sverige", nl: "Nederländerna" },
+    foreignBreak: (c: string) => `Sportlov i ${c} (skollov)`,
+    skiSeason: (n: string, close: string) => `Skidsäsong i ${n} (till ${dm(close)})`,
+    skiClosed: (n: string) => `Liftarna i ${n} är stängda, inget vinterpåslag`,
+    comps: (n: string, m: number | null, a: number, ex: boolean) => `Liknande boenden i ${n}: ${m == null ? "" : `median ${nok(m)} NOK mot `}snitt ${nok(a)} NOK${ex ? " (exempelsiffror)" : ""}`,
     minStay: (n: number, why: string) => `Minst ${n} ${n === 1 ? "natt" : "nätter"} (${why})`,
     minStayWhy: { highSeason: "högsäsong", weekend: "helg", lastMinute: "sista minuten", gap: "fyller lucka", standard: "standard" },
     base: "Grundpris",
@@ -346,6 +361,11 @@ const da: PricingText = {
     minPrice: "Begrænset af mindstepris",
     maxPrice: "Begrænset af makspris",
     area: (region: string, occ: number | null, avg: number) => (occ == null ? `Området ${region} (SSB)` : `Området ${region}: hotelbelægning ${occ} % mod snit ${avg} %`),
+    countries: { dk: "Danmark", se: "Sverige", nl: "Holland" },
+    foreignBreak: (c: string) => `Vinterferie i ${c} (skoleferie)`,
+    skiSeason: (n: string, close: string) => `Skisæson i ${n} (til ${dm(close)})`,
+    skiClosed: (n: string) => `Lifterne i ${n} er lukket, intet vintertillæg`,
+    comps: (n: string, m: number | null, a: number, ex: boolean) => `Lignende boliger i ${n}: ${m == null ? "" : `median ${nok(m)} NOK mod `}snit ${nok(a)} NOK${ex ? " (eksempeltal)" : ""}`,
     minStay: (n: number, why: string) => `Min. ${n} ${n === 1 ? "nat" : "nætter"} (${why})`,
     minStayWhy: { highSeason: "højsæson", weekend: "weekend", lastMinute: "sidste øjeblik", gap: "udfylder hul", standard: "standard" },
     base: "Grundpris",
@@ -468,6 +488,11 @@ const fi: PricingText = {
     minPrice: "Vähimmäishinta rajoittaa",
     maxPrice: "Enimmäishinta rajoittaa",
     area: (region: string, occ: number | null, avg: number) => (occ == null ? `Alue ${region} (SSB)` : `Alue ${region}: hotellien käyttöaste ${occ} % (keskiarvo ${avg} %)`),
+    countries: { dk: "Tanska", se: "Ruotsi", nl: "Alankomaat" },
+    foreignBreak: (c: string) => `Talviloma: ${c} (koululoma)`,
+    skiSeason: (n: string, close: string) => `Hiihtokausi, ${n} (${dm(close)} asti)`,
+    skiClosed: (n: string) => `Hissit kiinni, ${n}: ei talvilisää`,
+    comps: (n: string, m: number | null, a: number, ex: boolean) => `Vastaavat kohteet, ${n}: ${m == null ? "" : `mediaani ${nok(m)} NOK, `}keskiarvo ${nok(a)} NOK${ex ? " (esimerkkilukuja)" : ""}`,
     minStay: (n: number, why: string) => `Vähintään ${n} ${n === 1 ? "yö" : "yötä"} (${why})`,
     minStayWhy: { highSeason: "sesonki", weekend: "viikonloppu", lastMinute: "viime hetki", gap: "täyttää aukon", standard: "vakio" },
     base: "Perushinta",
@@ -590,6 +615,11 @@ const en: PricingText = {
     minPrice: "Limited by minimum price",
     maxPrice: "Limited by maximum price",
     area: (region: string, occ: number | null, avg: number) => (occ == null ? `Area ${region} (SSB)` : `Area ${region}: hotel occupancy ${occ}% vs. ${avg}% average`),
+    countries: { dk: "Denmark", se: "Sweden", nl: "the Netherlands" },
+    foreignBreak: (c: string) => `Winter break in ${c} (school holiday)`,
+    skiSeason: (n: string, close: string) => `Ski season in ${n} (until ${dm(close)})`,
+    skiClosed: (n: string) => `Lifts in ${n} are closed, no winter increase`,
+    comps: (n: string, m: number | null, a: number, ex: boolean) => `Similar homes in ${n}: ${m == null ? "" : `median NOK ${nok(m)} vs. `}average NOK ${nok(a)}${ex ? " (example figures)" : ""}`,
     minStay: (n: number, why: string) => `Min. ${n} ${n === 1 ? "night" : "nights"} (${why})`,
     minStayWhy: { highSeason: "high season", weekend: "weekend", lastMinute: "last minute", gap: "fills gap", standard: "default" },
     base: "Base price",

@@ -99,7 +99,7 @@ export function buildProfile(points: MonthPoint[]): Pick<AreaData, "months" | "a
  * Etterspørselsindeks for en dato, glidende mellom månedene (midt i måneden = månedens indeks),
  * så prisen ikke hopper den 1. i hver måned. Null når vi mangler tall.
  */
-export function demandIndexOn(months: MonthProfile[], date: string): number | null {
+export function demandIndexOn(months: { index: number | null }[], date: string): number | null {
   const y = Number(date.slice(0, 4));
   const m = Number(date.slice(5, 7));
   const d = Number(date.slice(8, 10));

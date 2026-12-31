@@ -34,9 +34,12 @@ export function suggestBasePrice(input: {
   stays: StayForBase[];
   targetOccupancyPct: number;
   area?: { months: MonthProfile[]; strengthPct: number; maxAdjustPct: number; enabled: boolean } | null;
+  /** Sesongen prismotoren bruker når den ikke er hotellbelegget (sammenlignbare boliger). Trekkes ut i stedet for area. */
+  season?: { months: { index: number | null }[]; strengthPct: number; maxAdjustPct: number } | null;
   roundTo?: number;
   minNights?: number;
 }): BasePriceHelp {
+  const season = input.season ?? (input.area?.enabled ? input.area : null);
   const from = addDays(input.today, -365);
   const minNights = input.minNights ?? 20;
   let nights = 0;
@@ -53,9 +56,9 @@ export function suggestBasePrice(input: {
       nights++;
       revenue += perNight;
       let factor = 1;
-      if (input.area?.enabled) {
-        const idx = demandIndexOn(input.area.months, d);
-        if (idx != null) factor = 1 + Math.max(-input.area.maxAdjustPct, Math.min(input.area.maxAdjustPct, (idx - 1) * input.area.strengthPct)) / 100;
+      if (season) {
+        const idx = demandIndexOn(season.months, d);
+        if (idx != null) factor = 1 + Math.max(-season.maxAdjustPct, Math.min(season.maxAdjustPct, (idx - 1) * season.strengthPct)) / 100;
       }
       neutral += perNight / factor;
       if (!firstNight || d < firstNight) firstNight = d;

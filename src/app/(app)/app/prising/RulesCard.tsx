@@ -16,6 +16,8 @@ import { diffOverrides, isMember, newSetId, overrideKeys, ruleSetFrom, type Pric
 import { PricingRules, type PropertyPricingRules } from "@/lib/pricing/settings";
 import type { Property } from "@/lib/app/types";
 import { defaultRulesFor } from "./client";
+import { SeasonRules, fromSeasonForm, toSeasonForm, type SeasonForm } from "./SeasonRules";
+import { pricingMarketText } from "@/i18n/messages/app/pricing-market";
 
 type Form = {
   basePrice: string;
@@ -37,6 +39,7 @@ type Form = {
   msWeekend: string;
   msLastDays: string;
   msLast: string;
+  season: SeasonForm;
 };
 
 /** Standardreglene for en eiendom som ikke har lagret noe. */
@@ -66,6 +69,7 @@ function toForm(p: Property, s: PropertyPricingRules): Form {
     msWeekend: String(r.minStay.weekendNights),
     msLastDays: String(r.minStay.lastMinuteDays),
     msLast: String(r.minStay.lastMinuteNights),
+    season: toSeasonForm(r),
   };
 }
 
@@ -76,6 +80,7 @@ function fromForm(p: Property, f: Form, start: PropertyPricingRules): { ok: true
   const base = n(f.basePrice);
   const parsed = PricingRules.safeParse({
     ...start.rules,
+    ...fromSeasonForm(f.season),
     basePrice: base > 0 && base !== p.baseRate ? base : undefined,
     weekendUpliftPct: n(f.weekend),
     lastMinute: { days: Math.round(n(f.lastMinuteDays)), discountPct: n(f.lastMinutePct) },
@@ -184,6 +189,10 @@ export function RulesCard({
       return null;
     }
     const v = full.value;
+    if (v.rules.seasons.some((s) => !s.name)) {
+      setMsg({ text: pricingMarketText[locale].rules.needName, error: true });
+      return null;
+    }
     if (v.minPrice != null && v.maxPrice != null && v.minPrice > v.maxPrice) {
       setMsg({ text: t.minOverMax, error: true });
       return null;
@@ -299,6 +308,14 @@ export function RulesCard({
           </label>
           {lab("aiMax", t.aiMax, <input inputMode="numeric" disabled={!f.useAi} value={f.aiMax} onChange={(e) => set("aiMax", e.target.value)} className={field} />)}
         </div>
+
+        <SeasonRules
+          form={f.season}
+          onChange={(v) => set("season", v)}
+          city={p.city}
+          country={p.country}
+          exception={(rule) => (exceptions.has(rule) ? <span className="rounded-full bg-sol-50 px-1.5 text-[10px] font-semibold text-sol-600 ring-1 ring-sol-200">{t.exception}</span> : null)}
+        />
 
         <p className="col-span-2 text-xs leading-relaxed text-muted sm:col-span-3">{t.guard(Number(f.maxChange) || 30)}</p>
         {msg && <p role="status" className={msg.error ? "col-span-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:col-span-3" : "col-span-2 rounded-xl bg-fjord-50 px-3 py-2 text-sm text-fjord-900 sm:col-span-3"}>{msg.text}</p>}

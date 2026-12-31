@@ -7,6 +7,7 @@ import { weekday } from "./dates";
 import type { HostEvent, PricedNight } from "./engine";
 import { publicHolidayOn, schoolHolidayOn } from "./holidays";
 import type { AreaEvent, MonthProfile } from "./market/area";
+import type { aiComps } from "./market/comps";
 
 const WEEKDAYS = ["søn", "man", "tir", "ons", "tor", "fre", "lør"];
 
@@ -35,6 +36,10 @@ export type AiPricingContext = {
     months: Pick<MonthProfile, "month" | "occupancyPct" | "pricePerRoom">[];
     trend: { occupancyPts: number | null; pricePct: number | null; periods: string } | null;
   } | null;
+  /** Skisesongen på destinasjonen. */
+  ski?: { destination: string; seasons: { open: string; close: string; estimated: boolean }[] } | null;
+  /** Samletall (median per måned) for sammenlignbare boliger. Aldri enkeltboliger. */
+  similarHomes?: ReturnType<typeof aiComps>;
 };
 
 /** Det AI-en får vite om hver natt. Alt er beregnet fra egne data og faste datoer. */
@@ -56,8 +61,9 @@ export function nightTable(nights: PricedNight[], areaEvents: AreaEvent[] = []):
 }
 
 export const AI_PRICING_TASK = `Oppgave: du er revenue manager for nordisk korttidsutleie. En regelmotor har satt nattpriser for ledige netter. Se over listen og juster bare datoer der dataene du har fått gir en konkret grunn.
-Du har bare dette grunnlaget: enhetens eget belegg og bookingtakt, hull mellom bookinger, ukedag, sesong, norske helligdager og skoleferier (merket i listen), arrangementer verten selv har lagt inn (hostEvents), hotellbelegg og pris per rom per måned i reiselivsregionen fra SSB (area, regelprisen har allerede tatt hensyn til månedsbelegget) og arrangementer i nærheten fra Ticketmaster (merket «arrangement:» i listen).
+Du har bare dette grunnlaget: enhetens eget belegg og bookingtakt, hull mellom bookinger, ukedag, sesong, norske helligdager og skoleferier (merket i listen), arrangementer verten selv har lagt inn (hostEvents), hotellbelegg og pris per rom per måned i reiselivsregionen fra SSB (area, regelprisen har allerede tatt hensyn til månedsbelegget), arrangementer i nærheten fra Ticketmaster (merket «arrangement:» i listen), datoene for skisesongen (ski) og vinterferier i nabolandene (står i begrunnelsen når de gjelder).
+Står similarHomes i dataene, er det median nattpris og belegg per måned for en gruppe lignende boliger på samme sted. Det er anslag for hele gruppen, og regelprisen har allerede tatt hensyn til sesongen i dem. Bruk dem bare til å vurdere om prisnivået er rimelig.
 Bruk arrangementene til å heve prisen på datoer med store arrangementer (stadion, arena, store konserter, festivaler, store idrettsarrangementer). Små arrangementer på små scener gir ingen grunn til å endre prisen. I storbyer er det arrangementer nesten hver kveld: der skal bare de største telle.
-Du har ikke priser eller belegg for andre korttidsutleiere. Ikke anta, gjett eller nevn konkurrentpriser, markedssnitt for korttidsutleie eller arrangementer som ikke står i dataene. Oppgi ingen tall som ikke står i dataene.
+Du har ikke priser eller belegg for andre korttidsutleiere utover similarHomes. Ikke anta, gjett eller nevn konkurrentpriser, markedssnitt for korttidsutleie eller arrangementer som ikke står i dataene. Oppgi ingen tall som ikke står i dataene.
 Ikke juster bare for å justere. Tom liste er riktig svar når regelprisene ser fornuftige ut.`;
 

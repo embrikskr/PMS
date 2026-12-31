@@ -9,6 +9,7 @@ import type { Booking, Property } from "@/lib/app/types";
 import type { Locale } from "@/i18n/config";
 import { pricingText } from "@/i18n/messages/app/pricing";
 import type { AreaData } from "@/lib/pricing/market/area";
+import type { CompData } from "@/lib/pricing/market/comps";
 import type { PropertyPricingRules } from "@/lib/pricing/settings";
 
 export type NightSuggestion = {
@@ -27,6 +28,8 @@ export type PropertySuggestions = {
   aiUsed: boolean;
   /** SSB-belegg for området og arrangementer i nærheten. Null hvis serveren ikke fant noe. */
   area: AreaData | null;
+  /** Samletall for sammenlignbare boliger. Null uten markedstall for stedet. */
+  comps: CompData | null;
 };
 
 export type HostEventInput = { name: string; from: string; to: string; adjustPct: number; propertyId?: string | null };
@@ -91,6 +94,7 @@ export function buildPreviewBody({ property: p, today, days, nightlyRate, isBook
     maxPrice: saved?.maxPrice ?? null,
     propertyType: CABIN_TYPES.has(p.type) ? "cabin" : "apartment",
     propertyName: p.name,
+    bedrooms: p.bedrooms ?? null,
     city: p.city,
     country: p.country,
     withEvents: withEvents ?? true,
@@ -121,14 +125,33 @@ export async function fetchPreview(input: PreviewInput): Promise<PropertySuggest
     body: JSON.stringify(buildPreviewBody(input)),
   });
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `HTTP ${res.status}`);
-  const data = (await res.json()) as { suggestions: NightSuggestion[]; occupancyPct: number; summary: string | null; aiUsed: boolean; area?: AreaData | null };
+  const data = (await res.json()) as { suggestions: NightSuggestion[]; occupancyPct: number; summary: string | null; aiUsed: boolean; area?: AreaData | null; comps?: CompData | null };
   return {
     byDate: Object.fromEntries(data.suggestions.map((s) => [s.date, s])),
     occupancyPct: data.occupancyPct,
     summary: data.summary,
     aiUsed: data.aiUsed,
     area: data.area ?? null,
+    comps: data.comps ?? null,
   };
+}
+
+/** Som Promise.allSettled, men med høyst `size` kall i gang samtidig. */
+export async function settledPool<T, R>(items: T[], size: number, fn: (item: T) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
+  const out: PromiseSettledResult<R>[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(size, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await fn(items[i]).then(
+          (value) => ({ status: "fulfilled", value }) as const,
+          (reason) => ({ status: "rejected", reason }) as const,
+        );
+      }
+    }),
+  );
+  return out;
 }
 
 /** Regelbaserte forslag for alle eiendommer. Tomt mens det laster; error hvis prismotoren ikke svarer. */
@@ -149,10 +172,11 @@ export function usePricingSuggestions(input: Omit<PreviewInput, "property" | "si
     const ctrl = new AbortController();
     setLoading(true);
     setError(null);
-    Promise.allSettled(
-      input.properties
-        .filter((p) => p.baseRate > 0)
-        .map(async (p) => [p.id, await fetchPreview({ ...input, property: p, saved: input.savedRules[p.id] ?? null, lockedNights: input.locks?.[p.id], useAi: false, signal: ctrl.signal })] as const),
+    // Høyst åtte om gangen: med over hundre hytter ville alle på én gang gitt kø hos serveren.
+    settledPool(
+      input.properties.filter((p) => p.baseRate > 0),
+      8,
+      async (p) => [p.id, await fetchPreview({ ...input, property: p, saved: input.savedRules[p.id] ?? null, lockedNights: input.locks?.[p.id], useAi: false, signal: ctrl.signal })] as const,
     ).then((results) => {
       if (ctrl.signal.aborted) return;
       const ok = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));

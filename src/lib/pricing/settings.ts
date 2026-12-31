@@ -74,6 +74,21 @@ export const PricingRules = z.object({
       lastMinuteNights: z.number().int().min(1).max(14),
     })
     .default({ enabled: true, highSeasonNights: 3, highSeasonIndex: 1.25, weekendNights: 2, lastMinuteDays: 3, lastMinuteNights: 1 }),
+  /**
+   * Prisene i en gruppe sammenlignbare boliger (samme sted, type og soverom) gjennom året. Når vi har tall,
+   * brukes de i stedet for hotellbelegget. strengthPct = hvor mye av forskjellen mot årssnittet som slår inn.
+   */
+  comps: z
+    .object({ enabled: z.boolean(), strengthPct: pct(0, 100), maxAdjustPct: pct(0, 100) })
+    .default({ enabled: true, strengthPct: 70, maxAdjustPct: 40 }),
+  /** Skisesongen på destinasjonen. seasonPct brukes bare når vi mangler markedstall; stengte heiser stopper vinterpåslaget. */
+  ski: z.object({ enabled: z.boolean(), seasonPct: pct(0, 100) }).default({ enabled: true, seasonPct: 10 }),
+  /** Vinterferie i Danmark, Sverige og Nederland. Gjelder bare skidestinasjoner. */
+  foreignBreaks: z
+    .object({ enabled: z.boolean(), dk: pct(0, 200), se: pct(0, 200), nl: pct(0, 200) })
+    .default({ enabled: true, dk: 15, se: 10, nl: 10 }),
+  /** Skidestinasjon valgt av verten (f.eks. "trysil"), "none" = ingen. Tom = finnes ut fra stedet. */
+  skiDestination: z.string().regex(/^[a-z]{1,30}$/).optional(),
   /** SSB-region valgt av verten (f.eks. "34105" Trysil). Tom = finnes ut fra stedet. */
   areaRegion: z.string().regex(/^\d{5}$/).optional(),
 });

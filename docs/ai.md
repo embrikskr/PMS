@@ -74,7 +74,19 @@ Regler per enhet (`pricing_settings.rules`, i dashbordet også `org.settings.pri
 
 - **SSB tabell 14176** (gratis, åpent API, ingen nøkkel): rombelegg og pris per rom på hoteller per reiselivsregion og måned. Stedet kobles til region i `regions.ts` (eller verten velger selv). Motoren regner en månedsindeks (belegg delt på årssnitt, glidende mellom månedene) og justerer prisen med `area.strengthPct` % av avviket, maks ±`area.maxAdjustPct` %. Vertens egne sesonger går foran. Svarer ikke SSB, brukes et lagret utdrag for noen regioner (`ssb-snapshot.ts`, merket «lagret utdrag» i dashbordet). Bare Norge; Sverige/Danmark/Finland får ingen områdejustering ennå.
 - **Ticketmaster Discovery API** (gratis nøkkel, 5000 kall per døgn): arrangementer innen 30 km (eller i byen når eiendommen mangler koordinater) de neste 120 dagene. Nøkkel i `TICKETMASTER_API_KEY`. Arrangementene går til AI-en per natt; verten kan også gjøre dem om til egne arrangementer (+15 %) med ett klikk. Lokale arrangementer som selges andre steder kommer ikke med.
-- Vi har ingen priser eller belegg fra andre korttidsutleiere. AI-en får beskjed om aldri å anta det (`ai-context.ts`).
+- Uten markedskilde har vi ingen priser eller belegg fra andre korttidsutleiere. AI-en får beskjed om aldri å anta det (`ai-context.ts`).
+
+### Hytter på skidestinasjoner
+
+- **Skisesong** (`market/ski.ts`): 16 destinasjoner med åpning og stenging for 2026/27. Andre år bruker samme datoer og merkes som anslag, så **oppdater datoene hver høst**. Med markedstall eller SSB-tall brukes sesongen bare til å stoppe vinterpåslag når heisene er stengt. Uten slike tall gir den `ski.seasonPct`. Verten kan velge destinasjon selv (`rules.skiDestination`).
+- **Vinterferier i nabolandene** (`winter-breaks.ts`): Danmark uke 7–8, Sverige uke 7–10, Nederland etter offisielle datoer for 2027 og 2028. Gjelder bare skidestinasjoner (`rules.foreignBreaks`). Høyeste påslag av norsk ferie og naboland gjelder, de legges ikke sammen.
+- **Sammenlignbare boliger** (`market/comps.ts`, `market/airroi.ts`): gruppe = destinasjon + type + soverom (1, 2, 3, 4, 5+). Medianpris per måned fra AirROI brukes som sesongkurve i stedet for hotellbelegget (`rules.comps`). Rekkefølge: egne sesonger, lignende boliger, SSB, skisesong.
+  - Nøkkel: `AIRROI_API_KEY`, pluss migrasjonen `20261231120000_market_comps.sql`. Uten nøkkel: ingen markedstall for kunder. Demoen viser oppdiktede tall merket «Eksempeltall».
+  - Pris 31.12.2026: ca. 0,51 dollar per gruppe per henting. Grupper deles av alle kunder og hentes hver 25. dag.
+  - Vilkår (airroi.com/tos, 31.12.2026): vi viser bare samletall, oppgir kilden og sier at det er anslag, lagrer i maks 30 dager og trener ingen modeller. Gratis bruk i egne produkter gjelder under 1 million dollar i årlig datarelatert omsetning. **Avklar skriftlig** at prisverktøyet ikke regnes som et konkurrerende produkt (5.4 ii), siden AirROI også selger dynamisk prising.
+  - **Må bekreftes med nøkkel:** at `listing_type` heter «Entire cabin» for hytter, at `native` gir NOK, og hvor mange boliger hver gruppe har. Under 10 gir ingen tall.
+
+**Nattjobben** (`runAutoPricing`) priser seks enheter om gangen, eldste kjøring først. Etter 170 sekunder får resten regelpriser uten AI, og etter 250 sekunder stopper den, så ingen kjøring brytes av grensen på 300 sekunder.
 
 **Minimum netter** (`rules.minStay`): høysesong (høytid/egen sesong ≥ +15 % eller områdeindeks ≥ `highSeasonIndex`) gir `highSeasonNights`, helgenetter `weekendNights`, nær ankomst (`lastMinuteDays`) slippes kravet til `lastMinuteNights`, og hull får minimum lik hullet. Foreslås bare når det avviker fra det som står i kalenderen.
 

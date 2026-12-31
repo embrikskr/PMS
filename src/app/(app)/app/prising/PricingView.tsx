@@ -25,6 +25,9 @@ import { savePricingRulesRemote } from "@/lib/app/pricing-client";
 import type { PropertyPricingRules } from "@/lib/pricing/settings";
 import type { AreaEvent } from "@/lib/pricing/market/area";
 import { AreaCard } from "./AreaCard";
+import { MarketCard } from "./MarketCard";
+import { pricingMarketText } from "@/i18n/messages/app/pricing-market";
+import { skiDestinationFor } from "@/lib/pricing/market/ski";
 import { RulesCard, initialRules } from "./RulesCard";
 import { PriceLogCard } from "./PriceLogCard";
 import { RuleSet, effectiveRules, isMember, parseEntry, type PricingEntry } from "@/lib/pricing/rule-sets";
@@ -303,6 +306,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
       .filter((b) => b.propertyId === p.id && b.status !== "avbestilt" && (b.kind ?? "reservation") === "reservation")
       .map((b) => ({ checkIn: iso(b.checkIn), checkOut: iso(b.checkOut), accommodation: b.accommodation })),
     targetOccupancyPct: effP.rules.occupancy.targetPct,
+    season: sel?.comps && effP.rules.comps.enabled ? { months: sel.comps.months, ...effP.rules.comps } : null,
     area: sel?.area?.months.length ? { months: sel.area.months, ...effP.rules.area } : null,
   });
   const groups = log ? groupAutoChanges(log, { since: seenAt, today: todayIso }).filter((g) => !dismissed.includes(g.key) && properties.some((x) => x.id === g.propertyId)) : [];
@@ -405,7 +409,7 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
       </Card>
 
       <div className="grid gap-6 xl:grid-cols-3">
-        <div className="space-y-6 xl:col-span-2">
+        <div className="min-w-0 space-y-6 xl:col-span-2">
           <Card>
             <CardHeader title={t.chartTitle(p.name)} subtitle={t.chartSub} />
             <div className="h-72 px-2 pb-4">
@@ -445,11 +449,11 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
           />
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card className="p-5">
             <p className="text-sm font-semibold text-ink">{t.whyTitle}</p>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              {ta.why}
+              {pricingMarketText[locale].why(sel?.comps?.source === "airroi" && effP.rules.comps.enabled)}
             </p>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
               <div className="rounded-xl bg-sand-50 p-3"><dt className="text-muted">{t.kpiOccupancy}</dt><dd className="mt-0.5 text-sm font-semibold tabular-nums">{pctFmt(sel ? sel.occupancyPct : occupancy(today, 30, p.id))}</dd></div>
@@ -494,6 +498,15 @@ export function PricingView({ initialEvents, eventsError }: { initialEvents: Pri
               <p className="mt-2 flex items-center gap-1.5 text-xs text-muted"><Lock className="h-3 w-3" />{ta.auto.lockedCount(locks[p.id].length)}</p>
             )}
           </Card>
+
+          <MarketCard
+            comps={sel?.comps}
+            ski={skiDestinationFor({ city: p.city, country: p.country, override: effP.rules.skiDestination })}
+            rules={effP.rules}
+            basePrice={effP.rules.basePrice ?? p.baseRate}
+            today={todayIso}
+            loading={engine.loading}
+          />
 
           <AreaCard area={sel?.area} city={p.city} country={p.country} rules={(savedRules[p.id] ?? initialRules(p, null)).rules} today={today} loading={engine.loading} onAddEvent={addAreaEvent} />
 

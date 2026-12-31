@@ -10,6 +10,9 @@ import { eventsFor, supabaseEventStore } from "./events";
 import { supabaseChangeStore, type PriceChangeSource } from "./changelog";
 import { aiArea, areaDemandFrom } from "./market/area";
 import { getAreaData, type AreaData } from "./market";
+import { getComps, purgeOldComps } from "./market/airroi";
+import { aiComps, compGroupFor, type CompData } from "./market/comps";
+import { skiDestinationFor, skiSeasonsBetween } from "./market/ski";
 import { DEFAULT_SETTINGS, PricingSettingsInput, parseRules, type PricingSettings } from "./settings";
 
 /** Supabase-klient uten tabelltyper: nye tabeller (pricing_settings m.fl.) er ikke i de genererte typene ennå. */
@@ -147,6 +150,8 @@ export type PricingRun = {
   aiNote?: string | null;
   /** Områdedata som ble brukt (SSB-belegg og arrangementer i nærheten). */
   area?: AreaData | null;
+  /** Sammenlignbare boliger som ble brukt. */
+  comps?: CompData | null;
   suggestions: (PricedNight & { changed: boolean })[];
 };
 
@@ -227,6 +232,13 @@ export async function runPricing(
     for (let d = b.check_in as ISODate; d < b.check_out; d = addDaysISO(d, 1)) booked.add(d);
   }
 
+  // Skidestinasjonen og gruppen med sammenlignbare boliger (samme sted, type og soverom).
+  const ski = skiDestinationFor({ city: ctx.property.city, country: ctx.property.country, override: settings.rules.skiDestination });
+  const compsPromise =
+    settings.rules.comps.enabled && ctx.property.currency === "NOK"
+      ? getComps(compGroupFor(ski, { bedrooms: ctx.property.bedrooms, propertyType: ctx.property.type }))
+      : Promise.resolve(null);
+
   // Områdedata: SSB-belegg for regionen og arrangementer i nærheten. Feiler det, prises det uten.
   const area = await getAreaData(
     {
@@ -242,6 +254,8 @@ export async function runPricing(
     console.warn("[pricing] områdedata feilet", (err as Error).message);
     return null;
   });
+
+  const comps = await compsPromise;
 
   const basePrice = Number(
     settings.rules.basePrice ?? ctx.ratePlan?.base_price ?? ctx.property.base_price ?? 0,
@@ -263,6 +277,8 @@ export async function runPricing(
     currentMinStays,
     events: hostEvents,
     area: areaDemandFrom(area),
+    ski,
+    comps,
   });
 
   const occPct = Math.round(occupancy(booked, today, settings.rules.occupancy.windowDays) * 100);
@@ -290,6 +306,8 @@ export async function runPricing(
           bookingPace,
           hostEvents,
           area: aiArea(area),
+          ski: ski ? { destination: ski.name, seasons: skiSeasonsBetween(ski, today, end) } : null,
+          similarHomes: aiComps(comps),
         },
         {
           caller: opts.caller,
@@ -340,7 +358,7 @@ export async function runPricing(
     .from("pricing_settings")
     .upsert({ unit_id: opts.unitId, organization_id: opts.orgId, last_run_at: new Date().toISOString() }, { onConflict: "unit_id", ignoreDuplicates: false });
 
-  return { unitId: opts.unitId, currency: ctx.property.currency, occupancyPct: occPct, summary, aiUsed, aiNote, area, suggestions };
+  return { unitId: opts.unitId, currency: ctx.property.currency, occupancyPct: occPct, summary, aiUsed, aiNote, area, comps, suggestions };
 }
 
 export async function listSuggestions(db: Db, orgId: string, unitId: string) {
@@ -474,27 +492,47 @@ async function pushToChannels(unitId: string) {
  * maks endring per kjøring (rules.maxChangePct). Netter verten har satt pris på selv (pricing_locks)
  * røres ikke. Verten får beskjed etterpå på prissiden. Krever admin-klient.
  */
-export async function runAutoPricing(admin: Db, now = new Date()) {
+export async function runAutoPricing(admin: Db, now = new Date(), limits: { concurrency?: number; aiBudgetMs?: number; budgetMs?: number } = {}) {
+  const { concurrency = 6, aiBudgetMs = 170_000, budgetMs = 250_000 } = limits;
+  const started = Date.now();
+  await purgeOldComps(admin, now);
   const [units, settings] = await Promise.all([
     admin.from("units").select("id, organization_id").eq("is_active", true),
-    admin.from("pricing_settings").select("unit_id, mode"),
+    admin.from("pricing_settings").select("unit_id, mode, last_run_at"),
   ]);
   if (units.error) throw new PricingError(units.error.message, 500);
   if (settings.error) throw new PricingError(settings.error.message, 500);
   const modeOf = new Map((settings.data ?? []).map((r) => [r.unit_id as string, r.mode as string]));
-  const rows = (units.data ?? []).filter((u) => (modeOf.get(u.id as string) ?? DEFAULT_SETTINGS.mode) === "auto");
-  const results: { unitId: string; ok: boolean; applied?: number; error?: string }[] = [];
-  for (const u of rows) {
+  // Eldste kjøring først, så de som eventuelt ikke rekkes i kveld står først i køen neste gang.
+  const lastRun = new Map((settings.data ?? []).map((r) => [r.unit_id as string, (r.last_run_at as string | null) ?? ""]));
+  const rows = (units.data ?? [])
+    .filter((u) => (modeOf.get(u.id as string) ?? DEFAULT_SETTINGS.mode) === "auto")
+    .sort((a, b) => (lastRun.get(a.id as string) ?? "").localeCompare(lastRun.get(b.id as string) ?? ""));
+  const results: { unitId: string; ok: boolean; applied?: number; ai?: boolean; error?: string }[] = [];
+  const queue = [...rows];
+  const one = async (u: (typeof rows)[number]) => {
+    const elapsed = Date.now() - started;
+    if (elapsed > budgetMs) {
+      results.push({ unitId: u.id as string, ok: false, error: "Rakk ikke denne gangen, tas først i neste kjøring" });
+      return;
+    }
+    // AI-en er det som tar tid. Når tiden begynner å renne ut, får resten regelprisene.
+    const withAi = elapsed < aiBudgetMs;
     const row = { unit_id: u.id as string, organization_id: u.organization_id as string };
     try {
-      await runPricing(admin, { orgId: row.organization_id, unitId: row.unit_id, caller: systemCaller(admin, row.organization_id), now });
+      const run = await runPricing(admin, { orgId: row.organization_id, unitId: row.unit_id, caller: systemCaller(admin, row.organization_id), now, ...(withAi ? {} : { useAi: false }) });
       const pending = await listSuggestions(admin, row.organization_id, row.unit_id);
       const res = pending.length ? await applySuggestions(admin, { orgId: row.organization_id, unitId: row.unit_id, dates: "all", source: "cron" }) : { applied: 0 };
-      results.push({ unitId: row.unit_id, ok: true, applied: res.applied });
+      results.push({ unitId: row.unit_id, ok: true, applied: res.applied, ai: run.aiUsed });
     } catch (err) {
       results.push({ unitId: row.unit_id, ok: false, error: (err as Error).message });
     }
-  }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
+      for (let u = queue.shift(); u; u = queue.shift()) await one(u);
+    }),
+  );
   return results;
 }
 
